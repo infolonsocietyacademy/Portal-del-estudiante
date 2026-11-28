@@ -1202,7 +1202,7 @@ function renderProDashboard(){
   const aiBox = document.getElementById("aiAnalysisList");
   if(aiBox) aiBox.innerHTML = ai.map(x=>`<div class="aiItem">${x}</div>`).join("");
 
-  renderTradingCalendar(currentMonth);
+  renderTradingCalendar(records);
   renderDailyQuote();
   renderV3Performance();
 }
@@ -1223,89 +1223,7 @@ function renderDailyQuote(){
 }
 
 function renderTradingCalendar(records){
-  const box = document.getElementById("tradingCalendar");
-  const detail = document.getElementById("calendarDayDetail");
-  if(!box || !detail) return;
-  const today=window.olonAnalyticsCore.today();
-  const now = new Date(today+"T12:00:00Z"), year = now.getUTCFullYear(), month = now.getUTCMonth();
-  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const firstWeekday = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7;
-  const monthName = new Intl.DateTimeFormat("es-PR", {month:"long",timeZone:"UTC"}).format(now);
-  const monthKey = year + "-" + String(month + 1).padStart(2, "0") + "-";
-  const results = summarizeTradingDays(records);
-  const total = totals(records).net;
-  const monthNet = document.getElementById("calendarMonthNet");
-  document.getElementById("calendarMonthLabel").textContent = monthName + " " + year + " · MT5";
-  monthNet.textContent = signedTradeMoney(total);
-  monthNet.className = total > 0 ? "positive" : total < 0 ? "negative" : "neutral";
-
-  const fragment = document.createDocumentFragment();
-  for(const name of ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]){
-    const heading = document.createElement("div");
-    heading.className = "calendarWeekday";
-    heading.textContent = name;
-    fragment.append(heading);
-  }
-  for(let i = 0; i < firstWeekday; i++){
-    const blank = document.createElement("span");
-    blank.className = "calDay empty";
-    blank.setAttribute("aria-hidden", "true");
-    fragment.append(blank);
-  }
-  for(let day = 1; day <= days; day++){
-    const result = results.get(monthKey + String(day).padStart(2, "0"));
-    const cell = document.createElement(result ? "button" : "div");
-    cell.className = "calDay" + (day === now.getUTCDate() ? " isToday" : "");
-    const date = document.createElement("span");
-    date.className = "calendarDate";
-    date.textContent = String(day);
-    const amount = document.createElement("span");
-    amount.className = "calendarAmount";
-    amount.textContent = day > now.getUTCDate() ? "" : "—";
-    cell.append(date, amount);
-    if(result){
-      const net = netAmount(result.gain, result.loss);
-      const capitalLabel = result.deposit ? "Depósito" : result.withdrawal ? "Retiro" :
-        result.transferIn ? "Transferencia recibida" : result.transferOut ? "Transferencia enviada" : result.credit ? "Crédito MT5" : "Ajuste de balance";
-      const label = result.tradeCount ? "Trading " + signedTradeMoney(net) : capitalLabel;
-      cell.type = "button";
-      cell.classList.add(!result.tradeCount ? "cashDay" : net > 0 ? "goodDay" : net < 0 ? "badDay" : "flatDay");
-      cell.setAttribute("aria-label", day + " de " + monthName + " · " + label);
-      amount.textContent = result.tradeCount ? signedTradeMoney(net) : capitalLabel;
-      cell.addEventListener("click", () => {
-        box.querySelector(".calDay.selected")?.classList.remove("selected");
-        cell.classList.add("selected");
-        const heading = document.createElement("strong");
-        heading.textContent = day + " de " + monthName;
-        const lines = document.createElement("div");
-        lines.className = "calendarLedgerDetails";
-        const values = [];
-        if(result.tradeCount) values.push(["Resultado de trading", signedTradeMoney(net)]);
-        if(result.deposit) values.push(["Depósitos", money(result.deposit)]);
-        if(result.withdrawal) values.push(["Retiros", money(result.withdrawal)]);
-        if(result.transferIn) values.push(["Transferencias recibidas", money(result.transferIn)]);
-        if(result.transferOut) values.push(["Transferencias enviadas", money(result.transferOut)]);
-        if(result.adjustment) values.push(["Ajustes de balance", signedTradeMoney(result.adjustment)]);
-        if(result.credit) values.push(["Créditos MT5", signedTradeMoney(result.credit)]);
-        values.push(["Fecha de origen", "Servidor MT5"]);
-        for(const [label, value] of values){
-          const line = document.createElement("div");
-          const title = document.createElement("span");
-          const text = document.createElement("b");
-          title.textContent = label;
-          text.textContent = value;
-          line.append(title, text);
-          lines.append(line);
-        }
-        detail.replaceChildren(heading, lines);
-        detail.hidden = false;
-      });
-    }
-    fragment.append(cell);
-  }
-  box.replaceChildren(fragment);
-  detail.hidden = true;
-  detail.replaceChildren();
+  window.olonTradingCalendar?.render(records);
 }
 
 async function render(){
@@ -2694,3 +2612,4 @@ document.addEventListener("visibilitychange", () => {
   window.addEventListener('pagehide', stop);
   window.addEventListener('pageshow', event => {if(event.persisted && visible()) void open();});
 })();
+

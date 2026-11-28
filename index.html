@@ -86,6 +86,7 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 <link rel="stylesheet" href="./admin-github.css?v=20261116-admin-workspace-1">
 <link rel="stylesheet" href="./license-table.css?v=20261118-vip-active-2">
 <link rel="stylesheet" href="./student-github.css?v=20261115-flat-workspace-1">
+<link rel="stylesheet" href="./trading-calendar.css?v=20261128-v2-calendar-1">
 </head>
 <body class="trader-themed olonMaintenancePending">
 
@@ -535,15 +536,8 @@ window.addEventListener("load", () => {
           <canvas id="balanceChart"></canvas>
         </div>
         <aside class="cyberDashboardRail" aria-label="Calendario y acciones">
-        <div class="card calendarCard" aria-labelledby="tradingCalendarTitle">
-          <div class="portalCalendarHeader">
-            <div><span class="portalCalendarEyebrow">TU RENDIMIENTO DIARIO</span><h3 id="tradingCalendarTitle">Calendario de trading</h3><p id="calendarMonthLabel">Mes actual</p></div>
-            <div class="portalCalendarTotal"><small>RESULTADO DEL MES</small><strong id="calendarMonthNet">$0.00</strong></div>
-          </div>
-          <div class="portalCalendarLegend"><span><i class="calendarDot positive"></i> Ganancia</span><span><i class="calendarDot negative"></i> Pérdida</span><span><i class="calendarDot flat"></i> Break even</span><span><i class="calendarDot cash"></i> Capital</span></div>
-          <div class="calendarGrid" id="tradingCalendar" role="group" aria-label="Resultados diarios del mes"></div>
-          <div id="calendarDayDetail" class="calendarDayDetail" role="status" aria-live="polite" hidden></div>
-          <p class="portalCalendarHint">Toca un día para ver el resultado de trading, los depósitos y los retiros.</p>
+        <div class="card calendarCard olfxCalendar" aria-labelledby="tradingCalendarTitle">
+<section class="trader-calendar" id="trader-calendar" aria-labelledby="tradingCalendarTitle"><div class="calendar-section-title"><div><h3 id="tradingCalendarTitle" tabindex="-1">Calendario</h3></div><p>Una visión completa de tu mes.<br>Selecciona un día para revisar su sesión.</p></div><div class="calendar-board"><div class="calendar-toolbar"><div class="calendar-month-heading"><h2 id="calendarMonthLabel" aria-live="polite">Mes actual</h2></div><div class="calendar-controls"><label class="calendar-month-picker-label" title="Elegir mes y año"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 5h16v16H4zM8 2v6m8-6v6M4 11h16"/></svg><input type="month" id="calendar-month-picker" min="2000-01" max="2100-12" aria-label="Elegir mes y año" ></label><button type="button" id="calendar-prev" aria-label="Mes anterior">Anterior</button><button type="button" id="calendar-today">Hoy</button><button type="button" id="calendar-next" aria-label="Mes siguiente">Siguiente</button></div></div><div class="calendar-month-summary" aria-label="Resumen del mes"><div><span>Resultado neto</span><strong id="calendarMonthNet">—</strong><small>Importes en USD</small></div><div><span>WinRate del mes</span><strong id="calendar-total-winrate">—</strong><small id="calendar-total-wins">—</small></div><div><span>Operaciones</span><strong id="calendar-total-count">—</strong><small id="calendar-active-days">—</small></div><div><span>Días positivos</span><strong id="calendar-total-days">—</strong><small id="calendar-negative-days">—</small></div></div><div id="calendar-month-empty" class="calendar-month-empty" hidden><p>Este mes no tiene operaciones de la cuenta seleccionada.</p></div><div class="calendar-layout"><div class="calendar-main"><div id="tradingCalendar" role="grid" aria-labelledby="calendarMonthLabel"><div class="calendar-weekdays" role="row"><span role="columnheader">LUN</span><span role="columnheader">MAR</span><span role="columnheader">MIÉ</span><span role="columnheader">JUE</span><span role="columnheader">VIE</span><span role="columnheader">SÁB</span><span role="columnheader">DOM</span><span role="columnheader">SEMANA</span></div><div id="calendar-grid" class="calendar-month-grid" role="rowgroup"></div></div><div class="calendar-legend"><span><i></i>Positivo</span><span><i class="negative-key"></i>Negativo</span><span><i class="empty-key"></i>Sin actividad</span></div><div class="calendar-insight"><span id="calendar-best-day">—</span><span>Los totales semanales corresponden al mes visible.</span></div></div><aside class="calendar-session" id="calendarDayDetail" aria-labelledby="calendar-session-date"><header><p class="calendar-session-eyebrow">DETALLE DE LA SESIÓN</p><h3 id="calendar-session-date">—</h3></header><div class="calendar-session-total"><span>Resultado del día</span><strong id="calendar-session-net">—</strong><small id="calendar-session-count">—</small></div><div class="calendar-session-stats" id="calendar-session-stats"><div><span>Ganadoras</span><b id="calendar-session-wins">0</b></div><div><span>Perdedoras</span><b id="calendar-session-losses">0</b></div><div><span>BE</span><b id="calendar-session-be">0</b></div></div><div class="calendar-session-subhead"><span>Operaciones del día</span><span>WinRate <strong id="calendar-session-winrate">—</strong></span></div><ul class="calendar-trades" id="calendar-trades" aria-label="Operaciones de la cuenta seleccionada"></ul><div id="calendar-cashflows" class="calendar-cashflows" aria-label="Movimientos de capital del día"></div><div class="calendar-session-empty" id="calendar-session-empty" hidden><span aria-hidden="true">—</span><h4>Un día sin registros.</h4><p id="calendar-empty-message">No hay operaciones registradas.</p></div><p class="calendar-session-note">Historial de la cuenta seleccionada. Importes netos de comisiones, swap y cargos. El WinRate excluye las operaciones en BE.</p></aside></div><div class="calendar-board-footer"><span>USD · Fechas y horas del servidor MT4/MT5</span></div></div></section>
         </div>
         <div class="card cyberRailCard"><h3>PRÓXIMAS CLASES</h3><p>Consulta tus sesiones programadas y recursos de aprendizaje en la Academia.</p><button type="button" class="btn secondary" data-academy-page="academyClassesPage">Ver mis clases</button></div>
         <div class="card cyberRailCard"><h3>ACCESO RÁPIDO</h3><p>Registra resultados y consulta tu bitácora de trading cuando quieras.</p><button type="button" class="btn secondary" data-record-open="trading">Registrar resultado</button></div>
@@ -1595,7 +1589,9 @@ window.addEventListener("load", () => {
 <script src="./olon-mt-records.js?v=20261119-full-history-1" defer></script>
 <script src="./session-diagnostics.js?v=20261114-ipad-trace-1" defer></script>
 <script src="./maintenance.js?v=20261114-maintenance-startup-12" defer></script>
-<script src="./script.js?v=20261115-student-menu-cleanup-1" defer></script>
+<script src="./trading-calendar-model.js?v=20261128-v2-calendar-1" defer></script>
+<script src="./trading-calendar.js?v=20261128-v2-calendar-1" defer></script>
+<script src="./script.js?v=20261128-v2-calendar-1" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
 <script src="./appearance.js?v=20261109-terminal-1" defer></script>
 <script src="./trade-history.js?v=20261114-mt5-cashflow-2" defer></script>
@@ -1693,4 +1689,5 @@ window.addEventListener("load", () => {
 <script src="./mt5-live.js?v=20261114-live-calendar-1" defer></script>
 <script src="./student-dashboard.js?v=20261115-verified-connection-labels-2" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script></body>
 </html>
+
 
