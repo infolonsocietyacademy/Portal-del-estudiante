@@ -99,7 +99,7 @@ test("WinRate ring follows its live value and never invents a percentage for mis
     const value=q.d.querySelector(".nebulaWinrate [data-kpi-source]"),ring=q.d.querySelector(".nebulaWinrateRing");
     value.textContent="68.5%";await tick();
     assert.equal(ring.style.getPropertyValue("--nebula-progress"),"68.5%");
-    value.textContent="—";await tick();
+    q.w.olonStudentSummary.setConnectionState(false);await tick();
     assert.equal(ring.dataset.empty,"true");
     assert.equal(value.textContent,"—");
   }finally{q.close();}

@@ -20,7 +20,7 @@
     const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
     function endIntro(){
       clearTimeout(introTimer);
-      document.body.classList.remove("nebulaIntro");
+      if(document.body.classList.contains("nebulaIntro"))document.body.classList.remove("nebulaIntro");
       byId("nebulaSkipIntro").hidden=true;
     }
     function playIntro(){
@@ -149,7 +149,8 @@
       const accountFold=fold("nebulaAccount","Mi cuenta conectada y licencia VIP",[account,welcome]);
       const calendarFold=fold("nebulaCalendar","Calendario de resultados",[calendar]);
       // Move existing live widgets; observers, IDs, forms and event listeners survive.
-      dashboard.append(kpis,actions,instrument,accountFold,calendarFold,quick);
+      kpis.append(actions,instrument);
+      dashboard.append(kpis,accountFold,calendarFold,quick);
       requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));
       return true;
     }

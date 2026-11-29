@@ -391,13 +391,13 @@ body.olfxNebula.atlas-dark{--trader-text:#eff5ff;--trader-accent-ink:#9aeff5}
   .olfxNebula #portal #olonSummaryKPIs>.olSummaryBlockHeader p{display:none!important}
   .olfxNebula #portal #olonSummaryConnectionNotice{font-size:.8125rem!important;max-width:100%!important;margin-bottom:22px!important}
   .olfxNebula #portal.app #dashboard #olonSummaryKPIs .olSummaryKPIGrid{display:grid!important;grid-template-columns:2fr 1fr 1fr!important;gap:0!important}
-  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI{min-height:125px!important;padding:4px 28px!important;border:0!important;border-left:1px solid var(--nb-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;justify-content:center!important;gap:20px!important;min-width:0!important}
-  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI:first-child{padding-left:0!important;border:0!important;background:transparent!important}
-  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI:first-child>span{color:var(--nb-muted)!important}
-  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI:first-child>strong{color:var(--nb-ink)!important;font-size:clamp(40px,4.8vw,76px)!important;letter-spacing:-.055em!important}
-  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI>strong{font-size:clamp(26px,2.5vw,40px)!important;color:var(--nb-ink)!important;font-weight:450!important}
-  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI.negative>strong{color:var(--nb-negative)!important}
-  .olfxNebula .nebulaWorkspaceActions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:-10px}
+  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI{min-height:125px!important;padding:4px 28px!important;border:0!important;border-left:1px solid var(--nb-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;justify-content:center!important;gap:20px!important;min-width:0!important}
+  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI:first-child{padding-left:0!important;border:0!important;background:transparent!important}
+  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI:first-child>span{color:var(--nb-muted)!important}
+  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI:first-child>strong{color:var(--nb-ink)!important;font-size:clamp(40px,4.8vw,76px)!important;letter-spacing:-.055em!important}
+  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI>strong{font-size:clamp(26px,2.5vw,40px)!important;color:var(--nb-ink)!important;font-weight:450!important}
+  .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI.negative>strong{color:var(--nb-negative)!important}
+  .olfxNebula .nebulaWorkspaceActions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:20px 0 26px}
   .olfxNebula .nebulaWorkspaceActions button{min-height:42px;border:1px solid var(--nb-line);border-radius:8px;background:var(--nb-panel);color:var(--nb-ink);padding:10px 16px;font-size:.8125rem;cursor:pointer}
   .olfxNebula .nebulaInstrumentStage{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,325px);gap:34px;min-width:0;align-items:start}
   .olfxNebula #portal.app .nebulaInstrumentStage>#olonSummaryGrowth{grid-column:auto!important;border:0!important;background:transparent!important;padding:0!important;box-shadow:none!important;border-radius:0!important;min-width:0!important;margin:0!important}
@@ -505,11 +505,11 @@ body.olfxNebula.atlas-dark{--trader-text:#eff5ff;--trader-accent-ink:#9aeff5}
     .olfxNebula #portal #pageSubtitle{font-size:.875rem!important}
     .olfxNebula #portal #dashboard.olSummaryFocused{gap:22px!important}
     .olfxNebula #portal.app #dashboard #olonSummaryKPIs .olSummaryKPIGrid{grid-template-columns:1fr 1fr!important;gap:20px 0!important}
-    .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI{min-height:100px!important;padding:8px 16px!important}
-    .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI:first-child{grid-column:1/-1!important;min-height:120px!important;padding-bottom:18px!important;border-bottom:1px solid var(--nb-line)!important}
-    .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI:nth-child(2){border-left:0!important;padding-left:0!important}
-    .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI:first-child>strong{font-size:clamp(42px,11vw,64px)!important}
-    .olfxNebula #portal #olonSummaryKPIs .olSummaryKPI>strong{font-size:28px!important}
+    .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI{min-height:100px!important;padding:8px 16px!important}
+    .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI:first-child{grid-column:1/-1!important;min-height:120px!important;padding-bottom:18px!important;border-bottom:1px solid var(--nb-line)!important}
+    .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI:nth-child(2){border-left:0!important;padding-left:0!important}
+    .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI:first-child>strong{font-size:clamp(42px,11vw,64px)!important}
+    .olfxNebula #portal #olonSummaryKPIs .olSummaryKPIGrid > .olSummaryKPI>strong{font-size:28px!important}
     .olfxNebula #portal #portalDock{width:calc(100% - 24px)!important;max-width:calc(100% - 24px)!important;inset-inline:12px!important;padding:6px!important;border-radius:16px!important}
     .olfxNebula #portal #portalDock .portalDockLink:not(.hidden){width:auto!important;flex:1 1 0!important;min-height:60px!important;padding:7px 3px!important;gap:7px!important}
     .olfxNebula #portal #portalDock .portalDockLabel{font-size:10px!important;letter-spacing:0!important}
