@@ -82,6 +82,19 @@
       const admin=portal.classList.contains("admin-mode");
       portal.querySelectorAll("[data-nebula-dock]").forEach(button=>button.classList.toggle("hidden",admin));
     }
+    // Keep native hidden state aligned with the route classes, including
+    // license gates and modules that reuse the canonical page containers.
+    function syncPageState(page){
+      const hidden=page.classList.contains("hidden");
+      if(page.hidden!==hidden)page.hidden=hidden;
+    }
+    const pageObserver=new MutationObserver(records=>{
+      for(const record of records)syncPageState(record.target);
+    });
+    portal.querySelectorAll(".page").forEach(page=>{
+      syncPageState(page);
+      pageObserver.observe(page,{attributes:true,attributeFilter:["class"]});
+    });
     const stateObserver=new MutationObserver(syncVisibility);
     stateObserver.observe(auth,{attributes:true,attributeFilter:["class"]});
     stateObserver.observe(portal,{attributes:true,attributeFilter:["class"]});
@@ -159,7 +172,7 @@
     const onReduced=()=>{if(reduced.matches)endIntro();};
     reduced.addEventListener?.("change",onReduced);
     window.olonNebula={openAccess,closeAccess,arrange,destroy(){
-      if(destroyed)return;destroyed=true;endIntro();stateObserver.disconnect();layoutObserver.disconnect();ringObserver?.disconnect();
+      if(destroyed)return;destroyed=true;endIntro();stateObserver.disconnect();pageObserver.disconnect();layoutObserver.disconnect();ringObserver?.disconnect();
       reduced.removeEventListener?.("change",onReduced);
     }};
     document.body.classList.add("nebulaReady");

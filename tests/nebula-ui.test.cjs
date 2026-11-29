@@ -136,3 +136,48 @@ test("desktop tools open as a modal panel and release background focus when clos
     assert.equal(portal.querySelector("main.main").inert,false);
   }finally{q.close();}
 });
+
+test("route changes release restored inline hiding and never leave the selected page natively hidden",async()=>{
+  const q=await setup({width:390});
+  try{
+    const core=fs.readFileSync("script.js","utf8");
+    const start=core.indexOf("function showPage(id,btn){"),end=core.indexOf("function showPageById",start);
+    q.w.eval(core.slice(start,end));
+    const account=q.d.getElementById("metaapiAccountsPage"),dashboard=q.d.getElementById("dashboard");
+    account.style.display="none";account.hidden=true;
+    q.w.showPage("metaapiAccountsPage",q.d.querySelector('[data-page="metaapiAccountsPage"]'));
+    assert.equal(account.hidden,false);
+    assert.equal(account.style.display,"");
+    assert.equal(account.classList.contains("hidden"),false);
+    assert.equal(dashboard.hidden,true);
+    assert.equal(q.d.querySelectorAll(".page:not(.hidden)").length,1);
+    q.w.showPage("unknown-missing-route");
+    assert.equal(account.hidden,false);
+    assert.equal(q.d.querySelectorAll(".page:not(.hidden)").length,1);
+  }finally{q.close();}
+});
+test("route visibility also follows a module changing the canonical page class directly",async()=>{
+  const q=await setup();
+  try{
+    const page=q.d.getElementById("metaapiAccountsPage");
+    assert.equal(page.hidden,true);
+    page.classList.remove("hidden");await tick();
+    assert.equal(page.hidden,false);
+    page.classList.add("hidden");await tick();
+    assert.equal(page.hidden,true);
+  }finally{q.close();}
+});
+test("hidden state has its own first cascade layer so the public landing cannot reserve blank space",()=>{
+  const source=fs.readFileSync("index.html","utf8");
+  const recovery=fs.readFileSync("recuperar.html","utf8");
+  const css=fs.readFileSync("nebula.css","utf8");
+  for(const page of [source,recovery]){
+    assert.match(page,/@layer\s+olfxVisibility,\s*olfxNebula\s*;/);
+    assert.ok(page.indexOf("@layer olfxVisibility")<page.indexOf('href="./style.css'));
+  }
+  assert.ok(css.indexOf("@layer olfxVisibility")<css.indexOf("@layer olfxNebula"));
+  const visibility=css.slice(css.indexOf("@layer olfxVisibility"),css.indexOf("@layer olfxNebula"));
+  assert.match(visibility,/\.hidden[\s\S]*?display\s*:\s*none\s*!important/);
+  assert.match(visibility,/\[hidden\]/);
+  assert.match(css,/#dashboard\.olSummaryFocused:not\(\.hidden\)/);
+});

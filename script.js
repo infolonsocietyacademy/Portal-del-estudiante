@@ -804,9 +804,17 @@ function logout(){
   document.getElementById("auth").classList.remove("hidden");
 }
 function showPage(id,btn){
-  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   const targetPage = document.getElementById(id);
-  if(targetPage) targetPage.classList.remove("hidden");
+  // An unknown destination must not turn the workspace into an empty screen.
+  if(!targetPage || !targetPage.classList.contains("page")) return;
+  document.querySelectorAll(".page").forEach(page=>{
+    const active=page===targetPage;
+    page.classList.toggle("hidden",!active);
+    page.hidden=!active;
+    page.classList.toggle("forceActive",active);
+    // Session restoration used inline display:none; release it for the selected route.
+    page.style.removeProperty("display");
+  });
 
   const title = document.getElementById("pageTitle");
   if(title){
@@ -1393,6 +1401,7 @@ function showWelcome(user){
     const p = el('portal');
     if(!p) return;
     p.classList.remove('hidden');
+    p.hidden=false;
     p.classList.add('portalReady');
     p.style.display = window.innerWidth <= 980 ? 'block' : 'grid';
     p.style.visibility = 'visible';
@@ -1406,9 +1415,9 @@ function showWelcome(user){
   }
   function statusOf(u){ return clean(u?.status).toLowerCase() || 'active'; }
   function activatePage(id){
-    document.querySelectorAll('.page').forEach(p=>{p.classList.add('hidden'); p.classList.remove('forceActive'); p.style.display='none';});
+    document.querySelectorAll('.page').forEach(p=>{p.classList.add('hidden'); p.hidden=true; p.classList.remove('forceActive'); p.style.display='none';});
     const page = el(id);
-    if(page){ page.classList.remove('hidden'); page.classList.add('forceActive'); page.style.display='block'; }
+    if(page){ page.classList.remove('hidden'); page.hidden=false; page.classList.add('forceActive'); page.style.display='block'; }
     syncPortalNavigation(id);
   }
   async function safeBackgroundRender(isAdmin){
@@ -2521,7 +2530,12 @@ function installPortalNavigation(){
       }catch{}
     }
     closeMenu();
-    if(portalMenuBreakpoint.matches && previous !== id) window.scrollTo({top: 0, behavior: "instant"});
+    if(portalMenuBreakpoint.matches && previous !== id){
+      // Reset the document and any legacy content scroller only on a route change.
+      window.scrollTo({top:0,left:0,behavior:"auto"});
+      if(document.scrollingElement)document.scrollingElement.scrollTop=0;
+      const main=portal.querySelector("main.main");if(main)main.scrollTop=0;
+    }
     window.olonAcademy?.openPage(id);
     window.dispatchEvent(new CustomEvent("olon:pagechange", {detail:{id, previous}}));
     return result;
