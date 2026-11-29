@@ -77,7 +77,7 @@
       nodes[key]=value;cell.append(value);grid.append(cell);
     });
     block.append(grid);
-    const foot=textEl("p","Selecciona una cuenta MT5 para que sus estadísticas aparezcan aquí.","olSummaryMT5Foot");
+    const foot=textEl("div","Selecciona una cuenta MT5 para que sus estadísticas aparezcan aquí.","olSummaryMT5Foot");
     block.append(foot);
     let loading=false,lastRequest=0;
     function clear(){
@@ -126,9 +126,12 @@
           set(key,money(val,currency),Number(val)<0);
         }
         const updated=new Date(primary.last_sync_at);
-        foot.textContent="Última sincronización: "+(Number.isFinite(updated.getTime())
-          ?updated.toLocaleString("es-PR",{timeZone:"America/Puerto_Rico"}):"—")
-          +" · Hora y movimientos originales de MT5. Actualización automática mientras consultas esta cuenta.";
+        foot.replaceChildren();
+        foot.append(textEl("span","MT5 · Última actualización: "+(Number.isFinite(updated.getTime())
+          ?updated.toLocaleString("es-PR",{timeZone:"America/Puerto_Rico",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"—")));
+        const syncDetails=document.createElement("details");
+        syncDetails.append(textEl("summary","Sobre la sincronización"),textEl("p","Hora y movimientos originales de MT5. Actualización automática mientras consultas esta cuenta."));
+        foot.append(syncDetails);
       }catch(e){
         state.textContent="No se pudieron consultar las estadísticas de MT5";
         foot.textContent="Comprueba tu sesión o abre Mis cuentas MT4/MT5. "+String(e?.message||"Error").slice(0,110);
@@ -296,15 +299,62 @@
     const mtOverview=mt5Overview();
     const shortcutPanel=quickLinks();
 
-    const growth=section("olSummaryGrowthBlock","Evolución de tu cuenta","Gráfica del balance registrado.","comparacion");
+    const growth=section("olSummaryGrowthBlock","Evolución de tu cuenta","Balance registrado · Historial MT4/MT5", "comparacion");
     growth.id="olonSummaryGrowth";
+    const balanceHead=document.createElement("div");
+    balanceHead.className="olGrowthBalance";
+    const balanceValue=textEl("strong","—");
+    balanceValue.id="olonGrowthBalance";
+    balanceHead.append(textEl("span","BALANCE DE LA CUENTA"),balanceValue);
+    const balanceSource=byId("mBalance");
+    const refreshBalance=()=>{
+      balanceValue.textContent=window.olonMtRecords?.linked?.()?balanceSource?.textContent.trim()||"—":"—";
+    };
+    if(balanceSource)new MutationObserver(refreshBalance).observe(balanceSource,{subtree:true,childList:true,characterData:true});
+    window.addEventListener("olon:mt5-updated",refreshBalance);
+    refreshBalance();
+    growth.append(balanceHead);
+    const filters=document.createElement("div");
+    filters.className="olGrowthPeriods";
+    filters.setAttribute("role","group");filters.setAttribute("aria-label","Período de la gráfica de balance");
+    for(const [period,label] of [["week","1S"],["month","1M"],["quarter","3M"],["year","1A"],["all","Todo"]]){
+      const button=textEl("button",label);button.type="button";button.dataset.growthPeriod=period;
+      button.setAttribute("aria-pressed",String(period==="all"));
+      button.addEventListener("click",()=>{
+        window.olonGrowthPeriod=period;
+        filters.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+        if(typeof window.renderChart==="function")window.renderChart();
+      });
+      filters.append(button);
+    }
+    growth.append(filters);
+    // Keep a dedicated canvas container so Chart.js can measure its actual height.
+    const plot=document.createElement("div");plot.className="olGrowthPlot";
+    const canvas=byId("balanceChart");
+    if(canvas){
+      canvas.setAttribute("role","img");canvas.setAttribute("aria-label","Evolución del balance registrado de la cuenta MT4/MT5");
+      plot.append(canvas);equity.append(plot);
+    }
     move(equity,growth);
+    const periodCaption=textEl("p","Todo el historial · Fechas originales de MT4/MT5","olGrowthCaption");
+    periodCaption.id="olonGrowthCaption";growth.append(periodCaption);
 
-    const goalBlock=section("olSummaryGoalsBlock","Tus metas","Control de progreso mensual y anual.");
+    const goalBlock=section("olSummaryGoalsBlock","Tus metas","Tu progreso, de un vistazo.");
     goalBlock.id="olonSummaryGoals";
     const goalGrid=document.createElement("div");
     goalGrid.className="olSummaryGoalsGrid";
-    goals.forEach(goal=>move(goal,goalGrid));
+    goals.forEach(goal=>{
+      const field=goal.querySelector(".field"), save=goal.querySelector(".yearlySaveBtn");
+      if(field){
+        const editor=document.createElement("details");editor.className="olGoalEditor";
+        editor.append(textEl("summary","Editar meta"));
+        editor.append(field);if(save)editor.append(save);goal.append(editor);
+      }
+      const value=goal.querySelector(".goalMeta span");
+      const markNegative=()=>goal.classList.toggle("olGoalNegative",/^\s*[-−]|\$\s*-/.test(value?.textContent||""));
+      if(value)new MutationObserver(markNegative).observe(value,{subtree:true,childList:true,characterData:true});
+      markNegative();move(goal,goalGrid);
+    });
     goalBlock.append(goalGrid);
 
     const calendarBlock=section("olSummaryCalendarBlock","Calendario del mes","Tus ganancias y pérdidas por día.","historial");
@@ -347,6 +397,7 @@
           :"Sin cuenta MT conectada. Los historiales antiguos se conservan en Account Vault, pero no se incluyen en Resumen.";
         byId("dashboard")?.classList.toggle("olonSummaryDisconnected",!connected);
         if(!connected){
+          if(byId("olonGrowthBalance"))byId("olonGrowthBalance").textContent="—";
           byId("olonSummaryKPIs")?.querySelectorAll("[data-kpi-source]").forEach(value=>{
             value.textContent="—";value.classList.remove("negative");
           });

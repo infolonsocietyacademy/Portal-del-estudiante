@@ -1,0 +1,136 @@
+/* First cascade layer: scoped presentation over the legacy !important layers. */
+@layer summaryProfessional {
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused {
+    --summary-panel:#ffffff;--summary-subtle:#f6f8fb;--summary-border:#dce2ea;
+    --summary-ink:#172332;--summary-muted:#5b6879;--summary-profit:#168261;--summary-loss:#bd3647;
+    --summary-font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+    gap:20px!important;align-items:start!important;
+  }
+  body.atlas-dark #portal.app:not(.admin-mode) #dashboard.olSummaryFocused {
+    --summary-panel:#141b24;--summary-subtle:#19222e;--summary-border:#2a3442;
+    --summary-ink:#f3f6fa;--summary-muted:#a6b2c2;--summary-profit:#40c99b;--summary-loss:#ff7682;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryBlock,.olSummaryBlock *,#portalWelcomeCard h3) {
+    font-family:var(--summary-font)!important;letter-spacing:normal!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused > .olSummaryBlock {
+    padding:22px!important;border:1px solid var(--summary-border)!important;
+    border-radius:18px!important;background:var(--summary-panel)!important;
+    color:var(--summary-ink)!important;box-shadow:0 8px 28px #00000005!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryBlockHeader {
+    gap:12px!important;align-items:start!important;border:0!important;padding:0!important;margin:0 0 18px!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryBlockHeader h3 {
+    font-size:calc(20px * var(--trader-font-scale,1))!important;font-weight:700!important;
+    line-height:1.3!important;color:var(--summary-ink)!important;letter-spacing:-.025em!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryBlockHeader p {
+    font-size:14px!important;line-height:1.5!important;color:var(--summary-muted)!important;margin:6px 0 0!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryDetail,.olSummaryMT5Refresh) {
+    border:1px solid var(--summary-border)!important;border-radius:10px!important;
+    padding:9px 12px!important;min-height:44px!important;background:var(--summary-subtle)!important;
+    color:var(--summary-ink)!important;font-size:14px!important;font-weight:500!important;white-space:nowrap;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryKPIGrid,.olSummaryMT5Metrics) {gap:12px!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryKPI,.olSummaryMT5Metric) {
+    border:1px solid var(--summary-border)!important;border-radius:12px!important;
+    padding:16px!important;min-height:92px!important;gap:12px!important;background:var(--summary-subtle)!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryKPI,.olSummaryMT5Metric)>span {
+    color:var(--summary-muted)!important;font-size:14px!important;line-height:1.4!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryKPI,.olSummaryMT5Metric)>strong {
+    color:var(--summary-ink)!important;font-size:clamp(20px,2vw,26px)!important;font-weight:650!important;
+    font-variant-numeric:tabular-nums!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryKPI.negative>strong,.olSummaryMT5Metric>strong.negative) {color:var(--summary-loss)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryMT5Status {font-size:14px!important;color:var(--summary-muted)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryMT5Foot {
+    margin:18px 0 0!important;padding:12px 14px!important;border:1px solid var(--summary-border)!important;
+    border-radius:10px!important;background:var(--summary-subtle)!important;color:var(--summary-muted)!important;
+    font-size:14px!important;line-height:1.6!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryMT5Foot details {margin-top:5px;font-size:13px}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryMT5Foot summary {cursor:pointer}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryMT5Foot details p {margin:8px 0 0;line-height:1.6}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthBalance {display:grid;gap:7px;margin:8px 0 20px}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthBalance>span {font-size:12px!important;letter-spacing:.09em!important;color:var(--summary-muted)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthBalance>strong {
+    font-size:clamp(30px,4vw,44px)!important;font-weight:700!important;line-height:1.1!important;
+    letter-spacing:-.04em!important;font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthPeriods {
+    display:flex;gap:4px;padding:4px;border:1px solid var(--summary-border);border-radius:12px;background:var(--summary-subtle);margin-bottom:16px;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthPeriods button {
+    flex:1;min-width:0;min-height:44px;padding:8px 4px;border:0!important;border-radius:9px!important;
+    background:transparent!important;color:var(--summary-muted)!important;font-size:14px!important;font-weight:600!important;cursor:pointer;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthPeriods button[aria-pressed="true"] {background:#c92b3c!important;color:#fff!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryGrowthBlock>.chartBox {
+    height:auto!important;min-height:0!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryGrowthBlock .cyberChartHead {display:none!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthPlot {height:290px!important;position:relative;min-width:0}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthPlot canvas#balanceChart {width:100%!important;height:100%!important;min-height:0!important;max-height:none!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthPlot canvas[hidden] {display:none!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #olonDisconnectedChart {
+    display:grid;align-content:center;min-height:200px;margin:0;padding:20px;text-align:center;
+    font-size:16px;line-height:1.6;color:var(--summary-muted);
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthCaption {margin:16px 0 0!important;padding-top:14px;border-top:1px solid var(--summary-border);font-size:13px!important;line-height:1.6!important;color:var(--summary-muted)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryGoalsGrid {gap:14px!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryGoalsGrid .goalCard {
+    display:flex!important;flex-direction:column!important;min-width:0!important;
+    padding:18px!important;border:1px solid var(--summary-border)!important;border-radius:13px!important;
+    background:var(--summary-subtle)!important;box-shadow:none!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .goalCard h3 {font-size:18px!important;font-weight:650!important;color:var(--summary-ink)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .goalCard p {font-size:14px!important;line-height:1.5!important;color:var(--summary-muted)!important;margin:8px 0 0!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .goalCard .goalMeta {order:1;margin:18px 0 0!important;font-size:16px!important;font-weight:600!important;gap:12px;color:var(--summary-ink)!important;font-variant-numeric:tabular-nums}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .goalCard .goalBar {order:2;height:7px!important;margin:14px 0 0!important;border-radius:20px!important;background:var(--summary-border)!important;overflow:hidden}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .goalCard .goalBar span {background:var(--summary-profit)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .goalCard.olGoalNegative .goalMeta>span:first-child {color:var(--summary-loss)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGoalEditor {order:3;margin-top:18px;padding-top:14px;border-top:1px solid var(--summary-border)}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGoalEditor summary {width:fit-content;min-height:44px;align-content:center;cursor:pointer;color:var(--summary-muted);font-size:14px}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGoalEditor label {font-size:14px!important;color:var(--summary-ink)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGoalEditor input {color:var(--summary-ink)!important;min-height:46px!important;font-size:16px!important;background:var(--summary-panel)!important;border-radius:9px!important;border:1px solid var(--summary-border)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGoalEditor .yearlySaveBtn {min-height:44px!important;font-size:14px!important;margin-top:12px}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryQuickGrid {gap:12px!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryQuickLink {padding:16px!important;border:1px solid var(--summary-border)!important;border-radius:12px!important;background:var(--summary-subtle)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryQuickLink strong {font-size:15px!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryQuickLink span {font-size:14px!important;color:var(--summary-muted)!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryQuickLink::after {display:none!important}
+  #portal.app:not(.admin-mode) #portalDock .portalDockLink {
+    font-family:Inter,system-ui,sans-serif!important;background:transparent!important;border-radius:0!important;
+    border-bottom:2px solid transparent!important;box-shadow:none!important;
+  }
+  #portal.app:not(.admin-mode) #portalDock .portalDockLink:is(.active,[aria-expanded="true"]) {background:transparent!important;color:#ef5868!important;border-bottom-color:#ef5868!important}
+  #portal.app:not(.admin-mode) #portalDock .portalDockLabel {font-family:Inter,system-ui,sans-serif!important;font-weight:500!important}
+  #portal.app:not(.admin-mode) #chatFab {
+    position:relative!important;display:flex;align-items:center;justify-content:center;gap:9px;
+    inset:auto!important;width:fit-content;max-width:100%;margin:24px 0 12px auto!important;
+    min-height:44px!important;padding:10px 16px!important;border:1px solid #c92b3c!important;
+    border-radius:12px!important;background:#c92b3c12!important;color:var(--student-gh-text,#f0f6fc)!important;
+    font:600 14px/1.4 Inter,system-ui,sans-serif!important;box-shadow:none!important;z-index:1!important;
+  }
+  #portal.app:not(.admin-mode) #chatFab .mentorLiveIcon {width:20px;height:20px;color:#ef5868;flex:none}
+  #portal.app:not(.admin-mode) #chatFab .chatFabBadge {margin:0!important;background:#c92b3c1f!important;color:#ef5868!important;font:600 13px Inter,system-ui,sans-serif!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(button,input,summary,a):focus-visible {outline:2px solid #ef5868!important;outline-offset:3px!important}
+  @media(max-width:720px) {
+    #portal.app:not(.admin-mode) #dashboard.olSummaryFocused {gap:16px!important}
+    #portal.app:not(.admin-mode) #dashboard.olSummaryFocused > .olSummaryBlock {padding:18px!important;border-radius:16px!important}
+    #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryGrowthBlock .olSummaryBlockHeader {flex-wrap:wrap!important;gap:10px!important}
+    #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryBlockHeader h3 {font-size:calc(19px * var(--trader-font-scale,1))!important}
+    #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryGrowthBlock .olSummaryDetail {margin-left:auto!important}
+    #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryKPI,.olSummaryMT5Metric) {padding:13px!important;min-height:90px!important}
+    #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olGrowthPlot {height:240px!important}
+    #portal.app:not(.admin-mode) #portalDock .portalDockLink {min-height:64px!important;padding:9px 2px!important;gap:5px!important}
+    #portal.app:not(.admin-mode) #portalDock .portalDockLabel {font-size:12px!important}
+    #portal.app:not(.admin-mode) #portalMoreToggle .portalDockLabel {font-size:0!important}
+    #portal.app:not(.admin-mode) #portalMoreToggle .portalDockLabel::after {font:500 12px Inter,system-ui,sans-serif!important}
+    #portal.app:not(.admin-mode) #portalDock .portalNavIcon,#portal.app:not(.admin-mode) #portalDock .portalNavIcon svg {width:21px!important;height:21px!important}
+  }
+}

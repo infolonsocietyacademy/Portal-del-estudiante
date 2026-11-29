@@ -1291,43 +1291,65 @@ function renderCompare(){
 function renderChart(){
   const ctx = document.getElementById("balanceChart");
   if(!ctx || !window.Chart) return;
-  // Reset any previously rendered balance chart after disconnect.
-  if(!window.olonMtRecords?.linked?.()){
+  const hintId="olonDisconnectedChart";
+  const showEmpty=message=>{
     if(chart){chart.destroy();chart=null;}
-    const old=document.getElementById("olonDisconnectedChart");
-    if(!old){
-      const hint=document.createElement("p");
-      hint.id="olonDisconnectedChart";hint.className="metaapi-muted";
-      hint.textContent="Sin datos de cuenta MT conectada. Vincula MT5 para ver la evolución real.";
-      ctx.parentElement?.append(hint);
-    }
-    ctx.hidden=true;
+    let hint=document.getElementById(hintId);
+    if(!hint){hint=document.createElement("p");hint.id=hintId;hint.className="metaapi-muted";hint.setAttribute("role","status");ctx.parentElement?.append(hint);}
+    hint.textContent=message;ctx.hidden=true;
+  };
+  if(!window.olonMtRecords?.linked?.()){
+    showEmpty("Vincula tu cuenta MT4/MT5 para ver la evolución de tu balance.");
+    const hero=document.getElementById("olonGrowthBalance");if(hero)hero.textContent="—";
     return;
   }
-  ctx.hidden=false;
-  document.getElementById("olonDisconnectedChart")?.remove();
-  let running = 0;
-  const sorted = window.olonAnalyticsCore.accountingRows(cachedRecords).sort((a,b)=>a.date.localeCompare(b.date));
-  const labels = sorted.map(r=>r.date);
-  const data = sorted.map(r=>{ running += (Number(r.deposit)||0) -(Number(r.withdrawal)||0)+(Number(r.transfer_in)||0)-(Number(r.transfer_out)||0)+(Number(r.balance_adjustment)||0)+(Number(r.gain)||0)-(Number(r.loss)||0); return running; });
-  if(chart) chart.destroy();
-  const theme = getComputedStyle(document.body);
-  const accent = theme.getPropertyValue("--trader-accent").trim() || "#335fa8";
-  const portalTheme = getComputedStyle(document.getElementById("portal") || document.body);
-  const profit = portalTheme.getPropertyValue("--cyber-profit").trim();
-  const lineColor = /^#[0-9a-f]{6}$/i.test(profit) ? profit : accent;
-  const ticks = {color:theme.getPropertyValue("--muted").trim()};
-  const grid = {color:theme.getPropertyValue("--line").trim()};
-  chart = new Chart(ctx,{
+  const core=window.olonAnalyticsCore;
+  let running=0;
+  const sorted=core.accountingRows(cachedRecords).filter(r=>core.validDate(r.date)).sort(core.compare);
+  // Accumulate the complete ledger BEFORE selecting a period: filters never reset capital.
+  const points=sorted.map(r=>{
+    running+=(Number(r.deposit)||0)-(Number(r.withdrawal)||0)+(Number(r.transfer_in)||0)-(Number(r.transfer_out)||0)+(Number(r.balance_adjustment)||0)+(Number(r.gain)||0)-(Number(r.loss)||0);
+    return {date:r.date,balance:running};
+  });
+  const period=window.olonGrowthPeriod||"all";
+  const periods={week:[7,"Últimos 7 días"],month:[30,"Últimos 30 días"],quarter:[90,"Últimos 90 días"],year:[365,"Últimos 365 días"]};
+  const today=core.today();
+  const from=new Date(today+"T00:00:00Z");
+  if(periods[period])from.setUTCDate(from.getUTCDate()-periods[period][0]+1);
+  const start=periods[period]?from.toISOString().slice(0,10):"";
+  const visible=points.filter(p=>(!start||p.date>=start)&&p.date<=today);
+  const caption=document.getElementById("olonGrowthCaption");
+  if(caption)caption.textContent=(periods[period]?.[1]||"Todo el historial")+" · Fechas originales de MT4/MT5";
+  if(!visible.length){showEmpty("No hay movimientos registrados en este período.");return;}
+  ctx.hidden=false;document.getElementById(hintId)?.remove();
+  if(chart)chart.destroy();
+  const dark=document.body.classList.contains("atlas-dark");
+  const ink=dark?"#a8b4c4":"#596778";
+  const lineColor=dark?"#40c99b":"#168261";
+  const currencyLabel=value=>new Intl.NumberFormat("es-PR",{minimumFractionDigits:2,maximumFractionDigits:2}).format(value);
+  const shortDate=value=>new Date(value+"T12:00:00Z").toLocaleDateString("es-PR",{day:"numeric",month:"short",timeZone:"UTC"});
+  chart=new Chart(ctx,{
     type:"line",
-    data:{labels:labels.length ? labels : ["Inicio"],datasets:[{
-      label:"Balance",data:data.length ? data : [0],tension:.4,fill:true,
-      borderColor:lineColor,backgroundColor:lineColor + "25"
+    data:{labels:visible.map(p=>p.date),datasets:[{
+      label:"Balance registrado",data:visible.map(p=>p.balance),tension:0,fill:true,borderWidth:2,
+      pointRadius:visible.length===1?3:0,pointHoverRadius:4,pointHitRadius:16,borderColor:lineColor,
+      backgroundColor:context=>{
+        const area=context.chart.chartArea;
+        if(!area)return lineColor+"18";
+        const fill=context.chart.ctx.createLinearGradient(0,area.top,0,area.bottom);
+        fill.addColorStop(0,lineColor+"35");fill.addColorStop(1,lineColor+"00");return fill;
+      }
     }]},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:ticks.color}}},
-      scales:{x:{ticks,grid},y:{ticks,grid}}}
+    options:{responsive:true,maintainAspectRatio:false,animation:false,
+      interaction:{mode:"index",intersect:false},
+      plugins:{legend:{display:false},tooltip:{displayColors:false,padding:12,
+        callbacks:{title:items=>items[0]?.label||"",label:item=>"Balance: "+currencyLabel(item.parsed.y)}}},
+      scales:{x:{grid:{display:false},border:{display:false},ticks:{color:ink,maxRotation:0,minRotation:0,autoSkip:true,maxTicksLimit:4,font:{family:"Inter, system-ui, sans-serif",size:12},callback:function(value){return shortDate(this.getLabelForValue(value));}}},
+        y:{border:{display:false},grid:{color:dark?"#ffffff0d":"#1826380d"},ticks:{color:ink,maxTicksLimit:5,padding:8,font:{family:"Inter, system-ui, sans-serif",size:12},callback:value=>new Intl.NumberFormat("es-PR",{notation:"compact",maximumFractionDigits:1}).format(value)}}}
+    }
   });
 }
+
 async function clearData(){
   alert("Los registros manuales históricos están protegidos en Supabase. Los resultados visibles provienen únicamente de la cuenta MT conectada.");
 }
