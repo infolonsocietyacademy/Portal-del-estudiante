@@ -2385,7 +2385,7 @@ function setPortalMenu(open, restoreFocus = false){
   const sidebar = $("sidebar");
   const dock = $("portalDock");
   const wasOpen = sidebar.classList.contains("open");
-  const persistentStudentNav = window.innerWidth > 980 && !portal.classList.contains("admin-mode");
+  const persistentStudentNav = window.innerWidth > 980 && !portal.classList.contains("admin-mode") && !document.body.classList.contains("olfxNebula");
   const expanded = Boolean(open && !persistentStudentNav && !portal.classList.contains("hidden"));
 
   if(portalMenuFocusFrame !== null){

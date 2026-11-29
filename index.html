@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<style id="olfx-private-layer">@layer olfxPrivate;</style>
+<style id="olfx-nebula-layer">@layer olfxNebula;</style>
 
 <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon.png">
 <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon.png">
@@ -88,9 +88,10 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 <link rel="stylesheet" href="./license-table.css?v=20261118-vip-active-2">
 <link rel="stylesheet" href="./student-github.css?v=20261115-flat-workspace-1">
 <link rel="stylesheet" href="./trading-calendar.css?v=20261128-v2-calendar-1">
-<link rel="stylesheet" href="./private-atelier.css?v=20261129-atelier-1">
+<link rel="preload" as="image" href="./assets/nebula-chamber.png">
+<link rel="stylesheet" href="./nebula.css?v=20261129-nebula-1">
 </head>
-<body class="trader-themed olfxPrivate atlas-dark olonMaintenancePending">
+<body class="trader-themed olfxNebula atlas-dark olonMaintenancePending">
 
 <div id="olonLoader" class="portalLoader" role="status" aria-live="polite" aria-atomic="true">
   <div class="portalLoaderGrid" aria-hidden="true"></div>
@@ -135,7 +136,7 @@ window.addEventListener("load", () => {
   <div class="homeCyberAmbient" aria-hidden="true"><div class="homeOrbitalGlobe"></div></div>
   <header class="homeTopbar">
     <a class="homeBrand" href="#auth" aria-label="OLON Society Academy - Inicio">
-      <img src="./assets/favicon.png" alt="" width="43" height="43">
+      <span class="nebulaBrandCrop"><img src="./assets/favicon.png" alt="" width="43" height="43"></span>
       <span class="homeBrandName">OLON Society <span>Academy</span></span><span class="homeBrandMeta">EDUCACIÓN · TRADING · COMUNIDAD</span>
     </a>
     <nav class="homeNav" aria-label="Navegación principal">
@@ -144,65 +145,32 @@ window.addEventListener("load", () => {
       <a href="#homeCommunity">Comunidad</a>
       <a href="#homeSupport">Soporte</a>
       <button class="traderAppearanceTrigger" type="button" data-open-appearance aria-label="Apariencia" title="Apariencia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.6 0 2.5-1.4 1.5-2.5s-.2-2.6 1.2-2.6H17a4 4 0 0 0 4-4A9 9 0 0 0 12 3Z"/><path d="M7.5 11h.01m3-4h.01m4 1h.01m3 3h.01" stroke-width="2.6"/></svg><span>Apariencia</span></button>
-      <button type="button" class="homeNavOutline" onclick="toggleAuth('signup');document.getElementById('homeAccess')?.scrollIntoView({behavior:'smooth',block:'center'})">Crear cuenta</button>
+      <button type="button" class="homeNavOutline" data-nebula-auth="signup" onclick="toggleAuth('signup');document.getElementById('homeAccess')?.scrollIntoView({behavior:'smooth',block:'center'})">Crear cuenta</button>
     </nav>
   </header>
-  <section id="homeMarketTape" class="homeMarketTape" aria-label="Cotizaciones reales del mercado">
-    <div id="homeMarketTapeMount" class="marketTapeMount"></div>
-    <p id="homeMarketTapeStatus" class="marketTapeStatus" role="status">Cargando cotizaciones…</p>
-  </section>
+
   <main class="homeMain">
     <div class="authShell homeShell">
-      <div class="authHero homeHero">
-        <div class="atelierSculpture" aria-hidden="true">
-          <svg viewBox="0 0 640 640" fill="none">
-            <defs>
-              <linearGradient id="atelierMetal" x1="100" y1="60" x2="540" y2="570" gradientUnits="userSpaceOnUse"><stop stop-color="#4b3b22"/><stop offset=".25" stop-color="#efddb2"/><stop offset=".45" stop-color="#a48a56"/><stop offset=".58" stop-color="#fff4d3"/><stop offset=".8" stop-color="#635333"/><stop offset="1" stop-color="#c9ad75"/></linearGradient>
-              <linearGradient id="atelierEdge" x1="40" y1="120" x2="570" y2="520" gradientUnits="userSpaceOnUse"><stop stop-color="#e4cc94"/><stop offset=".5" stop-color="#5d4e34"/><stop offset="1" stop-color="#dac694"/></linearGradient>
-              <radialGradient id="atelierGlow"><stop stop-color="#c9ac75" stop-opacity=".14"/><stop offset="1" stop-color="#c9ac75" stop-opacity="0"/></radialGradient>
-            </defs>
-            <circle cx="320" cy="320" r="310" fill="url(#atelierGlow)"/>
-            <g transform="rotate(-32 320 320)">
-              <ellipse cx="320" cy="320" rx="232" ry="149" stroke="url(#atelierMetal)" stroke-width="62"/>
-              <ellipse cx="320" cy="310" rx="231" ry="149" stroke="url(#atelierEdge)" stroke-width="1.5"/>
-              <ellipse cx="320" cy="330" rx="218" ry="134" stroke="#0b1216" stroke-opacity=".55" stroke-width="5"/>
-            </g>
-            <g transform="rotate(48 320 320)">
-              <ellipse cx="320" cy="320" rx="233" ry="115" stroke="url(#atelierMetal)" stroke-width="39"/>
-              <ellipse cx="320" cy="310" rx="233" ry="115" stroke="url(#atelierEdge)" stroke-width="1.5"/>
-            </g>
-            <circle cx="320" cy="320" r="287" stroke="currentColor" stroke-opacity=".1"/>
-            <path d="M320 19V34M320 606V621M19 320H34M606 320H621" stroke="currentColor" stroke-opacity=".4"/>
-          </svg>
-          <div class="atelierSculptureCaption"><span>PRECISIÓN EN CADA DECISIÓN</span><b>OLFX</b><span>OLON SOCIETY ACADEMY</span></div>
+      <section id="nebulaStage" class="authHero homeHero nebulaStage" aria-labelledby="nebulaStageTitle">
+        <div class="nebulaScenery" aria-hidden="true"></div>
+        <div class="nebulaLightBeam" aria-hidden="true"></div>
+        <div class="nebulaAtmosphere" aria-hidden="true"></div>
+        <button id="nebulaSkipIntro" type="button" class="nebulaSkipIntro" hidden>Omitir animación</button>
+        <div class="nebulaStageCenter">
+          <div class="nebulaHeroEmblem"><img src="./assets/favicon.png" alt="Escudo original de OLON Society Academy" width="300" height="300" fetchpriority="high"></div>
+          <p class="nebulaBrandLine">OLON SOCIETY ACADEMY <span>Portal del <em id="typewriterTrader" aria-hidden="true">Trader</em></span></p>
+          <div class="nebulaStageCopy">
+            <h1 id="nebulaStageTitle">Tu siguiente nivel.</h1>
+            <p>Formación. Disciplina. Evolución.</p>
+            <button type="button" class="nebulaEnter" data-nebula-auth="login" onclick="document.getElementById('homeAccess')?.scrollIntoView({behavior:'smooth',block:'center'})">ENTRAR AL PORTAL</button>
+            <a class="nebulaRecovery" href="./recuperar.html">Recuperar acceso</a>
+          </div>
         </div>
-        <div class="homeEyebrow">OLON SOCIETY ACADEMY</div>
-        <h1 aria-label="Portal del Trader">Portal del <em id="typewriterTrader" aria-hidden="true">Trader</em></h1>
-        <h2>Tu formación y tus resultados en un solo lugar</h2>
-        <p class="homeLead">Lleva tu bitácora de trading, consulta las próximas clases y analiza tu progreso de trading.</p>
-        <a class="atelierEnter" href="#homeAccess" onclick="toggleAuth('login')">Acceder a mi portal</a>
-        <div class="homeTraits" aria-label="Herramientas del portal">
-          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8M10 20V13M16 20V4M22 20V10"/></svg> Bitácora</span>
-          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 10 10-7 10 7-10 7-10-7Z"/><path d="M6 13v6c4 3 8 3 12 0v-6M22 10v7"/></svg> Clases</span>
-          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5c0 4.7-4 8.5-9 8.5-1.4 0-2.8-.3-4-1l-4.5 1.5 1.4-4.2A8 8 0 0 1 3 11.5C3 6.8 7 3 12 3s9 3.8 9 8.5Z"/></svg> Comunidad</span>
-        </div>
-        <div class="homeMarketVisual" aria-hidden="true">
-          <div class="homeMarketTop"><b>BITÁCORA OLON</b><span>Vista ilustrativa</span></div>
-          <svg class="homeChart" viewBox="0 0 600 165" preserveAspectRatio="none" role="img" aria-label="Gráfico ilustrativo de progreso">
-            <defs><linearGradient id="homeArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="homeChartStop" stop-opacity=".28"/><stop offset="1" class="homeChartStop" stop-opacity="0"/></linearGradient></defs>
-            <g stroke="#d8e9d6" stroke-opacity=".075"><path d="M0 35H600M0 70H600M0 105H600M0 140H600M60 0V165M160 0V165M260 0V165M360 0V165M460 0V165M560 0V165"/></g>
-            <path d="M0 139 L45 129 L78 138 L119 103 L154 111 L190 83 L224 93 L264 71 L299 84 L337 52 L374 65 L411 48 L447 60 L487 34 L520 41 L555 19 L600 27 V165 H0 Z" fill="url(#homeArea)"/>
-            <path d="M0 139 L45 129 L78 138 L119 103 L154 111 L190 83 L224 93 L264 71 L299 84 L337 52 L374 65 L411 48 L447 60 L487 34 L520 41 L555 19 L600 27" fill="none" class="homeChartLine" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M0 149L85 137L165 131L248 104L330 100L410 78L495 61L600 46" stroke="#d7b775" stroke-opacity=".7" stroke-width="1.8" stroke-dasharray="5 6" fill="none"/>
-            <circle cx="555" cy="19" r="4" fill="#d7b775"/>
-          </svg>
-          <div class="homeMarketKpis" aria-hidden="true"><span>REGISTRA</span><span>ANALIZA</span><span>EVOLUCIONA</span></div>
-          <div class="homeMarketFoot"><span>Seguimiento de rendimiento</span><strong>PORTAL PRIVADO</strong></div>
-        </div>
-      </div>
+        <div class="nebulaStageFoot"><span>OLON SOCIETY ACADEMY</span><a href="#homeBenefits">Explorar la academia</a><span>PUERTO RICO</span></div>
+      </section>
       <div class="authPanel authPanelGlass homeLoginCard" id="homeAccess">
-        <div class="homeCardMark"><img src="./assets/favicon.png" alt="" width="40" height="40"><span>OLON Society <em>Academy</em></span></div>
-        <div class="authPanelIntro"><span>ACCESO DE MIEMBROS</span><h2>Inicia sesión</h2><p>Entra con tu cuenta de OLON Society Academy.</p></div>
+        <div class="homeCardMark"><img src="./assets/logo.png" alt="" width="40" height="40"><span>OLON Society <em>Academy</em></span></div>
+        <div class="authPanelIntro"><span>ACCESO DE MIEMBROS</span><h2 id="nebulaAccessHeading">Inicia sesión</h2><p>Entra con tu cuenta de OLON Society Academy.</p></div>
         <div class="tabs authSegmented">
           <button id="tabLogin" type="button" class="active" onclick="toggleAuth('login')">Iniciar sesión</button>
           <button id="tabSignup" type="button" onclick="toggleAuth('signup')">Crear cuenta</button>
@@ -235,6 +203,10 @@ window.addEventListener("load", () => {
         </div>
       </div>
     </div>
+  <section id="homeMarketTape" class="homeMarketTape" aria-label="Cotizaciones reales del mercado">
+    <div id="homeMarketTapeMount" class="marketTapeMount"></div>
+    <p id="homeMarketTapeStatus" class="marketTapeStatus" role="status">Cargando cotizaciones…</p>
+  </section>
     <section class="homeBelow" id="homeBenefits" aria-label="Beneficios del portal">
       <div class="homeSectionHead"><div><div class="homeSectionLabel">DENTRO DEL PORTAL</div><h2>Herramientas para tu proceso de trading</h2></div><p>Consulta tus clases, registra tus resultados y revisa tu progreso.</p></div>
       <div class="homeFeatureGrid">
@@ -285,7 +257,7 @@ window.addEventListener("load", () => {
   <aside id="sidebar" class="sidebar portalSidebar" role="dialog" aria-labelledby="terminalToolsTitle" aria-hidden="true" tabindex="-1" inert>
     <div class="portalSidebarTop">
       <div class="brand portalBrand">
-        <h2 id="terminalToolsTitle" class="terminalToolsTitle"><span class="atelierRailMark" aria-hidden="true">O</span><span>OLON SOCIETY<small>ACADEMY</small></span><span class="sr-only"> · Tus herramientas</span></h2>
+        <h2 id="terminalToolsTitle" class="terminalToolsTitle"><img class="nebulaRailLogo" src="./assets/favicon.png" alt="" width="44" height="44"><span>OLON SOCIETY<small>ACADEMY</small></span><span class="sr-only"> · Tus herramientas</span></h2>
         <button id="portalMenuClose" type="button" class="portalSidebarClose" aria-label="Cerrar menú">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
@@ -1616,9 +1588,9 @@ window.addEventListener("load", () => {
 <script src="./maintenance.js?v=20261114-maintenance-startup-12" defer></script>
 <script src="./trading-calendar-model.js?v=20261128-v2-calendar-1" defer></script>
 <script src="./trading-calendar.js?v=20261128-v2-calendar-1" defer></script>
-<script src="./script.js?v=20261128-v2-calendar-1" defer></script>
+<script src="./script.js?v=20261129-nebula-navigation-1" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
-<script src="./appearance.js?v=20261129-atelier-1" defer></script>
+<script src="./appearance.js?v=20261129-nebula-1" defer></script>
 <script src="./trade-history.js?v=20261114-mt5-cashflow-2" defer></script>
 
 
@@ -1712,7 +1684,7 @@ window.addEventListener("load", () => {
 <script src="./copy-trade.js?v=20261119-copy-pilot-1" defer></script>
 <script src="./olon-own-connect.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./mt5-live.js?v=20261114-live-calendar-1" defer></script>
-<script src="./student-dashboard.js?v=20261115-verified-connection-labels-2" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script></body>
+<script src="./student-dashboard.js?v=20261115-verified-connection-labels-2" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./nebula-experience.js?v=20261129-nebula-1" defer></script></body>
 </html>
 
 
