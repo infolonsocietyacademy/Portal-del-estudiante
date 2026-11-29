@@ -7,7 +7,7 @@
   const password = document.getElementById("olonChangePasswordBtn");
   const sounds = document.getElementById("soundSwitch");
   const guestKey = "olon_trader_guest_appearance";
-  const defaultStyle = {mode:"dark",accent:"#6aa7ef",text:null,font:"inter",fontSize:100};
+  const defaultStyle = {mode:"light",accent:"#c52330",text:null,font:"inter",fontSize:100};
   const fonts = {
     inter:'Inter,system-ui,-apple-system,"Segoe UI",sans-serif',
     system:'system-ui,-apple-system,"Segoe UI",sans-serif',
@@ -16,8 +16,8 @@
     mono:'var(--font-mono)'
   };
   const palettes = {
-    light:{text:"#17263a",surfaces:["#f2f5fa","#ffffff","#e9eff7"]},
-    dark:{text:"#e9effa",surfaces:["#101622","#192232","#222d40"]}
+    light:{text:"#171717",surfaces:["#ffffff","#f6f6f4"]},
+    dark:{text:"#f4f4f2",surfaces:["#141414","#1e1e1d"]}
   };
   let owner = null;
   let saved = readGuest();
