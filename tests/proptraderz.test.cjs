@@ -13,12 +13,13 @@ const fixture = `<style>#nqp_test .nqp-gex-card{display:none}#nqp_test .gex-visi
 <div class="nqp-ds-panel" id="nqp_test_ds_production"><div class="nqp-gex-card" data-gex-group="futures">NQ<button class="nqp-copy-btn" data-copy="GEX Flip: 100">Copy</button></div><div class="nqp-gex-card" data-gex-group="commodities">GC</div></div>
 <div class="nqp-ds-panel" id="nqp_test_ds_eod" style="display:none"><div class="nqp-gex-card" data-gex-group="commodities">EOD GC</div></div>
 <script>window.bad=true</script><img src="https://evil.invalid" onerror="window.bad=true"><a href="javascript:alert(1)">Unsafe link</a><div style="background:url(https://evil.invalid)">Unsafe style</div></div></div>`;
-function setup(fetcher) {
+function setup(fetcher, configure = () => {}) {
   const section = fs.readFileSync('index.html', 'utf8').match(/<section id="propTraderzPage"[\s\S]*?<\/section>/)[0];
   const dom = new JSDOM('<main id="portal" class="hidden">' + section + '</main>', {runScripts:'outside-only'});
   const w = dom.window;
   w.AbortController = AbortController; w.olfxMarketAccess={allowed:()=>true};
   w.fetch = fetcher;
+  configure(w);
   w.eval(fs.readFileSync('proptraderz.js', 'utf8'));
   const page = w.document.getElementById('propTraderzPage');
   return {dom, w, page, view:w.document.getElementById('ptzFrameHost').shadowRoot, enter() {
@@ -118,7 +119,7 @@ test('OLFX desk keeps instrument selection across groups and datasets while pres
     const choose=symbol=>[...s.view.querySelectorAll('.olfxInstrumentButton')].find(b=>b.textContent===symbol).click();
     assert.equal(instrument(),'NQ');
     assert.equal(s.view.querySelector('style'),null,'remote provider CSS is not retained');
-    assert.equal(s.view.querySelector('link').getAttribute('href'),'./olfx-market-data.css?v=20261128-8');
+    assert.equal(s.view.querySelector('link').getAttribute('href'),'./olfx-market-data.css?v=20261130-update-center-1');
     assert.equal(s.view.querySelector('.nqp-sec-hdr'),null);
     assert.equal(s.view.querySelector('[style*="magenta"]'),null);
     choose('ES');assert.equal(instrument(),'ES');
@@ -134,4 +135,65 @@ test('OLFX desk keeps instrument selection across groups and datasets while pres
     assert.equal(instrument(),'ES');
     assert.equal(panel().querySelector('.gex-visible .olfxQuote').textContent,'102');
   } finally {s.dom.window.close();}
+});
+
+function updateFixture(value=100, dataset='production') {
+  const card=(symbol, amount)=>`<div class="nqp-gex-card" data-gex-group="futures"><div class="nqp-gex-card-title">${symbol}</div><div class="nqp-gex-body"><div class="nqp-gex-row"><span class="nqp-gex-lbl">DEX D+</span><span class="nqp-gex-val">${amount+10}</span></div><button class="nqp-copy-btn" data-copy="── ${symbol} KEY LEVELS | 2026-11-30 ──\nGEX Flip: ${amount}">Copy</button></div></div>`;
+  return `<div id="nqp_clock"><div class="nqp-tab-pane" id="nqp_clock_gex"><div class="nqp-dataset-bar"><button class="nqp-ds-pill active" data-dataset="${dataset}">Intraday • Nov 25, 2026, 3:09 PM ET</button></div><div class="nqp-gex-pills"><button class="nqp-gex-pill active" data-gex-group="futures">Futures</button></div><div class="nqp-ds-panel" id="nqp_clock_ds_${dataset}">${card('NQ',value)}${card('ES',value+1)}</div></div></div>`;
+}
+function fakeClock(w) {
+  let now=Date.parse('2026-11-30T12:00:00Z'), id=0;
+  const tasks=new Map(), RealDate=w.Date;
+  w.Date=class extends RealDate {constructor(...args){super(...(args.length?args:[now]));} static now(){return now;}};
+  w.setTimeout=(fn, delay)=>{tasks.set(++id,{fn,at:now+delay});return id;};
+  w.clearTimeout=key=>tasks.delete(key);
+  return async milliseconds=>{
+    const end=now+milliseconds;
+    while(true){const due=[...tasks].filter(([,task])=>task.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!due)break;now=due[1].at;tasks.delete(due[0]);due[1].fn();await tick();}
+    now=end;await tick();
+  };
+}
+test('update center uses source observation time, hides the price list and preserves dealer exports', async()=>{
+  const s=setup(async()=>({ok:true,json:async()=>({content:{rendered:updateFixture()}})}));
+  let copied='';
+  try{
+    Object.defineProperty(s.w.navigator,'clipboard',{value:{writeText:async text=>{copied=text;}}});
+    s.enter();await tick();
+    assert.equal(s.view.querySelector('.olfxLevelsHeading'),null);
+    assert.equal(s.view.querySelector('.olfxLevelsPanel').hidden,true);
+    assert.equal(s.view.querySelector('time').dateTime,'2026-11-25T20:09:00.000Z','observation time is converted from New York, never from the export date');
+    assert.equal(s.view.querySelector('.olfxCheckTime').textContent,'05:00');
+    s.view.querySelector('.ptz-tv-btn').click();await tick();
+    assert.match(copied,/NQ,aqua,dashed,-2,DEX D\+,110;/);
+    assert.match(s.view.querySelector('.olfxUpdateState').textContent,/Data copiada/);
+  }finally{s.dom.window.close();}
+});
+test('automatic checks preserve selection, detect changed points, survive errors and pause when hidden', async()=>{
+  let calls=0, value=100, fail=false, advance;
+  const s=setup(async()=>{calls++;if(fail)throw new Error('offline');return {ok:true,json:async()=>({content:{rendered:updateFixture(value)}})};},w=>{advance=fakeClock(w);});
+  try{
+    s.enter();await tick();
+    [...s.view.querySelectorAll('.olfxInstrumentButton')].find(button=>button.textContent==='ES').click();
+    value=200;
+    await advance(299000);assert.equal(calls,1);assert.equal(s.view.querySelector('.olfxCheckTime').textContent,'00:01');
+    await advance(1000);assert.equal(calls,2);
+    assert.equal(s.view.querySelector('.olfxInstrumentButton[aria-pressed="true"]').textContent,'ES');
+    assert.equal(s.view.querySelector('.gex-visible .olfxUpdateState').dataset.state,'new');
+    await advance(300000);assert.equal(calls,3);assert.equal(s.view.querySelector('.gex-visible .olfxUpdateState').dataset.state,'new','new data notice persists until copied');
+    fail=true;await advance(300000);assert.equal(calls,4);
+    assert.match(s.w.document.getElementById('ptzStatus').textContent,/Se conserva/);
+    assert.equal(s.view.querySelector('.olfxInstrumentButton[aria-pressed="true"]').textContent,'ES');
+    Object.defineProperty(s.w.document,'visibilityState',{configurable:true,value:'hidden'});
+    s.w.document.dispatchEvent(new s.w.Event('visibilitychange'));await advance(600000);assert.equal(calls,4);
+    fail=false;Object.defineProperty(s.w.document,'visibilityState',{configurable:true,value:'visible'});
+    s.w.document.dispatchEvent(new s.w.Event('visibilitychange'));await tick();assert.equal(calls,5);
+    s.w.dispatchEvent(new s.w.CustomEvent('olon:pagechange',{detail:{id:'dashboard'}}));
+    await advance(600000);assert.equal(calls,5);
+  }finally{s.dom.window.close();}
+});
+test('missing observation time is explicit and does not borrow the export date',async()=>{
+  const html=updateFixture().replace('Nov 25, 2026, 3:09 PM ET','Unknown');
+  const s=setup(async()=>({ok:true,json:async()=>({content:{rendered:html}})}));
+  try{s.enter();await tick();assert.equal(s.view.querySelector('time'),null);assert.match(s.view.textContent,/Hora no disponible/);}
+  finally{s.dom.window.close();}
 });

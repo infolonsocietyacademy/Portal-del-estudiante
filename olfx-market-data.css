@@ -103,3 +103,54 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--desk-a
 @media (max-width: 400px) {
   .nqp-gex-em, .olfxExportActions { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Indicator update center. Keep full export rows out of the visual layout. */
+.olfxLevelsPanel[hidden] { display: none !important; }
+.olfxMarketLayout { grid-template-columns: minmax(0, 1fr) minmax(230px, 285px); }
+.olfxUpdateCenter {
+  --update-gold: #d7b775;
+  min-width: 0; padding: clamp(1.2rem, 3vw, 2.5rem);
+  border: 1px solid var(--desk-border); border-radius: 16px;
+  background: radial-gradient(ellipse at 90% 0, #d7b7750d, transparent 52%), var(--desk-panel);
+}
+.olfxUpdateEyebrow { margin: 0 0 .8rem; color: var(--update-gold); font-size: .8125rem; font-weight: 650; letter-spacing: .15em; }
+.olfxUpdateTitle { margin: 0; padding-left: .9rem; border-left: 3px solid var(--update-gold); font: 700 clamp(1.4rem, 2.4vw, 2rem)/1.2 Inter, system-ui, sans-serif; letter-spacing: -.035em; }
+.olfxUpdateSubtitle { margin: .55rem 0 1.8rem 1.1rem; color: var(--desk-muted); font-size: 1rem; }
+.olfxUpdateTelemetry { display: grid; grid-template-columns: minmax(0, 1fr) 168px; align-items: center; gap: 1.5rem; }
+.olfxPublication { display: grid; justify-items: start; gap: .65rem; min-width: 0; }
+.olfxUpdateLabel { color: var(--update-gold); font-size: .75rem; font-weight: 650; letter-spacing: .11em; }
+.olfxPublicationTime { color: var(--desk-ink); font-size: clamp(1.8rem, 3.6vw, 3rem); font-weight: 700; line-height: 1.15; letter-spacing: -.05em; }
+.olfxPublicationDate { color: var(--desk-muted); font-size: .8125rem; }
+.olfxPublicationAge { color: var(--desk-muted); font-size: .875rem; }
+.olfxPublicationAge[data-stale="true"] { color: var(--update-gold); }
+.olfxPublicationUnavailable { font-size: 1.1rem; }
+.olfxCheckRing { width: 168px; aspect-ratio: 1; padding: 7px; border-radius: 50%; background: conic-gradient(var(--update-gold) var(--check-progress, 100%), #d7b77526 0); }
+.olfxCheckInner { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--desk-panel); text-align: center; padding: .8rem; }
+.olfxCheckTime { font: 700 2rem/1.2 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
+.olfxCheckInner > span { margin-top: .35rem; max-width: 115px; font-size: .875rem; line-height: 1.3; color: var(--desk-muted); }
+.olfxUpdateHint { margin: 1.6rem 0; color: var(--desk-muted); font-size: .875rem; line-height: 1.6; }
+.olfxUpdateState { display: grid; gap: .35rem; padding: 1rem 1.2rem; border: 1px solid #d7b7754d; border-radius: 10px; background: #d7b7750d; }
+.olfxUpdateState:empty { display: none; }
+.olfxUpdateState strong { color: var(--update-gold); font-size: 1.0625rem; line-height: 1.35; }
+.olfxUpdateState span { color: var(--desk-muted); font-size: .875rem; }
+.olfxUpdateState[data-state="copied"] { border-color: var(--desk-up); }
+.olfxUpdateState[data-state="copied"] strong { color: var(--desk-up); }
+.olfxUpdateCenter .olfxExportActions { margin-top: 1rem; }
+.olfxUpdateCenter .ptz-tv-btn { min-height: 54px; padding: .85rem 1rem; border: 1px solid var(--update-gold); border-radius: 10px; background: linear-gradient(105deg, #b99146, #ead49b); color: #18150e; text-align: center; font-size: 1rem; font-weight: 700; }
+.olfxUpdateCenter .ptz-tv-btn:hover { filter: brightness(1.07); }
+.olfxUpdateCenter .ptz-tv-btn:focus-visible { outline-color: var(--update-gold); }
+.olfxMarketAside { border-radius: 10px; border-top-width: 1px; }
+@media (max-width: 1050px) { .olfxMarketLayout { grid-template-columns: minmax(0, 1fr); } .olfxMarketAside { order: 0; } }
+@media (max-width: 760px) {
+  .olfxUpdateCenter { width: 100%; }
+  .olfxUpdateTelemetry { grid-template-columns: minmax(0, 1fr) 132px; gap: .8rem; }
+  .olfxCheckRing { width: 132px; padding: 5px; }
+  .olfxCheckTime { font-size: 1.75rem; }
+  .olfxPublicationTime { font-size: 1.8rem; }
+  .olfxPublicationDate { font-size: .8125rem; line-height: 1.5; }
+  .olfxUpdateSubtitle { margin-bottom: 1.5rem; }
+}
+@media (max-width: 380px) {
+  .olfxUpdateTelemetry { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .olfxCheckRing { justify-self: center; }
+}

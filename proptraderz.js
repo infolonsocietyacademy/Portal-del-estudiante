@@ -9,8 +9,47 @@
   const host = document.getElementById('ptzFrameHost');
   const status = document.getElementById('ptzStatus');
   const view = host.attachShadow({mode: 'open'});
-  let pending = null, loaded = false;
-  const visible = () => window.olfxMarketAccess?.allowed() === true && !portal.classList.contains('hidden') && !page.classList.contains('hidden');
+  const refreshMs = 5 * 60 * 1000;
+  let pending = null, loaded = false, timer = null, nextCheck = 0;
+  let selectedGroup = '', selectedDataset = '';
+  const selectedInstruments = new Map(), lastExports = new Map(), copiedExports = new Map(), unseenChanges = new Set();
+  const visible = () => window.olfxMarketAccess?.allowed() === true && !portal.classList.contains('hidden') && !page.classList.contains('hidden') && !host.hidden;
+  const active = () => visible() && document.visibilityState !== 'hidden';
+  // Dataset labels carry the observation time. The copy block's date is the
+  // export day and must never be used as the publication timestamp.
+  function observationTime(label, meta) {
+    const match = label.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})(?:,\s*(20\d{2}))?,\s*(\d{1,2}):(\d{2})\s*(AM|PM)\s*(ET|EST|EDT)\b/i);
+    if (!match) return null;
+    const month = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(match[1].toLowerCase());
+    const now = new Date();
+    const knownYear = match[3] || meta.match(/observed\s+(20\d{2})-/i)?.[1];
+    let year = Number(knownYear || now.getUTCFullYear());
+    const hour = Number(match[4]) % 12 + (/pm/i.test(match[6]) ? 12 : 0);
+    function inNewYork() {
+      const wall = Date.UTC(year, month, Number(match[2]), hour, Number(match[5]));
+      const offset = new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York',timeZoneName:'shortOffset'}).formatToParts(new Date(wall)).find(part => part.type === 'timeZoneName')?.value.match(/GMT([+-]\d+)/);
+      return wall - Number(offset?.[1] || -5) * 3600000;
+    }
+    let result = inNewYork();
+    if (!knownYear && result > now.getTime() + 86400000) {year--; result = inNewYork();}
+    return Number.isFinite(result) ? result : null;
+  }
+  function updateClocks() {
+    const remaining = Math.max(0, Math.ceil((nextCheck - Date.now()) / 1000));
+    view.querySelectorAll('.olfxCheckTime').forEach(node => {node.textContent = pending ? '…' : `${String(Math.floor(remaining / 60)).padStart(2,'0')}:${String(remaining % 60).padStart(2,'0')}`;});
+    view.querySelectorAll('.olfxCheckRing').forEach(node => node.style.setProperty('--check-progress', String(Math.min(100, remaining / 300 * 100)) + '%'));
+    view.querySelectorAll('[data-observed]').forEach(node => {
+      const minutes = Math.floor((Date.now() - Number(node.dataset.observed)) / 60000);
+      node.textContent = minutes < 0 ? 'La fuente indica una hora futura; revisa su fecha.' : minutes < 1 ? 'Publicada hace menos de un minuto' : minutes < 60 ? `Publicada hace ${minutes} minutos` : minutes < 1440 ? `Publicada hace ${Math.floor(minutes / 60)} h ${minutes % 60} min` : `Publicada hace ${Math.floor(minutes / 1440)} días`;
+      node.dataset.stale = String(minutes >= 1440);
+    });
+  }
+  function schedule() {
+    clearTimeout(timer); timer = null;
+    if (!active()) return;
+    updateClocks();
+    timer = setTimeout(() => {if (active() && Date.now() >= nextCheck && !pending) void open(true); else schedule();}, 1000);
+  }
   const safeStyle = value => !/url\s*\(|@import|expression\s*\(|<\/style/i.test(value);
   function sanitize(element) {
     const tags = new Set(['DIV', 'SPAN', 'BUTTON', 'P', 'SMALL', 'STRONG', 'B', 'BR', 'EM', 'H2', 'H3', 'H4']);
@@ -35,7 +74,7 @@
     // OLFX owns the presentation. Only sanitized market content comes from the source.
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = './olfx-market-data.css?v=20261128-8';
+    style.href = './olfx-market-data.css?v=20261130-update-center-1';
     const root = document.createElement('div');
     root.id = source.id;
     root.className = 'olfxDataRoot';
@@ -57,8 +96,11 @@
     datasetSelect.className = 'olfxDatasetSelect';
     datasetSelect.setAttribute('aria-label', 'Conjunto de datos');
     const datasetNames = {production: 'Sesión del mercado', eod: 'Cierre · Experimental', intraday: 'Intradia · Experimental'};
+    const observations = new Map();
     content.querySelectorAll('.nqp-ds-pill').forEach(button => {
       button.title = plainLabel(button.textContent);
+      const meta = [...source.querySelectorAll('[id*="_ds_meta_"]')].find(node => node.id.endsWith('_ds_meta_' + button.dataset.dataset))?.textContent || '';
+      observations.set(button.dataset.dataset, {time: observationTime(button.title, meta), label: button.title});
       button.textContent = datasetNames[button.dataset.dataset] || button.title;
       const option = document.createElement('option'); option.value = button.dataset.dataset; option.textContent = button.textContent;
       option.selected = button.classList.contains('active'); datasetSelect.append(option);
@@ -102,10 +144,9 @@
       const body = card.querySelector('.nqp-gex-body');
       if (!body) return;
       const levels = document.createElement('div'); levels.className = 'olfxLevelsPanel';
-      const heading = document.createElement('div'); heading.className = 'olfxLevelsHeading';
-      const headingName = document.createElement('strong'); headingName.textContent = 'Mapa de niveles';
-      const headingHint = document.createElement('span'); headingHint.textContent = 'Referencia · Precio';
-      heading.append(headingName, headingHint); levels.append(heading);
+      // Retain the rows solely for complete TradingView exports (including DEX
+      // and dealer levels); the long price list is no longer part of the UI.
+      levels.hidden = true;
       const aside = document.createElement('aside'); aside.className = 'olfxMarketAside'; aside.setAttribute('aria-label', 'Movimiento esperado y exportación');
       const asideTitle = document.createElement('h3'); asideTitle.textContent = 'Expected Move'; aside.append(asideTitle);
       const actions = document.createElement('div'); actions.className = 'olfxExportActions';
@@ -129,7 +170,36 @@
       const exportTitle = document.createElement('h3'); exportTitle.textContent = 'Llevar a tu gráfica';
       const exportNote = document.createElement('p'); exportNote.textContent = 'Copia la data de este mercado y pégala en tu indicador.';
       aside.append(exportTitle, exportNote, actions, details);
-      body.classList.add('olfxMarketLayout'); body.replaceChildren(levels, aside);
+      const center = document.createElement('section'); center.className = 'olfxUpdateCenter';
+      center.setAttribute('aria-label', 'Centro de actualización del indicador');
+      const element = (tag, className, text) => {const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node;};
+      const eyebrow = element('p', 'olfxUpdateEyebrow', 'OLFX / INDICATOR DATA');
+      const title = element('h3', 'olfxUpdateTitle', 'Centro de actualización');
+      const subtitle = element('p', 'olfxUpdateSubtitle', 'Data para tu indicador');
+      const telemetry = element('div', 'olfxUpdateTelemetry');
+      const publication = element('div', 'olfxPublication');
+      publication.append(element('span', 'olfxUpdateLabel', 'ÚLTIMA DATA PUBLICADA'));
+      const dataset = card.closest('.nqp-ds-panel')?.id.split('_ds_').at(-1) || 'production';
+      const observed = observations.get(dataset);
+      if (observed?.time) {
+        const time = element('time', 'olfxPublicationTime', new Intl.DateTimeFormat('es-PR', {timeZone:'America/Puerto_Rico',hour:'numeric',minute:'2-digit'}).format(new Date(observed.time)));
+        time.dateTime = new Date(observed.time).toISOString();
+        const date = element('span', 'olfxPublicationDate', new Intl.DateTimeFormat('es-PR', {timeZone:'America/Puerto_Rico',dateStyle:'medium'}).format(new Date(observed.time)) + ' · PUERTO RICO');
+        const age = element('span', 'olfxPublicationAge'); age.dataset.observed = String(observed.time);
+        publication.append(time, date, age);
+      } else {
+        publication.append(element('strong', 'olfxPublicationUnavailable', 'Hora no disponible'), element('span', 'olfxPublicationDate', 'La fuente no indicó una fecha y hora verificables.'));
+      }
+      const ring = element('div', 'olfxCheckRing');
+      const ringText = element('div', 'olfxCheckInner');
+      const counter = element('strong', 'olfxCheckTime', '05:00'); counter.setAttribute('aria-label', 'Tiempo hasta la próxima comprobación');
+      ringText.append(counter, element('span', '', 'Próxima comprobación')); ring.append(ringText);
+      telemetry.append(publication, ring);
+      const note = element('p', 'olfxUpdateHint', 'Comprobamos cada 5 minutos si la fuente publicó nuevos niveles.');
+      const state = element('div', 'olfxUpdateState'); state.setAttribute('role', 'status');
+      center.append(eyebrow, title, subtitle, telemetry, note, state);
+      card._olfxUpdate = {state, actions, center, dataset};
+      body.classList.add('olfxMarketLayout'); body.replaceChildren(center, levels, aside);
     });
     root.append(content);
     view.replaceChildren(style, root);
@@ -137,7 +207,6 @@
     instruments.className = 'olfxInstrumentNav';
     instruments.setAttribute('role', 'group'); instruments.setAttribute('aria-label', 'Seleccionar instrumento');
     content.querySelector('.nqp-gex-pills')?.after(instruments);
-    const selectedInstruments = new Map();
     const updateMarkets = () => {
       const group = root.querySelector('.nqp-gex-pill.active')?.dataset.gexGroup || 'futures';
       const dataset = root.querySelector('.nqp-ds-pill.active')?.dataset.dataset || 'production';
@@ -166,6 +235,7 @@
     }));
     root.querySelectorAll('.nqp-ds-pill').forEach(button => button.addEventListener('click', () => {
       const dataset = button.dataset.dataset;
+      selectedDataset = dataset;
       datasetSelect.value = dataset;
       root.querySelectorAll('.nqp-ds-pill').forEach(item => {
         item.classList.toggle('active', item === button);
@@ -220,60 +290,88 @@
       });
       return rows.join('\n');
     }
-    async function copyLevels(value, message) {
+    async function copyLevels(value, message, onSuccess) {
       if (!value) {status.textContent = 'Esta tarjeta no tiene niveles disponibles para copiar.'; return;}
       try {
         await navigator.clipboard.writeText(value);
         status.textContent = message;
+        onSuccess?.();
       } catch { status.textContent = 'El navegador no permitió copiar los niveles. Revisa el permiso del portapapeles.'; }
     }
     root.querySelectorAll('.ptz-tv-btn').forEach(button => button.remove());
     root.querySelectorAll('.nqp-copy-btn').forEach(button => {
       const raw = button.dataset.copy || '';
       const card = button.closest('.nqp-gex-card');
-      if (!tradingViewExport(raw, card)) {button.remove(); return;}
+      const value = tradingViewExport(raw, card);
+      if (!value) {button.remove(); return;}
+      const update = card?._olfxUpdate;
+      const key = (update?.dataset || 'production') + ':' + raw.match(/──\s*([A-Z0-9!]+)/i)?.[1];
+      const previous = lastExports.get(key);
+      if (previous && previous !== value) unseenChanges.add(key);
+      lastExports.set(key, value);
+      const stateText = () => {
+        if (!update) return;
+        const copied = copiedExports.get(key) === value;
+        update.state.dataset.state = copied ? 'copied' : unseenChanges.has(key) ? 'new' : 'ready';
+        update.state.replaceChildren();
+        const heading = document.createElement('strong'); heading.textContent = copied ? 'Data copiada' : unseenChanges.has(key) ? 'Nueva data disponible' : 'Data disponible para tu indicador';
+        const hint = document.createElement('span'); hint.textContent = copied ? 'Pégala en los ajustes de tu indicador de TradingView.' : 'Copia los niveles y actualiza tu indicador de TradingView.';
+        update.state.append(heading, hint);
+      };
+      stateText();
       const tvButton = document.createElement('button');
       tvButton.type = 'button';
       tvButton.className = 'nqp-copy-btn ptz-tv-btn';
       tvButton.textContent = 'Copy for TradingView';
       tvButton.title = 'Copia los niveles en formato TradingView, compatible con OLFX DATA V1.5';
-      tvButton.addEventListener('click', () => copyLevels(tradingViewExport(raw, card), 'Formato TradingView copiado. Pégalo en la DATA de OLFX V1.5 o en un indicador compatible.'));
+      tvButton.addEventListener('click', () => copyLevels(value, 'Formato TradingView copiado. Pégalo en la DATA de OLFX V1.5 o en un indicador compatible.', () => {copiedExports.set(key, value); unseenChanges.delete(key); stateText();}));
       button.replaceWith(tvButton);
+      if (update) {update.actions.remove(); update.center.append(update.actions);}
     });
-    root.querySelector('.nqp-gex-pill.active')?.click();
-    root.querySelector('.nqp-ds-pill.active')?.click();
+    root.querySelectorAll('.nqp-gex-pill').forEach(button => button.addEventListener('click', () => {selectedGroup = button.dataset.gexGroup;}));
+    ([...root.querySelectorAll('.nqp-gex-pill')].find(button => button.dataset.gexGroup === selectedGroup) || root.querySelector('.nqp-gex-pill.active'))?.click();
+    ([...root.querySelectorAll('.nqp-ds-pill')].find(button => button.dataset.dataset === selectedDataset) || root.querySelector('.nqp-ds-pill.active'))?.click();
     return source.querySelector('.nqp-hdr-sub')?.textContent.trim();
   }
   function stop() {
+    clearTimeout(timer); timer = null;
     pending?.abort(); pending = null; loaded = false;
     view.replaceChildren();
     host.removeAttribute('aria-busy');
   }
-  async function open() {
-    if (!visible() || pending || loaded) return;
+  async function open(refresh = false) {
+    if (!active() || pending || (loaded && !refresh)) return;
     const controller = new AbortController();
     pending = controller;
     const timeout = setTimeout(() => controller.abort(), 25000);
     const subtitle = document.getElementById('pageSubtitle');
     if (subtitle) subtitle.textContent = 'OLFX Market Data · Mesa de opciones';
-    status.textContent = 'Cargando GEX Levels & Expected Move…';
+    status.textContent = loaded ? 'Comprobando si hay nuevos niveles…' : 'Cargando data para tu indicador…';
     host.setAttribute('aria-busy', 'true');
     try {
       const response = await fetch(endpoint, {signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store'});
       if (!response.ok) throw new Error('Fuente no disponible.');
       const data = await response.json();
       if (pending !== controller || !visible()) return;
-      const updated = render(data?.content?.rendered || '');
+      render(data?.content?.rendered || '');
       loaded = true;
-      status.textContent = updated || 'GEX Levels & Expected Move · Fuente: PropTraderz.com';
+      status.textContent = 'Última comprobación: ' + new Intl.DateTimeFormat('es-PR', {timeZone:'America/Puerto_Rico',hour:'numeric',minute:'2-digit'}).format(new Date()) + ' PR · Fuente: PropTraderz.com';
     } catch {
-      if (pending === controller) status.textContent = 'No se pudieron cargar los niveles de PropTraderz. Pulsa Recargar para reintentar.';
+      if (pending === controller) status.textContent = 'No se pudieron cargar los niveles de PropTraderz. ' + (loaded ? 'Se conserva la última data cargada. ' : '') + 'Pulsa Recargar para reintentar.';
     } finally {
       clearTimeout(timeout);
-      if (pending === controller) {pending = null; host.removeAttribute('aria-busy');}
+      if (pending === controller) {pending = null; host.removeAttribute('aria-busy'); nextCheck = Date.now() + refreshMs; schedule();}
     }
   }
-  document.getElementById('ptzReload').addEventListener('click', () => {stop(); open();});
+  document.getElementById('ptzReload').addEventListener('click', () => {void open(true);});
+  document.querySelectorAll('[data-gex-view]').forEach(button => button.addEventListener('click', () => {
+    queueMicrotask(() => {if (!visible()) stop(); else void open();});
+  }));
+  document.addEventListener('visibilitychange', () => {
+    if (!active()) {clearTimeout(timer); timer = null;}
+    else if (!loaded || Date.now() >= nextCheck) void open(true);
+    else schedule();
+  });
   const fullscreen = document.getElementById('ptzFullscreen');
   if (!page.requestFullscreen) fullscreen.hidden = true;
   fullscreen.addEventListener('click', async () => {
