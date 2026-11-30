@@ -1,5 +1,5 @@
 import {loadCalendar} from './calendar.mjs';
-import {BLS_SERIES,FRED_SERIES,blsPoints,fredPoints,transform,metric,outlook} from './core.mjs';
+import {BLS_SERIES,FRED_SERIES,blsPoints,fredPoints,transform,metric,inflationMetric,outlook} from './core.mjs';
 const cors = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store'};
 const env=Deno.env.toObject();
 function secret(provider:string) {
@@ -32,7 +32,7 @@ async function load() {
         for(const [id,seriesId] of Object.entries(BLS_SERIES)){
           const points=blsPoints(data.Results?.series?.find((s:any)=>s.seriesID===seriesId));
           const history=transform(points,id==='cpi'||id==='core'?'yoy':id==='payrolls'?'change':'level');
-          metrics.push(metric(id,history,'BLS',seriesId,now));
+          metrics.push(id==='cpi'||id==='core'?inflationMetric(id,points,'BLS',seriesId,now):metric(id,history,'BLS',seriesId,now));
         }
         providers.bls=metrics.filter(m=>m.source==='BLS' && m.value!==null).length===4?'ok':'partial';
         if(providers.bls!=='ok')errors.push('BLS: algunas series no están disponibles.');
@@ -52,7 +52,7 @@ async function load() {
     })()
   ]);
   for(const [id,sourceId] of Object.entries({...BLS_SERIES,...FRED_SERIES}))if(!metrics.some(m=>m.id===id))metrics.push(metric(id,[],Object.hasOwn(BLS_SERIES,id)?'BLS':'FRED',sourceId,now));
-  return {version:4,calendar:await calendarPromise,checkedAt:now.toISOString(),providers,errors,metrics,outlook:outlook(metrics)};
+  return {version:5,calendar:await calendarPromise,checkedAt:now.toISOString(),providers,errors,metrics,outlook:outlook(metrics)};
 }
 Deno.serve(async(req:Request)=>{
   if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
@@ -62,8 +62,8 @@ Deno.serve(async(req:Request)=>{
   try{
     const now=new Date(), rows=await db('id=eq.main&select=*'), cached=rows[0];
     if(!cached)throw new Error('cache_unavailable');
-    if(cached.payload?.version===4 && Date.parse(cached.refresh_after)>now.getTime())return new Response(JSON.stringify({...cached.payload,nextCheckAt:cached.refresh_after,servedFromCache:true}),{headers:cors});
-    const lease=await db(`id=eq.main&locked_until=lt.${encodeURIComponent(now.toISOString())}${cached.payload?.version===4?'&refresh_after=lte.'+encodeURIComponent(now.toISOString()):''}`,'PATCH',{locked_until:new Date(now.getTime()+90000).toISOString()});
+    if(cached.payload?.version===5 && Date.parse(cached.refresh_after)>now.getTime())return new Response(JSON.stringify({...cached.payload,nextCheckAt:cached.refresh_after,servedFromCache:true}),{headers:cors});
+    const lease=await db(`id=eq.main&locked_until=lt.${encodeURIComponent(now.toISOString())}${cached.payload?.version===5?'&refresh_after=lte.'+encodeURIComponent(now.toISOString()):''}`,'PATCH',{locked_until:new Date(now.getTime()+90000).toISOString()});
     if(!lease.length){
       if(cached.payload)return new Response(JSON.stringify({...cached.payload,nextCheckAt:new Date(now.getTime()+15000).toISOString(),refreshing:true}),{headers:cors});
       return new Response(JSON.stringify({error:'refresh_in_progress',message:'Preparando la primera lectura macroeconómica. Reintenta en unos segundos.'}),{status:503,headers:{...cors,'Retry-After':'10'}});

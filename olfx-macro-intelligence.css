@@ -327,6 +327,36 @@ th:last-child,td:last-child {text-align:right}
  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 /* Keep the mobile opening compact and chart labels legible. */
+.basisNote {font:400 14px/1.7 Inter,system-ui,sans-serif;color:var(--mi-muted);margin:14px 0 0;padding-left:12px;border-left:2px solid var(--mi-accent)}
+.metricGap {font-size:12px;line-height:1.6;color:var(--mi-muted);margin:12px 0}
+.agendaOverview {display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 0;margin-bottom:12px;border-top:1px solid var(--mi-line);border-bottom:1px solid var(--mi-line)}
+.agendaOverview>div:first-child {display:flex;align-items:baseline;gap:12px}
+.agendaOverview strong {font:400 32px var(--mi-mono)}
+.agendaOverview span:not(.impact) {font-size:14px;color:var(--mi-muted)}
+.impactLegend {display:flex;flex-wrap:wrap;gap:8px}
+.impactHigh {--impact-color:#ff626b;--impact-bg:rgba(255,80,96,.10)}
+.impactMedium {--impact-color:#ffab57;--impact-bg:rgba(255,148,51,.10)}
+:host-context(body:not(.atlas-dark)) .impactHigh {--impact-color:#bd2336;--impact-bg:rgba(189,35,54,.07)}
+:host-context(body:not(.atlas-dark)) .impactMedium {--impact-color:#a64b00;--impact-bg:rgba(166,75,0,.07)}
+.impact {display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:500;color:var(--impact-color);background:var(--impact-bg);border:1px solid currentColor;border-radius:6px;padding:5px 9px;line-height:1.5}
+.impact i {width:7px;height:7px;flex:none;background:currentColor;border-radius:2px}
+.event {border-left:3px solid var(--impact-color);padding:24px;gap:22px}
+.event::before {border-color:var(--impact-color)}
+.eventTime span {font-size:16px;color:var(--mi-ink);font-variant-numeric:tabular-nums}
+.eventTime small {font-size:13px}
+.eventLabel {margin-bottom:12px}
+.eventBody h3 {font-size:24px;font-weight:500;letter-spacing:-.4px}
+.eventCountdown {border:1px solid var(--mi-line);font-variant-numeric:tabular-nums}
+.nextNews {border-left:3px solid var(--impact-color)}
+.nextNews .impact {margin-bottom:16px}
+@media(max-width:680px) {
+ .agendaOverview {align-items:start;flex-direction:column;gap:14px;padding:16px 0}
+ .agendaOverview strong {font-size:26px}.agendaOverview>div:first-child {gap:10px}
+ .eventList {padding:0;border:0;margin:0}.event::before {display:none}
+ .event {padding:20px 16px}.eventTime {gap:8px}
+ .eventBody h3 {font-size:22px}.eventTime span {font-size:16px}
+ .impact {font-size:14px}.basisNote {font-size:14px}
+}
 .refresh .refreshCaption {font-size:14px;line-height:1.5;color:var(--mi-ink)}
 @media(max-width:680px) {
  .heading {padding:22px 0 26px}.heading h1 {font-size:42px}
