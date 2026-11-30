@@ -64,6 +64,68 @@
     }
     return element;
   }
+  const levelNumbers = value => (value.match(/-?[0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?/g) || [])
+    .map(token => Number(token.replaceAll(',', ''))).filter(value => Number.isFinite(value) && value > 0);
+  function radarData(card, reference) {
+    const resistance = [], support = [];
+    let flip = null;
+    const collect = (label, values) => {
+      if (/^call resistance(?: 0dte)?$|^resistance \(net gex\)$/i.test(label)) resistance.push(...values);
+      if (/^put support(?: 0dte)?$|^support \(net gex\)$/i.test(label)) support.push(...values);
+      if (/^gex flip(?: point)?$/i.test(label) && flip === null) flip = values[0] ?? null;
+    };
+    const raw = card.querySelector('.nqp-copy-btn')?.dataset.copy || '';
+    for (const line of raw.split('\n')) {
+      const split = line.indexOf(':');
+      if (split >= 0) collect(line.slice(0, split).trim(), levelNumbers(line.slice(split + 1)));
+    }
+    card.querySelectorAll('.nqp-gex-row').forEach(row => {
+      const label = row.querySelector('.nqp-gex-lbl')?.cloneNode(true);
+      label?.querySelectorAll('.nqp-tip').forEach(node => node.remove());
+      const name = (label?.textContent || '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').trim();
+      const values = [...row.querySelectorAll('.nqp-gex-lvl,.nqp-gex-val')].flatMap(node => levelNumbers(node.textContent));
+      collect(name, values);
+    });
+    const price = reference && levelNumbers(reference)[0] || null;
+    return {price, flip,
+      resistance: price === null ? null : resistance.filter(value => value >= price).sort((a,b) => a-b)[0] ?? null,
+      support: price === null ? null : support.filter(value => value <= price).sort((a,b) => b-a)[0] ?? null};
+  }
+  function buildRadar(data) {
+    const element = (tag, className, text) => {const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node;};
+    const format = value => value === null ? '—' : new Intl.NumberFormat('en-US', {maximumFractionDigits: 8}).format(value);
+    const radar = element('div', 'olfxRadar');
+    const reference = element('div', 'olfxRadarReference');
+    reference.append(element('span', '', 'Precio de referencia'), element('strong', 'olfxRadarPrice', format(data.price)));
+    radar.append(reference);
+    const row = (label, value, tone, hint) => {
+      const node = element('div', 'olfxRadarRow'); node.dataset.kind = tone;
+      node.append(element('span', 'olfxRadarLabel', label), element('strong', 'olfxRadarValue', format(value)), element('span', 'olfxRadarHint', hint));
+      radar.append(node);
+    };
+    const distance = value => data.price === null ? 'Precio no disponible' : value === null ? 'Sin nivel disponible' : `A ${format(Math.abs(value - data.price))} pts`;
+    row('Resistencia cercana', data.resistance, 'resistance', distance(data.resistance));
+    row('GEX Flip', data.flip, 'pivot', data.flip === null ? 'Sin nivel disponible' : data.price === null ? 'Precio no disponible' : data.price > data.flip ? 'Precio por encima' : data.price < data.flip ? 'Precio por debajo' : 'Precio en el nivel');
+    row('Soporte cercano', data.support, 'support', distance(data.support));
+    if (data.support !== null && data.resistance !== null && data.resistance > data.support) {
+      const range = element('div', 'olfxRadarRange');
+      range.setAttribute('role', 'img');
+      range.setAttribute('aria-label', `Precio de referencia ${format(data.price)}, entre soporte ${format(data.support)} y resistencia ${format(data.resistance)}`);
+      const track = element('div', 'olfxRadarTrack');
+      const marker = element('span', 'olfxRadarMarker');
+      marker.style.left = `${(data.price - data.support) / (data.resistance - data.support) * 100}%`;
+      track.append(marker);
+      if (data.flip !== null && data.flip >= data.support && data.flip <= data.resistance) {
+        const flip = element('span', 'olfxRadarFlip');
+        flip.style.left = `${(data.flip - data.support) / (data.resistance - data.support) * 100}%`;
+        flip.title = 'GEX Flip ' + format(data.flip); track.append(flip);
+      }
+      const bounds = element('div', 'olfxRadarBounds');
+      bounds.append(element('span', '', format(data.support)), element('span', '', format(data.resistance)));
+      range.append(track, bounds); radar.append(range);
+    }
+    return radar;
+  }
   function render(html) {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const pane = doc.querySelector('.nqp-tab-pane[id$="_gex"]');
@@ -74,7 +136,7 @@
     // OLFX owns the presentation. Only sanitized market content comes from the source.
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = './olfx-market-data.css?v=20261130-update-center-1';
+    style.href = './olfx-market-data.css?v=20261130-radar-1';
     const root = document.createElement('div');
     root.id = source.id;
     root.className = 'olfxDataRoot';
@@ -123,6 +185,8 @@
     });
     content.querySelectorAll('.nqp-gex-card').forEach(card => {
       const price = card.querySelector('.nqp-gex-card-price');
+      const reference = price?.textContent.match(/Price:\s*([0-9,.]+)/i)?.[1] || '';
+      const radar = buildRadar(radarData(card, reference));
       if (price) {
         const quote = price.textContent.match(/Price:\s*([0-9,.]+)/i)?.[1];
         const previous = price.textContent.match(/Prev Close:\s*([0-9,.]+)/i)?.[1];
@@ -147,17 +211,10 @@
       // Retain the rows solely for complete TradingView exports (including DEX
       // and dealer levels); the long price list is no longer part of the UI.
       levels.hidden = true;
-      const aside = document.createElement('aside'); aside.className = 'olfxMarketAside'; aside.setAttribute('aria-label', 'Movimiento esperado y exportación');
-      const asideTitle = document.createElement('h3'); asideTitle.textContent = 'Expected Move'; aside.append(asideTitle);
       const actions = document.createElement('div'); actions.className = 'olfxExportActions';
       const details = document.createElement('div'); details.className = 'olfxSourceNotes';
       for (const item of [...body.children]) {
-        if (item.classList.contains('nqp-gex-em')) {
-          item.querySelectorAll('.nqp-gex-em-levels').forEach(bounds => {
-            for (const node of [...bounds.childNodes]) if (node.nodeType === Node.TEXT_NODE) node.remove();
-          });
-          aside.append(item);
-        }
+        if (item.classList.contains('nqp-gex-em')) item.remove();
         else if (item.classList.contains('nqp-copy-btn')) actions.append(item);
         else if (item.classList.contains('nqp-gex-row')) {
           const label = item.querySelector('.nqp-gex-lbl')?.textContent || '';
@@ -167,15 +224,12 @@
           item.className = 'olfxGroupHeading'; levels.append(item);
         } else if (item.textContent.trim()) {item.className = 'olfxSourceNote'; details.append(item);}
       }
-      const exportTitle = document.createElement('h3'); exportTitle.textContent = 'Llevar a tu gráfica';
-      const exportNote = document.createElement('p'); exportNote.textContent = 'Copia la data de este mercado y pégala en tu indicador.';
-      aside.append(exportTitle, exportNote, actions, details);
-      const center = document.createElement('section'); center.className = 'olfxUpdateCenter';
-      center.setAttribute('aria-label', 'Centro de actualización del indicador');
+      const center = document.createElement('section'); center.className = 'olfxUpdateCenter olfxRadarCenter';
+      center.setAttribute('aria-label', 'Radar de niveles clave');
       const element = (tag, className, text) => {const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node;};
-      const eyebrow = element('p', 'olfxUpdateEyebrow', 'OLFX / INDICATOR DATA');
-      const title = element('h3', 'olfxUpdateTitle', 'Centro de actualización');
-      const subtitle = element('p', 'olfxUpdateSubtitle', 'Data para tu indicador');
+      const eyebrow = element('p', 'olfxUpdateEyebrow', 'OLFX / MARKET DATA');
+      const title = element('h3', 'olfxUpdateTitle', 'Radar de niveles clave');
+      const subtitle = element('p', 'olfxUpdateSubtitle', 'Niveles respecto al precio de referencia publicado');
       const telemetry = element('div', 'olfxUpdateTelemetry');
       const publication = element('div', 'olfxPublication');
       publication.append(element('span', 'olfxUpdateLabel', 'ÚLTIMA DATA PUBLICADA'));
@@ -190,16 +244,19 @@
       } else {
         publication.append(element('strong', 'olfxPublicationUnavailable', 'Hora no disponible'), element('span', 'olfxPublicationDate', 'La fuente no indicó una fecha y hora verificables.'));
       }
-      const ring = element('div', 'olfxCheckRing');
-      const ringText = element('div', 'olfxCheckInner');
+      const ring = element('div', 'olfxRadarCheck');
+      const ringText = element('div', 'olfxRadarCheckInner');
       const counter = element('strong', 'olfxCheckTime', '05:00'); counter.setAttribute('aria-label', 'Tiempo hasta la próxima comprobación');
-      ringText.append(counter, element('span', '', 'Próxima comprobación')); ring.append(ringText);
+      ringText.append(element('span', '', 'Próxima comprobación'), counter); ring.append(ringText);
       telemetry.append(publication, ring);
       const note = element('p', 'olfxUpdateHint', 'Comprobamos cada 5 minutos si la fuente publicó nuevos niveles.');
       const state = element('div', 'olfxUpdateState'); state.setAttribute('role', 'status');
-      center.append(eyebrow, title, subtitle, telemetry, note, state);
+      center.append(eyebrow, title, subtitle, radar, telemetry, note, state, actions);
+      const exportNote = element('p', 'olfxRadarExportNote', 'Copia los niveles actualizados a tu indicador.');
+      actions.append(exportNote);
+      details.hidden = true;
       card._olfxUpdate = {state, actions, center, dataset};
-      body.classList.add('olfxMarketLayout'); body.replaceChildren(center, levels, aside);
+      body.classList.add('olfxMarketLayout'); body.replaceChildren(center, levels, details);
     });
     root.append(content);
     view.replaceChildren(style, root);
@@ -326,7 +383,7 @@
       tvButton.title = 'Copia los niveles en formato TradingView, compatible con OLFX DATA V1.5';
       tvButton.addEventListener('click', () => copyLevels(value, 'Formato TradingView copiado. Pégalo en la DATA de OLFX V1.5 o en un indicador compatible.', () => {copiedExports.set(key, value); unseenChanges.delete(key); stateText();}));
       button.replaceWith(tvButton);
-      if (update) {update.actions.remove(); update.center.append(update.actions);}
+      if (update) update.center.append(update.actions);
     });
     root.querySelectorAll('.nqp-gex-pill').forEach(button => button.addEventListener('click', () => {selectedGroup = button.dataset.gexGroup;}));
     ([...root.querySelectorAll('.nqp-gex-pill')].find(button => button.dataset.gexGroup === selectedGroup) || root.querySelector('.nqp-gex-pill.active'))?.click();

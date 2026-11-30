@@ -119,7 +119,7 @@ test('OLFX desk keeps instrument selection across groups and datasets while pres
     const choose=symbol=>[...s.view.querySelectorAll('.olfxInstrumentButton')].find(b=>b.textContent===symbol).click();
     assert.equal(instrument(),'NQ');
     assert.equal(s.view.querySelector('style'),null,'remote provider CSS is not retained');
-    assert.equal(s.view.querySelector('link').getAttribute('href'),'./olfx-market-data.css?v=20261130-update-center-1');
+    assert.equal(s.view.querySelector('link').getAttribute('href'),'./olfx-market-data.css?v=20261130-radar-1');
     assert.equal(s.view.querySelector('.nqp-sec-hdr'),null);
     assert.equal(s.view.querySelector('[style*="magenta"]'),null);
     choose('ES');assert.equal(instrument(),'ES');
@@ -195,5 +195,42 @@ test('missing observation time is explicit and does not borrow the export date',
   const html=updateFixture().replace('Nov 25, 2026, 3:09 PM ET','Unknown');
   const s=setup(async()=>({ok:true,json:async()=>({content:{rendered:html}})}));
   try{s.enter();await tick();assert.equal(s.view.querySelector('time'),null);assert.match(s.view.textContent,/Hora no disponible/);}
+  finally{s.dom.window.close();}
+});
+
+function radarFixture(price = '26,034', block = null, rows = '') {
+  const raw = block ?? '── NQ KEY LEVELS | 2026-11-30 ──\nGEX Flip: 26,000\nGEX Flip 0DTE: 26,030\nCall Resistance: 26,600, 26,200, 25,999\nCall Resistance 0DTE: 26,180\nPut Support: 25,850, 25,800, 26,050\nResistance (net GEX): 26,150\nSupport (net GEX): 25,900\nExpected Move Daily (±625)\nHigh: 26,659\nLow: 25,409';
+  return updateFixture().replace(/<div class="nqp-gex-body">[\s\S]*?<\/button>/, `<div class="nqp-gex-card-price">NQ Futures • Price: ${price} • Prev Close: 26,000</div><div class="nqp-gex-body">${rows}<div class="nqp-gex-em"><div class="nqp-gex-em-box">Expected Move Daily ±625</div></div><button class="nqp-copy-btn" data-copy="${raw}">Copy</button>`);
+}
+test('radar finds the nearest levels on the correct side, keeps primary flip and removes Expected Move cards', async()=>{
+  const s=setup(async()=>({ok:true,json:async()=>({content:{rendered:radarFixture()}})}));
+  try {
+    s.enter();await tick();
+    const radar=s.view.querySelector('.olfxRadar');
+    const row=kind=>radar.querySelector(`[data-kind="${kind}"]`);
+    assert.match(row('resistance').textContent,/26,150.*A 116 pts/);
+    assert.match(row('support').textContent,/25,900.*A 134 pts/);
+    assert.match(row('pivot').textContent,/26,000.*Precio por encima/);
+    assert.match(radar.querySelector('.olfxRadarRange').getAttribute('aria-label'),/26,034.*25,900.*26,150/);
+    assert.equal(s.view.querySelector('.nqp-gex-em,.olfxMarketAside'),null);
+    assert.equal(s.view.querySelector('.olfxRadarCenter').textContent.includes('Expected Move'),false);
+    assert.equal(s.view.querySelector('.olfxRadarFlip').style.left,'40%');
+  } finally{s.dom.window.close();}
+});
+test('missing reference, wrong-side levels and equal boundaries never create invented distances or a misleading range', async()=>{
+  for (const [price, block, expected] of [
+    ['—',null,/Precio no disponible/],
+    ['26,034','── NQ KEY LEVELS ──\nGEX Flip: 27,000\nCall Resistance: 25,000\nPut Support: 27,000',/Sin nivel disponible/],
+    ['26,034','── NQ KEY LEVELS ──\nGEX Flip: 26,034\nCall Resistance: 26,034\nPut Support: 26,034',/A 0 pts/]
+  ]) {
+    const s=setup(async()=>({ok:true,json:async()=>({content:{rendered:radarFixture(price,block)}})}));
+    try{s.enter();await tick();const radar=s.view.querySelector('.olfxRadar');assert.match(radar.textContent,expected);assert.equal(radar.querySelector('.olfxRadarRange'),null);assert.doesNotMatch(radar.textContent,/NaN|Infinity/);}
+    finally{s.dom.window.close();}
+  }
+});
+test('radar handles decimal prices and DOM-only levels without confusing 0DTE with the primary flip', async()=>{
+  const rows=[['GEX Flip 0DTE','1.0825'],['GEX Flip Point','1.08'],['Call Resistance','1.085'],['Put Support','1.079']].map(([label,value])=>`<div class="nqp-gex-row"><span class="nqp-gex-lbl">${label}<span class="nqp-tip">?</span></span><span class="nqp-gex-val">${value}</span></div>`).join('');
+  const s=setup(async()=>({ok:true,json:async()=>({content:{rendered:radarFixture('1.082','── EURUSD KEY LEVELS ──',rows)}})}));
+  try{s.enter();await tick();const radar=s.view.querySelector('.olfxRadar');assert.match(radar.querySelector('[data-kind="pivot"]').textContent,/1.08Precio por encima/);assert.match(radar.querySelector('[data-kind="resistance"]').textContent,/1.085.*A 0.003 pts/);}
   finally{s.dom.window.close();}
 });
