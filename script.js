@@ -1236,9 +1236,17 @@ async function render(){
   // must never populate the live Resumen or its graphs.
   const mtConnected=Boolean(window.olonMtRecords?.linked?.());
   if(!mtConnected) cachedRecords=[];
+  window.olonHistoryRange?.resetForUser(studentId);
+  renderRecordViews();
+}
+
+function renderRecordViews(){
+  if(!currentUser||isAdminUser(currentUser))return;
+  const studentId=currentUser.id;
+  const mtConnected=Boolean(window.olonMtRecords?.linked?.());
   const records = cachedRecords;
   const period=document.getElementById("mtLedgerPeriod")?.value||"month";
-  const bounds=window.olonAnalyticsCore.range(period);
+  const bounds=window.olonHistoryRange?.bounds()||window.olonAnalyticsCore.range(period);
   const periodRecords=records.filter(r=>(!bounds.start||r.date>=bounds.start)&&r.date<=bounds.end);
   const t = totals(periodRecords);
   const periodLabel=document.getElementById("mtLedgerPeriodLabel");
@@ -1264,6 +1272,7 @@ async function render(){
   window.olonAnalytics?.render(records, studentId);
   renderCompare(); renderChart(); renderProDashboard();
   window.olonStudentSummary?.setConnectionState?.(mtConnected);
+  window.olonStudentSummary?.setPeriodRecords?.(records);
 }
 
 function recordHistoryActions(record){
@@ -1316,10 +1325,12 @@ function renderChart(){
   const today=core.today();
   const from=new Date(today+"T00:00:00Z");
   if(periods[period])from.setUTCDate(from.getUTCDate()-periods[period][0]+1);
-  const start=periods[period]?from.toISOString().slice(0,10):"";
-  const visible=points.filter(p=>(!start||p.date>=start)&&p.date<=today);
+  const selectedRange=window.olonHistoryRange?.bounds();
+  const start=selectedRange?.start??(periods[period]?from.toISOString().slice(0,10):"");
+  const end=selectedRange?.end||today;
+  const visible=points.filter(p=>(!start||p.date>=start)&&p.date<=end);
   const caption=document.getElementById("olonGrowthCaption");
-  if(caption)caption.textContent=(periods[period]?.[1]||"Todo el historial")+" · Fechas originales de MT4/MT5";
+  if(caption)caption.textContent=(selectedRange?((start||"Inicio del historial")+" → "+end):(periods[period]?.[1]||"Todo el historial"))+" · Fechas originales de MT4/MT5";
   if(!visible.length){showEmpty("No hay movimientos registrados en este período.");return;}
   ctx.hidden=false;document.getElementById(hintId)?.remove();
   if(chart)chart.destroy();

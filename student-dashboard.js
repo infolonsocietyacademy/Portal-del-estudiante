@@ -79,7 +79,16 @@
     block.append(grid);
     const foot=textEl("div","Selecciona una cuenta MT5 para que sus estadísticas aparezcan aquí.","olSummaryMT5Foot");
     block.append(foot);
-    let loading=false,lastRequest=0;
+    let loading=false,lastRequest=0,periodRows=[];
+    function setPeriodRecords(records=periodRows){
+      periodRows=records;
+      if(!window.olonHistoryRange?.bounds())return;
+      const selected=records.filter(window.olonHistoryRange.includes);
+      const stats=window.olonAnalyticsCore.stats(selected.filter(window.olonAnalyticsCore.trading));
+      set("winrate",stats.winrate===null?"—":stats.winrate.toFixed(2)+"%");
+      set("trades",String(stats.total));
+      set("net",money(stats.net),stats.net<0);
+    }
     function clear(){
       Object.values(nodes).forEach(node=>{node.textContent="—";node.classList.remove("negative")});
     }
@@ -125,6 +134,7 @@
           const val=primary[field];
           set(key,money(val,currency),Number(val)<0);
         }
+        setPeriodRecords();
         const updated=new Date(primary.last_sync_at);
         foot.replaceChildren();
         foot.append(textEl("span","MT5 · Última actualización: "+(Number.isFinite(updated.getTime())
@@ -148,7 +158,7 @@
     window.olonSummaryMt5Refresh=()=>load(true);
     window.addEventListener("olon:mt5-updated",()=>void load(true));
     window.addEventListener("olon:mt5-status",event=>void load(true,event.detail));
-    return {block,load};
+    return {block,load,setPeriodRecords};
   }
   function quickLinks(){
     const block=section("olSummaryQuickBlock","Todo tu portal en un lugar","Abre cualquiera de tus herramientas sin sobrecargar el Resumen.");
@@ -264,7 +274,7 @@
     kpiGrid.className="olSummaryKPIGrid";
     const kpiItems=[
       {label:"Balance MT5",source:"mBalance",empty:"$0.00"},
-      {label:"Resultado del mes",source:"calendarMonthNet",empty:"$0.00"},
+      {label:"Resultado del período",source:"analyticsNet",empty:"—"},
       {label:"WinRate registrado",source:"analyticsWinrate",empty:"—"},
       {label:"Operaciones del período",source:"analyticsSample",empty:"0",operation:true}
     ];
@@ -323,6 +333,12 @@
       button.addEventListener("click",()=>{
         window.olonGrowthPeriod=period;
         filters.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
+        if(window.olonHistoryRange?.bounds()){
+          const end=window.olonHistoryRange.today(),from=new Date(end+"T00:00:00Z");
+          const days={week:7,month:30,quarter:90,year:365}[period];
+          if(days)from.setUTCDate(from.getUTCDate()-days+1);
+          window.olonHistoryRange.apply(days?from.toISOString().slice(0,10):"");
+        }
         if(typeof window.renderChart==="function")window.renderChart();
       });
       filters.append(button);
@@ -390,6 +406,7 @@
     });
 
     window.olonStudentSummary={
+      setPeriodRecords:mtOverview.setPeriodRecords,
       setConnectionState(connected){
         const hint=byId("olonSummaryConnectionNotice");
         if(hint)hint.textContent=connected

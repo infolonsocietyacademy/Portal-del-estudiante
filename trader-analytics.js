@@ -45,10 +45,13 @@
     text("analyticsMoreGroups",expanded?"Mostrar menos":"Ver todos los grupos ("+groups.length+")");
   }
   function update(){
-    const bounds=core.range(selection.period,core.today(),selection.from,selection.to);
-    $("analyticsCustomDates").hidden=selection.period!=="custom";
-    for(const button of root.querySelectorAll("[data-analytics-period]")) button.setAttribute("aria-pressed",String(button.dataset.analyticsPeriod===selection.period));
-    const filtered=core.filter(rows,selection),stats=core.stats(filtered),days=core.days(filtered);
+    const shared=window.olonHistoryRange?.bounds();
+    const active=shared?{...selection,period:shared.start?"custom":"all",from:shared.start,to:shared.end}:selection;
+    const bounds=shared||core.range(selection.period,core.today(),selection.from,selection.to);
+    $("analyticsCustomDates").hidden=Boolean(shared)||selection.period!=="custom";
+    for(const button of root.querySelectorAll("[data-analytics-period]")) button.setAttribute("aria-pressed",String(!shared&&button.dataset.analyticsPeriod===selection.period));
+    for(const button of root.querySelectorAll("[data-analytics-period]"))button.disabled=Boolean(shared);
+    const filtered=core.filter(rows,active,shared?.end||core.today()),stats=core.stats(filtered),days=core.days(filtered);
     const legacy=filtered.filter(r=>!core.trade(r)).length;
     const metadataFilter=Boolean(selection.instrument||selection.strategy||selection.side||selection.session);
     text("analyticsPeriodLabel",bounds.valid ? (bounds.start || "Inicio del historial MT5")+" → "+bounds.end+" · MT5" : "Selecciona un rango válido");

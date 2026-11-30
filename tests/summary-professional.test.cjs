@@ -51,3 +51,10 @@ test('summary keeps original canvas and goal handlers while adding accessible co
   const ids=Array.from(d.querySelectorAll('[id]'),x=>x.id);assert.equal(new Set(ids).size,ids.length);
   w.close();
 });
+test('shared historical start keeps earlier capital and includes both date boundaries',()=>{
+  const h=harness([{date:'2026-01-01',deposit:1000},{date:'2026-02-01',gain:100,entry_scope:'trade'},
+    {date:'2026-11-29',loss:25,entry_scope:'trade'},{date:'2026-11-30',gain:900,entry_scope:'trade'}]);
+  h.window.olonHistoryRange={bounds:()=>({start:'2026-02-01',end:'2026-11-29'})};
+  h.render();assert.deepEqual(Array.from(h.config().data.datasets[0].data),[1100,1075]);
+  assert.match(h.window.document.querySelector('#olonGrowthCaption').textContent,/2026-02-01 → 2026-11-29/);
+});

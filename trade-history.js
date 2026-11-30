@@ -69,7 +69,9 @@
   }
 
   function update(){
-    const selected = rows.filter(row => (!month.value || row.date.startsWith(month.value)) && hasKind(row));
+    month.disabled=Boolean(window.olonHistoryRange?.bounds());
+    month.title=month.disabled?"Usando el período Desde / Hasta hoy de arriba":"";
+    const selected = rows.filter(row => (window.olonHistoryRange?.bounds()?window.olonHistoryRange.includes(row):(!month.value || row.date.startsWith(month.value))) && hasKind(row));
     const summary = totals(selected);
     const net = byId("historyNet");
     net.textContent = signedTradeMoney(summary.net);

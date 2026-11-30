@@ -134,3 +134,55 @@
     #portal.app:not(.admin-mode) #portalDock .portalNavIcon,#portal.app:not(.admin-mode) #portalDock .portalNavIcon svg {width:21px!important;height:21px!important}
   }
 }
+
+/* Open layout: keep controls and calendar cells identifiable, remove panel chrome. */
+@layer summaryProfessional {
+  #portal.app:not(.admin-mode) :is(#dashboard.olSummaryFocused,#comparacion,#historial) .olHistoryRange {
+    grid-column:1/-1!important;display:flex!important;align-items:end;flex-wrap:wrap;gap:14px;
+    width:100%;min-width:0;padding:12px 0 24px!important;margin:0 0 8px!important;
+    border:0!important;border-bottom:1px solid var(--student-gh-border,#77889940)!important;
+    background:transparent!important;box-shadow:none!important;border-radius:0!important;
+    color:var(--student-gh-text,inherit);font:14px/1.5 Inter,system-ui,sans-serif;
+  }
+  #portal.app:not(.admin-mode) .olHistoryRange label {display:grid;gap:6px;font-size:14px!important;flex:1 1 180px;max-width:260px}
+  #portal.app:not(.admin-mode) .olHistoryRange input {
+    width:100%;box-sizing:border-box;min-height:46px;padding:8px 12px!important;
+    font:16px Inter,system-ui,sans-serif!important;color:inherit!important;
+    border:1px solid var(--student-gh-border,#77889960)!important;border-radius:8px!important;
+    background:transparent!important;color-scheme:light;
+  }
+  body.atlas-dark #portal.app:not(.admin-mode) .olHistoryRange input {color-scheme:dark}
+  #portal.app:not(.admin-mode) .olHistoryRange .olRangeEnd {display:grid;gap:6px;min-height:68px;align-content:center;font-variant-numeric:tabular-nums}
+  #portal.app:not(.admin-mode) .olHistoryRange .olRangeEnd span {opacity:.75}
+  #portal.app:not(.admin-mode) .olHistoryRange button {min-height:46px;font-size:14px!important;cursor:pointer}
+  #portal.app:not(.admin-mode) .olHistoryRange p {flex-basis:100%;font-size:14px!important;line-height:1.6;margin:0!important;color:inherit!important;opacity:.75}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused > :is(.olSummaryBlock,#portalWelcomeCard),
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryKPI,.olSummaryMT5Metric,.olSummaryMT5Foot,.goalCard,.olSummaryQuickLink,.calendarCard,#olonLeaderboard,.olonLeaderboardPeriod),
+  #portal.app:not(.admin-mode) #comparacion :is(.olDetailedBlock,.analyticsFilters,.analyticsMetric,.analyticsPanel,.selectedReportCard,.traderScoreCard,.aiCard),
+  #portal.app:not(.admin-mode) #historial :is(.card,.historySummary,.historyRow) {
+    background:transparent!important;background-image:none!important;border:0!important;
+    border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused > .olSummaryBlock {
+    padding:24px 0!important;margin:0!important;border-top:1px solid var(--summary-border)!important;
+  }
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryKPI,.olSummaryMT5Metric,.olSummaryQuickLink) {padding:14px 8px!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryMT5Foot {padding:12px 0!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .goalCard {padding:16px 0!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused .olSummaryGoalsGrid {gap:28px!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryBlock,.olSummaryKPI,.olSummaryMT5Metric,.goalCard,.calendarCard,#portalWelcomeCard)::before,
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused :is(.olSummaryBlock,.olSummaryKPI,.olSummaryMT5Metric,.goalCard,.calendarCard,#portalWelcomeCard)::after {display:none!important}
+  #portal.app:not(.admin-mode) .olHistoryRange :is(input,button):focus-visible {outline:2px solid #ef5868!important;outline-offset:3px!important}
+  @media(max-width:600px){
+    #portal.app:not(.admin-mode) .olHistoryRange label {max-width:none;flex-basis:60%}
+    #portal.app:not(.admin-mode) .olHistoryRange button {flex:1}
+    #portal.app:not(.admin-mode) #dashboard.olSummaryFocused > .olSummaryBlock {padding:20px 0!important}
+  }
+}
+@layer summaryProfessional {
+  #portal.app:not(.admin-mode) .olHistoryRange,
+  #portal.app:not(.admin-mode) .olHistoryRange :is(label,span,time,p,input,button) {color:#172332!important;font-family:Inter,system-ui,sans-serif!important}
+  body.atlas-dark #portal.app:not(.admin-mode) .olHistoryRange,
+  body.atlas-dark #portal.app:not(.admin-mode) .olHistoryRange :is(label,span,time,p,input,button) {color:#f3f6fa!important}
+  #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #portalWelcomeCard :is(h2,h3,h4,p,label,small,strong,span) {color:var(--summary-ink)!important}
+}
