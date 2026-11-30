@@ -26,7 +26,7 @@ test('mixed inputs remain neutral; agreement never produces a forecast probabili
 
 function fixture(){
   const metrics=['cpi','core','unemployment','payrolls','fed','treasury','real','curve'].map(id=>metric(id,[{date:'2026-10-01',value:2},{date:'2026-11-01',value:3}],['cpi','core','unemployment','payrolls'].includes(id)?'BLS':'FRED',id));
-  return {metrics,outlook:outlook(metrics),errors:[],providers:{bls:'ok',fred:'ok'},checkedAt:new Date().toISOString(),nextCheckAt:new Date(Date.now()+1800000).toISOString()};
+  return {version:4,metrics,outlook:outlook(metrics),errors:[],providers:{bls:'ok',fred:'ok'},checkedAt:new Date().toISOString(),nextCheckAt:new Date(Date.now()+1800000).toISOString()};
 }
 function setup(response,{session=true,hidden=false}={}){
   const section=fs.readFileSync('index.html','utf8').match(/<section id="macroIntelligencePage"[\s\S]*?<\/section>/)[0];
@@ -43,7 +43,7 @@ test('macro UI renders eight actual metrics, switches history and clears on sign
  const s=setup(fixture());try{
   await turn();assert.equal(s.calls(),1);assert.equal(s.root.querySelectorAll('[data-metric]').length,8);assert.ok(s.root.querySelector('svg'));
   s.root.querySelector('[data-metric="real"]').click();assert.equal(s.root.getElementById('macroChartTitle').textContent,'Rendimiento real');
-  s.root.getElementById('macroPeriod').value='24';s.root.getElementById('macroPeriod').dispatchEvent(new s.w.Event('change',{bubbles:true}));assert.equal(s.root.querySelectorAll('tbody tr').length,2);
+  s.root.getElementById('macroPeriod').value='24';s.root.getElementById('macroPeriod').dispatchEvent(new s.w.Event('change',{bubbles:true}));assert.equal(s.root.querySelectorAll('#macroTable tbody tr').length,2);
   s.w.document.getElementById('portal').classList.add('hidden');await turn();s.authChange()('SIGNED_OUT');assert.equal(s.root.querySelectorAll('[data-metric]').length,0);
  }finally{s.dom.window.close();}
 });
@@ -78,4 +78,40 @@ test('Edge gateway handler serves fresh cache, respects a refresh lease and hide
   cache.payload=null;response=await handler(new Request('https://macro.example'));assert.equal(response.status,503);assert.equal((await response.json()).error,'refresh_in_progress');
   response=await handler(new Request('https://macro.example',{method:'OPTIONS'}));assert.equal(response.status,200);assert.equal(response.headers.get('Access-Control-Allow-Origin'),'*');
  }finally{globalThis.fetch=savedFetch;globalThis.Deno=savedDeno;}
+});
+
+test('official calendar times honor New York summer/winter and Puerto Rico dates',async()=>{
+ const {easternTime,parseICS}=await import('../supabase/functions/olfx-macro-intelligence/calendar.mjs');
+ assert.equal(easternTime('20261204T083000'),'2026-12-04T13:30:00.000Z');
+ assert.equal(easternTime('20260702T083000'),'2026-07-02T12:30:00.000Z');
+ assert.equal(easternTime('20261204T133000Z'),'2026-12-04T13:30:00.000Z');
+ assert.equal(easternTime('20261204'),null);
+ const text='BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:one\nSUMMARY:Consumer Price Index\nDTSTART;TZID=US-Eastern:20261210T083000\nEND:VEVENT\nBEGIN:VEVENT\nUID:two\nSUMMARY:Employment Situation\nDTSTART;VALUE=DATE:20261204\nEND:VEVENT\nBEGIN:VEVENT\nSUMMARY:Employment Situation\nSTATUS:CANCELLED\nDTSTART:20261204T133000Z\nEND:VEVENT\nEND:VCALENDAR';
+ const events=parseICS(text,'BLS','https://www.bls.gov/schedule/news_release/bls.ics',new Date('2026-11-30'));
+ assert.equal(events.length,2);assert.equal(events[0].at,'2026-12-10T13:30:00.000Z');assert.equal(events[1].at,null);assert.equal(events[1].day,'2026-12-04');
+});
+test('terminal switches four views and assets, compares indicators and filters the official agenda',async()=>{
+ const payload=fixture(),today=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Puerto_Rico'}).format(new Date());
+ payload.calendar={checkedAt:new Date().toISOString(),errors:[],events:[{id:'sample',title:'Inflación CPI',importance:'Alto',metric:'cpi',day:today,at:null,source:'BLS',sourceUrl:'https://www.bls.gov/schedule/news_release/bls.ics',why:'Publicación programada',originalTitle:'Consumer Price Index'}]};
+ const s=setup(payload);try{
+  await turn();assert.equal(s.root.querySelectorAll('[data-tab]').length,4);assert.equal(s.root.querySelectorAll('[data-asset]').length,4);
+  s.root.querySelector('[data-asset="NAS100"]').click();assert.match(s.root.querySelector('.assetHero h2').textContent,/NAS100/);
+  s.root.querySelector('[data-tab="mercados"]').click();assert.equal(s.root.getElementById('macro-panel-mercados').hidden,false);assert.equal(s.root.getElementById('macro-panel-panorama').hidden,true);assert.equal(s.root.querySelectorAll('.pressure tbody tr').length,3);assert.equal(s.root.querySelectorAll('.scenarioGrid article').length,3);
+  s.root.querySelector('[data-tab="historico"]').click();const select=s.root.getElementById('macroCompareB');select.value='real';select.dispatchEvent(new s.w.Event('change',{bubbles:true}));assert.match(s.root.querySelector('.compareLegend').textContent,/Rendimiento real/);
+  s.root.querySelector('[data-tab="calendario"]').click();s.root.querySelector('[data-event-filter="today"]').click();assert.equal(s.root.querySelectorAll('.event').length,1);assert.match(s.root.querySelector('.eventTime').textContent,/Hora por confirmar/);assert.ok(s.root.querySelector('.event a').href.startsWith('https://www.bls.gov/'));assert.match(s.root.querySelector('.event details').textContent,/no al evento futuro/);
+  s.root.querySelector('[data-event-filter="tomorrow"]').click();assert.equal(s.root.querySelectorAll('.event').length,0);
+ }finally{s.dom.window.close();}
+});
+
+test('Fed meeting dates come from its meeting calendar, never daily FRED rate updates',async()=>{
+ const {parseFed,loadCalendar}=await import('../supabase/functions/olfx-macro-intelligence/calendar.mjs');
+ const html='<h4>2026 FOMC Meetings</h4><div class="fomc-meeting__month"><strong>December</strong></div><div class="fomc-meeting__date">8-9*</div>';
+ const now=new Date('2026-11-30T12:00:00Z');assert.equal(parseFed(html,now)[0].day,'2026-12-09');assert.equal(parseFed(html,now)[0].at,null);
+ const previous=globalThis.fetch;globalThis.fetch=async url=>String(url).includes('federalreserve')?new Response(html):String(url).includes('stlouisfed')?Response.json({release_dates:[{release_id:101,release_name:'FOMC Press Release',date:'2026-12-01'},{release_id:101,release_name:'FOMC Press Release',date:'2026-12-02'}]}):new Response('BEGIN:VCALENDAR\nEND:VCALENDAR');
+ try{const result=await loadCalendar('test-key',now);assert.equal(result.events.length,1);assert.equal(result.events[0].source,'Fed');assert.equal(result.events[0].day,'2026-12-09');}finally{globalThis.fetch=previous;}
+});
+test('primary official schedules suppress conflicting secondary FRED dates',async()=>{
+ const {loadCalendar}=await import('../supabase/functions/olfx-macro-intelligence/calendar.mjs');const saved=globalThis.fetch;
+ globalThis.fetch=async url=>String(url).includes('federalreserve')?new Response('<h4>2026 FOMC Meetings</h4>'):String(url).includes('stlouisfed')?Response.json({release_dates:[{release_id:10,release_name:'Consumer Price Index',date:'2026-12-17'}]}):String(url).includes('bls.gov')?new Response('BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:primary\nSUMMARY:Consumer Price Index\nDTSTART:20261210T133000Z\nEND:VEVENT\nEND:VCALENDAR'):new Response('BEGIN:VCALENDAR\nEND:VCALENDAR');
+ try{const d=await loadCalendar('test-key',new Date('2026-11-30'));assert.equal(d.events.length,1);assert.equal(d.events[0].day,'2026-12-10');assert.equal(d.events[0].source,'BLS');}finally{globalThis.fetch=saved;}
 });

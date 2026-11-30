@@ -42,3 +42,14 @@ The UI offers individual indicator selection, a 6/12/24-month SVG history, an ac
 - Browser rendering was not verified in this execution environment; DOM integration and responsive CSS were checked through the automated tests and source review.
 
 Deploy the migration and both Edge Function source files before publishing the static portal files. Deploy the function with JWT verification enabled. The SQL filename matches the version recorded in the project's migration history. The original GitHub Pages site publishes from `main`; the private Portal 2.0 site is separate.
+
+
+## Terminal expansion — November 30, 2026
+
+Four accessible tabs (Panorama, Mercados, Histórico, Calendario), a four-asset selector, conditional scenarios, a three-pillar/four-market pressure matrix and changes versus each indicator's previous observation. Interpretation remains descriptive and preserves incomplete coverage. Comparisons use the last available observation in each calendar month, retain original units on independent axes and leave missing months blank; this is not a correlation or causality estimate.
+
+The upcoming-event ribbon and Today/Tomorrow/This week/Upcoming filters use official BLS and BEA iCalendar schedules plus the Fed's meeting-calendar HTML. FRED release dates supplement matching macro categories but **FOMC Press Release dates from FRED are excluded**: daily target-rate updates are not FOMC decisions. The Fed meeting parser uses the final meeting day and leaves the hour unconfirmed, as its meeting schedule specifies dates. All source URLs are available in each event detail. Impact is an explicit OLFX editorial classification, not a provider rating. Event times convert New York daylight-saving time into UTC on the server and display in America/Puerto_Rico. Date-only events have no countdown. Events show separately labeled last-known observations when a linked series exists, never fabricated future actuals, forecasts or surprise values.
+
+Feeds refresh with the shared cache. Provider failures produce visible notices and five-minute retries. The agenda covers selected US macro releases up to 90 days where available, not breaking-news headlines. Sources may revise dates; no paid Trading Economics key is required for this new agenda. Backend payload version 4 invalidates the prior payload format through the same atomic lease.
+
+When a primary BLS/BEA feed is available, its categories suppress secondary FRED calendar dates entirely, including differing dates. FRED acts only as a date-only fallback for an unavailable primary source. This avoids presenting conflicting calendars as distinct releases.

@@ -1,3 +1,4 @@
+import {loadCalendar} from './calendar.mjs';
 import {BLS_SERIES,FRED_SERIES,blsPoints,fredPoints,transform,metric,outlook} from './core.mjs';
 const cors = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'GET, POST, OPTIONS','Content-Type':'application/json','Cache-Control':'no-store'};
 const env=Deno.env.toObject();
@@ -20,6 +21,7 @@ async function jsonFetch(endpoint:string, init:RequestInit={}) {
 async function load() {
   const now=new Date(), today=now.toISOString().slice(0,10), errors:string[]=[], metrics:any[]=[];
   const fredKey=secret('FRED'),blsKey=secret('BLS');
+  const calendarPromise=loadCalendar(fredKey,now);
   const providers={bls:blsKey?'pending':'missing_key',fred:fredKey?'pending':'missing_key'};
   await Promise.all([
     (async()=>{
@@ -50,7 +52,7 @@ async function load() {
     })()
   ]);
   for(const [id,sourceId] of Object.entries({...BLS_SERIES,...FRED_SERIES}))if(!metrics.some(m=>m.id===id))metrics.push(metric(id,[],Object.hasOwn(BLS_SERIES,id)?'BLS':'FRED',sourceId,now));
-  return {version:1,checkedAt:now.toISOString(),providers,errors,metrics,outlook:outlook(metrics)};
+  return {version:4,calendar:await calendarPromise,checkedAt:now.toISOString(),providers,errors,metrics,outlook:outlook(metrics)};
 }
 Deno.serve(async(req:Request)=>{
   if(req.method==='OPTIONS')return new Response('ok',{headers:cors});
@@ -60,8 +62,8 @@ Deno.serve(async(req:Request)=>{
   try{
     const now=new Date(), rows=await db('id=eq.main&select=*'), cached=rows[0];
     if(!cached)throw new Error('cache_unavailable');
-    if(cached.payload && Date.parse(cached.refresh_after)>now.getTime())return new Response(JSON.stringify({...cached.payload,nextCheckAt:cached.refresh_after,servedFromCache:true}),{headers:cors});
-    const lease=await db(`id=eq.main&locked_until=lt.${encodeURIComponent(now.toISOString())}&refresh_after=lte.${encodeURIComponent(now.toISOString())}`,'PATCH',{locked_until:new Date(now.getTime()+90000).toISOString()});
+    if(cached.payload?.version===4 && Date.parse(cached.refresh_after)>now.getTime())return new Response(JSON.stringify({...cached.payload,nextCheckAt:cached.refresh_after,servedFromCache:true}),{headers:cors});
+    const lease=await db(`id=eq.main&locked_until=lt.${encodeURIComponent(now.toISOString())}${cached.payload?.version===4?'&refresh_after=lte.'+encodeURIComponent(now.toISOString()):''}`,'PATCH',{locked_until:new Date(now.getTime()+90000).toISOString()});
     if(!lease.length){
       if(cached.payload)return new Response(JSON.stringify({...cached.payload,nextCheckAt:new Date(now.getTime()+15000).toISOString(),refreshing:true}),{headers:cors});
       return new Response(JSON.stringify({error:'refresh_in_progress',message:'Preparando la primera lectura macroeconómica. Reintenta en unos segundos.'}),{status:503,headers:{...cors,'Retry-After':'10'}});
@@ -71,7 +73,7 @@ Deno.serve(async(req:Request)=>{
       await db('id=eq.main','PATCH',{locked_until:'1970-01-01T00:00:00Z',refresh_after:new Date(Date.now()+60000).toISOString()});
       throw new Error('provider_unavailable');
     }
-    const partial=payload.errors.length>0;
+    const partial=payload.errors.length>0||payload.calendar.errors.length>0;
     // Preserve previous valid observations if one upstream provider is temporarily unavailable.
     for(const m of payload.metrics)if(m.value===null){const previous=cached.payload?.metrics?.find((old:any)=>old.id===m.id&&old.value!==null);if(previous)Object.assign(m,previous,{stale:true,retained:true});}
     payload.outlook=outlook(payload.metrics);
