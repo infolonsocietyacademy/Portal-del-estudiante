@@ -355,7 +355,7 @@
       if (pending !== controller || !visible()) return;
       render(data?.content?.rendered || '');
       loaded = true;
-      status.textContent = 'Última comprobación: ' + new Intl.DateTimeFormat('es-PR', {timeZone:'America/Puerto_Rico',hour:'numeric',minute:'2-digit'}).format(new Date()) + ' PR · Fuente: PropTraderz.com';
+      status.textContent = 'Última comprobación: ' + new Intl.DateTimeFormat('es-PR', {timeZone:'America/Puerto_Rico',hour:'numeric',minute:'2-digit'}).format(new Date()) + ' PR';
     } catch {
       if (pending === controller) status.textContent = 'No se pudieron cargar los niveles de PropTraderz. ' + (loaded ? 'Se conserva la última data cargada. ' : '') + 'Pulsa Recargar para reintentar.';
     } finally {
