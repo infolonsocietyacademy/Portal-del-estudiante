@@ -115,3 +115,15 @@ test('primary official schedules suppress conflicting secondary FRED dates',asyn
  globalThis.fetch=async url=>String(url).includes('federalreserve')?new Response('<h4>2026 FOMC Meetings</h4>'):String(url).includes('stlouisfed')?Response.json({release_dates:[{release_id:10,release_name:'Consumer Price Index',date:'2026-12-17'}]}):String(url).includes('bls.gov')?new Response('BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:primary\nSUMMARY:Consumer Price Index\nDTSTART:20261210T133000Z\nEND:VEVENT\nEND:VCALENDAR'):new Response('BEGIN:VCALENDAR\nEND:VCALENDAR');
  try{const d=await loadCalendar('test-key',new Date('2026-11-30'));assert.equal(d.events.length,1);assert.equal(d.events[0].day,'2026-12-10');assert.equal(d.events[0].source,'BLS');}finally{globalThis.fetch=saved;}
 });
+
+test('research hero changes actual series and supports keyboard exploration and scenario navigation',async()=>{
+ const s=setup(fixture());try{
+  await turn();assert.ok(s.root.getElementById('macroHeroChart'));assert.equal(s.root.querySelectorAll('.sparkline').length,8);
+  s.root.querySelector('[data-hero-series="treasury"]').click();assert.match(s.root.querySelector('.instrumentQuote p').textContent,/Treasury/);
+  const plot=s.root.querySelector('[data-hero-plot]');plot.dispatchEvent(new s.w.KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));
+  assert.match(s.root.getElementById('macroHeroTooltip').textContent,/2026/);assert.match(s.root.getElementById('macroHeroTooltip').textContent,/2\.00/);
+  plot.dispatchEvent(new s.w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.match(s.root.getElementById('macroHeroTooltip').textContent,/3\.00/);
+  s.root.querySelector('[data-open-market]').click();assert.equal(s.root.getElementById('macro-panel-mercados').hidden,false);
+  const nav=s.root.querySelector('[data-tab="mercados"]');nav.dispatchEvent(new s.w.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));assert.equal(s.root.getElementById('macro-panel-historico').hidden,false);
+ }finally{s.dom.window.close();}
+});

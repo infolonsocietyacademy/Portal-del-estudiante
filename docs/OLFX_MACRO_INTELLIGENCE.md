@@ -53,3 +53,11 @@ The upcoming-event ribbon and Today/Tomorrow/This week/Upcoming filters use offi
 Feeds refresh with the shared cache. Provider failures produce visible notices and five-minute retries. The agenda covers selected US macro releases up to 90 days where available, not breaking-news headlines. Sources may revise dates; no paid Trading Economics key is required for this new agenda. Backend payload version 4 invalidates the prior payload format through the same atomic lease.
 
 When a primary BLS/BEA feed is available, its categories suppress secondary FRED calendar dates entirely, including differing dates. FRED acts only as a date-only fallback for an unavailable primary source. This avoids presenting conflicting calendars as distinct releases.
+
+## Atelier visual redesign — November 30, 2026
+
+Rebuilt the scoped stylesheet and the workspace composition. Desktop now has a side navigation rail, a segmented asset selector and a split hero featuring the selected market and a six-month economic series. Mobile uses horizontal navigation and a vertically composed hero. The primary chart switches between real yield, nominal 10Y yield and CPI, with actual observation values and dates accessible by pointer or keyboard. Eight indicator sparklines use each series' latest available observations; empty histories do not produce decorative data. Existing market scenarios, comparisons, official calendar, date filters and methodology remain available.
+
+The presentation uses an obsidian palette with restrained gold accents, a serif/monospace hierarchy, larger readable text, rounded surfaces and subtle entrance motion disabled under reduced-motion preferences. A corresponding light appearance follows the portal's existing mode. Original OLON logos remain in the header and navigation rail. No backend, credentials, account permissions or macro interpretation rules changed.
+
+Validation includes hero series selection, keyboard observation exploration, scenario navigation, vertical tab keyboard navigation, existing regressions, CSS parsing and syntax checks. The isolated design preview was inspected in Chrome using the saved public-economic snapshot. Desktop navigation, market matrix and agenda were reviewed; a 390px iframe provides mobile layout QA without changing live account state.
