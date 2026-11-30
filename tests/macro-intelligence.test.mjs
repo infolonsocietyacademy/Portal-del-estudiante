@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {JSDOM} from 'jsdom';
-import {blsPoints,fredPoints,transform,metric,outlook} from '../supabase/functions/olfx-macro-intelligence/core.mjs';
+import {blsPoints,fredPoints,transform,metric,inflationMetric,outlook} from '../supabase/functions/olfx-macro-intelligence/core.mjs';
 const turn=()=>new Promise(r=>setImmediate(r));
 
 test('monthly transforms exclude annual summaries and require the exact comparison period',()=>{
@@ -17,7 +17,7 @@ test('FRED missing markers never become zero and staleness removes a pillar',()=
   assert.equal(m.stale,true);assert.equal(outlook([m]).direction,0);assert.equal(outlook([m]).coverage,0);
 });
 test('mixed inputs remain neutral; agreement never produces a forecast probability',()=>{
-  const input=[['cpi',3,.2],['core',3,.1],['real',2,.03],['unemployment',4.1,0],['payrolls',165,30]].map(([id,value,delta])=>({id,value,delta,stale:false}));
+  const input=[['cpi',3,.2],['core',3,.1],['real',2,.03],['unemployment',4.1,0],['payrolls',165,30]].map(([id,value,delta])=>({id,value,delta,stale:false,date:'2026-10-01',previousDate:'2026-09-01'}));
   assert.equal(outlook(input).direction,1);
   input[2].delta=-.03;assert.equal(outlook(input).direction,0);
   input[2].stale=true;assert.equal(outlook(input).coverage,2);assert.equal(outlook(input).direction,0);
@@ -26,7 +26,7 @@ test('mixed inputs remain neutral; agreement never produces a forecast probabili
 
 function fixture(){
   const metrics=['cpi','core','unemployment','payrolls','fed','treasury','real','curve'].map(id=>metric(id,[{date:'2026-10-01',value:2},{date:'2026-11-01',value:3}],['cpi','core','unemployment','payrolls'].includes(id)?'BLS':'FRED',id));
-  return {version:4,metrics,outlook:outlook(metrics),errors:[],providers:{bls:'ok',fred:'ok'},checkedAt:new Date().toISOString(),nextCheckAt:new Date(Date.now()+1800000).toISOString()};
+  return {version:5,metrics,outlook:outlook(metrics),errors:[],providers:{bls:'ok',fred:'ok'},checkedAt:new Date().toISOString(),nextCheckAt:new Date(Date.now()+1800000).toISOString()};
 }
 function setup(response,{session=true,hidden=false}={}){
   const section=fs.readFileSync('index.html','utf8').match(/<section id="macroIntelligencePage"[\s\S]*?<\/section>/)[0];
@@ -125,5 +125,31 @@ test('research hero changes actual series and supports keyboard exploration and 
   plot.dispatchEvent(new s.w.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));assert.match(s.root.getElementById('macroHeroTooltip').textContent,/3\.00/);
   s.root.querySelector('[data-open-market]').click();assert.equal(s.root.getElementById('macro-panel-mercados').hidden,false);
   const nav=s.root.querySelector('[data-tab="mercados"]');nav.dispatchEvent(new s.w.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));assert.equal(s.root.getElementById('macro-panel-historico').hidden,false);
+ }finally{s.dom.window.close();}
+});
+
+test('missing annual base uses two consecutive monthly rates and never invents the annual value',()=>{
+ const now=new Date('2026-11-30T12:00:00Z');
+ const points=[{date:'2025-08-01',value:100},{date:'2025-09-01',value:101},{date:'2026-08-01',value:103},{date:'2026-09-01',value:105},{date:'2026-10-01',value:106}];
+ const cpi=inflationMetric('cpi',points,'BLS','CPI',now),core=inflationMetric('core',points,'BLS','CORE',now);
+ assert.equal(cpi.date,'2026-09-01');assert.equal(cpi.latestDate,'2026-10-01');assert.equal(cpi.comparisonGap,true);assert.equal(cpi.stale,true);
+ assert.equal(cpi.monthly.date,'2026-10-01');assert.equal(cpi.monthly.stale,false);
+ const other=[{id:'real',value:2.7,delta:.03,stale:false},{id:'unemployment',value:4.1,delta:0,stale:false},{id:'payrolls',value:165,delta:30,stale:false}];
+ const result=outlook([cpi,core,...other]);assert.equal(result.coverage,3);assert.equal(result.inflationBasis,'mom');assert.equal(result.direction,0);assert.match(result.inflationNote,/sin ajuste estacional/);
+ assert.equal(cpi.history.some(p=>p.date==='2026-10-01'),false);
+ for(const invalid of [{...cpi,retained:true},{...cpi,monthly:{...cpi.monthly,stale:true}},{...cpi,monthly:{...cpi.monthly,previousDate:'2026-08-01'}},{...cpi,monthly:{...cpi.monthly,date:'2026-09-01'}}])assert.equal(outlook([invalid,core,...other]).coverage,2);
+ const restored=points.concat([{date:'2025-10-01',value:102}]).sort((a,b)=>a.date.localeCompare(b.date));
+ const annual=outlook([inflationMetric('cpi',restored,'BLS','CPI',now),inflationMetric('core',restored,'BLS','CORE',now),...other]);assert.equal(annual.inflationBasis,'yoy');assert.equal(annual.inflationNote,'');
+});
+
+test('calendar and next-event ribbon hide low and unknown impact and order medium before later high',async()=>{
+ const data=fixture(),day=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Puerto_Rico'}).format(new Date());
+ const base={day,at:null,metric:'cpi',source:'BLS',sourceUrl:'https://www.bls.gov/schedule/news_release/bls.ics',why:'Publicación programada',originalTitle:'Official release'};
+ data.calendar={checkedAt:new Date().toISOString(),errors:[],events:[{...base,id:'high',title:'CPI alto',importance:'Alto',day:'2099-12-31'},{...base,id:'low',title:'No mostrar baja',importance:'Bajo'},{...base,id:'unknown',title:'No mostrar desconocida',importance:'Otro'},{...base,id:'medium',title:'PPI medio',importance:'Medio'}]};
+ const s=setup(data);try{
+  await turn();assert.match(s.root.getElementById('macroNextNews').textContent,/PPI medio/);assert.ok(s.root.getElementById('macroNextNews').classList.contains('impactMedium'));
+  s.root.querySelector('[data-tab="calendario"]').click();assert.equal(s.root.querySelectorAll('.event').length,2);assert.equal(s.root.querySelectorAll('.event.impactHigh').length,1);assert.equal(s.root.querySelectorAll('.event.impactMedium').length,1);
+  assert.doesNotMatch(s.root.textContent,/No mostrar/);assert.match(s.root.querySelector('.agendaOverview').textContent,/2/);
+  s.root.querySelector('[data-event-filter="today"]').click();assert.equal(s.root.querySelectorAll('.event').length,1);assert.ok(s.root.querySelector('.event.impactMedium'));
  }finally{s.dom.window.close();}
 });
