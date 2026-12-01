@@ -132,3 +132,10 @@ html:has(body.gexChartScreenOpen) { overflow:hidden !important; overscroll-behav
   #gexChartPanel.gexChartExpanded .gexChartWrap { height:auto; min-height:0; }
 }
 
+
+.olfxMarketSoon { max-width:760px; margin:auto; }
+.olfxMarketSoon[hidden] { display:none; }
+.olfxMembershipLock { display:flex; align-items:center; justify-content:center; width:72px; height:72px; margin:0 auto 1.75rem; border:1px solid var(--cyber-ui-border,var(--line)); border-radius:50%; color:var(--accent,#c7a456); background:var(--cyber-ui-panel,var(--panel)); }
+.olfxMembershipLock svg { width:30px; height:30px; }
+.olfxMarketSoon p { max-width:480px; margin:0 auto 1.5rem; font-size:1rem; line-height:1.75; color:var(--cyber-ui-muted,var(--muted)); }
+.olfxMembershipNote { font-size:.875rem; color:var(--cyber-ui-muted,var(--muted)); }

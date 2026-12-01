@@ -8,7 +8,7 @@
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
   })[c]);
   const uuid = v => /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(String(v || ""));
-  const fields = "id,email,full_name,access_code,role,plan,status,next_payment_date,created_at";
+  const fields = "id,email,full_name,access_code,role,plan,status,next_payment_date,created_at,market_data_enabled";
   const states = [["pending","Pendiente"],["active","Activo"],["suspended","Suspendido"],["expired","Expirado"]];
   let busy = false;
   let loadPromise = null;
@@ -99,6 +99,19 @@
       '</div></details>'+
       '</div>';
   }
+  function marketAccessControl(u) {
+    const enabled=u.market_data_enabled===true;
+    return '<div class="adminMarketPermission"><span>Market Data</span><button type="button" class="adminMarketSwitch" role="switch" aria-checked="'+enabled+'" aria-label="Acceso a Market Data de '+esc(u.full_name||u.email||'estudiante')+'" data-market-student="'+esc(u.id)+'"'+(busy?' disabled':'')+'><span class="adminMarketSwitchTrack" aria-hidden="true"></span><span>'+(enabled?'Activado':'Desactivado')+'</span></button></div>';
+  }
+  async function setMarketAccess(id) {
+    const student=findStudent(id);
+    if(!authorized()||busy||!student||norm(student.status)==='deleting')return;
+    const enabled=student.market_data_enabled!==true;
+    document.querySelectorAll('[data-market-student]').forEach(button=>{button.disabled=true;});
+    try {
+      await save(id,'market_data_enabled',enabled,'Acceso a Market Data de '+(student.full_name||'estudiante'));
+    } finally { renderTable(); }
+  }
   function performanceCell(u){
     const perf=performanceById.get(u.id);
     if(!perf)return '<span class="adminPerfEmpty">Sin resultados</span>';
@@ -122,7 +135,7 @@
     const pay=isRoot||deleting?'—':'<div class="adminPaymentCell"><input type="date" class="adminDateInput" aria-label="Fecha próximo pago de '+name+'" value="'+esc(u.next_payment_date||"")+'"><button type="button" class="adminDateSave" title="Guardar fecha de pago" onclick="olonAdmin.payment(\''+safeId+'\',this)">Guardar</button></div>';
     return '<tr><td><div class="adminStudent"><span class="adminAvatar">'+avatar+'</span><div><b>'+name+'</b><small>'+email+'</small></div></div></td>'+
       '<td><span class="adminCode">'+esc(u.access_code||"—")+'</span></td>'+
-      '<td>'+membership+'</td><td>'+state+'</td><td>'+pay+'</td>'+
+      '<td>'+membership+(deleting?'':marketAccessControl(u))+'</td><td>'+state+'</td><td>'+pay+'</td>'+
       '<td><span class="adminRisk '+risk.kind+'">'+esc(risk.text)+'</span></td><td>'+performanceCell(u)+'</td><td>'+actionButtons(u)+'</td></tr>';
   }
   function mobile(u) {
@@ -133,6 +146,7 @@
       '<div class="adminStudentMobileData"><span>Código<strong>'+esc(u.access_code||"—")+'</strong></span><span>Membresía<strong>'+(root?"Administrador":"VIP")+'</strong></span></div>'+
       (deleting?'<div class="adminRoleProtected">Acceso bloqueado</div>':!root?'<div class="adminStudentMobileFields"><label>Acceso'+selector(id,norm(u.status)==="approved"?"active":norm(u.status),states,"status","Acceso")+'</label></div>'+
       '<div class="adminStudentMobilePayment"><label>Próximo pago<input type="date" class="adminDateInput" value="'+esc(u.next_payment_date||"")+'"></label><button type="button" class="adminSmallButton" onclick="olonAdmin.payment(\''+id+'\',this)">Guardar fecha</button></div>':'<div class="adminRoleProtected">Cuenta administradora protegida</div>')+
+      (!root&&!deleting?marketAccessControl(u):'')+
       '<div class="adminStudentMobilePerformance">Rendimiento histórico '+performanceCell(u)+'</div>'+
       '<div class="adminStudentMobileActions">'+actionButtons(u)+'</div></article>';
   }
@@ -236,6 +250,8 @@
     if(busy)return false;
     const target=findStudent(id);
     if(!target){notify("Cuenta no válida o protegida. Actualiza el directorio.",true);return false;}
+    if(!["status","next_payment_date","market_data_enabled"].includes(field))return false;
+    if(field==="market_data_enabled"&&typeof value!=="boolean")return false;
     if(field==="status"&&!states.some(([s])=>s===value)){notify("Estado no permitido.",true);return false;}
     if(field==="next_payment_date"&&value&&!getVipPayment(value)){notify("La fecha no es válida.",true);return false;}
     const newValue=field==="next_payment_date"?(value||null):value;
@@ -318,6 +334,8 @@
   }
 
   $("adminStudentsBlock").addEventListener("click",event=>{
+    const marketButton=event.target.closest("[data-market-student]");
+    if(marketButton){void setMarketAccess(marketButton.dataset.marketStudent);return;}
     const button=event.target.closest("[data-manage-account]");
     if(!button||!authorized()||busy)return;
     const student=findStudent(button.dataset.studentId);
