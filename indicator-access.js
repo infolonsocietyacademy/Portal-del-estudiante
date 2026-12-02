@@ -31,10 +31,11 @@
   const nameFor=id=>catalog.find(c=>c.script_id===id)?.name||id;
   const best=id=>{const a=studentRows.filter(r=>r.script_id===id);return a.find(r=>r.status==='active'&&!expired(r))||a.find(r=>r.status==='approved'&&!expired(r))||a[0];};
   async function getCatalog(){const {data,error}=await supabaseClient.from('olon_indicator_catalog').select('*').order('created_at');if(error)throw error;return data||[];}
+  const coverFor=c=>'<div class="indicatorCover">'+(c.image_url?'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+esc(c.image_url)+'" alt="" width="1600" height="900">':'<span class="indicatorCoverFallback">OLFX / PRIVATE SCRIPT</span>')+'</div>';
   function renderStudent(){
     const entries=catalog.filter(c=>c.enabled||best(c.script_id));
     if(!entries.some(c=>c.script_id===selectedScript))selectedScript=entries[0]?.script_id||'';
-    $('indicatorCatalogGrid').innerHTML=entries.map(c=>'<button type="button" class="indicatorCatalogTile" data-script="'+esc(c.script_id)+'" aria-pressed="'+(selectedScript===c.script_id)+'">'+(c.image_url?'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(c.image_url)+'" alt="">':'<small>OLFX / PRIVATE SCRIPT</small>')+'<strong>'+esc(c.name)+'</strong><span>'+esc(c.description)+'</span><small>'+esc(best(c.script_id)?label(best(c.script_id)):c.enabled?'Solicitar acceso':'No disponible')+'</small></button>').join('')||'<p>No hay indicadores disponibles.</p>';
+    $('indicatorCatalogGrid').innerHTML=entries.map(c=>'<button type="button" class="indicatorCatalogTile" data-script="'+esc(c.script_id)+'" aria-pressed="'+(selectedScript===c.script_id)+'">'+coverFor(c)+'<strong>'+esc(c.name)+'</strong><span>'+esc(c.description)+'</span><small>'+esc(best(c.script_id)?label(best(c.script_id)):c.enabled?'Solicitar acceso':'No disponible')+'</small></button>').join('')||'<p>No hay indicadores disponibles.</p>';
     const c=entries.find(c=>c.script_id===selectedScript),r=best(selectedScript);
     $('indicatorRequestStatus').textContent=c?(r?label(r):'Solicita tu acceso a '+c.name):'Sin indicadores disponibles';
     $('indicatorRequestDetails').textContent=r?'@'+r.tradingview_username+(r.expires_at?' · Vence: '+expiryText(r):''):'Escribe tu usuario exacto de TradingView.';
@@ -47,7 +48,7 @@
     const host=$('indicatorCatalogAdmin'),filter=$('indicatorScriptFilter');if(!host)return;
     const old=filter.value;filter.innerHTML='<option value="all">Todos</option>'+catalog.map(c=>'<option value="'+esc(c.script_id)+'">'+esc(c.name)+'</option>').join('');if([...filter.options].some(o=>o.value===old))filter.value=old;
     if(host.querySelector('form'))return;
-    host.innerHTML='<div class="indicatorAccessHeader"><h4>Catálogo de indicadores</h4><button type="button" class="btn" data-catalog-new>Agregar indicador</button></div><div class="indicatorCatalogGrid">'+catalog.map(c=>'<article class="indicatorCatalogTile"><strong>'+esc(c.name)+'</strong><span>'+esc(c.description)+'</span><small>'+(c.enabled?'Disponible':'No disponible')+' · '+rows.filter(r=>r.script_id===c.script_id&&r.status==='active'&&!expired(r)).length+' activos</small><a href="'+esc(c.script_url)+'" target="_blank" rel="noopener noreferrer">TradingView</a><button type="button" class="btn secondary" data-catalog-edit="'+esc(c.script_id)+'">Editar</button></article>').join('')+'</div><div id="indicatorCatalogEditor"></div>';
+    host.innerHTML='<div class="indicatorAccessHeader"><h4>Catálogo de indicadores</h4><button type="button" class="btn" data-catalog-new>Agregar indicador</button></div><div class="indicatorCatalogGrid">'+catalog.map(c=>'<article class="indicatorCatalogTile">'+coverFor(c)+'<strong>'+esc(c.name)+'</strong><span>'+esc(c.description)+'</span><small>'+(c.enabled?'Disponible':'No disponible')+' · '+rows.filter(r=>r.script_id===c.script_id&&r.status==='active'&&!expired(r)).length+' activos</small><a href="'+esc(c.script_url)+'" target="_blank" rel="noopener noreferrer">TradingView</a><button type="button" class="btn secondary" data-catalog-edit="'+esc(c.script_id)+'">Editar</button></article>').join('')+'</div><div id="indicatorCatalogEditor"></div>';
   }
   function openEditor(c){
     const host=$('indicatorCatalogEditor');
