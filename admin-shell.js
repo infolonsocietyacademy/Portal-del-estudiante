@@ -12,7 +12,7 @@
     {group:"Finanzas",id:"adminBillingBlock",icon:"invoice",name:"Facturación",desc:"Facturas, pagos y cuentas por cobrar",tab:"finance"},
     {id:"adminRebatesBlock",icon:"chart",name:"Volumen y rebates",desc:"Importa y consulta los reportes del bróker",tab:"finance"},
     {route:"academyAdminVipPage",icon:"receipt",name:"Comprobantes VIP",desc:"Revisa los comprobantes de membresía",tab:"finance"},
-    {group:"Trading",id:"adminIndicatorBlock",icon:"key",name:"Accesos TradingView",desc:"Solicitudes del indicador, vencimientos y activaciones",tab:"trading"},
+    {group:"Trading",id:"adminIndicatorBlock",icon:"key",name:"OLFX Indicators",desc:"Catálogo, solicitudes, vencimientos y activaciones",tab:"trading"},
     {id:"adminMt5AccountsBlock",icon:"connect",name:"Cuentas MT5",desc:"Identifica al dueño de cada cuenta y revisa su conexión",tab:"trading"},
     {route:"copyTradePage",icon:"connect",name:"Copy Trade",desc:"Una maestra y tus cuentas receptoras · piloto",tab:"trading"},
     {route:"olonOwnAdminPage",icon:"connect",name:"OLFX CONNECT",desc:"Equipos y sincronización de cuentas MT5",tab:"trading"},

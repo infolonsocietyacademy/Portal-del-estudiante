@@ -6,6 +6,7 @@
   if (!student || !admin) return;
   const table = 'olon_indicator_requests';
   const link = 'https://www.tradingview.com/script/eREVvTkW-OLFX-MARKET-ANALYZER-V1-7/';
+  let catalog=[], studentRows=[], selectedScript='eREVvTkW';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const date = v => v ? new Date(v).toLocaleString('es-PR', {timeZone:'America/Puerto_Rico',dateStyle:'medium',timeStyle:'short'}) + ' PR' : '—';
   const calendarDay = (offset=0) => {
@@ -27,8 +28,44 @@
   function feedback(id, message, error=false) {
     const el=$(id); el.textContent=message; el.classList.toggle('error',error);
   }
+  const nameFor=id=>catalog.find(c=>c.script_id===id)?.name||id;
+  const best=id=>{const a=studentRows.filter(r=>r.script_id===id);return a.find(r=>r.status==='active'&&!expired(r))||a.find(r=>r.status==='approved'&&!expired(r))||a[0];};
+  async function getCatalog(){const {data,error}=await supabaseClient.from('olon_indicator_catalog').select('*').order('created_at');if(error)throw error;return data||[];}
+  function renderStudent(){
+    const entries=catalog.filter(c=>c.enabled||best(c.script_id));
+    if(!entries.some(c=>c.script_id===selectedScript))selectedScript=entries[0]?.script_id||'';
+    $('indicatorCatalogGrid').innerHTML=entries.map(c=>'<button type="button" class="indicatorCatalogTile" data-script="'+esc(c.script_id)+'" aria-pressed="'+(selectedScript===c.script_id)+'">'+(c.image_url?'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(c.image_url)+'" alt="">':'<small>OLFX / PRIVATE SCRIPT</small>')+'<strong>'+esc(c.name)+'</strong><span>'+esc(c.description)+'</span><small>'+esc(best(c.script_id)?label(best(c.script_id)):c.enabled?'Solicitar acceso':'No disponible')+'</small></button>').join('')||'<p>No hay indicadores disponibles.</p>';
+    const c=entries.find(c=>c.script_id===selectedScript),r=best(selectedScript);
+    $('indicatorRequestStatus').textContent=c?(r?label(r):'Solicita tu acceso a '+c.name):'Sin indicadores disponibles';
+    $('indicatorRequestDetails').textContent=r?'@'+r.tradingview_username+(r.expires_at?' · Vence: '+expiryText(r):''):'Escribe tu usuario exacto de TradingView.';
+    $('indicatorRequestForm').hidden=!c?.enabled||!!r&&['pending','approved','active'].includes(r.status)&&!expired(r);
+    $('indicatorUsername').value=r?.tradingview_username||'';
+    const a=student.querySelector('[data-indicator-link]');a.hidden=!c;if(c)a.href=c.script_url;
+  }
+  $('indicatorCatalogGrid')?.addEventListener('click',e=>{const b=e.target.closest('[data-script]');if(b&&!busy){selectedScript=b.dataset.script;renderStudent();}});
+  function renderCatalogAdmin(){
+    const host=$('indicatorCatalogAdmin'),filter=$('indicatorScriptFilter');if(!host)return;
+    const old=filter.value;filter.innerHTML='<option value="all">Todos</option>'+catalog.map(c=>'<option value="'+esc(c.script_id)+'">'+esc(c.name)+'</option>').join('');if([...filter.options].some(o=>o.value===old))filter.value=old;
+    if(host.querySelector('form'))return;
+    host.innerHTML='<div class="indicatorAccessHeader"><h4>Catálogo de indicadores</h4><button type="button" class="btn" data-catalog-new>Agregar indicador</button></div><div class="indicatorCatalogGrid">'+catalog.map(c=>'<article class="indicatorCatalogTile"><strong>'+esc(c.name)+'</strong><span>'+esc(c.description)+'</span><small>'+(c.enabled?'Disponible':'No disponible')+' · '+rows.filter(r=>r.script_id===c.script_id&&r.status==='active'&&!expired(r)).length+' activos</small><a href="'+esc(c.script_url)+'" target="_blank" rel="noopener noreferrer">TradingView</a><button type="button" class="btn secondary" data-catalog-edit="'+esc(c.script_id)+'">Editar</button></article>').join('')+'</div><div id="indicatorCatalogEditor"></div>';
+  }
+  function openEditor(c){
+    const host=$('indicatorCatalogEditor');
+    host.innerHTML='<form><label>Nombre<input name="name" maxlength="100" required value="'+esc(c?.name)+'"></label><label>Enlace TradingView<input name="script_url" type="url" required value="'+esc(c?.script_url)+'"></label><label>Descripción<input name="description" maxlength="1200" value="'+esc(c?.description)+'"></label><label>Imagen HTTPS (opcional)<input name="image_url" type="url" value="'+esc(c?.image_url)+'"></label><label class="indicatorConfirmation"><input name="enabled" type="checkbox" '+(c?.enabled!==false?'checked':'')+'> Disponible para solicitudes</label><button type="submit" class="btn">Guardar indicador</button><button type="button" class="btn secondary" data-catalog-cancel>Cancelar</button><p role="status"></p></form>';
+    const form=host.querySelector('form');form.addEventListener('submit',async e=>{
+      e.preventDefault();if(!isAdmin()||busy)return;
+      const d=new FormData(form),message=form.querySelector('p');let raw=String(d.get('script_url')).trim();if(!raw.endsWith('/'))raw+='/';
+      const m=raw.match(/^https:\/\/www\.tradingview\.com\/script\/([A-Za-z0-9]{8})(?:-[A-Za-z0-9_-]+)?\/$/);
+      if(!m||c&&m[1]!==c.script_id){message.textContent='Enlace de TradingView inválido o de otro indicador.';return;}
+      const img=String(d.get('image_url')||'').trim();if(img&&!/^https:\/\/[^\s]+$/.test(img)){message.textContent='La imagen debe usar HTTPS.';return;}
+      const patch={name:String(d.get('name')).trim(),description:String(d.get('description')).trim(),script_url:raw,image_url:img||null,enabled:d.has('enabled')};
+      const button=form.querySelector('[type=submit]');button.disabled=true;
+      try{const result=c?await supabaseClient.from('olon_indicator_catalog').update(patch).eq('script_id',c.script_id).select('script_id'):await supabaseClient.from('olon_indicator_catalog').insert({...patch,script_id:m[1]}).select('script_id');if(result.error)throw result.error;if(!result.data?.length)throw Error('No se guardó.');host.replaceChildren();await loadAdmin();feedback('indicatorAdminFeedback','Indicador guardado.');}catch(err){message.textContent=err.message;}finally{button.disabled=false;}
+    });
+  }
+  $('indicatorCatalogAdmin')?.addEventListener('click',e=>{if(!isAdmin())return;const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-catalog-new'))openEditor(null);else if(b.dataset.catalogEdit)openEditor(catalog.find(c=>c.script_id===b.dataset.catalogEdit));else if(b.hasAttribute('data-catalog-cancel'))$('indicatorCatalogEditor').replaceChildren();});
   function reset() {
-    revision++; owner=null; rows=[];syncStates.clear();removeConfirmations.clear();lastRecovery=0;
+    revision++; owner=null; rows=[];catalog=[];studentRows=[];selectedScript='eREVvTkW';$('indicatorCatalogGrid')?.replaceChildren();$('indicatorCatalogAdmin')?.replaceChildren();syncStates.clear();removeConfirmations.clear();lastRecovery=0;
     $('indicatorRequestForm').hidden=true;
     $('indicatorRequestStatus').textContent='Inicia sesión para solicitar acceso.';
     $('indicatorRequestDetails').textContent='';
@@ -47,29 +84,24 @@
     $('indicatorRequestStatus').textContent='Consultando solicitud…';
     try {
       const id=await identity();
-      const {data,error}=await supabaseClient.from(table).select('*').eq('user_id',id).order('created_at',{ascending:false});
+      const [items,{data,error}]=await Promise.all([getCatalog(),supabaseClient.from(table).select('*').eq('user_id',id).order('created_at',{ascending:false})]);
       if(version!==revision)return;
       if(error)throw error;
       owner=id;
-      // A pending renewal must not hide an existing valid or approved request.
-      const r=data.find(r=>r.status==='active'&&!expired(r)) || data.find(r=>r.status==='approved'&&!expired(r)) || data[0];
-      $('indicatorRequestStatus').textContent=r?label(r):'Solicita tu indicador';
-      $('indicatorRequestDetails').textContent=r ? '@'+r.tradingview_username+(r.expires_at?' · Vence: '+expiryText(r):'') : 'Escribe tu usuario exacto de TradingView para que administración revise tu solicitud.';
-      $('indicatorRequestForm').hidden=!!r && ['pending','approved','active'].includes(r.status) && !expired(r);
-      $('indicatorUsername').value=r?.tradingview_username||'';
+      catalog=items;studentRows=data||[];renderStudent();
     } catch(e) {
       if(version===revision){owner=null; $('indicatorRequestStatus').textContent='No se pudo consultar el acceso';feedback('indicatorRequestFeedback',e.message,true);}
     }
   }
   $('indicatorRequestForm').addEventListener('submit',async e=>{
-    e.preventDefault(); if(busy || !owner)return;
+    e.preventDefault(); if(busy || !owner||!catalog.some(c=>c.script_id===selectedScript&&c.enabled))return;
     const username=$('indicatorUsername').value.trim().replace(/^@/,'');
     if(!/^[A-Za-z0-9_-]{3,30}$/.test(username)){feedback('indicatorRequestFeedback','Escribe solo tu usuario de TradingView, sin enlaces ni espacios.',true);return;}
     busy=true; $('indicatorSubmit').disabled=true;
-    const version=revision;
+    const version=revision,scriptId=selectedScript;
     try {
       const id=await identity(); if(id!==owner || version!==revision)return;
-      const {error}=await supabaseClient.from(table).insert({user_id:id,tradingview_username:username});
+      const {error}=await supabaseClient.from(table).insert({user_id:id,tradingview_username:username,script_id:scriptId});
       if(error)throw error;
       if(version!==revision)return;
       feedback('indicatorRequestFeedback','Solicitud enviada. Puedes consultar aquí su estado.');
@@ -81,7 +113,8 @@
   const searchKey=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/(.)\1+/g,'$1');
   function renderAdmin() {
     const filter=$('indicatorAdminFilter').value, query=searchKey($('indicatorAdminSearch').value);
-    const list=rows.filter(r=>(filter==='all' || (filter==='expired'?expired(r):r.status===filter&&!expired(r))) && [r.tradingview_username,r.profiles?.full_name,r.profiles?.email].some(v=>searchKey(v).includes(query)));
+    const scriptFilter=$('indicatorScriptFilter')?.value||'all';
+    const list=rows.filter(r=>(scriptFilter==='all'||r.script_id===scriptFilter)&&(filter==='all' || (filter==='expired'?expired(r):r.status===filter&&!expired(r))) && [r.tradingview_username,r.profiles?.full_name,r.profiles?.email].some(v=>searchKey(v).includes(query)));
     const pendingCount=rows.filter(r=>r.status==='pending').length;
     const approvedCount=rows.filter(r=>r.status==='approved'&&!expired(r)).length;
     const activeCount=rows.filter(r=>r.status==='active'&&!expired(r)).length;
@@ -100,7 +133,7 @@
       if(r.status==='active')manual='<label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Retiré o verifiqué el vencimiento del permiso en TradingView</label><button type="button" class="btn secondary" data-action="revoked" data-id="'+r.id+'">Registrar cierre del acceso</button>';
       const removal=['active','approved'].includes(r.status)?(removeConfirmations.has(r.id)?'<div class="indicatorRemoveConfirm" role="group" aria-label="Confirmar eliminación de acceso"><p>¿Eliminar el acceso al indicador de <strong>@'+esc(r.tradingview_username)+'</strong>? Se retirará de TradingView. Su cuenta de estudiante y el historial se conservan.</p><button type="button" class="btn indicatorRemoveButton" data-action="remove-confirm" data-id="'+r.id+'">Sí, eliminar acceso</button><button type="button" class="btn secondary" data-action="remove-cancel" data-id="'+r.id+'">Cancelar</button></div>':'<button type="button" class="btn secondary indicatorRemoveButton" data-action="remove" data-id="'+r.id+'">Eliminar acceso</button>'):'';
       const actions=['pending','approved','active'].includes(r.status)?editor+connect+'<details class="indicatorManualActions"><summary>Gestión manual</summary>'+manual+'</details>'+removal:'';
-      return '<article class="indicatorAdminRow" aria-busy="'+!!running+'"><div><h4>'+esc(r.profiles?.full_name||'Estudiante')+'</h4><p>'+esc(r.profiles?.email||'')+'</p><p class="indicatorUsername">@'+esc(r.tradingview_username)+'</p><button type="button" class="btn secondary" data-copy="'+r.id+'">Copiar usuario</button></div><div><strong class="indicatorBadge '+(running?'isSyncing':r.status==='active'?'isVerified':sync?.phase==='error'?'isError':'isWaiting')+'">'+esc(running?'Sincronizando con TradingView':r.status==='active'?label(r):sync?.phase==='error'?'Requiere revisión':label(r))+'</strong>'+(running||sync?.phase==='error'?'<p class="indicatorSyncDetail" role="status">'+esc(sync.message||phases[sync.phase]||'')+'</p>':'')+(r.status==='active'&&r.activated_at?'<p class="indicatorVerifiedAt">Verificado: '+esc(date(r.activated_at))+'</p>':'')+'<p>Solicitud: '+esc(date(r.created_at))+'</p>'+(r.expires_at?'<p>Vencimiento: '+esc(expiryText(r))+'</p>':'')+'</div><div class="indicatorAdminActions">'+actions+'</div></article>';
+      return '<article class="indicatorAdminRow" aria-busy="'+!!running+'"><div><h4>'+esc(r.profiles?.full_name||'Estudiante')+'</h4><p>'+esc(r.profiles?.email||'')+'</p><p>'+esc(nameFor(r.script_id))+'</p><p class="indicatorUsername">@'+esc(r.tradingview_username)+'</p><button type="button" class="btn secondary" data-copy="'+r.id+'">Copiar usuario</button></div><div><strong class="indicatorBadge '+(running?'isSyncing':r.status==='active'?'isVerified':sync?.phase==='error'?'isError':'isWaiting')+'">'+esc(running?'Sincronizando con TradingView':r.status==='active'?label(r):sync?.phase==='error'?'Requiere revisión':label(r))+'</strong>'+(running||sync?.phase==='error'?'<p class="indicatorSyncDetail" role="status">'+esc(sync.message||phases[sync.phase]||'')+'</p>':'')+(r.status==='active'&&r.activated_at?'<p class="indicatorVerifiedAt">Verificado: '+esc(date(r.activated_at))+'</p>':'')+'<p>Solicitud: '+esc(date(r.created_at))+'</p>'+(r.expires_at?'<p>Vencimiento: '+esc(expiryText(r))+'</p>':'')+'</div><div class="indicatorAdminActions">'+actions+'</div></article>';
     }).join(''):'<p>'+(rows.length?'No hay coincidencias con esta búsqueda o filtro. Hay '+totalText+' registrada'+(rows.length===1?'':'s')+'.':'Todavía no hay solicitudes registradas.')+'</p>'+(rows.length?'<button type="button" class="btn secondary" data-reset-indicator-filters>Mostrar todas las solicitudes</button>':'');
     if(busy)$('indicatorAdminList').querySelectorAll('button,input').forEach(el=>{el.disabled=true;});
   }
@@ -110,10 +143,10 @@
     feedback('indicatorAdminFeedback','Consultando solicitudes…');
     try {
       await identity();
-      const {data,error}=await supabaseClient.from(table).select('*,profiles!olon_indicator_requests_user_id_fkey(full_name,email)').order('created_at',{ascending:false}).limit(1000);
+      const [items,{data,error}]=await Promise.all([getCatalog(),supabaseClient.from(table).select('*,profiles!olon_indicator_requests_user_id_fkey(full_name,email)').order('created_at',{ascending:false}).limit(1000)]);
       if(version!==revision || !isAdmin())return;
       if(error)throw error;
-      rows=data;renderAdmin();void checkBridge();feedback('indicatorAdminFeedback',data.length===1000?'Se muestran las 1,000 solicitudes más recientes.':'');
+      catalog=items;rows=data;renderCatalogAdmin();renderAdmin();void checkBridge();feedback('indicatorAdminFeedback',data.length===1000?'Se muestran las 1,000 solicitudes más recientes.':'');
     }catch(e){if(version===revision)feedback('indicatorAdminFeedback',e.message,true);}
   }
   async function checkBridge(forceRecovery=false){
@@ -170,6 +203,7 @@
     try{
       if(!window.olfxTradingViewBridge)throw new Error('Instala OLFX TradingView Connect y recarga el portal para activar desde este botón.');
       const connector=await window.olfxTradingViewBridge.ping();
+      if(r.script_id!=='eREVvTkW'&&Number(connector.version?.split('.')[1])<3)throw Error('Actualiza el conector a 1.3 para este indicador.');
       if(!currentConnector(connector))throw new Error('Actualiza la extensión a 1.2 para sincronizar los accesos. Reemplaza sus archivos y pulsa Reload.');
       const actor=await identity();
       const {data:session,error:sessionError}=await supabaseClient.auth.getSession();
@@ -205,6 +239,7 @@
     try{
       const bridge=window.olfxTradingViewBridge;
       if(!bridge?.remove||!currentConnector(await bridge.ping()))throw new Error('Actualiza OLFX TradingView Connect a 1.2, pulsa Reload en la extensión y recarga el portal.');
+      if(r.script_id!=='eREVvTkW'&&Number((await bridge.ping()).version?.split('.')[1])<3)throw Error('Actualiza el conector a 1.3 para este indicador.');
       const actor=await identity();
       const {data,error:sessionError}=await supabaseClient.auth.getSession();
       if(sessionError||!data?.session?.access_token)throw new Error('Inicia sesión nuevamente.');
@@ -267,9 +302,10 @@
   $('indicatorAdminRefresh').addEventListener('click',()=>void loadAdmin());
   $('indicatorAdminFilter').addEventListener('change',renderAdmin);
   $('indicatorAdminSearch').addEventListener('input',renderAdmin);
-  document.querySelectorAll('[data-indicator-link]').forEach(a=>{a.href=link;});
+  $('indicatorScriptFilter')?.addEventListener('change',renderAdmin);
+  admin.querySelector('[data-indicator-link]')?.setAttribute('href',link);
   window.addEventListener('olon:pagechange',e=>{
-    if(e.detail?.id==='propTraderzPage')void loadStudent();
+    if(e.detail?.id==='olfxIndicatorsPage')void loadStudent();
     if(e.detail?.id==='admin')void loadAdmin();
   });
   // The admin shell moves each module into its own view at DOMContentLoaded.
@@ -288,7 +324,7 @@
     queueMicrotask(()=>{if(busy)return;if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();});
   });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();}});
-  const timer=setInterval(()=>{if(!document.hidden&&!busy){if(visible(student))void loadStudent();if(visible(admin)&&!admin.contains(document.activeElement))void loadAdmin();}},60000);
+  const timer=setInterval(()=>{if(!document.hidden&&!busy){if(visible(student)&&!student.contains(document.activeElement))void loadStudent();if(visible(admin)&&!admin.contains(document.activeElement))void loadAdmin();}},60000);
   window.addEventListener('pagehide',reset);
   window.addEventListener('pageshow',()=>{if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();});
   window.addEventListener('unload',()=>clearInterval(timer));

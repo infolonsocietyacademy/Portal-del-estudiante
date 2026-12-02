@@ -88,7 +88,7 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 <link rel="stylesheet" href="./license-table.css?v=20261118-vip-active-2">
 <link rel="stylesheet" href="./student-github.css?v=20261115-flat-workspace-1">
 <link rel="stylesheet" href="./trading-calendar.css?v=20261128-v2-calendar-1">
-<link rel="stylesheet" href="./indicator-access.css?v=20261201-revocation-1">
+<link rel="stylesheet" href="./indicator-access.css?v=20261202-catalog-2">
 </head>
 <body class="trader-themed olonMaintenancePending">
 
@@ -279,6 +279,7 @@ window.addEventListener("load", () => {
       <button type="button" class="portalNavLink studentNav" data-page="academyChecklistPage" onclick="showPage('academyChecklistPage',this)" aria-label="Checklist"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="m7 9 1 1 2-2m2 2h4m-9 6 1 1 2-2m2 2h4"/></svg></span><span class="portalNavText">Checklist</span></button>
       <button type="button" class="portalNavLink terminalPrimaryLink studentNav" data-page="comparacion" onclick="showPage('comparacion',this)" aria-label="Resultados"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-8M22 20V3"/><path d="M2 20h20"/></svg></span><span class="portalNavText">Resultados</span></button>
       <button type="button" class="portalNavLink studentNav copyTradeNav" data-page="copyTradePage" onclick="showPage('copyTradePage',this)" aria-label="Copy Trade"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></span><span class="portalNavText">Copy Trade<small class="copyTradeNavStatus">Simulación / demo</small></span></button>
+      <button type="button" class="portalNavLink" data-page="olfxIndicatorsPage" onclick="showPage('olfxIndicatorsPage',this)"><span class="portalNavIcon">◈</span><span class="portalNavText">OLFX Indicators</span></button>
       <button type="button" class="portalNavLink" data-page="propTraderzPage" onclick="showPage('propTraderzPage',this)" aria-label="OLFX Market Data · Radar de niveles clave"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 14l4-5 4 3 5-7"/></svg></span><span class="portalNavText">OLFX Market Data</span></button>
       <button type="button" class="portalNavLink" data-page="macroIntelligencePage" onclick="showPage('macroIntelligencePage',this)" aria-label="Macro Intelligence"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a18 18 0 0 1 0 18 18 18 0 0 1 0-18M6 6l12 12"/></svg></span><span class="portalNavText">Macro Intelligence</span></button>
       <a class="portalNavLink studentNav" href="./quant-lab/index.html" target="_blank" rel="noopener" aria-label="OLFX Quant Lab"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3h6M10 3v7L4 20h16l-6-10V3M7 15h10"/></svg></span><span class="portalNavText">OLFX Quant Lab <small>Beta</small></span></a>
@@ -1020,16 +1021,18 @@ window.addEventListener("load", () => {
   <noscript>Activa JavaScript para consultar Macro Intelligence.</noscript>
 </section>
 
-  <section id="propTraderzPage" class="page hidden" aria-labelledby="olfxMarketSoonTitle">
+  <section id="olfxIndicatorsPage" class="page hidden" aria-label="OLFX Indicators">
       <div role="region" id="indicatorAccessCard" class="indicatorAccessCard" aria-labelledby="indicatorAccessTitle">
-        <div class="indicatorAccessHeader"><div><span class="indicatorKicker">OLFX / TRADINGVIEW</span><h3 id="indicatorAccessTitle">OLFX Market Analyzer</h3></div><a class="btn secondary" data-indicator-link target="_blank" rel="noopener noreferrer">Ver indicador en TradingView</a></div>
-        <strong id="indicatorRequestStatus" class="indicatorBadge" role="status" aria-live="polite">Consultando solicitud…</strong>
+        <div class="indicatorAccessHeader"><div><span class="indicatorKicker">OLFX / TRADINGVIEW</span><h3 id="indicatorAccessTitle">OLFX Indicators</h3></div><a class="btn secondary" data-indicator-link target="_blank" rel="noopener noreferrer">Abrir indicador seleccionado</a></div>
+        <div id="indicatorCatalogGrid" class="indicatorCatalogGrid"></div><strong id="indicatorRequestStatus" class="indicatorBadge" role="status" aria-live="polite">Consultando solicitud…</strong>
         <p id="indicatorRequestDetails"></p>
         <form id="indicatorRequestForm" hidden><label for="indicatorUsername">Usuario de TradingView<input id="indicatorUsername" name="tradingview_username" type="text" minlength="3" maxlength="31" placeholder="Tu usuario, sin @" autocomplete="off" spellcheck="false" required aria-describedby="indicatorUsernameHelp"></label><button id="indicatorSubmit" type="submit" class="btn">Solicitar acceso al indicador</button></form>
         <p id="indicatorUsernameHelp" class="indicatorFootnote">Usa el nombre que aparece en tu perfil de TradingView. Administración revisará tu solicitud y asignará una fecha de vencimiento. El permiso se confirma después de activarlo en TradingView.</p>
         <button id="indicatorRefresh" type="button" class="btn secondary">Actualizar estado</button>
         <p id="indicatorRequestFeedback" role="status" aria-live="polite"></p>
       </div>
+  </section>
+  <section id="propTraderzPage" class="page hidden" aria-labelledby="olfxMarketSoonTitle">
       <div id="olfxMarketSoon" class="olfxMarketSoon">
         <span class="olfxMembershipLock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>
         <span class="gexKicker">OLFX · MARKET DATA</span>
@@ -1145,11 +1148,12 @@ window.addEventListener("load", () => {
 
     <section id="admin" class="page hidden adminProPage" aria-label="Centro de administración de OLON">
 <section id="adminIndicatorBlock" class="indicatorAccessCard" aria-labelledby="indicatorAdminTitle">
-  <div class="indicatorAccessHeader"><div><span class="indicatorKicker">OLFX / ACCESOS DEL INDICADOR</span><h3 id="indicatorAdminTitle">Solicitudes de TradingView</h3><span id="indicatorAdminCount" class="indicatorBadge">0 pendientes</span></div><a class="btn secondary" data-indicator-link target="_blank" rel="noopener noreferrer">Abrir indicador / Manage access</a></div>
+  <div class="indicatorAccessHeader"><div><span class="indicatorKicker">OLFX / ACCESOS DEL INDICADOR</span><h3 id="indicatorAdminTitle">OLFX Indicators · Administración</h3><span id="indicatorAdminCount" class="indicatorBadge">0 pendientes</span></div><a class="btn secondary" data-indicator-link target="_blank" rel="noopener noreferrer">Abrir indicador / Manage access</a></div>
+  <div id="indicatorCatalogAdmin"></div>
   <p>Elige la fecha y pulsa <strong>Guardar y sincronizar con TradingView</strong>. El conector copia el usuario y la fecha a Manage access de TradingView, comprueba lo guardado y después marca el acceso como activo. Usa el mismo botón para actualizar el vencimiento de un acceso activo.</p>
   <div class="indicatorBridgeSetup"><strong id="indicatorBridgeStatus" role="status">Comprobando el conector…</strong><div class="indicatorAccessToolbar"><button id="indicatorBridgeCheck" type="button" class="btn secondary">Comprobar conexión</button><a class="btn secondary" href="./downloads/OLFX_TradingView_Connect.zip" download>Descargar extensión</a></div><details><summary>Instalar o actualizar el conector 1.2</summary><ol><li>Descarga y descomprime la extensión 1.2. Si ya la instalaste, reemplaza los archivos de su carpeta con los nuevos.</li><li>Abre chrome://extensions o edge://extensions, activa Modo de desarrollador y pulsa Cargar descomprimida. Selecciona la carpeta con manifest.json.</li><li>Para actualizar una instalación existente, pulsa Reload en su tarjeta de edge://extensions. Luego recarga este portal e inicia sesión en TradingView con OlonFX.</li></ol><p>Necesita el navegador abierto. Si TradingView pide iniciar sesión o cambia su pantalla, el acceso queda pendiente hasta que pueda verificarse.</p></details></div>
   <p class="indicatorFootnote">El conector usa tu sesión de TradingView en el navegador; no guarda tu contraseña ni exporta sus cookies. Para el flujo manual, configura también la fecha de expiración en TradingView y confirma la activación aquí. La fecha elegida incluye ese día completo, hasta las 11:59 p. m., hora de Puerto Rico. Este acceso es independiente de la membresía de Market Data.</p>
-  <div class="indicatorAccessToolbar"><label for="indicatorAdminSearch">Buscar estudiante<input id="indicatorAdminSearch" type="search" placeholder="Nombre, correo o TradingView"></label><label for="indicatorAdminFilter">Estado<select id="indicatorAdminFilter"><option value="all" selected>Todos</option><option value="pending">Pendientes</option><option value="approved">Aprobados por activar</option><option value="active">Activos</option><option value="expired">Vencidos</option><option value="rejected">Rechazados</option><option value="revoked">Revocados</option></select></label><button id="indicatorShowActive" class="btn secondary" type="button">Activos</button><button id="indicatorShowApproved" class="btn secondary" type="button">Por activar</button><button id="indicatorAdminRefresh" class="btn secondary" type="button">Actualizar solicitudes</button></div>
+  <div class="indicatorAccessToolbar"><label for="indicatorAdminSearch">Buscar estudiante<input id="indicatorAdminSearch" type="search" placeholder="Nombre, correo o TradingView"></label><label>Indicador<select id="indicatorScriptFilter"><option value="all">Todos</option></select></label><label for="indicatorAdminFilter">Estado<select id="indicatorAdminFilter"><option value="all" selected>Todos</option><option value="pending">Pendientes</option><option value="approved">Aprobados por activar</option><option value="active">Activos</option><option value="expired">Vencidos</option><option value="rejected">Rechazados</option><option value="revoked">Revocados</option></select></label><button id="indicatorShowActive" class="btn secondary" type="button">Activos</button><button id="indicatorShowApproved" class="btn secondary" type="button">Por activar</button><button id="indicatorAdminRefresh" class="btn secondary" type="button">Actualizar solicitudes</button></div>
   <p id="indicatorAdminFeedback" role="status" aria-live="polite"></p><div id="indicatorAdminList"></div>
 </section>
 <section id="adminMt5AccountsBlock" aria-labelledby="adminMt5Title">
@@ -1721,7 +1725,7 @@ window.addEventListener("load", () => {
 <script src="./copy-trade.js?v=20261119-copy-pilot-1" defer></script>
 <script src="./olon-own-connect.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./mt5-live.js?v=20261114-live-calendar-1" defer></script>
-<script src="./student-dashboard.js?v=20261130-range-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261201-revocation-1" defer></script><script src="./indicator-access.js?v=20261201-revocation-1" defer></script></body>
+<script src="./student-dashboard.js?v=20261130-range-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-catalog-2" defer></script><script src="./indicator-access.js?v=20261202-catalog-2" defer></script></body>
 </html>
 
 
