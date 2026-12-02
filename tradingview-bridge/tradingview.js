@@ -62,14 +62,14 @@
   const button=await wait(()=>text('button','Manage access'),'Inicia sesión en TradingView con la cuenta autora del indicador. Si hay un anuncio, ciérralo y vuelve a intentarlo.');
   button.click();return wait(manage,'No se pudo abrir Manage access.');
  }
- async function findUser(dialog,username,optional=false){
+ async function findUser(dialog,username,optional=false,absenceDelay=500){
   const search=await wait(()=>one('input[role="searchbox"]',dialog),'TradingView cambió su búsqueda de usuarios.');
   fill(search,username);
   const started=Date.now();
   const result=await wait(()=>{
    const row=Array.from(dialog.querySelectorAll('[data-username]')).find(el=>visible(el)&&el.dataset.username.toLowerCase()===username.toLowerCase());
    if(row)return row;
-   if(optional&&Date.now()-started>=500&&dialog.textContent.includes('No users here yet.'))return {missing:true};
+   if(optional&&Date.now()-started>=absenceDelay&&search.value===username&&!one('[role="progressbar"],[aria-busy="true"]',dialog)&&dialog.textContent.includes('No users here yet.'))return {missing:true};
    return null;
   },'No se encontró el usuario exacto en TradingView.');
   return result.missing?null:result;
@@ -79,7 +79,7 @@
   if(!date)throw new Error('TradingView cambió el control de permisos. El acceso no fue confirmado.');
   date.click();return wait(()=>expiration()||inlineCalendar(),'No se pudo abrir el control de vencimiento de TradingView.');
  }
- async function run(job){
+ async function grant(job){
   if(!/^[A-Za-z0-9_-]{3,30}$/.test(job.username)||!/^\d{4}-\d{2}-\d{2}$/.test(job.expiresOn))throw new Error('Usuario o fecha inválidos.');
   await progress(job,'locating');
   let dialog=await openManage();
@@ -121,6 +121,34 @@
   if(!dateMatches(saved,job.expiresOn))throw new Error('La fecha guardada en TradingView no coincide. Revisa Manage access.');
   return {verified:true,username:job.username,expiresOn:job.expiresOn};
  }
+ async function revoke(job){
+  if(!/^[A-Za-z0-9_-]{3,30}$/.test(job.username))throw new Error('Usuario inválido.');
+  await progress(job,'locating');
+  let dialog=await openManage();
+  const granted=text('[role="tab"]','Access granted',dialog);
+  if(!granted)throw new Error('No se pudo consultar Access granted.');
+  granted.click();dialog=await wait(manage,'No se pudo consultar el acceso.');
+  const user=await findUser(dialog,job.username,true,2000);
+  if(user){
+   const remove=one('[data-name="manage-access-dialog-item-remove-button"]',user);
+   if(!remove)throw new Error('No se identificó el botón para eliminar el acceso de este usuario.');
+   await validJob(job);await progress(job,'removing');remove.click();
+   // Require the exact row to disappear; a blocked click or changed UI is a failure.
+   await wait(()=>!Array.from(manage()?.querySelectorAll('[data-username]')||[]).some(el=>visible(el)&&el.dataset.username.toLowerCase()===job.username.toLowerCase()),'TradingView no confirmó la eliminación. Revisa Manage access.');
+  }
+  await progress(job,'verifying');
+  dialog=await wait(manage,'No se pudo verificar la eliminación.');
+  const close=one('button[data-qa-id="close"]',dialog);
+  if(!close)throw new Error('No se pudo volver a consultar el acceso.');
+  close.click();await wait(()=>!manage(),'No se pudo cerrar Manage access.');
+  dialog=await openManage();
+  const tab=text('[role="tab"]','Access granted',dialog);
+  if(!tab)throw new Error('No se pudo verificar Access granted.');tab.click();
+  dialog=await wait(manage,'No se pudo consultar el permiso guardado.');
+  if(await findUser(dialog,job.username,true,2000))throw new Error('El usuario todavía tiene acceso en TradingView.');
+  return {verified:true,removed:true,action:'revoke',username:job.username,expiresOn:job.expiresOn};
+ }
+ const run=job=>job.action==='revoke'?revoke(job):grant(job);
  // Exposed only inside the extension's isolated world, to exercise the DOM workflow in tests.
  globalThis.olfxTvDom={run};
  const id=new URLSearchParams(location.hash.slice(1)).get('olfx-job');
@@ -134,11 +162,11 @@
   if(!job?.ok)return;
   const status=document.createElement('div');status.setAttribute('role','status');
   status.style.cssText='position:fixed;left:16px;bottom:16px;z-index:2147483647;background:#171c25;color:#fff;padding:16px;border:1px solid #b39754;border-radius:10px;font:15px/1.5 sans-serif;max-width:400px';
-  status.textContent='OLFX: configurando el acceso de @'+job.username+'. No cambies esta pestaña hasta terminar.';document.body.append(status);
+  status.textContent='OLFX: '+(job.action==='revoke'?'eliminando':'configurando')+' el acceso de @'+job.username+'. No cambies esta pestaña hasta terminar.';document.body.append(status);
   try{
    const result=await run(job);
    const reply=await chrome.runtime.sendMessage({type:'COMPLETE',id,...result});
-   status.textContent=reply?.ok?'OLFX: usuario y vencimiento verificados en Manage access. Puedes volver al portal.':'OLFX: permiso verificado; vuelve al portal para revisar el estado.';
+   status.textContent=reply?.ok&&job.action==='revoke'?'OLFX: acceso eliminado y verificado. Puedes volver al portal.':reply?.ok?'OLFX: usuario y vencimiento verificados en Manage access. Puedes volver al portal.':'OLFX: permiso verificado; vuelve al portal para revisar el estado.';
   }catch(e){
    await chrome.runtime.sendMessage({type:'COMPLETE',id,verified:false,error:e.message});status.textContent='OLFX: '+e.message;
   }

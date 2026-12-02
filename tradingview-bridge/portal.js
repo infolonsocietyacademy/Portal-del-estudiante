@@ -6,14 +6,14 @@
  window.addEventListener('message',async event=>{
   const m=event.data;
   if(event.source!==window||event.origin!==location.origin||m?.protocol!==protocol||m.direction!=='request'||typeof m.id!=='string'||pending.has(m.id))return;
-  if(!['ping','grant','receipt'].includes(m.operation))return;
+  if(!['ping','grant','receipt','revoke','revokeReceipt'].includes(m.operation))return;
   pending.add(m.id);
   let result;
   try{
    if(m.operation==='ping')result=await chrome.runtime.sendMessage({type:'PING'});
-   else if(m.operation==='receipt')result=await chrome.runtime.sendMessage({type:'RECEIPT',requestId:m.requestId,token:m.token});
+   else if(['receipt','revokeReceipt'].includes(m.operation))result=await chrome.runtime.sendMessage({type:'RECEIPT',action:m.operation==='revokeReceipt'?'revoke':'grant',requestId:m.requestId,token:m.token});
    else{
-    const started=await chrome.runtime.sendMessage({type:'START',requestId:m.requestId,token:m.token});
+    const started=await chrome.runtime.sendMessage({type:'START',action:m.operation==='revoke'?'revoke':'grant',requestId:m.requestId,token:m.token});
     if(!started?.ok)throw new Error(started?.error||'No se pudo iniciar la conexión.');
     const end=Date.now()+185000;
     while(Date.now()<end){

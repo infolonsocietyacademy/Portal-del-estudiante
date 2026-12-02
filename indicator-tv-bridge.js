@@ -17,6 +17,6 @@
    window.postMessage({protocol,direction:'request',id,operation,...data},location.origin);
   });
  }
- window.olfxTradingViewBridge={ping:()=>send('ping'),grant:(requestId,token,onProgress)=>send('grant',{requestId,token},190000,onProgress),recover:(requestId,token)=>send('receipt',{requestId,token},20000)};
+ window.olfxTradingViewBridge={ping:()=>send('ping'),grant:(requestId,token,onProgress)=>send('grant',{requestId,token},190000,onProgress),remove:(requestId,token,onProgress)=>send('revoke',{requestId,token},190000,onProgress),recoverRemoval:(requestId,token)=>send('revokeReceipt',{requestId,token},20000),recover:(requestId,token)=>send('receipt',{requestId,token},20000)};
  window.addEventListener('pagehide',()=>{for(const call of pending.values()){clearTimeout(call.timer);call.reject(new Error('Se cerró la conexión del portal.'));}pending.clear();});
 })();

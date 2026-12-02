@@ -1,4 +1,4 @@
-/* Only the portal's authenticated active administrators can start a grant.
+/* Only the portal's authenticated active administrators can change indicator access.
    TradingView passwords and cookies are never read or exported. */
 'use strict';
 const PORTAL='https://infolonsocietyacademy.github.io';
@@ -21,20 +21,22 @@ async function authorize(message){
  if(!uuid(user.id))throw new Error('Inicia sesión en el portal.');
  const profiles=await api('/rest/v1/profiles?id=eq.'+user.id+'&select=role,status',message.token);
  if(profiles[0]?.role!=='admin'||profiles[0]?.status!=='active')throw new Error('Acceso exclusivo de administración.');
- const requests=await api('/rest/v1/olon_indicator_requests?id=eq.'+message.requestId+'&select=id,script_id,status,tradingview_username,expires_on,expires_at',message.token);
- const r=requests[0];
- if(!r||r.script_id!=='eREVvTkW'||r.status!=='approved'||!r.expires_on||new Date(r.expires_at).getTime()<=Date.now()||!r.expires_at)throw new Error('Guarda primero una fecha de vencimiento válida y aprueba la solicitud.');
- if(!/^[A-Za-z0-9_-]{3,30}$/.test(r.tradingview_username)||!/^\d{4}-\d{2}-\d{2}$/.test(r.expires_on))throw new Error('Usuario o fecha inválidos.');
- return {requestId:r.id,username:r.tradingview_username,expiresOn:r.expires_on};
+ const requests=await api('/rest/v1/olon_indicator_requests?id=eq.'+message.requestId+'&select=id,script_id,status,tradingview_username,expires_on,expires_at,reviewed_at',message.token);
+ const r=requests[0],action=message.action||'grant';
+ if(!['grant','revoke'].includes(action))throw new Error('Operación inválida.');
+ if(!r||r.script_id!=='eREVvTkW'||(action==='revoke'?!['active','approved','revoked'].includes(r.status):r.status!=='approved'||!r.expires_on||new Date(r.expires_at).getTime()<=Date.now()||!r.expires_at))throw new Error(action==='revoke'?'Esta solicitud no tiene un acceso que pueda retirarse. Actualiza la lista.':'Guarda primero una fecha de vencimiento válida y aprueba la solicitud.');
+ if(!/^[A-Za-z0-9_-]{3,30}$/.test(r.tradingview_username)||(action==='grant'&&!/^\d{4}-\d{2}-\d{2}$/.test(r.expires_on)))throw new Error('Usuario o fecha inválidos.');
+ return {requestId:r.id,username:r.tradingview_username,expiresOn:r.expires_on,reviewedAt:r.reviewed_at,action};
 }
 let starting=false;
 async function handle(message,sender){
- if(message?.type==='PING'&&portalSender(sender))return {ok:true,version:'1.1.0'};
+ if(message?.type==='PING'&&portalSender(sender))return {ok:true,version:'1.2.0'};
  if(message?.type==='RECEIPT'&&portalSender(sender)){
-  const approved=await authorize(message);
   const jobs=Object.values(await chrome.storage.session.get(null));
-  const receipt=jobs.find(j=>j.state==='done'&&j.requestId===approved.requestId&&j.username===approved.username&&j.expiresOn===approved.expiresOn);
-  return {ok:true,verified:!!receipt,...approved,verifiedAt:receipt?.verifiedAt};
+  if(!jobs.some(j=>j.state==='done'&&j.requestId===message.requestId&&j.action===(message.action||'grant')))return {ok:true,verified:false};
+  const approved=await authorize(message);
+  const receipt=jobs.find(j=>j.state==='done'&&j.requestId===approved.requestId&&j.username===approved.username&&j.expiresOn===approved.expiresOn&&j.action===approved.action&&j.reviewedAt===approved.reviewedAt);
+  return {ok:true,verified:!!receipt,removed:!!receipt&&approved.action==='revoke',...approved,verifiedAt:receipt?.verifiedAt};
  }
  if(message?.type==='START'&&portalSender(sender)){
   if(starting)throw new Error('Ya se está preparando otro acceso.');
@@ -58,15 +60,15 @@ async function handle(message,sender){
  if(!job)throw new Error('La conexión expiró. Vuelve a intentarlo desde el portal.');
  if(message.type==='STATUS'&&portalSender(sender)&&job.portalTab===sender.tab.id){
   if(job.deadline<Date.now()&&job.state==='running'){job.state='error';job.error='El acceso no se pudo verificar a tiempo. Revisa la pestaña de TradingView.';await chrome.storage.session.set({[job.id]:job});}
-  return {ok:true,state:job.state,error:job.error,phase:job.phase,verified:job.state==='done',username:job.username,expiresOn:job.expiresOn,requestId:job.requestId};
+  return {ok:true,state:job.state,error:job.error,phase:job.phase,verified:job.state==='done',username:job.username,expiresOn:job.expiresOn,requestId:job.requestId,action:job.action,removed:job.state==='done'&&job.action==='revoke',reviewedAt:job.reviewedAt};
  }
  if(tvSender(sender)&&job.tvTab===sender.tab.id){
-  if(message.type==='PROGRESS'&&job.state==='running'&&['locating','saving','verifying'].includes(message.phase)){
+  if(message.type==='PROGRESS'&&job.state==='running'&&['locating','saving','removing','verifying'].includes(message.phase)){
    job.phase=message.phase;await chrome.storage.session.set({[job.id]:job});return {ok:true};
   }
-  if(message.type==='JOB'&&job.state==='running'&&job.deadline>Date.now())return {ok:true,id:job.id,username:job.username,expiresOn:job.expiresOn};
+  if(message.type==='JOB'&&job.state==='running'&&job.deadline>Date.now())return {ok:true,id:job.id,username:job.username,expiresOn:job.expiresOn,action:job.action};
   if(message.type==='COMPLETE'&&job.state==='running'&&job.deadline>Date.now()){
-   const valid=message.verified===true&&message.username===job.username&&message.expiresOn===job.expiresOn;
+   const valid=message.verified===true&&message.username===job.username&&message.expiresOn===job.expiresOn&&(message.action||'grant')===job.action&&(job.action!=='revoke'||message.removed===true);
    job.state=valid?'done':'error';if(valid)job.verifiedAt=new Date().toISOString();job.error=valid?undefined:String(message.error||'No se pudo verificar el permiso en TradingView.').slice(0,300);
    await chrome.storage.session.set({[job.id]:job});return {ok:true};
   }

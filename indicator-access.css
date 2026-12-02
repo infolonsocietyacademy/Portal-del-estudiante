@@ -10,3 +10,8 @@
 .indicatorManualActions{flex-basis:100%;margin-top:8px}.indicatorManualActions summary{cursor:pointer;font-size:.875rem;margin:8px 0}.indicatorManualActions[open]{display:flex;flex-wrap:wrap;gap:12px}
 
 .indicatorBadge.isVerified{color:#46d89a;border-color:#25885b;background:rgba(37,136,91,.1)}.indicatorBadge.isSyncing{color:#82bbff;border-color:#3d7dc4;background:rgba(61,125,196,.1)}.indicatorBadge.isError{color:#ff9898;border-color:#ad5050}.indicatorBadge.isWaiting{color:#d7ba76}.indicatorSyncDetail,.indicatorVerifiedAt{font-size:.875rem!important;line-height:1.5}.indicatorAdminRow[aria-busy=true]{border-color:#3d7dc4}
+
+.indicatorAdminActions .indicatorRemoveButton{color:#f4a5a5;border-color:rgba(237,108,108,.45)}
+.indicatorRemoveConfirm{padding:14px;border:1px solid rgba(237,108,108,.45);border-radius:10px;background:rgba(237,108,108,.06)}
+.indicatorRemoveConfirm p{margin:0 0 12px;font-size:13px;line-height:1.6}
+.indicatorRemoveConfirm button+button{margin-top:8px}

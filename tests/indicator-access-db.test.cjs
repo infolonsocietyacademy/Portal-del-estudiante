@@ -17,6 +17,7 @@ before(async()=>{
  await db.exec(fs.readFileSync('supabase/indicator-access.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/indicator-access-calendar.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/indicator-access-resync.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/indicator-access-revocation.sql','utf8'));
 });
 after(()=>db.close());
 async function as(user,fn){await db.exec('begin');try{await db.exec(`set local role authenticated;set local request.jwt.claim.sub='${user}';`);await fn();}finally{await db.exec('rollback');}}
@@ -98,4 +99,26 @@ test('editing an active permission returns it to awaiting sync and preserves the
   const retry=(await db.query("update olon_indicator_requests set status='approved' where id=$1 returning *",[request])).rows[0];
   assert.equal(retry.status,'approved');assert.deepEqual(retry.expires_at,confirmed.expires_at);
  });}finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
+});
+
+test('verified revocation updates all exact-username grants, retains history and profiles, and is idempotent',async()=>{
+ const ids=[];
+ try{
+  for(const name of ['Nolo_PR10','nolo_pr10','NoloXPR10'])ids.push((await db.query("insert into olon_indicator_requests(user_id,tradingview_username,status,days,reviewed_at) values($1,$2,'approved',7,'2026-12-01T00:00:00Z') returning id",[student,name])).rows[0].id);
+  await as(admin,async()=>{
+   const r=await db.query("select * from olon_finalize_indicator_revocation($1,'2026-12-01T00:00:00Z')",[ids[0]]);assert.equal(r.rows.length,2);
+   const rows=(await db.query('select id,status from olon_indicator_requests')).rows;
+   assert.equal(rows.find(r=>r.id===ids[0]).status,'revoked');assert.equal(rows.find(r=>r.id===ids[1]).status,'revoked');assert.equal(rows.find(r=>r.id===ids[2]).status,'approved');
+   assert.equal((await db.query('select count(*) as count from profiles')).rows[0].count,3);
+   assert.equal((await db.query("select * from olon_finalize_indicator_revocation($1,null)",[ids[0]])).rows.length,1);
+  });
+ }finally{await db.query('delete from olon_indicator_requests where id=any($1::uuid[])',[ids]);}
+});
+test('revocation rejects student sessions and stale review versions without changing access',async()=>{
+ const request=(await db.query("insert into olon_indicator_requests(user_id,tradingview_username,status,days,reviewed_at) values($1,'Nolo_PR10','approved',7,'2026-12-01T00:00:00Z') returning id",[student])).rows[0].id;
+ try{
+  await as(student,async()=>assert.rejects(db.query('select * from olon_finalize_indicator_revocation($1,null)',[request]),/exclusivo/));
+  await as(admin,async()=>assert.rejects(db.query('select * from olon_finalize_indicator_revocation($1,null)',[request]),/cambió durante/));
+  assert.equal((await db.query('select status from olon_indicator_requests where id=$1',[request])).rows[0].status,'approved');
+ }finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
 });
