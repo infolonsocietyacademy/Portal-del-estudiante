@@ -85,7 +85,7 @@ test('one-click activation confirms the real username and date before marking th
  try{
   await s.ready;await tick();s.$('indicatorAdminList').querySelector('[data-action="grant"]').click();await tick();
   assert.equal(called,1);assert.equal(row.status,'active');assert.equal(s.updated().status,'active');
-  assert.match(s.$('indicatorAdminFeedback').textContent,/Acceso verificado/);
+  assert.match(s.$('indicatorAdminFeedback').textContent,/Sincronizado y verificado/);
  }finally{s.dom.window.close();}
 });
 test('a missing extension never turns a portal approval into a claimed TradingView activation',async()=>{
@@ -132,5 +132,22 @@ test('empty filters explain that other requests exist and provide a one-click re
   s.$('indicatorAdminSearch').value='no matches';s.$('indicatorShowApproved').click();await tick();
   assert.equal(s.$('indicatorAdminSearch').value,'');assert.equal(s.$('indicatorAdminFilter').value,'approved');
   assert.match(s.$('indicatorAdminList').textContent,/DemoTraderr30/);
+ }finally{s.dom.window.close();}
+});
+
+test('active access uses the same sync button to update TradingView before reconfirming the new date',async()=>{
+ const row={id:'request',user_id:'student',tradingview_username:'Nolo_PR10',status:'active',expires_on:'2099-01-01',expires_at:'2099-01-02T04:00:00Z'};
+ let sentDate;
+ const s=setup([row],true,{ping:async()=>({ok:true}),grant:async id=>{
+  assert.equal(row.status,'approved');sentDate=row.expires_on;
+  return {verified:true,requestId:id,username:row.tradingview_username,expiresOn:row.expires_on};
+ }});
+ try{
+  await s.ready;await tick();const input=s.$('indicatorAdminList').querySelector('[data-expiry]');
+  input.value=input.min;
+  const button=s.$('indicatorAdminList').querySelector('[data-action="grant"]');
+  assert.equal(button.textContent,'Guardar y sincronizar con TradingView');
+  assert.equal(s.$('indicatorAdminList').querySelector('details').open,false);
+  button.click();await tick();assert.equal(sentDate,input.min);assert.equal(row.status,'active');
  }finally{s.dom.window.close();}
 });

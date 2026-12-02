@@ -6,3 +6,5 @@
 @media(max-width:800px){.indicatorAdminRow{grid-template-columns:1fr}.indicatorAccessCard{padding:18px}.indicatorAccessCard form{align-items:stretch;flex-direction:column}.indicatorAccessCard form input{width:100%}.indicatorAccessHeader{align-items:flex-start}}
 
 .indicatorBridgeSetup{padding:16px;margin:16px 0;border:1px solid var(--border,#596171);border-radius:12px}.indicatorBridgeSetup summary{cursor:pointer;font-size:1rem}.indicatorBridgeSetup li{font-size:1rem;line-height:1.65;margin:8px 0}.indicatorBridgeSetup .indicatorAccessToolbar{margin:12px 0}
+
+.indicatorManualActions{flex-basis:100%;margin-top:8px}.indicatorManualActions summary{cursor:pointer;font-size:.875rem;margin:8px 0}.indicatorManualActions[open]{display:flex;flex-wrap:wrap;gap:12px}

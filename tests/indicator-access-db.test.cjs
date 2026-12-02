@@ -16,6 +16,7 @@ before(async()=>{
  grant select on profiles to authenticated;`);
  await db.exec(fs.readFileSync('supabase/indicator-access.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/indicator-access-calendar.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/indicator-access-resync.sql','utf8'));
 });
 after(()=>db.close());
 async function as(user,fn){await db.exec('begin');try{await db.exec(`set local role authenticated;set local request.jwt.claim.sub='${user}';`);await fn();}finally{await db.exec('rollback');}}
@@ -83,4 +84,18 @@ test('a delayed activation cannot revive a calendar approval that has already ex
  const request=(await db.query("insert into olon_indicator_requests(user_id,tradingview_username,status,days,expires_on,expires_at) values($1,'Nolo_PR10','approved',7,current_date-2,now()-interval '1 day') returning id",[student])).rows[0].id;
  try{await as(admin,async()=>{await assert.rejects(db.query("update olon_indicator_requests set status='active' where id=$1",[request]),/ya venció/);});}
  finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
+});
+
+test('editing an active permission returns it to awaiting sync and preserves the selected date upon reconfirmation',async()=>{
+ const request=await seed();
+ try{await as(admin,async()=>{
+  await db.query("update olon_indicator_requests set status='approved',expires_on=(now() at time zone 'America/Puerto_Rico')::date+7 where id=$1",[request]);
+  await db.query("update olon_indicator_requests set status='active' where id=$1",[request]);
+  const pending=(await db.query("update olon_indicator_requests set status='approved',expires_on=(now() at time zone 'America/Puerto_Rico')::date+14 where id=$1 returning *",[request])).rows[0];
+  assert.equal(pending.status,'approved');
+  const confirmed=(await db.query("update olon_indicator_requests set status='active' where id=$1 returning *",[request])).rows[0];
+  assert.equal(confirmed.status,'active');assert.deepEqual(confirmed.expires_at,pending.expires_at);
+  const retry=(await db.query("update olon_indicator_requests set status='approved' where id=$1 returning *",[request])).rows[0];
+  assert.equal(retry.status,'approved');assert.deepEqual(retry.expires_at,confirmed.expires_at);
+ });}finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
 });

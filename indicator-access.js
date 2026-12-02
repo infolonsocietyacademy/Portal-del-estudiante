@@ -86,8 +86,12 @@
     $('indicatorAdminList').innerHTML=list.length?list.map(r=>{
       const selectedDate=r.expires_on||calendarDay(r.days||7);
       const editor='<label>Fecha de vencimiento<input type="date" data-expiry="'+r.id+'" min="'+calendarDay()+'" max="'+calendarDay(3650)+'" value="'+selectedDate+'" required></label>';
-      const connect='<button type="button" class="btn" data-action="grant" data-id="'+r.id+'">'+(r.status==='pending'?'Aceptar y activar en TradingView':'Activar en TradingView')+'</button>';
-      const actions=r.status==='pending'?editor+connect+'<button type="button" class="btn secondary" data-action="approved" data-id="'+r.id+'">Solo aprobar solicitud</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Rechazar</button>':r.status==='approved'?editor+connect+'<button type="button" class="btn secondary" data-action="expiry" data-id="'+r.id+'">Guardar fecha</button><label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Ya configuré el acceso en TradingView hasta '+esc(calendarDate(selectedDate))+' inclusive</label><button type="button" class="btn" data-action="active" data-id="'+r.id+'">Confirmar activación</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Cancelar aprobación</button>':r.status==='active'?'<label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Retiré o verifiqué el vencimiento del permiso en TradingView</label><button type="button" class="btn secondary" data-action="revoked" data-id="'+r.id+'">Registrar cierre del acceso</button>':'';
+      const connect='<button type="button" class="btn" data-action="grant" data-id="'+r.id+'">Guardar y sincronizar con TradingView</button>';
+      let manual='';
+      if(r.status==='pending')manual='<button type="button" class="btn secondary" data-action="approved" data-id="'+r.id+'">Solo aprobar en el portal</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Rechazar</button>';
+      if(r.status==='approved')manual='<button type="button" class="btn secondary" data-action="expiry" data-id="'+r.id+'">Guardar solo en el portal</button><label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Ya configuré el acceso en TradingView hasta '+esc(calendarDate(selectedDate))+' inclusive</label><button type="button" class="btn secondary" data-action="active" data-id="'+r.id+'">Confirmar activación manual</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Cancelar aprobación</button>';
+      if(r.status==='active')manual='<label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Retiré o verifiqué el vencimiento del permiso en TradingView</label><button type="button" class="btn secondary" data-action="revoked" data-id="'+r.id+'">Registrar cierre del acceso</button>';
+      const actions=['pending','approved','active'].includes(r.status)?editor+connect+'<details class="indicatorManualActions"><summary>Gestión manual</summary>'+manual+'</details>':'';
       return '<article class="indicatorAdminRow"><div><h4>'+esc(r.profiles?.full_name||'Estudiante')+'</h4><p>'+esc(r.profiles?.email||'')+'</p><p class="indicatorUsername">@'+esc(r.tradingview_username)+'</p><button type="button" class="btn secondary" data-copy="'+r.id+'">Copiar usuario</button></div><div><strong class="indicatorBadge">'+esc(label(r))+'</strong><p>Solicitud: '+esc(date(r.created_at))+'</p>'+(r.expires_at?'<p>Vencimiento: '+esc(expiryText(r))+'</p>':'')+'</div><div class="indicatorAdminActions">'+actions+'</div></article>';
     }).join(''):'<p>'+(rows.length?'No hay coincidencias con esta búsqueda o filtro. Hay '+totalText+' registrada'+(rows.length===1?'':'s')+'.':'Todavía no hay solicitudes registradas.')+'</p>'+(rows.length?'<button type="button" class="btn secondary" data-reset-indicator-filters>Mostrar todas las solicitudes</button>':'');
   }
@@ -126,18 +130,18 @@
       const {data:session,error:sessionError}=await supabaseClient.auth.getSession();
       if(sessionError||!session?.session?.access_token)throw new Error('Inicia sesión nuevamente en el portal.');
       if(version!==revision||!isAdmin())return;
-      if(r.status==='pending'||r.expires_on!==selected){
+      if(r.status!=='approved'||r.expires_on!==selected){
         const {data,error}=await supabaseClient.from(table).update({status:'approved',expires_on:selected}).eq('id',r.id).eq('status',r.status).select('id');
         if(error)throw error;if(!data?.length)throw new Error('La solicitud cambió. Actualiza la lista.');
       }
       if(version!==revision||!isAdmin())return;
-      feedback('indicatorAdminFeedback','Abriendo TradingView para configurar @'+r.tradingview_username+' hasta '+calendarDate(selected)+'. Mantén abiertas ambas pestañas.');
+      feedback('indicatorAdminFeedback','Sincronizando en TradingView el usuario @'+r.tradingview_username+' hasta '+calendarDate(selected)+'. Mantén abiertas ambas pestañas.');
       const verified=await window.olfxTradingViewBridge.grant(r.id,session.session.access_token);
       if(version!==revision||!isAdmin()||await identity()!==actor)return;
       if(verified.verified!==true||verified.requestId!==r.id||verified.username!==r.tradingview_username||verified.expiresOn!==selected)throw new Error('TradingView no confirmó el usuario y el vencimiento exactos. El acceso sigue pendiente de activación.');
       const {data,error}=await supabaseClient.from(table).update({status:'active'}).eq('id',r.id).eq('status','approved').select('id');
       if(error)throw error;if(!data?.length)throw new Error('El permiso se verificó en TradingView, pero la solicitud cambió en el portal. Actualiza y revisa su estado.');
-      note='Acceso verificado en Manage access de TradingView: @'+r.tradingview_username+' hasta '+calendarDate(selected)+'.';
+      note='Sincronizado y verificado en Manage access de TradingView: @'+r.tradingview_username+' hasta '+calendarDate(selected)+'.';
     }catch(e){note=e.message||'No se pudo verificar el acceso. Revisa la pestaña de TradingView.';failure=true;}
     finally{
       busy=false;button.disabled=false;
