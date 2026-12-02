@@ -40,6 +40,31 @@ def scaled_lots(volume, multiplier, step):
     return floor_lots(Decimal(str(volume)) * Decimal(str(multiplier)), step)
 
 
+def configured_lots(follower, position, snap, account, broker, symbol, price, step):
+    """Choose volume from the explicit sizing policy; never round upward."""
+    mode = follower.get("sizing_mode", "multiplier")
+    multiplier = follower["lot_multiplier"]
+    if mode == "multiplier":
+        return scaled_lots(position["volume"], multiplier, step)
+    if mode == "fixed":
+        return floor_lots(follower["fixed_lots"], step)
+    if mode == "equity_ratio":
+        master = snap.get("master_account", {})
+        if not positive(master.get("equity")) or not positive(account.get("equity")):
+            raise Blocked("Equity maestro/receptor no disponible")
+        if not master.get("currency") or master["currency"] != account.get("currency"):
+            raise Blocked("Equity proporcional requiere la misma moneda de cuenta")
+        return floor_lots(Decimal(str(position["volume"])) * Decimal(str(multiplier)) *
+                          Decimal(str(account["equity"])) / Decimal(str(master["equity"])), step)
+    if mode == "risk_percent":
+        one_lot = broker.risk(position["type"], symbol, 1.0, price, position["sl"])
+        if not positive(one_lot) or not positive(account.get("equity")):
+            raise Blocked("No se pudo calcular el riesgo por lote")
+        budget = Decimal(str(account["equity"])) * Decimal(str(follower["target_risk_pct"])) / Decimal("100")
+        return floor_lots(budget / Decimal(str(one_lot)), step)
+    raise Blocked("Modo de lotaje inválido")
+
+
 def remaining_lots(volume, initial_copy, initial_master, step):
     return floor_lots(Decimal(str(volume)) * Decimal(str(initial_copy)) / Decimal(str(initial_master)), step)
 
@@ -105,6 +130,13 @@ def validate_config(cfg):
         for name in ("lot_multiplier", "max_lots", "max_risk_pct", "max_daily_loss_pct", "max_spread_points", "max_entry_drift_points"):
             if not positive(f.get(name)):
                 raise Blocked(f"Límite inválido: {name}")
+        mode = f.get("sizing_mode", "multiplier")
+        if mode not in ("multiplier", "fixed", "equity_ratio", "risk_percent"):
+            raise Blocked("Modo de lotaje inválido")
+        if mode == "fixed" and (not positive(f.get("fixed_lots")) or f["fixed_lots"] > f["max_lots"]):
+            raise Blocked("Lotaje fijo fuera de límites")
+        if mode == "risk_percent" and (not positive(f.get("target_risk_pct")) or f["target_risk_pct"] > f["max_risk_pct"]):
+            raise Blocked("Riesgo objetivo superior al máximo")
         if f["max_risk_pct"] > 100 or f["max_daily_loss_pct"] > 100:
             raise Blocked("Los porcentajes deben ser <= 100")
         if not isinstance(f.get("max_positions"), int) or f["max_positions"] < 1:
@@ -440,7 +472,8 @@ class Engine:
                 if abs(price - p["price_open"]) / s["point"] > f["max_entry_drift_points"]:
                     raise Blocked("Precio demasiado alejado de la entrada maestra")
                 stops_valid(p, q, s)
-                lots = scaled_lots(p["volume"], f["lot_multiplier"], s["volume_step"])
+                account = broker.verify()
+                lots = configured_lots(f, p, snap, account, broker, name, price, s["volume_step"])
                 if lots < s["volume_min"] or lots > min(s["volume_max"], f["max_lots"]):
                     raise Blocked("Volumen fuera de los límites; no se aumenta al mínimo")
                 account = broker.verify()
@@ -486,7 +519,9 @@ def snapshot(reader, cfg):
     rows = reader.positions()
     allowed = {name for f in cfg["followers"] for name in f["symbols"]}
     symbols = {p["symbol"]: reader.symbol(p["symbol"]) for p in rows if p["symbol"] in allowed}
-    return {"time": time.time(), "positions": rows, "symbols": symbols}
+    account = reader.verify()
+    return {"time": time.time(), "positions": rows, "symbols": symbols,
+            "master_account": {"equity": account.get("equity"), "currency": account.get("currency")}}
 
 
 def run(cfg, config_path, mode, once=False):

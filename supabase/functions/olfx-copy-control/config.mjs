@@ -36,7 +36,14 @@ export function validateSettings(value) {
       if(!/^[A-Za-z0-9_.#-]{1,48}$/.test(k)||typeof v!=='string'||!/^[A-Za-z0-9_.#-]{1,48}$/.test(v)) fail('Símbolo inválido');
       return [k,v];
     }));
-    return {...a,id,enabled:f.enabled,symbols,
+    const sizing_mode=f.sizing_mode??'multiplier';
+    if(!['multiplier','fixed','equity_ratio','risk_percent'].includes(sizing_mode))fail('Modo de lotaje inválido');
+    const maxLots=number(f.max_lots,0.001,1000,'Máximo de lotes');
+    const maxRisk=number(f.max_risk_pct,0.01,100,'Riesgo por entrada');
+    const sizing={sizing_mode};
+    if(sizing_mode==='fixed')sizing.fixed_lots=number(f.fixed_lots,0.001,maxLots,'Lotaje fijo');
+    if(sizing_mode==='risk_percent')sizing.target_risk_pct=number(f.target_risk_pct,0.01,maxRisk,'Riesgo objetivo');
+    return {...a,id,enabled:f.enabled,symbols,...sizing,
       lot_multiplier:number(f.lot_multiplier,0.001,100,'Multiplicador'),
       max_lots:number(f.max_lots,0.001,1000,'Máximo de lotes'),
       max_risk_pct:number(f.max_risk_pct,0.01,100,'Riesgo por entrada'),

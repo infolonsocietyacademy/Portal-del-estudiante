@@ -27,3 +27,9 @@ Una maestra copia a tus propias cuentas receptoras. El panel guarda la configura
 ## Validación realizada
 
 Pruebas unitarias del motor con intermediario simulado, validación del contrato, aislamiento de usuarios y controles del panel. Ninguna orden real ni demo fue enviada durante el desarrollo. Falta validar en Windows con tus terminales, cuentas demo y permisos del bróker. La latencia real y ejecución de múltiples terminales todavía no están medidas.
+
+## Motor 2.0 — rama de validación
+
+Métodos de lotaje: multiplicador, fijo, proporcional al equity (solo misma moneda), riesgo objetivo por SL. Todos conservan el máximo de lotes, riesgo por entrada, límite diario y controles de duplicados. Los grupos anteriores mantienen multiplicador por defecto. El dimensionamiento de posiciones existentes no se recalcula; sus cierres parciales conservan su proporción original.
+
+**No desplegar el nuevo panel/API con agentes antiguos.** Un agente antiguo ignoraría el modo de lotaje. Se requiere un protocolo de capacidad/versión y validación en Windows antes de publicar en producción. MT4, Tradovate y ejecución real siguen fuera de esta fase. 

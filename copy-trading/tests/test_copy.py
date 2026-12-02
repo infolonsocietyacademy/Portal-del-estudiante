@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from copy_bot import Blocked, Engine, MT5, Paper, State, compatible, floor_lots, remaining_lots, scaled_lots, snapshot, validate_config
+from copy_bot import configured_lots, Blocked, Engine, MT5, Paper, State, compatible, floor_lots, remaining_lots, scaled_lots, snapshot, validate_config
 from scenario import Quotes, SPEC, example_config, snap, source
 
 
@@ -29,6 +29,37 @@ class CopyTests(unittest.TestCase):
 
     def sync(self, *positions):
         self.engine.sync(self.f, snap(*positions), self.broker)
+
+    def test_sizing_fixed_and_risk_and_equity(self):
+        p = source()
+        account = {"equity": 10000, "currency": "USD"}
+        master = {"master_account": {"equity": 20000, "currency": "USD"}}
+        for mode, extra, expected in [
+            ("multiplier", {}, 0.10),
+            ("fixed", {"fixed_lots": 0.03}, 0.03),
+            ("equity_ratio", {}, 0.05),
+            ("risk_percent", {"target_risk_pct": 0.1}, 0.04),
+        ]:
+            with self.subTest(mode=mode):
+                f = dict(self.f, sizing_mode=mode, **extra)
+                self.assertAlmostEqual(configured_lots(f, p, master, account, self.broker, "XAUUSD", 2500.1, 0.01), expected)
+
+    def test_equity_ratio_rejects_currency_mismatch(self):
+        f = dict(self.f, sizing_mode="equity_ratio")
+        with self.assertRaises(Blocked):
+            configured_lots(f, source(), {"master_account": {"equity": 10000, "currency": "EUR"}},
+                            {"equity": 10000, "currency": "USD"}, self.broker, "XAUUSD", 2500.1, 0.01)
+
+    def test_fixed_volume_obeys_max_lots(self):
+        self.f.update(sizing_mode="fixed", fixed_lots=0.2)
+        with self.assertRaises(Blocked):
+            validate_config(self.cfg)
+
+    def test_fixed_volume_is_used_by_engine(self):
+        self.f.update(sizing_mode="fixed", fixed_lots=0.03)
+        self.sync(source())
+        self.assertEqual(len(self.broker.positions()), 1)
+        self.assertAlmostEqual(self.broker.positions()[0]["volume"], 0.03)
 
     def test_duplicate_poll_and_restart(self):
         p = source()

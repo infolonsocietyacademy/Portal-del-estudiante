@@ -28,6 +28,13 @@
   const heading=document.createElement('div');heading.className='ctFollowerCardHead';const marker=text('span','F');marker.className='ctRoleIcon';const title=text('strong',f.login?'Cuenta '+f.login:'Nueva cuenta receptora');heading.append(marker,title);box.append(heading);
   const fields=document.createElement('div');fields.className='ctGrid';box.append(fields);accountFields(fields,f);
   const advanced=document.createElement('details');advanced.className='ctAdvanced';advanced.append(text('summary','Risk & Symbol Settings · Ajustes avanzados'));box.append(advanced);const risk=document.createElement('div');risk.className='ctGrid ctRiskGrid';advanced.append(risk);
+  const sizingLabel=text('label','Método de lotaje');const sizing=document.createElement('select');sizing.name='sizing_mode';
+  for(const [value,label] of [['multiplier','Multiplicador'],['fixed','Lotaje fijo'],['equity_ratio','Proporcional al equity'],['risk_percent','Riesgo % según SL']]){const opt=text('option',label);opt.value=value;sizing.append(opt);}
+  sizing.value=f.sizing_mode||'multiplier';sizingLabel.append(sizing);risk.append(sizingLabel);
+  const fixed=field(risk,'fixed_lots','Lotaje fijo',f.fixed_lots??0.01,'number',{max:'1000'});
+  const target=field(risk,'target_risk_pct','Riesgo objetivo (%)',f.target_risk_pct??0.1,'number',{min:'0.01',max:'100'});
+  function sizeVisibility(){for(const [el,show] of [[fixed,sizing.value==='fixed'],[target,sizing.value==='risk_percent']]){el.disabled=!show;el.parentElement.hidden=!show;}}
+  sizing.addEventListener('change',sizeVisibility);sizeVisibility();
   field(risk,'lot_multiplier','Multiplicador de lotaje',f.lot_multiplier,'number',{max:'100'});
   field(risk,'max_lots','Máximo de lotes por entrada',f.max_lots,'number',{max:'1000'});
   field(risk,'max_risk_pct','Riesgo máximo por entrada (%)',f.max_risk_pct,'number',{max:'100'});
@@ -77,7 +84,7 @@
    const labels={ok:'Correcta',paused:'Pausada',blocked:'Bloqueada · revisar VPS',error:'Error · revisar VPS'};
    const state=f.enabled?(online&&applied?labels[r.followers?.[f.id]]||'Pendiente':'Sin confirmar'):'Desactivada';
    const first=text('td','');const icon=text('span','F');icon.className='ctMiniRole';first.append(icon,document.createTextNode(' '+String(f.login)));tr.append(first);
-   [f.server,f.lot_multiplier+'×',String(f.max_lots)].forEach(v=>tr.append(text('td',v)));
+   [f.server, f.sizing_mode==='fixed'?f.fixed_lots+' fijo':f.sizing_mode==='risk_percent'?f.target_risk_pct+'% riesgo':f.sizing_mode==='equity_ratio'?f.lot_multiplier+'× equity':f.lot_multiplier+'×',String(f.max_lots)].forEach(v=>tr.append(text('td',v)));
    const td=document.createElement('td'),pill=text('span',state);pill.className='ctPill';pill.dataset.tone=state==='Correcta'?'active':state.startsWith('Error')||state.startsWith('Bloqueada')?'error':'waiting';td.append(pill);tr.append(td);rows.append(tr);
   }
   if(!followers.length){const row=document.createElement('tr'),cell=text('td','Todavía no hay receptoras guardadas. Configura tus cuentas para comenzar.');cell.colSpan=5;cell.className='ctEmpty';row.append(cell);rows.append(row);
@@ -94,6 +101,9 @@
   return {version:1,master:account($('ctMaster')),followers:[...$('ctFollowers').children].map(box=>{
    const f={...account(box),id:box.dataset.id,enabled:box.querySelector('[name=enabled]').checked};
    for(const k of ['lot_multiplier','max_lots','max_risk_pct','max_daily_loss_pct','max_positions','max_spread_points','max_entry_drift_points'])f[k]=Number(box.querySelector('[name='+k+']').value);
+   f.sizing_mode=box.querySelector('[name=sizing_mode]').value;
+   if(f.sizing_mode==='fixed')f.fixed_lots=Number(box.querySelector('[name=fixed_lots]').value);
+   if(f.sizing_mode==='risk_percent')f.target_risk_pct=Number(box.querySelector('[name=target_risk_pct]').value);
    const pairs=box.querySelector('[name=symbols]').value.split(',').map(p=>p.trim().split('=').map(s=>s.trim()));
    if(pairs.some(p=>p.length!==2||!p[0]||!p[1])||new Set(pairs.map(p=>p[0])).size!==pairs.length)throw Error('Usa símbolos como XAUUSD=XAUUSD, NAS100=NAS100 sin repetirlos');
    f.symbols=Object.fromEntries(pairs);return f;
