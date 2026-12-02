@@ -7,3 +7,56 @@
 .copyTradePage label{display:flex;flex-direction:column;gap:8px;font-size:.875rem;line-height:1.5}.copyTradePage input,.copyTradePage select{width:100%;box-sizing:border-box;background:var(--cyber-ui-panel-2,#172230);color:inherit;border:1px solid var(--cyber-ui-border,#344052);border-radius:7px;padding:12px;font:inherit;font-size:1rem;min-height:44px}.copyTradePage input:focus,.copyTradePage select:focus{outline:2px solid var(--trader-accent,#70bc9d);outline-offset:2px}
 #ctEditor{padding:0;margin:0;border:0;min-width:0}.ctFollower{border:1px solid var(--cyber-ui-border,#344052);border-radius:8px;padding:18px;margin:24px 0;min-width:0}.ctFollower legend{padding:0 8px}.copyTradePage .ctCheck{display:flex;flex-direction:row;align-items:center;margin:18px 0}.ctCheck input{width:22px;height:22px;min-height:22px}.ctActions{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0 22px}.ctFeedback{font-size:1rem;line-height:1.6;min-height:1.6em;overflow-wrap:anywhere}.ctFeedback[data-error=true]{color:#ef8b8b}.copyTradePage button{min-height:44px;white-space:normal}.copyTradePage button:disabled{opacity:.5;cursor:not-allowed}.ctTableWrap{overflow:auto}.ctTableWrap table{width:100%;border-collapse:collapse;text-align:left;font-size:.875rem}.ctTableWrap th,.ctTableWrap td{padding:14px;border-bottom:1px solid var(--cyber-ui-border,#344052);white-space:nowrap}.ctPanel summary{cursor:pointer;font-size:1rem}.ctPanel code{overflow-wrap:anywhere}.ctVisuallyHidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:650px){.ctHeader{flex-direction:column}.ctGrid,.ctSummary{grid-template-columns:1fr}.ctSummary>div+div{border-left:0;border-top:1px solid var(--cyber-ui-border,#344052)}.ctGrid label:nth-child(3){grid-column:auto}.ctActions>*{flex:1 1 100%}.ctFollower{padding:14px}.ctBadge{white-space:normal}}
+
+/* OLFX Copier Engine: account hierarchy and compact operations workspace. */
+#copyTradePage{--ct-edge:var(--cyber-ui-border,#344052);--ct-surface:var(--cyber-ui-panel,#101923);--ct-muted:var(--cyber-ui-muted,#94a3b8);--ct-accent:var(--trader-accent,#70bc9d);max-width:1440px;min-width:0;padding:24px 0 42px}
+#copyTradePage .ctHeader{align-items:center;margin-bottom:22px}
+#copyTradePage .ctHeader h2{font-size:clamp(1.8rem,3vw,2.5rem);font-weight:700;letter-spacing:-.035em}
+#copyTradePage .ctEyebrow{font-size:.72rem;letter-spacing:.12em;font-weight:700}
+#copyTradePage .ctBadge{font-size:.7rem;font-weight:700;letter-spacing:.04em;background:var(--ct-surface)}
+#copyTradePage .ctSummary{grid-template-columns:1.15fr .85fr .85fr 1.5fr;gap:12px;border:0;background:transparent;margin:0 0 20px}
+#copyTradePage .ctSummary>div{min-width:0;border:1px solid var(--ct-edge);border-radius:12px;padding:16px 18px;background:var(--ct-surface)}
+#copyTradePage .ctSummary strong{font-size:1.05rem;overflow-wrap:anywhere}#copyTradePage #ctCount,#copyTradePage #ctEnabledCount{font-size:1.9rem;font-variant-numeric:tabular-nums;line-height:1.2}
+#copyTradePage .ctSummary small{font-size:.72rem}
+#copyTradePage [data-tone=active]{color:#39b98a}#copyTradePage [data-tone=error]{color:#e47b7b}#copyTradePage [data-tone=waiting]{color:var(--ct-muted)}
+#copyTradePage .ctPanel{min-width:0;border-radius:12px;margin:16px 0;padding:20px}
+#copyTradePage .ctSectionHead{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+#copyTradePage .ctSectionHead h3{margin:4px 0 6px;font-size:1.25rem}
+#copyTradePage .ctSectionHead p{margin:0 0 10px;font-size:.85rem}
+#copyTradePage .ctSectionHead .ctActions{margin:0;gap:8px}
+#copyTradePage .ctMasterStrip{margin:16px 0 4px;display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid var(--ct-edge);border-radius:9px;background:var(--cyber-ui-panel-2,#172230)}
+#copyTradePage .ctMasterStrip>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+#copyTradePage .ctMasterStrip strong{font-size:1rem;overflow-wrap:anywhere}
+#copyTradePage .ctMasterStrip small{font-size:.8rem;color:var(--ct-muted);overflow-wrap:anywhere}
+#copyTradePage .ctRoleIcon{width:38px;height:38px;display:grid;place-items:center;flex:none;border:1px solid var(--ct-edge);border-radius:9px;font-weight:800;color:var(--ct-accent)}
+#copyTradePage .ctMiniRole{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid var(--ct-edge);border-radius:6px;color:var(--ct-accent);font-size:.7rem;font-weight:800}
+#copyTradePage .ctPill{display:inline-block;border:1px solid var(--ct-edge);border-radius:6px;padding:5px 8px;font-size:.72rem;font-weight:700;max-width:100%;white-space:normal}
+#copyTradePage .ctFollowerHeading{display:flex;align-items:center;gap:9px;margin:12px 0 6px;padding-left:12px;color:var(--ct-muted);font-size:.8rem;font-weight:600}
+#copyTradePage .ctTableWrap{border:1px solid var(--ct-edge);border-radius:8px;max-width:100%;overflow:auto}
+#copyTradePage .ctTableWrap table{min-width:650px}
+#copyTradePage .ctTableWrap th{font-size:.7rem;text-transform:uppercase;letter-spacing:.055em;color:var(--ct-muted);background:var(--cyber-ui-panel-2,#172230)}
+#copyTradePage .ctTableWrap td{font-variant-numeric:tabular-nums;padding:13px}
+#copyTradePage .ctTableWrap tbody tr:last-child td{border-bottom:0}
+#copyTradePage .ctEmpty{white-space:normal;color:var(--ct-muted);text-align:center;padding:24px}
+#copyTradePage .ctFeedback:empty{display:none}
+#copyTradePage .ctConfigPanel>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none;font-weight:700}
+#copyTradePage .ctConfigPanel>summary::-webkit-details-marker{display:none}
+#copyTradePage .ctConfigPanel>summary:after{content:'+';margin-left:auto;color:var(--ct-muted);font-size:1.4rem}
+#copyTradePage .ctConfigPanel[open]>summary:after{content:'−'}
+#copyTradePage .ctConfigPanel>summary small{display:block;font-weight:400;font-size:.75rem;color:var(--ct-muted);margin-top:4px}
+#copyTradePage .ctStep{color:var(--ct-accent);font-size:.85rem;font-variant-numeric:tabular-nums}
+#copyTradePage .ctConfigPanel[open]>label{margin-top:18px}
+#copyTradePage .ctFollower{border-radius:10px;margin:16px 0;padding:16px}
+#copyTradePage .ctFollower legend{font-size:.7rem;letter-spacing:.08em;color:var(--ct-muted)}
+#copyTradePage .ctFollowerCardHead{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+#copyTradePage .ctAdvanced{border-top:1px solid var(--ct-edge);margin:16px 0 4px;padding-top:12px}
+#copyTradePage .ctAdvanced summary{font-size:.85rem;color:var(--ct-accent);font-weight:600}
+#copyTradePage .ctRiskGrid{margin-top:14px}
+#copyTradePage .ctRiskGrid label:nth-child(3){grid-column:auto}
+#copyTradePage .ctRiskGrid label:last-child{grid-column:1/-1}
+#copyTradePage .ctFollowerFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+#copyTradePage .ctFollowerFooter .ctCheck{margin:0}
+#copyTradePage .ctSaveBar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border:1px solid var(--ct-edge);border-radius:10px;background:var(--ct-surface)}
+#copyTradePage .ctSaveBar small{display:block;margin-top:5px;font-size:.75rem;color:var(--ct-muted)}
+@media(max-width:1050px){#copyTradePage .ctSummary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#copyTradePage .ctHeader{align-items:flex-start}#copyTradePage .ctSummary{gap:8px}#copyTradePage .ctSummary>div{padding:12px}#copyTradePage .ctPanel{padding:14px}#copyTradePage .ctMasterStrip{flex-wrap:wrap}#copyTradePage .ctSaveBar{flex-direction:column;align-items:stretch}#copyTradePage .ctSectionHead .ctActions{width:100%}#copyTradePage .ctSectionHead .ctActions>*{flex:1 1 100%}}
