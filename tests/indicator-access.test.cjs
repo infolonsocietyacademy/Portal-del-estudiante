@@ -20,22 +20,22 @@ function setup(initial=[],isAdmin=false){
   chain.update=value=>{mode='update';patch=value;return chain;};return chain;
  }};
  w.eval(fs.readFileSync('indicator-access.js','utf8'));
- return {w,$,dom,inserted:()=>inserted,updated:()=>updated,signout:()=>authCallback('SIGNED_OUT')};
+ return {w,$,dom,ready:new Promise(resolve=>w.addEventListener('pageshow',()=>setImmediate(resolve),{once:true})),inserted:()=>inserted,updated:()=>updated,signout:()=>authCallback('SIGNED_OUT')};
 }
 test('member submits exact TradingView username and sees pending confirmation',async()=>{
  const s=setup();try{
-  await tick();assert.equal(s.$('indicatorRequestForm').hidden,false);
+  await s.ready;await tick();assert.equal(s.$('indicatorRequestForm').hidden,false);
   s.$('indicatorUsername').value='@Nolo_PR10';s.$('indicatorRequestForm').dispatchEvent(new s.w.Event('submit',{cancelable:true}));await tick();
   assert.deepEqual({...s.inserted()},{user_id:'student',tradingview_username:'Nolo_PR10'});
   assert.match(s.$('indicatorRequestStatus').textContent,/pendiente/);assert.equal(s.$('indicatorRequestForm').hidden,true);
  }finally{s.dom.window.close();}
 });
-test('admin chooses days, approves, and must confirm the TradingView grant before activation',async()=>{
+test('admin chooses a calendar date, approves, and must confirm the TradingView grant before activation',async()=>{
  const row={id:'request',user_id:'student',tradingview_username:'Nolo_PR10',status:'pending',profiles:{full_name:'Trader',email:'trader@example.com'}};
  const s=setup([row],true);try{
-  await tick();s.$('indicatorAdminList').querySelector('[data-days]').value=14;
+  await s.ready;await tick();const expiry=s.$('indicatorAdminList').querySelector('[data-expiry]');assert.equal(expiry.type,'date');const selected=expiry.value;
   s.$('indicatorAdminList').querySelector('[data-action="approved"]').click();await tick();
-  assert.deepEqual({...s.updated()},{status:'approved',days:14});
+  assert.deepEqual({...s.updated()},{status:'approved',expires_on:selected});
   s.$('indicatorAdminFilter').value='approved';s.$('indicatorAdminFilter').dispatchEvent(new s.w.Event('change'));
   s.$('indicatorAdminList').querySelector('[data-action="active"]').click();await tick();
   assert.match(s.$('indicatorAdminFeedback').textContent,/Confirma primero/);assert.equal(s.updated().status,'approved');
@@ -46,8 +46,31 @@ test('admin chooses days, approves, and must confirm the TradingView grant befor
 test('expired access allows renewal and an active permission displays its expiry',async()=>{
  for(const [expiry,canRenew] of [['2020-01-01T00:00:00Z',true],['2099-01-01T00:00:00Z',false]]){
   const s=setup([{id:'request',status:'active',tradingview_username:'Nolo_PR10',days:7,expires_at:expiry}]);try{
-   await tick();assert.equal(s.$('indicatorRequestForm').hidden,!canRenew);
+   await s.ready;await tick();assert.equal(s.$('indicatorRequestForm').hidden,!canRenew);
    assert.match(s.$('indicatorRequestDetails').textContent,/Vence:/);
   }finally{s.dom.window.close();}
  }
+});
+
+test('an existing approval can save a date, and unsaved dates cannot activate',async()=>{
+ const s=setup([{id:'request',user_id:'student',tradingview_username:'Nolo_PR10',status:'approved',days:14}],true);try{
+  await s.ready;await tick();s.$('indicatorAdminFilter').value='approved';s.$('indicatorAdminFilter').dispatchEvent(new s.w.Event('change'));
+  s.$('indicatorAdminList').querySelector('[data-confirm]').checked=true;
+  s.$('indicatorAdminList').querySelector('[data-action="active"]').click();await tick();
+  assert.equal(s.updated(),undefined);assert.match(s.$('indicatorAdminFeedback').textContent,/Guarda primero/);
+  const selected=s.$('indicatorAdminList').querySelector('[data-expiry]').value;
+  s.$('indicatorAdminList').querySelector('[data-action="expiry"]').click();await tick();
+  assert.deepEqual({...s.updated()},{status:'approved',expires_on:selected});
+ }finally{s.dom.window.close();}
+});
+test('past dates cannot approve; a saved date is shown to the student as the included final day',async()=>{
+ const s=setup([{id:'request',user_id:'student',tradingview_username:'Nolo_PR10',status:'pending'}],true);try{
+  await s.ready;await tick();s.$('indicatorAdminList').querySelector('[data-expiry]').value='2020-01-01';
+  s.$('indicatorAdminList').querySelector('[data-action="approved"]').click();await tick();
+  assert.equal(s.updated(),undefined);assert.match(s.$('indicatorAdminFeedback').textContent,/fecha de vencimiento válida/);
+ }finally{s.dom.window.close();}
+ const member=setup([{id:'request',status:'active',tradingview_username:'Nolo_PR10',expires_on:'2099-12-15',expires_at:'2099-12-16T04:00:00Z'}]);try{
+  await s.ready;await member.ready;await tick();assert.match(member.$('indicatorRequestDetails').textContent,/15 de diciembre de 2099/);
+  assert.match(member.$('indicatorRequestDetails').textContent,/11:59/);
+ }finally{member.dom.window.close();}
 });

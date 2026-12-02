@@ -8,7 +8,15 @@
   const link = 'https://www.tradingview.com/script/eREVvTkW-OLFX-MARKET-ANALYZER-V1-7/';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const date = v => v ? new Date(v).toLocaleString('es-PR', {timeZone:'America/Puerto_Rico',dateStyle:'medium',timeStyle:'short'}) + ' PR' : '—';
-  const expired = r => r.status === 'active' && new Date(r.expires_at).getTime() <= Date.now();
+  const calendarDay = (offset=0) => {
+    const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Puerto_Rico',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const part=name=>parts.find(p=>p.type===name).value;
+    const day=new Date(part('year')+'-'+part('month')+'-'+part('day')+'T12:00:00Z');
+    day.setUTCDate(day.getUTCDate()+offset);return day.toISOString().slice(0,10);
+  };
+  const calendarDate = value => new Date(value+'T12:00:00-04:00').toLocaleDateString('es-PR',{timeZone:'America/Puerto_Rico',dateStyle:'long'});
+  const expiryText = r => r.expires_on ? calendarDate(r.expires_on)+' · hasta las 11:59 p. m. PR' : date(r.expires_at);
+  const expired = r => ['active','approved'].includes(r.status) && !!r.expires_at && new Date(r.expires_at).getTime() <= Date.now();
   const label = r => expired(r) ? 'Vencido' : ({pending:'Solicitud pendiente',approved:'Aprobado · activación pendiente',active:'Acceso confirmado',rejected:'Solicitud rechazada',revoked:'Acceso revocado'}[r.status]);
   let revision = 0, rows = [], busy = false, owner = null;
   const isAdmin = () => typeof currentUser !== 'undefined' && currentUser?.status === 'active' && typeof isAdminUser === 'function' && isAdminUser(currentUser);
@@ -40,9 +48,9 @@
       if(error)throw error;
       owner=id;
       // A pending renewal must not hide an existing valid or approved request.
-      const r=data.find(r=>r.status==='active'&&!expired(r)) || data.find(r=>r.status==='approved') || data[0];
+      const r=data.find(r=>r.status==='active'&&!expired(r)) || data.find(r=>r.status==='approved'&&!expired(r)) || data[0];
       $('indicatorRequestStatus').textContent=r?label(r):'Solicita tu indicador';
-      $('indicatorRequestDetails').textContent=r ? '@'+r.tradingview_username+(r.expires_at?' · Vence: '+date(r.expires_at):r.days?' · '+r.days+' días desde la activación':'') : 'Escribe tu usuario exacto de TradingView para que administración revise tu solicitud.';
+      $('indicatorRequestDetails').textContent=r ? '@'+r.tradingview_username+(r.expires_at?' · Vence: '+expiryText(r):'') : 'Escribe tu usuario exacto de TradingView para que administración revise tu solicitud.';
       $('indicatorRequestForm').hidden=!!r && ['pending','approved','active'].includes(r.status) && !expired(r);
       $('indicatorUsername').value=r?.tradingview_username||'';
     } catch(e) {
@@ -71,9 +79,10 @@
     const list=rows.filter(r=>(filter==='all' || (filter==='expired'?expired(r):r.status===filter&&!expired(r))) && [r.tradingview_username,r.profiles?.full_name,r.profiles?.email].some(v=>String(v||'').toLowerCase().includes(query)));
     $('indicatorAdminCount').textContent=rows.filter(r=>r.status==='pending').length+' pendientes';
     $('indicatorAdminList').innerHTML=list.length?list.map(r=>{
-      const days=r.days||7;
-      const actions=r.status==='pending'?'<label>Días de acceso<input type="number" data-days="'+r.id+'" min="1" max="3650" step="1" value="'+days+'"></label><button type="button" class="btn" data-action="approved" data-id="'+r.id+'">Aprobar solicitud</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Rechazar</button>':r.status==='approved'?'<label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Ya concedí '+days+' días a este usuario en TradingView</label><button type="button" class="btn" data-action="active" data-id="'+r.id+'">Confirmar activación</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Cancelar aprobación</button>':r.status==='active'?'<label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Retiré o verifiqué el vencimiento del permiso en TradingView</label><button type="button" class="btn secondary" data-action="revoked" data-id="'+r.id+'">Registrar cierre del acceso</button>':'';
-      return '<article class="indicatorAdminRow"><div><h4>'+esc(r.profiles?.full_name||'Estudiante')+'</h4><p>'+esc(r.profiles?.email||'')+'</p><p class="indicatorUsername">@'+esc(r.tradingview_username)+'</p><button type="button" class="btn secondary" data-copy="'+r.id+'">Copiar usuario</button></div><div><strong class="indicatorBadge">'+esc(label(r))+'</strong><p>Solicitud: '+esc(date(r.created_at))+'</p>'+(r.days?'<p>Duración: '+r.days+' días</p>':'')+(r.expires_at?'<p>Vencimiento: '+esc(date(r.expires_at))+'</p>':'')+'</div><div class="indicatorAdminActions">'+actions+'</div></article>';
+      const selectedDate=r.expires_on||calendarDay(r.days||7);
+      const editor='<label>Fecha de vencimiento<input type="date" data-expiry="'+r.id+'" min="'+calendarDay()+'" max="'+calendarDay(3650)+'" value="'+selectedDate+'" required></label>';
+      const actions=r.status==='pending'?editor+'<button type="button" class="btn" data-action="approved" data-id="'+r.id+'">Aprobar solicitud</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Rechazar</button>':r.status==='approved'?editor+'<button type="button" class="btn secondary" data-action="expiry" data-id="'+r.id+'">Guardar fecha</button><label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Ya configuré el acceso en TradingView hasta '+esc(calendarDate(selectedDate))+' inclusive</label><button type="button" class="btn" data-action="active" data-id="'+r.id+'">Confirmar activación</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Cancelar aprobación</button>':r.status==='active'?'<label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Retiré o verifiqué el vencimiento del permiso en TradingView</label><button type="button" class="btn secondary" data-action="revoked" data-id="'+r.id+'">Registrar cierre del acceso</button>':'';
+      return '<article class="indicatorAdminRow"><div><h4>'+esc(r.profiles?.full_name||'Estudiante')+'</h4><p>'+esc(r.profiles?.email||'')+'</p><p class="indicatorUsername">@'+esc(r.tradingview_username)+'</p><button type="button" class="btn secondary" data-copy="'+r.id+'">Copiar usuario</button></div><div><strong class="indicatorBadge">'+esc(label(r))+'</strong><p>Solicitud: '+esc(date(r.created_at))+'</p>'+(r.expires_at?'<p>Vencimiento: '+esc(expiryText(r))+'</p>':'')+'</div><div class="indicatorAdminActions">'+actions+'</div></article>';
     }).join(''):'<p>No hay solicitudes para este filtro.</p>';
   }
   async function loadAdmin() {
@@ -92,12 +101,20 @@
     const button=e.target.closest('button'); if(!button || busy || !isAdmin())return;
     const r=rows.find(r=>r.id===(button.dataset.id||button.dataset.copy));if(!r)return;
     if(button.dataset.copy){try{await navigator.clipboard.writeText(r.tradingview_username);feedback('indicatorAdminFeedback','Usuario copiado: '+r.tradingview_username);}catch{feedback('indicatorAdminFeedback','Copia el usuario mostrado en la solicitud.',true);}return;}
-    const status=button.dataset.action;
+    const action=button.dataset.action;
+    const status=action==='expiry'?'approved':action;
+    const dateInput=$('indicatorAdminList').querySelector('[data-expiry="'+r.id+'"]');
+    if(status==='active' && (!r.expires_on || dateInput.value!==r.expires_on)){
+      feedback('indicatorAdminFeedback','Guarda primero la fecha de vencimiento seleccionada.',true);return;
+    }
     if(['active','revoked'].includes(status) && !$('indicatorAdminList').querySelector('[data-confirm="'+r.id+'"]').checked){feedback('indicatorAdminFeedback','Confirma primero el permiso en TradingView y marca la casilla.',true);return;}
     const patch={status};
     if(status==='approved'){
-      patch.days=Number($('indicatorAdminList').querySelector('[data-days="'+r.id+'"]').value);
-      if(!Number.isInteger(patch.days)||patch.days<1||patch.days>3650){feedback('indicatorAdminFeedback','Elige entre 1 y 3,650 días completos.',true);return;}
+      patch.expires_on=dateInput.value;
+      if(!dateInput.checkValidity()||!patch.expires_on||patch.expires_on<calendarDay()||patch.expires_on>calendarDay(3650)){
+        feedback('indicatorAdminFeedback','Selecciona una fecha de vencimiento válida, desde hoy.',true);return;
+      }
+      if(action==='expiry' && patch.expires_on===r.expires_on){feedback('indicatorAdminFeedback','Esta fecha ya está guardada.');return;}
     }
     busy=true;button.disabled=true;const version=revision;
     try {
@@ -107,7 +124,7 @@
       if(error)throw error;
       if(!data?.length)throw new Error('La solicitud cambió. Actualiza la lista.');
       await loadAdmin();
-      feedback('indicatorAdminFeedback',status==='approved'?'Solicitud aprobada. Abre el indicador, concede los días en Manage access y confirma aquí la activación.':'Cambio guardado.');
+      feedback('indicatorAdminFeedback',status==='approved'?'Fecha guardada: '+calendarDate(patch.expires_on)+'. Configura esa fecha en Manage access de TradingView y confirma aquí la activación.':'Cambio guardado.');
     }catch(e){if(version===revision)feedback('indicatorAdminFeedback',e.message,true);}
     finally{busy=false;button.disabled=false;}
   });
@@ -122,7 +139,7 @@
   new MutationObserver(()=>{if(visible(admin)&&isAdmin())void loadAdmin();}).observe(admin.parentElement,{attributes:true,attributeFilter:['hidden','class']});
   supabaseClient.auth.onAuthStateChange(()=>{reset();queueMicrotask(()=>{if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();});});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();}});
-  const timer=setInterval(()=>{if(!document.hidden&&!busy){if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();}},60000);
+  const timer=setInterval(()=>{if(!document.hidden&&!busy){if(visible(student))void loadStudent();if(visible(admin)&&!admin.contains(document.activeElement))void loadAdmin();}},60000);
   window.addEventListener('pagehide',reset);
   window.addEventListener('pageshow',()=>{if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();});
   window.addEventListener('unload',()=>clearInterval(timer));

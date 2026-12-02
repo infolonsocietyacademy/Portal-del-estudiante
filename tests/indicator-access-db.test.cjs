@@ -15,6 +15,7 @@ before(async()=>{
  grant usage on schema public,auth,private to authenticated,anon;
  grant select on profiles to authenticated;`);
  await db.exec(fs.readFileSync('supabase/indicator-access.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/indicator-access-calendar.sql','utf8'));
 });
 after(()=>db.close());
 async function as(user,fn){await db.exec('begin');try{await db.exec(`set local role authenticated;set local request.jwt.claim.sub='${user}';`);await fn();}finally{await db.exec('rollback');}}
@@ -52,4 +53,34 @@ test('admin cannot skip approval, use invalid days or supply activation dates',a
   await as(admin,async()=>{await assert.rejects(db.query("update olon_indicator_requests set status='approved',days=0 where id=$1",[request]),/check constraint/);});
   await as(admin,async()=>{await assert.rejects(db.query("update olon_indicator_requests set expires_at=now() where id=$1",[request]),/permission denied/);});
  }finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
+});
+
+test('calendar approvals expire at the next midnight in Puerto Rico and activation preserves that exact expiry',async()=>{
+ const request=await seed();
+ try{await as(admin,async()=>{
+  const selected=(await db.query("select ((now() at time zone 'America/Puerto_Rico')::date+14)::text as day")).rows[0].day;
+  const approved=(await db.query("update olon_indicator_requests set status='approved',expires_on=$2::date where id=$1 returning *,expires_at at time zone 'America/Puerto_Rico' as local_end",[request,selected])).rows[0];
+  assert.ok(approved.expires_at);assert.equal(approved.reviewed_by,admin);
+  assert.equal((await db.query("select (expires_at at time zone 'America/Puerto_Rico')::date=expires_on+1 and (expires_at at time zone 'America/Puerto_Rico')::time='00:00:00'::time as correct from olon_indicator_requests where id=$1",[request])).rows[0].correct,true);
+  const active=(await db.query("update olon_indicator_requests set status='active' where id=$1 returning *",[request])).rows[0];
+  assert.deepEqual(active.expires_at,approved.expires_at);assert.ok(active.activated_at);
+ });}finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
+});
+test('the current day is allowed, past dates are rejected, and existing approvals can choose a fixed date',async()=>{
+ const request=await seed();
+ try{
+  await as(admin,async()=>{await assert.rejects(db.query("update olon_indicator_requests set status='approved',expires_on=(now() at time zone 'America/Puerto_Rico')::date-1 where id=$1",[request]),/Selecciona una fecha/);});
+  await as(admin,async()=>{
+   await db.query("update olon_indicator_requests set status='approved',days=7 where id=$1",[request]);
+   const r=(await db.query("update olon_indicator_requests set expires_on=(now() at time zone 'America/Puerto_Rico')::date where id=$1 returning expires_at>now() as still_valid",[request])).rows[0];
+   assert.equal(r.still_valid,true);
+  });
+  await as(student,async()=>assert.equal((await db.query("update olon_indicator_requests set status='approved',expires_on=current_date+30 where id=$1 returning id",[request])).rows.length,0));
+  await as(student,async()=>{await assert.rejects(db.query("insert into olon_indicator_requests(user_id,tradingview_username,expires_on) values($1,'Nolo_PR10',current_date+7)",[student]),/permission denied/);});
+ }finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
+});
+test('a delayed activation cannot revive a calendar approval that has already expired',async()=>{
+ const request=(await db.query("insert into olon_indicator_requests(user_id,tradingview_username,status,days,expires_on,expires_at) values($1,'Nolo_PR10','approved',7,current_date-2,now()-interval '1 day') returning id",[student])).rows[0].id;
+ try{await as(admin,async()=>{await assert.rejects(db.query("update olon_indicator_requests set status='active' where id=$1",[request]),/ya venció/);});}
+ finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
 });
