@@ -20,7 +20,7 @@ function setup(initial=[],isAdmin=false,bridge=null){
   chain.update=value=>{mode='update';patch=value;return chain;};return chain;
  }};
  w.eval(fs.readFileSync('indicator-access.js','utf8'));
- return {w,$,dom,ready:new Promise(resolve=>w.addEventListener('pageshow',()=>setImmediate(resolve),{once:true})),inserted:()=>inserted,updated:()=>updated,signout:()=>authCallback('SIGNED_OUT')};
+ return {w,$,dom,ready:new Promise(resolve=>w.addEventListener('pageshow',()=>setImmediate(resolve),{once:true})),inserted:()=>inserted,updated:()=>updated,signout:()=>authCallback('SIGNED_OUT'),authEvent:(event,session)=>authCallback(event,session)};
 }
 test('member submits exact TradingView username and sees pending confirmation',async()=>{
  const s=setup();try{
@@ -78,7 +78,7 @@ test('past dates cannot approve; a saved date is shown to the student as the inc
 test('one-click activation confirms the real username and date before marking the portal active',async()=>{
  const row={id:'request',user_id:'student',tradingview_username:'Nolo_PR10',status:'pending'};
  let called=0;
- const s=setup([row],true,{ping:async()=>({ok:true}),grant:async(id,token)=>{
+ const s=setup([row],true,{ping:async()=>({ok:true,version:'1.1.0'}),grant:async(id,token)=>{
   called++;assert.equal(row.status,'approved');assert.equal(token,'synthetic-token');
   return {verified:true,requestId:id,username:row.tradingview_username,expiresOn:row.expires_on};
  }});
@@ -98,7 +98,7 @@ test('a missing extension never turns a portal approval into a claimed TradingVi
 test('a connection error or a mismatched username leaves the request approved, never active',async()=>{
  for(const fail of [true,false]){
   const row={id:'request',user_id:'student',tradingview_username:'Nolo_PR10',status:'pending'};
-  const s=setup([row],true,{ping:async()=>({ok:true}),grant:async()=>{
+  const s=setup([row],true,{ping:async()=>({ok:true,version:'1.1.0'}),grant:async()=>{
    if(fail)throw new Error('TradingView requiere iniciar sesión.');
    return {verified:true,requestId:row.id,username:'WrongUser',expiresOn:row.expires_on};
   }});
@@ -138,7 +138,7 @@ test('empty filters explain that other requests exist and provide a one-click re
 test('active access uses the same sync button to update TradingView before reconfirming the new date',async()=>{
  const row={id:'request',user_id:'student',tradingview_username:'Nolo_PR10',status:'active',expires_on:'2099-01-01',expires_at:'2099-01-02T04:00:00Z'};
  let sentDate;
- const s=setup([row],true,{ping:async()=>({ok:true}),grant:async id=>{
+ const s=setup([row],true,{ping:async()=>({ok:true,version:'1.1.0'}),grant:async id=>{
   assert.equal(row.status,'approved');sentDate=row.expires_on;
   return {verified:true,requestId:id,username:row.tradingview_username,expiresOn:row.expires_on};
  }});
@@ -149,5 +149,52 @@ test('active access uses the same sync button to update TradingView before recon
   assert.equal(button.textContent,'Guardar y sincronizar con TradingView');
   assert.equal(s.$('indicatorAdminList').querySelector('details').open,false);
   button.click();await tick();assert.equal(sentDate,input.min);assert.equal(row.status,'active');
+ }finally{s.dom.window.close();}
+});
+
+test('a same-user auth refresh does not discard a verified TradingView completion',async()=>{
+ const row={id:'request',tradingview_username:'Nolo_PR10',status:'pending'};
+ let s;s=setup([row],true,{ping:async()=>({ok:true,version:'1.1.0'}),grant:async id=>{
+  s.authEvent('TOKEN_REFRESHED',{user:{id:'student'}});
+  s.authEvent('SIGNED_IN',{user:{id:'student'}});
+  return {verified:true,requestId:id,username:row.tradingview_username,expiresOn:row.expires_on};
+ }});
+ try{await s.ready;await tick();s.$('indicatorAdminList').querySelector('[data-action="grant"]').click();await tick();assert.equal(row.status,'active');}
+ finally{s.dom.window.close();}
+});
+test('the admin shows live verification progress and a verified active state after completion',async()=>{
+ const row={id:'request',tradingview_username:'Nolo_PR10',status:'pending'};let complete,progress;
+ const s=setup([row],true,{ping:async()=>({ok:true,version:'1.1.0'}),grant:(id,token,callback)=>new Promise(resolve=>{complete=()=>resolve({verified:true,requestId:id,username:row.tradingview_username,expiresOn:row.expires_on});progress=callback;})});
+ try{
+  await s.ready;await tick();s.$('indicatorAdminList').querySelector('[data-action="grant"]').click();await tick();
+  assert.equal(row.status,'approved');assert.match(s.$('indicatorAdminList').querySelector('.indicatorBadge').textContent,/Sincronizando/);
+  progress('verifying');assert.match(s.$('indicatorAdminList').textContent,/Verificando permiso guardado/);
+  assert.equal(s.$('indicatorAdminList').querySelector('[data-action="grant"]').disabled,true);
+  complete();await tick();assert.equal(row.status,'active');assert.match(s.$('indicatorAdminList').querySelector('.indicatorBadge').textContent,/Activo · verificado/);
+ }finally{s.dom.window.close();}
+});
+test('a stored verified receipt recovers activation after the portal has been reloaded',async()=>{
+ const row={id:'request',tradingview_username:'Nolo_PR10',status:'approved',expires_on:'2099-12-15',expires_at:'2099-12-16T04:00:00Z'};
+ const s=setup([row],true,{ping:async()=>({ok:true,version:'1.1.0'}),recover:async id=>({verified:true,requestId:id,username:row.tradingview_username,expiresOn:row.expires_on})});
+ try{await s.ready;await tick();assert.equal(row.status,'active');assert.ok(s.$('indicatorAdminList').querySelector('.isVerified'));}
+ finally{s.dom.window.close();}
+});
+test('outdated connectors are identified before any grant is attempted',async()=>{
+ const row={id:'request',tradingview_username:'Nolo_PR10',status:'pending'};let called=false;
+ const s=setup([row],true,{ping:async()=>({ok:true,version:'1.0.0'}),grant:async()=>{called=true;}});
+ try{
+  await s.ready;await tick();assert.match(s.$('indicatorBridgeStatus').textContent,/Actualiza/);
+  s.$('indicatorAdminList').querySelector('[data-action="grant"]').click();await tick();
+  assert.equal(called,false);assert.equal(row.status,'pending');assert.match(s.$('indicatorAdminFeedback').textContent,/1.1/);
+ }finally{s.dom.window.close();}
+});
+
+test('a verified active user can be found from the active shortcut after leaving the pending view',async()=>{
+ const s=setup([{id:'request',tradingview_username:'Nolo_PR10',status:'active',expires_on:'2099-12-15',expires_at:'2099-12-16T04:00:00Z',activated_at:'2026-12-02T02:27:00Z'}],true);
+ try{
+  await s.ready;await tick();s.$('indicatorAdminFilter').value='approved';s.$('indicatorAdminFilter').dispatchEvent(new s.w.Event('change'));
+  assert.equal(s.$('indicatorAdminList').querySelector('.indicatorAdminRow'),null);
+  s.$('indicatorShowActive').click();await tick();assert.match(s.$('indicatorShowActive').textContent,/Activos \(1\)/);
+  assert.match(s.$('indicatorAdminList').textContent,/Activo · verificado/);assert.match(s.$('indicatorAdminList').textContent,/Verificado:/);
  }finally{s.dom.window.close();}
 });

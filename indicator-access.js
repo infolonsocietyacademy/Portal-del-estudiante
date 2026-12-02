@@ -17,15 +17,18 @@
   const calendarDate = value => new Date(value+'T12:00:00-04:00').toLocaleDateString('es-PR',{timeZone:'America/Puerto_Rico',dateStyle:'long'});
   const expiryText = r => r.expires_on ? calendarDate(r.expires_on)+' · hasta las 11:59 p. m. PR' : date(r.expires_at);
   const expired = r => ['active','approved'].includes(r.status) && !!r.expires_at && new Date(r.expires_at).getTime() <= Date.now();
-  const label = r => expired(r) ? 'Vencido' : ({pending:'Solicitud pendiente',approved:'Aprobado · activación pendiente',active:'Acceso confirmado',rejected:'Solicitud rechazada',revoked:'Acceso revocado'}[r.status]);
-  let revision = 0, rows = [], busy = false, owner = null;
+  const label = r => expired(r) ? 'Vencido' : ({pending:'Solicitud pendiente',approved:'Aprobado · activación pendiente',active:'Activo · verificado',rejected:'Solicitud rechazada',revoked:'Acceso revocado'}[r.status]);
+  let revision = 0, rows = [], busy = false, owner = null, authIdentity=null, recovering=false, lastRecovery=0;
+  const syncStates=new Map();
+  const currentConnector=info=>Number(info?.version?.split('.')[0])>1 || (Number(info?.version?.split('.')[0])===1&&Number(info?.version?.split('.')[1])>=1);
+  const phases={connecting:'Validando conexión',opening:'Abriendo TradingView',locating:'Buscando usuario',saving:'Guardando vencimiento',verifying:'Verificando permiso guardado',confirming:'Confirmando en el portal'};
   const isAdmin = () => typeof currentUser !== 'undefined' && currentUser?.status === 'active' && typeof isAdminUser === 'function' && isAdminUser(currentUser);
   const visible = el => !!el && !el.hidden && !el.closest('.hidden,[hidden]');
   function feedback(id, message, error=false) {
     const el=$(id); el.textContent=message; el.classList.toggle('error',error);
   }
   function reset() {
-    revision++; owner=null; rows=[];
+    revision++; owner=null; rows=[];syncStates.clear();lastRecovery=0;
     $('indicatorRequestForm').hidden=true;
     $('indicatorRequestStatus').textContent='Inicia sesión para solicitar acceso.';
     $('indicatorRequestDetails').textContent='';
@@ -35,6 +38,7 @@
   async function identity() {
     const {data,error}=await supabaseClient.auth.getUser();
     if(error || !data?.user) throw new Error('Inicia sesión nuevamente.');
+    if(!authIdentity)authIdentity=data.user.id;
     return data.user.id;
   }
   async function loadStudent() {
@@ -80,23 +84,27 @@
     const list=rows.filter(r=>(filter==='all' || (filter==='expired'?expired(r):r.status===filter&&!expired(r))) && [r.tradingview_username,r.profiles?.full_name,r.profiles?.email].some(v=>searchKey(v).includes(query)));
     const pendingCount=rows.filter(r=>r.status==='pending').length;
     const approvedCount=rows.filter(r=>r.status==='approved'&&!expired(r)).length;
+    const activeCount=rows.filter(r=>r.status==='active'&&!expired(r)).length;
     const totalText=rows.length+' '+(rows.length===1?'solicitud':'solicitudes');
     $('indicatorAdminCount').textContent=totalText+' · '+pendingCount+' pendientes · '+approvedCount+' por activar';
     if($('indicatorShowApproved'))$('indicatorShowApproved').textContent='Por activar ('+approvedCount+')';
+    if($('indicatorShowActive'))$('indicatorShowActive').textContent='Activos ('+activeCount+')';
     $('indicatorAdminList').innerHTML=list.length?list.map(r=>{
-      const selectedDate=r.expires_on||calendarDay(r.days||7);
+      const sync=syncStates.get(r.id),running=sync&&sync.phase!=='error';
+      const selectedDate=sync?.expiresOn||r.expires_on||calendarDay(r.days||7);
       const editor='<label>Fecha de vencimiento<input type="date" data-expiry="'+r.id+'" min="'+calendarDay()+'" max="'+calendarDay(3650)+'" value="'+selectedDate+'" required></label>';
-      const connect='<button type="button" class="btn" data-action="grant" data-id="'+r.id+'">Guardar y sincronizar con TradingView</button>';
+      const connect='<button type="button" class="btn" data-action="grant" data-id="'+r.id+'">'+(running?'Sincronizando…':'Guardar y sincronizar con TradingView')+'</button>';
       let manual='';
       if(r.status==='pending')manual='<button type="button" class="btn secondary" data-action="approved" data-id="'+r.id+'">Solo aprobar en el portal</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Rechazar</button>';
       if(r.status==='approved')manual='<button type="button" class="btn secondary" data-action="expiry" data-id="'+r.id+'">Guardar solo en el portal</button><label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Ya configuré el acceso en TradingView hasta '+esc(calendarDate(selectedDate))+' inclusive</label><button type="button" class="btn secondary" data-action="active" data-id="'+r.id+'">Confirmar activación manual</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Cancelar aprobación</button>';
       if(r.status==='active')manual='<label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Retiré o verifiqué el vencimiento del permiso en TradingView</label><button type="button" class="btn secondary" data-action="revoked" data-id="'+r.id+'">Registrar cierre del acceso</button>';
       const actions=['pending','approved','active'].includes(r.status)?editor+connect+'<details class="indicatorManualActions"><summary>Gestión manual</summary>'+manual+'</details>':'';
-      return '<article class="indicatorAdminRow"><div><h4>'+esc(r.profiles?.full_name||'Estudiante')+'</h4><p>'+esc(r.profiles?.email||'')+'</p><p class="indicatorUsername">@'+esc(r.tradingview_username)+'</p><button type="button" class="btn secondary" data-copy="'+r.id+'">Copiar usuario</button></div><div><strong class="indicatorBadge">'+esc(label(r))+'</strong><p>Solicitud: '+esc(date(r.created_at))+'</p>'+(r.expires_at?'<p>Vencimiento: '+esc(expiryText(r))+'</p>':'')+'</div><div class="indicatorAdminActions">'+actions+'</div></article>';
+      return '<article class="indicatorAdminRow" aria-busy="'+!!running+'"><div><h4>'+esc(r.profiles?.full_name||'Estudiante')+'</h4><p>'+esc(r.profiles?.email||'')+'</p><p class="indicatorUsername">@'+esc(r.tradingview_username)+'</p><button type="button" class="btn secondary" data-copy="'+r.id+'">Copiar usuario</button></div><div><strong class="indicatorBadge '+(running?'isSyncing':r.status==='active'?'isVerified':sync?.phase==='error'?'isError':'isWaiting')+'">'+esc(running?'Sincronizando con TradingView':r.status==='active'?label(r):sync?.phase==='error'?'Requiere revisión':label(r))+'</strong>'+(running||sync?.phase==='error'?'<p class="indicatorSyncDetail" role="status">'+esc(sync.message||phases[sync.phase]||'')+'</p>':'')+(r.status==='active'&&r.activated_at?'<p class="indicatorVerifiedAt">Verificado: '+esc(date(r.activated_at))+'</p>':'')+'<p>Solicitud: '+esc(date(r.created_at))+'</p>'+(r.expires_at?'<p>Vencimiento: '+esc(expiryText(r))+'</p>':'')+'</div><div class="indicatorAdminActions">'+actions+'</div></article>';
     }).join(''):'<p>'+(rows.length?'No hay coincidencias con esta búsqueda o filtro. Hay '+totalText+' registrada'+(rows.length===1?'':'s')+'.':'Todavía no hay solicitudes registradas.')+'</p>'+(rows.length?'<button type="button" class="btn secondary" data-reset-indicator-filters>Mostrar todas las solicitudes</button>':'');
+    if(busy)$('indicatorAdminList').querySelectorAll('button,input').forEach(el=>{el.disabled=true;});
   }
-  async function loadAdmin() {
-    if(!isAdmin())return;
+  async function loadAdmin(force=false) {
+    if(!isAdmin()||(busy&&!force))return;
     const version=revision;
     feedback('indicatorAdminFeedback','Consultando solicitudes…');
     try {
@@ -111,21 +119,50 @@
     const status=$('indicatorBridgeStatus');if(!status||!isAdmin())return;
     try{
       if(!window.olfxTradingViewBridge)throw new Error('not installed');
-      await window.olfxTradingViewBridge.ping();status.textContent='Conector listo · TradingView se verificará al activar';
+      const info=await window.olfxTradingViewBridge.ping();
+      if(!currentConnector(info)){status.textContent='Actualiza OLFX TradingView Connect a 1.1 · descarga, reemplaza los archivos y pulsa Reload en la extensión';return;}
+      status.textContent='Conector 1.1 listo · verificación de usuario y vencimiento';
+      void recoverCompletedRequests();
     }catch{status.textContent='Conector sin instalar · descarga la extensión y recarga el portal';}
   }
   $('indicatorBridgeCheck')?.addEventListener('click',()=>void checkBridge());
+  async function recoverCompletedRequests(){
+    if(busy||recovering||Date.now()-lastRecovery<30000||!window.olfxTradingViewBridge?.recover)return;
+    const candidates=rows.filter(r=>r.status==='approved'&&r.expires_on&&!expired(r)).slice(0,5);
+    if(!candidates.length)return;
+    recovering=true;lastRecovery=Date.now();const version=revision;let recovered=false;
+    try{
+      const actor=await identity();const {data}=await supabaseClient.auth.getSession();
+      const token=data?.session?.access_token;if(!token)return;
+      for(const r of candidates){
+        if(busy||version!==revision||!isAdmin())break;
+        const receipt=await window.olfxTradingViewBridge.recover(r.id,token);
+        if(receipt.verified!==true||receipt.requestId!==r.id||receipt.username!==r.tradingview_username||receipt.expiresOn!==r.expires_on)continue;
+        if(busy||version!==revision||await identity()!==actor)break;
+        const {data:saved,error}=await supabaseClient.from(table).update({status:'active'}).eq('id',r.id).eq('status','approved').eq('expires_on',r.expires_on).select('id');
+        if(!error&&saved?.length){recovered=true;syncStates.delete(r.id);}
+      }
+      if(recovered&&version===revision){await loadAdmin();feedback('indicatorAdminFeedback','Confirmación recuperada de TradingView. El acceso ya aparece activo y verificado.');}
+    }catch{/* A failed recovery never invents a grant or blocks normal administration. */}
+    finally{recovering=false;}
+  }
+  function setSync(id,phase,message,expiresOn){
+    if(syncStates.get(id)?.phase===phase)return;
+    syncStates.set(id,{phase,message:message||phases[phase],expiresOn});renderAdmin();
+  }
+
   async function activateInTradingView(r,button){
     const input=$('indicatorAdminList').querySelector('[data-expiry="'+r.id+'"]');
     const selected=input?.value;
     if(!input?.checkValidity()||!selected||selected<calendarDay()||selected>calendarDay(3650)){
       feedback('indicatorAdminFeedback','Selecciona una fecha de vencimiento válida, desde hoy.',true);return;
     }
-    busy=true;button.disabled=true;const version=revision;
+    busy=true;button.disabled=true;const version=revision;setSync(r.id,'connecting',null,selected);
     let note='',failure=false;
     try{
       if(!window.olfxTradingViewBridge)throw new Error('Instala OLFX TradingView Connect y recarga el portal para activar desde este botón.');
-      await window.olfxTradingViewBridge.ping();
+      const connector=await window.olfxTradingViewBridge.ping();
+      if(!currentConnector(connector))throw new Error('Actualiza la extensión a 1.1 para corregir la verificación del calendario. Reemplaza sus archivos y pulsa Reload.');
       const actor=await identity();
       const {data:session,error:sessionError}=await supabaseClient.auth.getSession();
       if(sessionError||!session?.session?.access_token)throw new Error('Inicia sesión nuevamente en el portal.');
@@ -136,13 +173,16 @@
       }
       if(version!==revision||!isAdmin())return;
       feedback('indicatorAdminFeedback','Sincronizando en TradingView el usuario @'+r.tradingview_username+' hasta '+calendarDate(selected)+'. Mantén abiertas ambas pestañas.');
-      const verified=await window.olfxTradingViewBridge.grant(r.id,session.session.access_token);
+      setSync(r.id,'opening',null,selected);
+      const verified=await window.olfxTradingViewBridge.grant(r.id,session.session.access_token,phase=>{if(version===revision&&phases[phase])setSync(r.id,phase,null,selected);});
       if(version!==revision||!isAdmin()||await identity()!==actor)return;
       if(verified.verified!==true||verified.requestId!==r.id||verified.username!==r.tradingview_username||verified.expiresOn!==selected)throw new Error('TradingView no confirmó el usuario y el vencimiento exactos. El acceso sigue pendiente de activación.');
-      const {data,error}=await supabaseClient.from(table).update({status:'active'}).eq('id',r.id).eq('status','approved').select('id');
+      setSync(r.id,'confirming',null,selected);
+      const {data,error}=await supabaseClient.from(table).update({status:'active'}).eq('id',r.id).eq('status','approved').eq('expires_on',selected).select('id');
       if(error)throw error;if(!data?.length)throw new Error('El permiso se verificó en TradingView, pero la solicitud cambió en el portal. Actualiza y revisa su estado.');
+      syncStates.delete(r.id);
       note='Sincronizado y verificado en Manage access de TradingView: @'+r.tradingview_username+' hasta '+calendarDate(selected)+'.';
-    }catch(e){note=e.message||'No se pudo verificar el acceso. Revisa la pestaña de TradingView.';failure=true;}
+    }catch(e){note=e.message||'No se pudo verificar el acceso. Revisa la pestaña de TradingView.';failure=true;syncStates.set(r.id,{phase:'error',message:note,expiresOn:selected});}
     finally{
       busy=false;button.disabled=false;
       if(version===revision&&isAdmin()){await loadAdmin();feedback('indicatorAdminFeedback',note,failure);}
@@ -178,10 +218,13 @@
       if(version!==revision)return;
       if(error)throw error;
       if(!data?.length)throw new Error('La solicitud cambió. Actualiza la lista.');
-      await loadAdmin();
+      await loadAdmin(true);
       feedback('indicatorAdminFeedback',status==='approved'?'Fecha guardada: '+calendarDate(patch.expires_on)+'. Configura esa fecha en Manage access de TradingView y confirma aquí la activación.':'Cambio guardado.');
     }catch(e){if(version===revision)feedback('indicatorAdminFeedback',e.message,true);}
-    finally{busy=false;button.disabled=false;}
+    finally{busy=false;button.disabled=false;if(isAdmin())renderAdmin();}
+  });
+  $('indicatorShowActive')?.addEventListener('click',()=>{
+    $('indicatorAdminSearch').value='';$('indicatorAdminFilter').value='active';renderAdmin();void loadAdmin();
   });
   $('indicatorShowApproved')?.addEventListener('click',()=>{
     $('indicatorAdminSearch').value='';$('indicatorAdminFilter').value='approved';renderAdmin();void loadAdmin();
@@ -202,7 +245,13 @@
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeAdminView,{once:true});
   else observeAdminView();
-  supabaseClient.auth.onAuthStateChange(()=>{reset();queueMicrotask(()=>{if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();});});
+  supabaseClient.auth.onAuthStateChange((event,session)=>{
+    const next=session?.user?.id;
+    if(event==='SIGNED_OUT'||(next&&authIdentity&&next!==authIdentity)){reset();authIdentity=next||null;}
+    else if(next)authIdentity=next;
+    // Token refresh and a same-user SIGNED_IN must not discard an in-flight confirmation.
+    queueMicrotask(()=>{if(busy)return;if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();});
+  });
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();}});
   const timer=setInterval(()=>{if(!document.hidden&&!busy){if(visible(student))void loadStudent();if(visible(admin)&&!admin.contains(document.activeElement))void loadAdmin();}},60000);
   window.addEventListener('pagehide',reset);

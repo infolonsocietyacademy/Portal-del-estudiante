@@ -8,3 +8,5 @@
 .indicatorBridgeSetup{padding:16px;margin:16px 0;border:1px solid var(--border,#596171);border-radius:12px}.indicatorBridgeSetup summary{cursor:pointer;font-size:1rem}.indicatorBridgeSetup li{font-size:1rem;line-height:1.65;margin:8px 0}.indicatorBridgeSetup .indicatorAccessToolbar{margin:12px 0}
 
 .indicatorManualActions{flex-basis:100%;margin-top:8px}.indicatorManualActions summary{cursor:pointer;font-size:.875rem;margin:8px 0}.indicatorManualActions[open]{display:flex;flex-wrap:wrap;gap:12px}
+
+.indicatorBadge.isVerified{color:#46d89a;border-color:#25885b;background:rgba(37,136,91,.1)}.indicatorBadge.isSyncing{color:#82bbff;border-color:#3d7dc4;background:rgba(61,125,196,.1)}.indicatorBadge.isError{color:#ff9898;border-color:#ad5050}.indicatorBadge.isWaiting{color:#d7ba76}.indicatorSyncDetail,.indicatorVerifiedAt{font-size:.875rem!important;line-height:1.5}.indicatorAdminRow[aria-busy=true]{border-color:#3d7dc4}

@@ -29,7 +29,13 @@ async function authorize(message){
 }
 let starting=false;
 async function handle(message,sender){
- if(message?.type==='PING'&&portalSender(sender))return {ok:true,version:'1.0.0'};
+ if(message?.type==='PING'&&portalSender(sender))return {ok:true,version:'1.1.0'};
+ if(message?.type==='RECEIPT'&&portalSender(sender)){
+  const approved=await authorize(message);
+  const jobs=Object.values(await chrome.storage.session.get(null));
+  const receipt=jobs.find(j=>j.state==='done'&&j.requestId===approved.requestId&&j.username===approved.username&&j.expiresOn===approved.expiresOn);
+  return {ok:true,verified:!!receipt,...approved,verifiedAt:receipt?.verifiedAt};
+ }
  if(message?.type==='START'&&portalSender(sender)){
   if(starting)throw new Error('Ya se está preparando otro acceso.');
   starting=true;
@@ -38,7 +44,7 @@ async function handle(message,sender){
    const all=await chrome.storage.session.get(null);
    if(Object.values(all).some(j=>j.state==='running'&&j.deadline>Date.now()))throw new Error('Espera a que termine el acceso que está en proceso.');
    const id=crypto.randomUUID();
-   const job={...approved,id,state:'running',portalTab:sender.tab.id,deadline:Date.now()+180000};
+   const job={...approved,id,state:'running',portalTab:sender.tab.id,deadline:Date.now()+180000,phase:'opening'};
    await chrome.storage.session.set({[id]:job});
    try{
     const tab=await chrome.tabs.create({url:SCRIPT+'#olfx-job='+id,active:true});
@@ -52,13 +58,16 @@ async function handle(message,sender){
  if(!job)throw new Error('La conexión expiró. Vuelve a intentarlo desde el portal.');
  if(message.type==='STATUS'&&portalSender(sender)&&job.portalTab===sender.tab.id){
   if(job.deadline<Date.now()&&job.state==='running'){job.state='error';job.error='El acceso no se pudo verificar a tiempo. Revisa la pestaña de TradingView.';await chrome.storage.session.set({[job.id]:job});}
-  return {ok:true,state:job.state,error:job.error,verified:job.state==='done',username:job.username,expiresOn:job.expiresOn,requestId:job.requestId};
+  return {ok:true,state:job.state,error:job.error,phase:job.phase,verified:job.state==='done',username:job.username,expiresOn:job.expiresOn,requestId:job.requestId};
  }
  if(tvSender(sender)&&job.tvTab===sender.tab.id){
+  if(message.type==='PROGRESS'&&job.state==='running'&&['locating','saving','verifying'].includes(message.phase)){
+   job.phase=message.phase;await chrome.storage.session.set({[job.id]:job});return {ok:true};
+  }
   if(message.type==='JOB'&&job.state==='running'&&job.deadline>Date.now())return {ok:true,id:job.id,username:job.username,expiresOn:job.expiresOn};
   if(message.type==='COMPLETE'&&job.state==='running'&&job.deadline>Date.now()){
    const valid=message.verified===true&&message.username===job.username&&message.expiresOn===job.expiresOn;
-   job.state=valid?'done':'error';job.error=valid?undefined:String(message.error||'No se pudo verificar el permiso en TradingView.').slice(0,300);
+   job.state=valid?'done':'error';if(valid)job.verifiedAt=new Date().toISOString();job.error=valid?undefined:String(message.error||'No se pudo verificar el permiso en TradingView.').slice(0,300);
    await chrome.storage.session.set({[job.id]:job});return {ok:true};
   }
  }

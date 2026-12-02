@@ -36,17 +36,30 @@ test('a mismatched saved date is never reported as a successful grant',async()=>
  await s.call({type:'COMPLETE',id,verified:true,username:'Nolo_PR10',expiresOn:'2099-12-16'},tv);
  const result=await s.call({type:'STATUS',id});assert.equal(result.state,'error');assert.equal(result.verified,false);
 });
-function ui({existing=null,wrongSavedDate=false}={}){
+function ui({existing=null,wrongSavedDate=false,inlineExisting=true}={}){
  const dom=new JSDOM('<button>Manage access</button><main></main>',{runScripts:'outside-only',url:tv.url}),w=dom.window,d=w.document;
  w.HTMLElement.prototype.getClientRects=function(){return this.isConnected&&!this.closest('[hidden]')?[{}]:[];};
- let saved=existing,applied=0,view='Add new users',search='';
+ let saved=existing,applied=0,view='Add new users',search='',dateOpened=0,calendarMonth=null;
  const host=d.querySelector('main');
  function row(){
+  if(view==='Access granted'&&!saved)return '<p>No users here yet. Grant access in the Add new users tab.</p>';
   if(search!=='Nolo_PR10')return '';
-  return '<div data-username="Nolo_PR10">Nolo_PR10<div><span class="expiration-observed">'+(saved||'Add access')+'</span></div>'+(saved?'<span data-name="manage-access-dialog-item-remove-button" title="Remove access"></span>':'')+'</div>';
+  return '<div data-username="Nolo_PR10">Nolo_PR10<div><span class="expiration-observed">'+(saved?new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'}).format(new Date(saved+'T12:00:00Z')):'Add access')+'</span></div>'+(saved?'<span data-name="manage-access-dialog-item-remove-button" title="Remove access"></span>':'')+'</div>';
  }
  function manage(){host.innerHTML='<div role="dialog" data-name="manage-access-dialog"><button data-qa-id="close">Close menu</button><button role="tab">Access granted</button><button role="tab">Add new users</button><input role="searchbox" placeholder="Search users"><div class="results">'+row()+'</div></div>';host.querySelector('input').value=search;}
- function dateDialog(){host.innerHTML='<div role="dialog" data-name="set-date-dialog"><input placeholder="YYYY-MM-DD" value="'+(saved||'2026-12-01')+'" '+(!saved?'disabled aria-invalid="true"':'')+'><label><input type="checkbox" '+(!saved?'checked':'')+'>No expiration date</label><button name="cancel">Cancel</button><button data-qa-id="submit-button">Apply</button></div>';}
+ function dateDialog(){dateOpened++;if(saved&&inlineExisting){calendarMonth=saved.slice(0,7);renderCalendar();return;}host.innerHTML='<div role="dialog" data-name="set-date-dialog"><input placeholder="YYYY-MM-DD" value="'+(saved||'2026-12-01')+'" '+(!saved?'disabled aria-invalid="true"':'')+'><label><input type="checkbox" '+(!saved?'checked':'')+'>No expiration date</label><button name="cancel">Cancel</button><button data-qa-id="submit-button">Apply</button></div>';}
+ function renderCalendar(){
+  host.querySelector('aside')?.remove();
+  const start=new Date(calendarMonth+'-01T12:00:00Z');
+  const monthName=offset=>{const day=new Date(start);day.setUTCMonth(day.getUTCMonth()+offset);return new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'long',year:'numeric'}).format(day);};
+  const count=new Date(start.getUTCFullYear(),start.getUTCMonth()+1,0).getDate();
+  let days='';for(let n=1;n<=count;n++){
+   const iso=calendarMonth+'-'+String(n).padStart(2,'0');
+   const label=new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(iso+'T12:00:00Z')).replace(',','');
+   days+='<button role="cell" data-day="'+iso+'" aria-label="'+label+'" aria-selected="'+(saved===iso)+'">'+n+'</button>';
+  }
+  host.insertAdjacentHTML('beforeend','<aside><input role="switch" type="checkbox" aria-label="No expiration date"><button data-month="-1" aria-label="Previous month, '+monthName(-1)+'">Previous</button><button data-month="1" aria-label="Next month, '+monthName(1)+'">Next</button>'+days+'</aside>');
+ }
  d.addEventListener('input',e=>{
   if(e.target.matches('[role="searchbox"]')){search=e.target.value;host.querySelector('.results').innerHTML=row();}
   if(e.target.matches('[placeholder="YYYY-MM-DD"]'))e.target.setAttribute('aria-invalid',/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)?'false':'true');
@@ -56,6 +69,8 @@ function ui({existing=null,wrongSavedDate=false}={}){
   if(el.textContent==='Manage access')manage();
   else if(el.matches('[role="tab"]')){view=el.textContent;search='';manage();}
   else if(el.matches('[class*="expiration-"]'))dateDialog();
+  else if(el.matches('[data-month]')){const date=new Date(calendarMonth+'-01T12:00:00Z');date.setUTCMonth(date.getUTCMonth()+Number(el.dataset.month));calendarMonth=date.toISOString().slice(0,7);renderCalendar();}
+  else if(el.matches('[data-day]')){saved=wrongSavedDate?'2099-12-16':el.dataset.day;applied++;manage();}
   else if(el.matches('input[type="checkbox"]'))host.querySelector('input[placeholder]').disabled=el.checked;
   else if(el.matches('button[name="cancel"]'))manage();
   else if(el.matches('button[data-qa-id="submit-button"]')){assert.equal(host.querySelector('input[type=checkbox]').checked,false);saved=wrongSavedDate?'2099-12-16':host.querySelector('input[placeholder]').value;applied++;manage();}
@@ -63,22 +78,38 @@ function ui({existing=null,wrongSavedDate=false}={}){
  });
  w.chrome={runtime:{sendMessage:async()=>({ok:true})}};
  w.eval(fs.readFileSync('tradingview-bridge/tradingview.js','utf8'));
- return {dom,w,applied:()=>applied,saved:()=>saved};
+ return {dom,w,applied:()=>applied,saved:()=>saved,dateOpened:()=>dateOpened};
 }
 test('the observed UI flow grants a dated permission and rereads the exact saved date',async()=>{
  const s=ui();try{
   const result=await s.w.olfxTvDom.run({id:requestId,username:'Nolo_PR10',expiresOn:'2099-12-15'});
-  assert.equal(result.verified,true);assert.equal(s.applied(),1);assert.equal(s.saved(),'2099-12-15');
+  assert.equal(result.verified,true);assert.equal(s.applied(),1);assert.equal(s.saved(),'2099-12-15');assert.equal(s.dateOpened(),1);
  }finally{s.dom.window.close();}
 });
 test('an already matching permission is verified without granting it twice',async()=>{
  const s=ui({existing:'2099-12-15'});try{
   assert.equal((await s.w.olfxTvDom.run({id:requestId,username:'Nolo_PR10',expiresOn:'2099-12-15'})).verified,true);
-  assert.equal(s.applied(),0);
+  assert.equal(s.applied(),0);assert.equal(s.dateOpened(),0);
  }finally{s.dom.window.close();}
 });
 test('a saved expiration mismatch fails verification even after Apply succeeds',async()=>{
  const s=ui({wrongSavedDate:true});try{
   await assert.rejects(s.w.olfxTvDom.run({id:requestId,username:'Nolo_PR10',expiresOn:'2099-12-15'}),/no coincide/);
  }finally{s.dom.window.close();}
+});
+
+test('an existing grant can update its inline calendar across the year boundary and verify the saved row',async()=>{
+ const s=ui({existing:'2099-12-15'});try{
+  const result=await s.w.olfxTvDom.run({id:requestId,username:'Nolo_PR10',expiresOn:'2100-01-03'});
+  assert.equal(result.verified,true);assert.equal(s.saved(),'2100-01-03');assert.equal(s.applied(),1);
+ }finally{s.dom.window.close();}
+});
+test('verified receipts can be recovered after reload only for the matching approved request and date',async()=>{
+ const s=background();const {id}=await s.call({type:'START',requestId,token:'synthetic-token'});
+ await s.call({type:'PROGRESS',id,phase:'verifying'},tv);
+ assert.equal((await s.call({type:'STATUS',id})).phase,'verifying');
+ const before=await s.call({type:'RECEIPT',requestId,token:'synthetic-token'});assert.equal(before.verified,false);
+ await s.call({type:'COMPLETE',id,verified:true,username:'Nolo_PR10',expiresOn:'2099-12-15'},tv);
+ const receipt=await s.call({type:'RECEIPT',requestId,token:'synthetic-token'},{...portal,tab:{id:99}});
+ assert.equal(receipt.verified,true);assert.equal(receipt.expiresOn,'2099-12-15');assert.ok(receipt.verifiedAt);
 });

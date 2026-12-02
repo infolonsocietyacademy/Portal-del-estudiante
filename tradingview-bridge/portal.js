@@ -6,11 +6,12 @@
  window.addEventListener('message',async event=>{
   const m=event.data;
   if(event.source!==window||event.origin!==location.origin||m?.protocol!==protocol||m.direction!=='request'||typeof m.id!=='string'||pending.has(m.id))return;
-  if(!['ping','grant'].includes(m.operation))return;
+  if(!['ping','grant','receipt'].includes(m.operation))return;
   pending.add(m.id);
   let result;
   try{
    if(m.operation==='ping')result=await chrome.runtime.sendMessage({type:'PING'});
+   else if(m.operation==='receipt')result=await chrome.runtime.sendMessage({type:'RECEIPT',requestId:m.requestId,token:m.token});
    else{
     const started=await chrome.runtime.sendMessage({type:'START',requestId:m.requestId,token:m.token});
     if(!started?.ok)throw new Error(started?.error||'No se pudo iniciar la conexión.');
@@ -18,6 +19,7 @@
     while(Date.now()<end){
      const status=await chrome.runtime.sendMessage({type:'STATUS',id:started.id});
      if(!status?.ok)throw new Error(status?.error||'Conexión interrumpida.');
+     window.postMessage({protocol,direction:'progress',id:m.id,phase:status.phase},location.origin);
      if(status.state==='done'){result=status;break;}
      if(status.state==='error')throw new Error(status.error);
      await pause(750);
