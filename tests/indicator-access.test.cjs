@@ -106,3 +106,31 @@ test('a connection error or a mismatched username leaves the request approved, n
   finally{s.dom.window.close();}
  }
 });
+
+test('admin initially sees approved requests without an expiration instead of hiding them behind the pending filter',async()=>{
+ const s=setup([{id:'request',tradingview_username:'DemoTraderr30',status:'approved',days:7,profiles:{full_name:'Demo González'}}],true);
+ try{
+  await s.ready;await tick();assert.equal(s.$('indicatorAdminFilter').value,'all');
+  assert.match(s.$('indicatorAdminList').textContent,/Demo González/);
+  assert.match(s.$('indicatorAdminCount').textContent,/1 por activar/);
+  assert.ok(s.$('indicatorAdminList').querySelector('[data-action="grant"]'));
+  s.$('indicatorAdminSearch').value='Demo trader30';s.$('indicatorAdminSearch').dispatchEvent(new s.w.Event('input'));
+  assert.match(s.$('indicatorAdminList').textContent,/DemoTraderr30/);
+  s.$('indicatorAdminSearch').value='demo gonzalez';s.$('indicatorAdminSearch').dispatchEvent(new s.w.Event('input'));
+  assert.match(s.$('indicatorAdminList').textContent,/DemoTraderr30/);
+ }finally{s.dom.window.close();}
+});
+
+test('empty filters explain that other requests exist and provide a one-click reset and approved shortcut',async()=>{
+ const s=setup([{id:'request',tradingview_username:'DemoTraderr30',status:'approved',days:7}],true);
+ try{
+  await s.ready;await tick();
+  s.$('indicatorAdminFilter').value='pending';s.$('indicatorAdminFilter').dispatchEvent(new s.w.Event('change'));
+  assert.match(s.$('indicatorAdminList').textContent,/1 solicitud registrada/);
+  s.$('indicatorAdminList').querySelector('[data-reset-indicator-filters]').click();
+  assert.equal(s.$('indicatorAdminFilter').value,'all');assert.match(s.$('indicatorAdminList').textContent,/DemoTraderr30/);
+  s.$('indicatorAdminSearch').value='no matches';s.$('indicatorShowApproved').click();await tick();
+  assert.equal(s.$('indicatorAdminSearch').value,'');assert.equal(s.$('indicatorAdminFilter').value,'approved');
+  assert.match(s.$('indicatorAdminList').textContent,/DemoTraderr30/);
+ }finally{s.dom.window.close();}
+});

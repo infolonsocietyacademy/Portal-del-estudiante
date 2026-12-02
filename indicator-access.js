@@ -74,17 +74,22 @@
     finally {busy=false;$('indicatorSubmit').disabled=false;}
   });
   $('indicatorRefresh').addEventListener('click',()=>void loadStudent());
+  const searchKey=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'').replace(/(.)\1+/g,'$1');
   function renderAdmin() {
-    const filter=$('indicatorAdminFilter').value, query=$('indicatorAdminSearch').value.trim().toLowerCase();
-    const list=rows.filter(r=>(filter==='all' || (filter==='expired'?expired(r):r.status===filter&&!expired(r))) && [r.tradingview_username,r.profiles?.full_name,r.profiles?.email].some(v=>String(v||'').toLowerCase().includes(query)));
-    $('indicatorAdminCount').textContent=rows.filter(r=>r.status==='pending').length+' pendientes';
+    const filter=$('indicatorAdminFilter').value, query=searchKey($('indicatorAdminSearch').value);
+    const list=rows.filter(r=>(filter==='all' || (filter==='expired'?expired(r):r.status===filter&&!expired(r))) && [r.tradingview_username,r.profiles?.full_name,r.profiles?.email].some(v=>searchKey(v).includes(query)));
+    const pendingCount=rows.filter(r=>r.status==='pending').length;
+    const approvedCount=rows.filter(r=>r.status==='approved'&&!expired(r)).length;
+    const totalText=rows.length+' '+(rows.length===1?'solicitud':'solicitudes');
+    $('indicatorAdminCount').textContent=totalText+' · '+pendingCount+' pendientes · '+approvedCount+' por activar';
+    if($('indicatorShowApproved'))$('indicatorShowApproved').textContent='Por activar ('+approvedCount+')';
     $('indicatorAdminList').innerHTML=list.length?list.map(r=>{
       const selectedDate=r.expires_on||calendarDay(r.days||7);
       const editor='<label>Fecha de vencimiento<input type="date" data-expiry="'+r.id+'" min="'+calendarDay()+'" max="'+calendarDay(3650)+'" value="'+selectedDate+'" required></label>';
       const connect='<button type="button" class="btn" data-action="grant" data-id="'+r.id+'">'+(r.status==='pending'?'Aceptar y activar en TradingView':'Activar en TradingView')+'</button>';
       const actions=r.status==='pending'?editor+connect+'<button type="button" class="btn secondary" data-action="approved" data-id="'+r.id+'">Solo aprobar solicitud</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Rechazar</button>':r.status==='approved'?editor+connect+'<button type="button" class="btn secondary" data-action="expiry" data-id="'+r.id+'">Guardar fecha</button><label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Ya configuré el acceso en TradingView hasta '+esc(calendarDate(selectedDate))+' inclusive</label><button type="button" class="btn" data-action="active" data-id="'+r.id+'">Confirmar activación</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Cancelar aprobación</button>':r.status==='active'?'<label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Retiré o verifiqué el vencimiento del permiso en TradingView</label><button type="button" class="btn secondary" data-action="revoked" data-id="'+r.id+'">Registrar cierre del acceso</button>':'';
       return '<article class="indicatorAdminRow"><div><h4>'+esc(r.profiles?.full_name||'Estudiante')+'</h4><p>'+esc(r.profiles?.email||'')+'</p><p class="indicatorUsername">@'+esc(r.tradingview_username)+'</p><button type="button" class="btn secondary" data-copy="'+r.id+'">Copiar usuario</button></div><div><strong class="indicatorBadge">'+esc(label(r))+'</strong><p>Solicitud: '+esc(date(r.created_at))+'</p>'+(r.expires_at?'<p>Vencimiento: '+esc(expiryText(r))+'</p>':'')+'</div><div class="indicatorAdminActions">'+actions+'</div></article>';
-    }).join(''):'<p>No hay solicitudes para este filtro.</p>';
+    }).join(''):'<p>'+(rows.length?'No hay coincidencias con esta búsqueda o filtro. Hay '+totalText+' registrada'+(rows.length===1?'':'s')+'.':'Todavía no hay solicitudes registradas.')+'</p>'+(rows.length?'<button type="button" class="btn secondary" data-reset-indicator-filters>Mostrar todas las solicitudes</button>':'');
   }
   async function loadAdmin() {
     if(!isAdmin())return;
@@ -140,6 +145,9 @@
     }
   }
   $('indicatorAdminList').addEventListener('click',async e=>{
+    if(e.target.closest('[data-reset-indicator-filters]')){
+      $('indicatorAdminSearch').value='';$('indicatorAdminFilter').value='all';renderAdmin();return;
+    }
     const button=e.target.closest('button'); if(!button || busy || !isAdmin())return;
     const r=rows.find(r=>r.id===(button.dataset.id||button.dataset.copy));if(!r)return;
     if(button.dataset.copy){try{await navigator.clipboard.writeText(r.tradingview_username);feedback('indicatorAdminFeedback','Usuario copiado: '+r.tradingview_username);}catch{feedback('indicatorAdminFeedback','Copia el usuario mostrado en la solicitud.',true);}return;}
@@ -171,6 +179,9 @@
     }catch(e){if(version===revision)feedback('indicatorAdminFeedback',e.message,true);}
     finally{busy=false;button.disabled=false;}
   });
+  $('indicatorShowApproved')?.addEventListener('click',()=>{
+    $('indicatorAdminSearch').value='';$('indicatorAdminFilter').value='approved';renderAdmin();void loadAdmin();
+  });
   $('indicatorAdminRefresh').addEventListener('click',()=>void loadAdmin());
   $('indicatorAdminFilter').addEventListener('change',renderAdmin);
   $('indicatorAdminSearch').addEventListener('input',renderAdmin);
@@ -179,7 +190,14 @@
     if(e.detail?.id==='propTraderzPage')void loadStudent();
     if(e.detail?.id==='admin')void loadAdmin();
   });
-  new MutationObserver(()=>{if(visible(admin)&&isAdmin())void loadAdmin();}).observe(admin.parentElement,{attributes:true,attributeFilter:['hidden','class']});
+  // The admin shell moves each module into its own view at DOMContentLoaded.
+  // Observe the final view so opening this section always loads current requests.
+  function observeAdminView(){
+    new MutationObserver(()=>{if(visible(admin)&&isAdmin())void loadAdmin();}).observe(admin.parentElement,{attributes:true,attributeFilter:['hidden','class']});
+    if(visible(admin)&&isAdmin())void loadAdmin();
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observeAdminView,{once:true});
+  else observeAdminView();
   supabaseClient.auth.onAuthStateChange(()=>{reset();queueMicrotask(()=>{if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();});});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();}});
   const timer=setInterval(()=>{if(!document.hidden&&!busy){if(visible(student))void loadStudent();if(visible(admin)&&!admin.contains(document.activeElement))void loadAdmin();}},60000);
