@@ -88,7 +88,7 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 <link rel="stylesheet" href="./license-table.css?v=20261118-vip-active-2">
 <link rel="stylesheet" href="./student-github.css?v=20261115-flat-workspace-1">
 <link rel="stylesheet" href="./trading-calendar.css?v=20261128-v2-calendar-1">
-<link rel="stylesheet" href="./indicator-access.css?v=20261201-calendar-2">
+<link rel="stylesheet" href="./indicator-access.css?v=20261201-tv-bridge-1">
 </head>
 <body class="trader-themed olonMaintenancePending">
 
@@ -1146,8 +1146,9 @@ window.addEventListener("load", () => {
     <section id="admin" class="page hidden adminProPage" aria-label="Centro de administración de OLON">
 <section id="adminIndicatorBlock" class="indicatorAccessCard" aria-labelledby="indicatorAdminTitle">
   <div class="indicatorAccessHeader"><div><span class="indicatorKicker">OLFX / ACCESOS DEL INDICADOR</span><h3 id="indicatorAdminTitle">Solicitudes de TradingView</h3><span id="indicatorAdminCount" class="indicatorBadge">0 pendientes</span></div><a class="btn secondary" data-indicator-link target="_blank" rel="noopener noreferrer">Abrir indicador / Manage access</a></div>
-  <p>Elige la fecha de vencimiento en el calendario y aprueba la solicitud. Luego concede acceso hasta esa fecha al usuario en <strong>Manage access</strong> de TradingView y confirma aquí la activación.</p>
-  <p class="indicatorFootnote">El portal registra solicitudes y vencimientos. Configura también la fecha de expiración en TradingView para que el permiso real venza allí. La fecha elegida incluye ese día completo, hasta las 11:59 p. m., hora de Puerto Rico. Este acceso es independiente de la membresía de Market Data.</p>
+  <p>Elige la fecha y pulsa <strong>Aceptar y activar en TradingView</strong>. Con el conector instalado, se abre TradingView, se configura el permiso y se comprueba el usuario y su vencimiento antes de marcarlo activo.</p>
+  <div class="indicatorBridgeSetup"><strong id="indicatorBridgeStatus" role="status">Comprobando el conector…</strong><div class="indicatorAccessToolbar"><button id="indicatorBridgeCheck" type="button" class="btn secondary">Comprobar conexión</button><a class="btn secondary" href="./downloads/OLFX_TradingView_Connect.zip" download>Descargar extensión</a></div><details><summary>Instalar el conector en Chrome o Edge</summary><ol><li>Descarga y descomprime la extensión.</li><li>Abre chrome://extensions o edge://extensions, activa Modo de desarrollador y pulsa Cargar descomprimida. Selecciona la carpeta con manifest.json.</li><li>Inicia sesión en TradingView con la cuenta autora OlonFX y recarga este portal.</li></ol><p>Necesita el navegador abierto. Si TradingView pide iniciar sesión o cambia su pantalla, el acceso queda pendiente hasta que pueda verificarse.</p></details></div>
+  <p class="indicatorFootnote">El conector usa tu sesión de TradingView en el navegador; no guarda tu contraseña ni exporta sus cookies. Para el flujo manual, configura también la fecha de expiración en TradingView y confirma la activación aquí. La fecha elegida incluye ese día completo, hasta las 11:59 p. m., hora de Puerto Rico. Este acceso es independiente de la membresía de Market Data.</p>
   <div class="indicatorAccessToolbar"><label for="indicatorAdminSearch">Buscar estudiante<input id="indicatorAdminSearch" type="search" placeholder="Nombre, correo o TradingView"></label><label for="indicatorAdminFilter">Estado<select id="indicatorAdminFilter"><option value="pending">Pendientes</option><option value="approved">Aprobados por activar</option><option value="active">Activos</option><option value="expired">Vencidos</option><option value="rejected">Rechazados</option><option value="revoked">Revocados</option><option value="all">Todos</option></select></label><button id="indicatorAdminRefresh" class="btn secondary" type="button">Actualizar solicitudes</button></div>
   <p id="indicatorAdminFeedback" role="status" aria-live="polite"></p><div id="indicatorAdminList"></div>
 </section>
@@ -1720,7 +1721,7 @@ window.addEventListener("load", () => {
 <script src="./copy-trade.js?v=20261119-copy-pilot-1" defer></script>
 <script src="./olon-own-connect.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./mt5-live.js?v=20261114-live-calendar-1" defer></script>
-<script src="./student-dashboard.js?v=20261130-range-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-access.js?v=20261201-calendar-2" defer></script></body>
+<script src="./student-dashboard.js?v=20261130-range-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261201-1" defer></script><script src="./indicator-access.js?v=20261201-tv-bridge-1" defer></script></body>
 </html>
 
 

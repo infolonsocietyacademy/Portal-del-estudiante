@@ -1,4 +1,4 @@
-/* TradingView permissions are granted by the author in TradingView. */
+/* Access is confirmed manually or by the installed browser companion after verification. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -81,7 +81,8 @@
     $('indicatorAdminList').innerHTML=list.length?list.map(r=>{
       const selectedDate=r.expires_on||calendarDay(r.days||7);
       const editor='<label>Fecha de vencimiento<input type="date" data-expiry="'+r.id+'" min="'+calendarDay()+'" max="'+calendarDay(3650)+'" value="'+selectedDate+'" required></label>';
-      const actions=r.status==='pending'?editor+'<button type="button" class="btn" data-action="approved" data-id="'+r.id+'">Aprobar solicitud</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Rechazar</button>':r.status==='approved'?editor+'<button type="button" class="btn secondary" data-action="expiry" data-id="'+r.id+'">Guardar fecha</button><label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Ya configuré el acceso en TradingView hasta '+esc(calendarDate(selectedDate))+' inclusive</label><button type="button" class="btn" data-action="active" data-id="'+r.id+'">Confirmar activación</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Cancelar aprobación</button>':r.status==='active'?'<label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Retiré o verifiqué el vencimiento del permiso en TradingView</label><button type="button" class="btn secondary" data-action="revoked" data-id="'+r.id+'">Registrar cierre del acceso</button>':'';
+      const connect='<button type="button" class="btn" data-action="grant" data-id="'+r.id+'">'+(r.status==='pending'?'Aceptar y activar en TradingView':'Activar en TradingView')+'</button>';
+      const actions=r.status==='pending'?editor+connect+'<button type="button" class="btn secondary" data-action="approved" data-id="'+r.id+'">Solo aprobar solicitud</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Rechazar</button>':r.status==='approved'?editor+connect+'<button type="button" class="btn secondary" data-action="expiry" data-id="'+r.id+'">Guardar fecha</button><label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Ya configuré el acceso en TradingView hasta '+esc(calendarDate(selectedDate))+' inclusive</label><button type="button" class="btn" data-action="active" data-id="'+r.id+'">Confirmar activación</button><button type="button" class="btn secondary" data-action="rejected" data-id="'+r.id+'">Cancelar aprobación</button>':r.status==='active'?'<label class="indicatorConfirmation"><input type="checkbox" data-confirm="'+r.id+'"> Retiré o verifiqué el vencimiento del permiso en TradingView</label><button type="button" class="btn secondary" data-action="revoked" data-id="'+r.id+'">Registrar cierre del acceso</button>':'';
       return '<article class="indicatorAdminRow"><div><h4>'+esc(r.profiles?.full_name||'Estudiante')+'</h4><p>'+esc(r.profiles?.email||'')+'</p><p class="indicatorUsername">@'+esc(r.tradingview_username)+'</p><button type="button" class="btn secondary" data-copy="'+r.id+'">Copiar usuario</button></div><div><strong class="indicatorBadge">'+esc(label(r))+'</strong><p>Solicitud: '+esc(date(r.created_at))+'</p>'+(r.expires_at?'<p>Vencimiento: '+esc(expiryText(r))+'</p>':'')+'</div><div class="indicatorAdminActions">'+actions+'</div></article>';
     }).join(''):'<p>No hay solicitudes para este filtro.</p>';
   }
@@ -94,14 +95,56 @@
       const {data,error}=await supabaseClient.from(table).select('*,profiles!olon_indicator_requests_user_id_fkey(full_name,email)').order('created_at',{ascending:false}).limit(1000);
       if(version!==revision || !isAdmin())return;
       if(error)throw error;
-      rows=data;renderAdmin();feedback('indicatorAdminFeedback',data.length===1000?'Se muestran las 1,000 solicitudes más recientes.':'');
+      rows=data;renderAdmin();void checkBridge();feedback('indicatorAdminFeedback',data.length===1000?'Se muestran las 1,000 solicitudes más recientes.':'');
     }catch(e){if(version===revision)feedback('indicatorAdminFeedback',e.message,true);}
+  }
+  async function checkBridge(){
+    const status=$('indicatorBridgeStatus');if(!status||!isAdmin())return;
+    try{
+      if(!window.olfxTradingViewBridge)throw new Error('not installed');
+      await window.olfxTradingViewBridge.ping();status.textContent='Conector listo · TradingView se verificará al activar';
+    }catch{status.textContent='Conector sin instalar · descarga la extensión y recarga el portal';}
+  }
+  $('indicatorBridgeCheck')?.addEventListener('click',()=>void checkBridge());
+  async function activateInTradingView(r,button){
+    const input=$('indicatorAdminList').querySelector('[data-expiry="'+r.id+'"]');
+    const selected=input?.value;
+    if(!input?.checkValidity()||!selected||selected<calendarDay()||selected>calendarDay(3650)){
+      feedback('indicatorAdminFeedback','Selecciona una fecha de vencimiento válida, desde hoy.',true);return;
+    }
+    busy=true;button.disabled=true;const version=revision;
+    let note='',failure=false;
+    try{
+      if(!window.olfxTradingViewBridge)throw new Error('Instala OLFX TradingView Connect y recarga el portal para activar desde este botón.');
+      await window.olfxTradingViewBridge.ping();
+      const actor=await identity();
+      const {data:session,error:sessionError}=await supabaseClient.auth.getSession();
+      if(sessionError||!session?.session?.access_token)throw new Error('Inicia sesión nuevamente en el portal.');
+      if(version!==revision||!isAdmin())return;
+      if(r.status==='pending'||r.expires_on!==selected){
+        const {data,error}=await supabaseClient.from(table).update({status:'approved',expires_on:selected}).eq('id',r.id).eq('status',r.status).select('id');
+        if(error)throw error;if(!data?.length)throw new Error('La solicitud cambió. Actualiza la lista.');
+      }
+      if(version!==revision||!isAdmin())return;
+      feedback('indicatorAdminFeedback','Abriendo TradingView para configurar @'+r.tradingview_username+' hasta '+calendarDate(selected)+'. Mantén abiertas ambas pestañas.');
+      const verified=await window.olfxTradingViewBridge.grant(r.id,session.session.access_token);
+      if(version!==revision||!isAdmin()||await identity()!==actor)return;
+      if(verified.verified!==true||verified.requestId!==r.id||verified.username!==r.tradingview_username||verified.expiresOn!==selected)throw new Error('TradingView no confirmó el usuario y el vencimiento exactos. El acceso sigue pendiente de activación.');
+      const {data,error}=await supabaseClient.from(table).update({status:'active'}).eq('id',r.id).eq('status','approved').select('id');
+      if(error)throw error;if(!data?.length)throw new Error('El permiso se verificó en TradingView, pero la solicitud cambió en el portal. Actualiza y revisa su estado.');
+      note='Acceso verificado en Manage access de TradingView: @'+r.tradingview_username+' hasta '+calendarDate(selected)+'.';
+    }catch(e){note=e.message||'No se pudo verificar el acceso. Revisa la pestaña de TradingView.';failure=true;}
+    finally{
+      busy=false;button.disabled=false;
+      if(version===revision&&isAdmin()){await loadAdmin();feedback('indicatorAdminFeedback',note,failure);}
+    }
   }
   $('indicatorAdminList').addEventListener('click',async e=>{
     const button=e.target.closest('button'); if(!button || busy || !isAdmin())return;
     const r=rows.find(r=>r.id===(button.dataset.id||button.dataset.copy));if(!r)return;
     if(button.dataset.copy){try{await navigator.clipboard.writeText(r.tradingview_username);feedback('indicatorAdminFeedback','Usuario copiado: '+r.tradingview_username);}catch{feedback('indicatorAdminFeedback','Copia el usuario mostrado en la solicitud.',true);}return;}
     const action=button.dataset.action;
+    if(action==='grant'){await activateInTradingView(r,button);return;}
     const status=action==='expiry'?'approved':action;
     const dateInput=$('indicatorAdminList').querySelector('[data-expiry="'+r.id+'"]');
     if(status==='active' && (!r.expires_on || dateInput.value!==r.expires_on)){

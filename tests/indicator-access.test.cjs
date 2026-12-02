@@ -3,13 +3,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {JSDOM}=require('jsdom');
 const tick=()=>new Promise(r=>setImmediate(r));
-function setup(initial=[],isAdmin=false){
+function setup(initial=[],isAdmin=false,bridge=null){
  const dom=new JSDOM(fs.readFileSync('index.html','utf8'),{runScripts:'outside-only',url:'https://portal.example'}),w=dom.window;
  const $=id=>w.document.getElementById(id);
  $('portal').classList.remove('hidden');$(isAdmin?'admin':'propTraderzPage').classList.remove('hidden');
- w.currentUser={status:'active'};w.isAdminUser=()=>isAdmin;
+ w.currentUser={status:'active'};w.isAdminUser=()=>isAdmin;if(bridge)w.olfxTradingViewBridge=bridge;
  let records=initial,authCallback,inserted,updated;
- w.supabaseClient={auth:{getUser:async()=>({data:{user:{id:'student'}}}),onAuthStateChange:cb=>{authCallback=cb;}},from:()=>{
+ w.supabaseClient={auth:{getSession:async()=>({data:{session:{access_token:'synthetic-token'}}}),getUser:async()=>({data:{user:{id:'student'}}}),onAuthStateChange:cb=>{authCallback=cb;}},from:()=>{
   let mode='read',patch,record;
   const result=()=>({data:mode==='update'?[{id:record.id}]:records,error:null});
   const chain={select:()=>chain,eq:(key,value)=>{if(mode==='update'&&key==='id')record=records.find(r=>r.id===value);return chain;},order:()=>chain,limit:()=>chain,then:(resolve,reject)=>Promise.resolve().then(()=>{
@@ -73,4 +73,36 @@ test('past dates cannot approve; a saved date is shown to the student as the inc
   await s.ready;await member.ready;await tick();assert.match(member.$('indicatorRequestDetails').textContent,/15 de diciembre de 2099/);
   assert.match(member.$('indicatorRequestDetails').textContent,/11:59/);
  }finally{member.dom.window.close();}
+});
+
+test('one-click activation confirms the real username and date before marking the portal active',async()=>{
+ const row={id:'request',user_id:'student',tradingview_username:'Nolo_PR10',status:'pending'};
+ let called=0;
+ const s=setup([row],true,{ping:async()=>({ok:true}),grant:async(id,token)=>{
+  called++;assert.equal(row.status,'approved');assert.equal(token,'synthetic-token');
+  return {verified:true,requestId:id,username:row.tradingview_username,expiresOn:row.expires_on};
+ }});
+ try{
+  await s.ready;await tick();s.$('indicatorAdminList').querySelector('[data-action="grant"]').click();await tick();
+  assert.equal(called,1);assert.equal(row.status,'active');assert.equal(s.updated().status,'active');
+  assert.match(s.$('indicatorAdminFeedback').textContent,/Acceso verificado/);
+ }finally{s.dom.window.close();}
+});
+test('a missing extension never turns a portal approval into a claimed TradingView activation',async()=>{
+ const row={id:'request',user_id:'student',tradingview_username:'Nolo_PR10',status:'pending'};
+ const s=setup([row],true);try{
+  await s.ready;await tick();s.$('indicatorAdminList').querySelector('[data-action="grant"]').click();await tick();
+  assert.equal(row.status,'pending');assert.equal(s.updated(),undefined);assert.match(s.$('indicatorAdminFeedback').textContent,/Instala OLFX/);
+ }finally{s.dom.window.close();}
+});
+test('a connection error or a mismatched username leaves the request approved, never active',async()=>{
+ for(const fail of [true,false]){
+  const row={id:'request',user_id:'student',tradingview_username:'Nolo_PR10',status:'pending'};
+  const s=setup([row],true,{ping:async()=>({ok:true}),grant:async()=>{
+   if(fail)throw new Error('TradingView requiere iniciar sesión.');
+   return {verified:true,requestId:row.id,username:'WrongUser',expiresOn:row.expires_on};
+  }});
+  try{await s.ready;await tick();s.$('indicatorAdminList').querySelector('[data-action="grant"]').click();await tick();assert.equal(row.status,'approved');assert.notEqual(s.updated().status,'active');}
+  finally{s.dom.window.close();}
+ }
 });

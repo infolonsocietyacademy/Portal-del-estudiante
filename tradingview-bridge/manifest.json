@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "OLFX TradingView Connect",
+  "version": "1.0.0",
+  "description": "Concede el acceso aprobado en el Portal del Trader usando la pantalla Manage access de tu sesión de TradingView.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://infolonsocietyacademy.github.io/Portal-del-estudiante/*",
+    "https://www.tradingview.com/script/eREVvTkW-*",
+    "https://xanhhfashgkyrvphprts.supabase.co/*"
+  ],
+  "background": {"service_worker": "background.js"},
+  "content_scripts": [
+    {"matches": ["https://infolonsocietyacademy.github.io/Portal-del-estudiante/*"], "js": ["portal.js"], "run_at": "document_start"},
+    {"matches": ["https://www.tradingview.com/script/eREVvTkW-*"], "js": ["tradingview.js"], "run_at": "document_idle"}
+  ]
+}
