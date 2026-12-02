@@ -1,0 +1,55 @@
+const {test,before,after}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {PGlite}=require('@electric-sql/pglite');
+const db=new PGlite();
+const id=n=>'20000000-0000-0000-0000-'+String(n).padStart(12,'0');
+const admin=id(1),student=id(2),other=id(3);
+before(async()=>{
+ await db.exec(`create role anon;create role authenticated;create role service_role;
+ create schema auth;create schema private;
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
+ create table profiles(id uuid primary key,role text,status text);
+ insert into profiles values('${admin}','admin','active'),('${student}','student','active'),('${other}','student','active');
+ create function private.is_olon_admin() returns boolean language sql stable security definer set search_path='' as $$select exists(select 1 from public.profiles where id=auth.uid() and role='admin' and status='active')$$;
+ grant usage on schema public,auth,private to authenticated,anon;
+ grant select on profiles to authenticated;`);
+ await db.exec(fs.readFileSync('supabase/indicator-access.sql','utf8'));
+});
+after(()=>db.close());
+async function as(user,fn){await db.exec('begin');try{await db.exec(`set local role authenticated;set local request.jwt.claim.sub='${user}';`);await fn();}finally{await db.exec('rollback');}}
+async function seed(){return (await db.query('insert into olon_indicator_requests(user_id,tradingview_username) values($1,$2) returning id',[student,'Nolo_PR10'])).rows[0].id;}
+test('students can submit and read their own request, never approve or set durations',async()=>{
+ await as(student,async()=>{
+   await db.query('insert into olon_indicator_requests(user_id,tradingview_username) values($1,$2)',[student,'Nolo_PR10']);
+   assert.equal((await db.query('select * from olon_indicator_requests')).rows.length,1);
+   assert.equal((await db.query("update olon_indicator_requests set status='approved',days=30 returning id")).rows.length,0);
+ });
+ await as(student,async()=>{await assert.rejects(db.query("insert into olon_indicator_requests(user_id,tradingview_username,days) values($1,'Nolo_PR10',30)",[student]),/permission denied/);});
+ await as(student,async()=>{await assert.rejects(db.query("insert into olon_indicator_requests(user_id,tradingview_username) values($1,'Nolo_PR10')",[other]),/row-level security/);});
+});
+test('other students cannot read requests; one pending request is enforced',async()=>{
+ const request=await seed();
+ try {
+  await as(other,async()=>assert.equal((await db.query('select * from olon_indicator_requests')).rows.length,0));
+  await as(student,async()=>{await assert.rejects(db.query("insert into olon_indicator_requests(user_id,tradingview_username) values($1,'Nolo_PR10')",[student]),/unique/);});
+ }finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
+});
+test('approval waits for TradingView confirmation and activation uses server time and selected days',async()=>{
+ const request=await seed();
+ try{await as(admin,async()=>{
+  let r=(await db.query("update olon_indicator_requests set status='approved',days=14 where id=$1 returning *",[request])).rows[0];
+  assert.equal(r.expires_at,null);assert.equal(r.reviewed_by,admin);
+  r=(await db.query("update olon_indicator_requests set status='active' where id=$1 returning *,extract(epoch from(expires_at-activated_at))/86400 as duration",[request])).rows[0];
+  assert.equal(Number(r.duration),14);assert.ok(r.activated_at);
+  assert.equal((await db.query("update olon_indicator_requests set status='revoked' where id=$1 returning status",[request])).rows[0].status,'revoked');
+ });}finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
+});
+test('admin cannot skip approval, use invalid days or supply activation dates',async()=>{
+ const request=await seed();
+ try{
+  await as(admin,async()=>{await assert.rejects(db.query("update olon_indicator_requests set status='active',days=7 where id=$1",[request]),/solicitud cambió/);});
+  await as(admin,async()=>{await assert.rejects(db.query("update olon_indicator_requests set status='approved',days=0 where id=$1",[request]),/check constraint/);});
+  await as(admin,async()=>{await assert.rejects(db.query("update olon_indicator_requests set expires_at=now() where id=$1",[request]),/permission denied/);});
+ }finally{await db.query('delete from olon_indicator_requests where id=$1',[request]);}
+});

@@ -88,6 +88,7 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 <link rel="stylesheet" href="./license-table.css?v=20261118-vip-active-2">
 <link rel="stylesheet" href="./student-github.css?v=20261115-flat-workspace-1">
 <link rel="stylesheet" href="./trading-calendar.css?v=20261128-v2-calendar-1">
+<link rel="stylesheet" href="./indicator-access.css?v=20261201-1">
 </head>
 <body class="trader-themed olonMaintenancePending">
 
@@ -1020,6 +1021,15 @@ window.addEventListener("load", () => {
 </section>
 
   <section id="propTraderzPage" class="page hidden" aria-labelledby="olfxMarketSoonTitle">
+      <div role="region" id="indicatorAccessCard" class="indicatorAccessCard" aria-labelledby="indicatorAccessTitle">
+        <div class="indicatorAccessHeader"><div><span class="indicatorKicker">OLFX / TRADINGVIEW</span><h3 id="indicatorAccessTitle">OLFX Market Analyzer</h3></div><a class="btn secondary" data-indicator-link target="_blank" rel="noopener noreferrer">Ver indicador en TradingView</a></div>
+        <strong id="indicatorRequestStatus" class="indicatorBadge" role="status" aria-live="polite">Consultando solicitud…</strong>
+        <p id="indicatorRequestDetails"></p>
+        <form id="indicatorRequestForm" hidden><label for="indicatorUsername">Usuario de TradingView<input id="indicatorUsername" name="tradingview_username" type="text" minlength="3" maxlength="31" placeholder="Tu usuario, sin @" autocomplete="off" spellcheck="false" required aria-describedby="indicatorUsernameHelp"></label><button id="indicatorSubmit" type="submit" class="btn">Solicitar acceso al indicador</button></form>
+        <p id="indicatorUsernameHelp" class="indicatorFootnote">Usa el nombre que aparece en tu perfil de TradingView. Administración revisará tu solicitud y asignará los días de acceso. El permiso se confirma después de activarlo en TradingView.</p>
+        <button id="indicatorRefresh" type="button" class="btn secondary">Actualizar estado</button>
+        <p id="indicatorRequestFeedback" role="status" aria-live="polite"></p>
+      </div>
       <div id="olfxMarketSoon" class="olfxMarketSoon">
         <span class="olfxMembershipLock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span>
         <span class="gexKicker">OLFX · MARKET DATA</span>
@@ -1134,6 +1144,13 @@ window.addEventListener("load", () => {
 
 
     <section id="admin" class="page hidden adminProPage" aria-label="Centro de administración de OLON">
+<section id="adminIndicatorBlock" class="indicatorAccessCard" aria-labelledby="indicatorAdminTitle">
+  <div class="indicatorAccessHeader"><div><span class="indicatorKicker">OLFX / ACCESOS DEL INDICADOR</span><h3 id="indicatorAdminTitle">Solicitudes de TradingView</h3><span id="indicatorAdminCount" class="indicatorBadge">0 pendientes</span></div><a class="btn secondary" data-indicator-link target="_blank" rel="noopener noreferrer">Abrir indicador / Manage access</a></div>
+  <p>Elige los días y aprueba la solicitud. Luego concede ese período al usuario en <strong>Manage access</strong> de TradingView y confirma aquí la activación.</p>
+  <p class="indicatorFootnote">El portal registra solicitudes y vencimientos. Configura también la fecha de expiración en TradingView para que el permiso real venza allí. Las fechas se muestran en hora de Puerto Rico. Este acceso es independiente de la membresía de Market Data.</p>
+  <div class="indicatorAccessToolbar"><label for="indicatorAdminSearch">Buscar estudiante<input id="indicatorAdminSearch" type="search" placeholder="Nombre, correo o TradingView"></label><label for="indicatorAdminFilter">Estado<select id="indicatorAdminFilter"><option value="pending">Pendientes</option><option value="approved">Aprobados por activar</option><option value="active">Activos</option><option value="expired">Vencidos</option><option value="rejected">Rechazados</option><option value="revoked">Revocados</option><option value="all">Todos</option></select></label><button id="indicatorAdminRefresh" class="btn secondary" type="button">Actualizar solicitudes</button></div>
+  <p id="indicatorAdminFeedback" role="status" aria-live="polite"></p><div id="indicatorAdminList"></div>
+</section>
 <section id="adminMt5AccountsBlock" aria-labelledby="adminMt5Title">
   <header><h3 id="adminMt5Title">Cuentas MT5 por estudiante</h3><p>Identifica al dueño de cada cuenta y revisa su conexión.</p></header>
   <div class="amtMetrics"><div><strong id="amtStudents">—</strong><span>Estudiantes</span></div><div><strong id="amtAccounts">—</strong><span>Cuentas MT5</span></div><div><strong id="amtPending">—</strong><span>Por verificar</span></div></div>
@@ -1621,7 +1638,7 @@ window.addEventListener("load", () => {
 <script src="./academy-tools.js?v=20261115-student-menu-cleanup-1" defer></script>
 <script src="./admin-workspace.js?v=20261201-market-membership-1" defer></script>
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
-<script src="./admin-shell.js?v=20261119-mt5-delete-any-2" defer></script>
+<script src="./admin-shell.js?v=20261201-indicator-1" defer></script>
 <script src="./admin-billing.js?v=20261110-student-billing-nav-1" defer></script>
 <script src="./admin-rebates.js?v=20261111-axi-exact-precision-4" defer></script>
 <script src="./leaderboard.js?v=20261118-positive-period-top3-1" defer></script>
@@ -1703,7 +1720,7 @@ window.addEventListener("load", () => {
 <script src="./copy-trade.js?v=20261119-copy-pilot-1" defer></script>
 <script src="./olon-own-connect.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./mt5-live.js?v=20261114-live-calendar-1" defer></script>
-<script src="./student-dashboard.js?v=20261130-range-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script></body>
+<script src="./student-dashboard.js?v=20261130-range-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-access.js?v=20261201-1" defer></script></body>
 </html>
 
 
