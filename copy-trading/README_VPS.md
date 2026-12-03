@@ -1,0 +1,35 @@
+# OLFX Copy VPS — cuentas conectadas
+
+Descomprime el ZIP completo y ejecuta **INSTALAR_VPS.cmd** en tu VPS, con el mismo usuario de Windows que tiene OLFX Connect configurado. Se necesita Python 3.12 de 64 bits y MT5 instalado, como en el conector existente.
+
+El instalador reutiliza el emparejamiento y la clave local originales. No pide rutas ni tokens. Crea un entorno Python independiente y la tarea **OLFX Copy VPS**, que arranca al iniciar sesión, reintenta cada minuto si el proceso se detiene y no tiene límite de duración. El supervisor reconecta con el portal, mantiene un proceso independiente por grupo y recupera procesos que dejan de responder.
+
+Puedes cerrar el navegador y desconectar Escritorio Remoto. **Conserva abierta la sesión de Windows**: desconectar RDP no es cerrar sesión. Después de reiniciar la VPS, inicia sesión para que MT5 pueda trabajar. El instalador no configura inicio automático de Windows ni guarda su contraseña. Si Windows, Internet o el bróker están caídos, no puede garantizar una conexión activa; el portal mostrará la falta de confirmación y el copiador detendrá sus envíos.
+
+## Uso desde el portal
+
+1. Conecta al menos dos cuentas MT5 mediante **OLFX Connect** en el Portal del Trader. Las cuentas de MetaApi y MT4 requieren su propia integración y no se convierten automáticamente.
+2. En Copy Trade selecciona la maestra y las receptoras conectadas, configura el lotaje y guarda en **Simulación**.
+3. La VPS prepara automáticamente un terminal MT5 por cuenta, separado del terminal de estadísticas. No reemplaza ni altera el lector de historial.
+4. Espera la conexión y la pausa confirmadas antes de pulsar **Iniciar copia**. Puedes cerrar el portal después.
+
+El servicio central solo atiende los grupos asignados a ese equipo y a miembros activos con Copy Trade habilitado por administración. El portal nunca recibe los accesos descifrados. Las claves de inversor se abren exclusivamente en la VPS con la clave privada que ya conserva OLFX Connect.
+
+## Simulación y ejecución demo
+
+La clave de inversor permite lectura y simulación; no autoriza órdenes. Para una receptora **DEMO**, pausa primero el grupo y ejecuta **AUTORIZAR_DEMO.cmd**. Selecciona la receptora e introduce allí su contraseña principal. La utilidad comprueba que la cuenta sea demo, hedging y tenga permiso algorítmico antes de guardar la autorización con DPAPI del usuario Windows. No envíes esa contraseña por mensajes. Nunca se habilitan cuentas receptoras reales con este paquete.
+
+MT5 puede requerir que habilites el trading algorítmico y el acceso de la API Python en sus opciones. La utilidad mostrará que no se pudo autorizar si esos permisos faltan.
+
+## Reconexiones y controles
+
+- Se verifica autorización antes de cada envío: una pausa, una cuenta revocada, un acceso desactivado o un fallo del portal bloquean el envío siguiente. Una orden aceptada por el bróker puede finalizar antes de recibir la pausa.
+- El estado de operaciones se conserva en `%LOCALAPPDATA%\OLFXCopy`. No lo borres: evita duplicar operaciones al reiniciar. Un resultado incierto queda bloqueado para revisión.
+- Las posiciones abiertas conservan sus SL/TP en el bróker. Pausar o detener el servicio no cierra esas posiciones.
+- El supervisor admite hasta 8 grupos simultáneos y 20 receptoras por grupo; el rendimiento depende de los recursos de la VPS. Los grupos que excedan la capacidad quedan esperando, sin falsa confirmación.
+- Las rutas MT5 solo existen localmente. Cambiar la maestra o migrar configuraciones antiguas con operaciones abiertas requiere revisar el estado; el motor bloquea identidades incompatibles.
+- Este instalador no actualiza automáticamente su código desde Internet mientras está operando. Para una nueva versión, pausa los grupos y vuelve a instalar el ZIP publicado por OLON.
+
+**DIAGNOSTICO_VPS.cmd** comprueba el acceso local y al servidor sin mostrar tokens. Los registros rotan en `%LOCALAPPDATA%\OLFXCopy\logs`. **DETENER_VPS.cmd** detiene y desactiva únicamente la tarea del copiador, sin borrar cuentas, claves ni operaciones.
+
+Validación de desarrollo: pruebas con intermediario simulado, controles de acceso, cifrado y paquetes. La conexión efectiva a tus terminales Windows debe confirmarse al ejecutar el instalador; este paquete no puede instalarse a distancia desde ChatGPT ni certificar disponibilidad ininterrumpida del bróker.

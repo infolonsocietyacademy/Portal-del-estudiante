@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
 import { validateSettings } from './config.mjs';
+import { managedActions,handleManaged,managedRead,validateAssignment,verifyManagedResume } from './managed.ts';
 
 const url=Deno.env.get('SUPABASE_URL')!;
 const db=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -17,6 +18,7 @@ Deno.serve(async req=>{
   if(raw.length>60000)return reply({error:'Configuración demasiado grande'},413);
   let input;try{input=JSON.parse(raw);}catch{return reply({error:'Solicitud inválida'},400);}
   const action=input?.action;
+  if(managedActions.has(action))return await handleManaged(db,req,input,reply,hash);
   if(['agent-config','agent-heartbeat'].includes(action)){
    const token=req.headers.get('x-olfx-agent-token')||'';
    if(token.length<40||token.length>200)return reply({error:'Agente no autorizado'},401);
@@ -47,6 +49,11 @@ Deno.serve(async req=>{
   if(profile.copy_trade_enabled!==true)return reply({error:'Activa tu membresía de Copy Trade',code:'COPY_ACCESS_REQUIRED'},403);
   const {data:group,error:ge}=await db.from('olfx_copy_groups').select(columns).eq('owner_id',owner).maybeSingle();
   if(ge)return reply({error:'No se pudo consultar Copy Trade'},503);
+  if(action==='read'&&input.managed===true){
+   const full=await db.from('olfx_copy_groups').select(columns+',agent_id').eq('owner_id',owner).maybeSingle();
+   if(full.error)return reply({error:'No se pudo consultar Copy Trade'},503);
+   return reply(await managedRead(db,owner,full.data));
+  }
   if(action==='read'){
    const {data:agent}=await db.from('olon_own_agents').select('id').eq('created_by',owner).eq('status','paired').limit(1).maybeSingle();
    let runtime=null;
@@ -59,7 +66,9 @@ Deno.serve(async req=>{
    if(group&&!group.paused)return reply({error:'Pausa el grupo antes de editarlo'},409);
    if(group&&input.revision!==group.revision)return reply({error:'Otro cambio fue guardado; actualiza antes de editar'},409);
    if(!group&&input.revision!==null)return reply({error:'Actualiza la configuración'},409);
-   const values={settings,mode:input.mode,paused:true,updated_at:new Date().toISOString()};
+   let assignment={};
+   if(settings.version===2){try{assignment={agent_id:await validateAssignment(db,owner,settings)};}catch(e){return reply({error:e instanceof Error?e.message:'Cuentas no válidas'},400);}}
+   const values={settings,mode:input.mode,paused:true,updated_at:new Date().toISOString(),...assignment};
    const q=group?db.from('olfx_copy_groups').update({...values,revision:group.revision+1}).eq('owner_id',owner).eq('revision',group.revision):db.from('olfx_copy_groups').insert({...values,owner_id:owner});
    const {data,error}=await q.select(columns).maybeSingle();
    if(error||!data)return reply({error:'No se pudo guardar; actualiza e intenta otra vez'},409);
@@ -68,6 +77,7 @@ Deno.serve(async req=>{
   if(action==='pause'||action==='resume'){
    if(!group||!safeRevision(input.revision)||input.revision!==group.revision)return reply({error:'Actualiza la configuración antes de continuar'},409);
    if(action==='resume'){
+    if(group.settings.version===2){const full=await db.from('olfx_copy_groups').select('agent_id').eq('owner_id',owner).maybeSingle();try{await verifyManagedResume(db,owner,{...group,agent_id:full.data?.agent_id});}catch(e){return reply({error:e instanceof Error?e.message:'Servicio sin conexión'},409);}}
     if(!group.settings.followers.some((f:{enabled:boolean})=>f.enabled))return reply({error:'Activa al menos una receptora y guarda'},400);
     const {data:runtime}=await db.from('olfx_copy_runtime').select('last_seen_at,state,revision').eq('group_id',group.id).maybeSingle();
     if(!runtime||Date.now()-Date.parse(runtime.last_seen_at)>20000||runtime.revision!==group.revision||runtime.state==='error')return reply({error:'Primero inicia el agente Copy Trade en Windows y espera su conexión'},409);

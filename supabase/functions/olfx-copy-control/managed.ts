@@ -1,0 +1,94 @@
+// The paired administrator's VPS may serve explicitly assigned member groups.
+// Encrypted broker payloads are returned only to that VPS, never to browser reads.
+export const managedActions=new Set(['agent-presence','agent-roster','agent-group','agent-permit','agent-managed-heartbeat']);
+const idsFor=(settings:any)=>[settings.master.account_id,...settings.followers.map((f:any)=>f.account_id)];
+const metadata='id,student_id,agent_id,platform,broker_server,login_masked,status,admin_deleted_at';
+const groupColumns='id,owner_id,agent_id,settings,mode,paused,revision,updated_at';
+const fresh=(stamp:any)=>typeof stamp==='string'&&Date.now()-Date.parse(stamp)<30000;
+export async function validateAssignment(db:any,owner:string,settings:any){
+ const ids=idsFor(settings);
+ const result=await db.from('olon_own_accounts').select(metadata).eq('student_id',owner).in('id',ids).eq('platform','mt5').neq('status','revoked').is('admin_deleted_at',null);
+ if(result.error)throw Error('No se pudieron comprobar las cuentas conectadas');
+ const accounts=result.data||[];
+ if(accounts.length!==ids.length||new Set(accounts.map((a:any)=>a.agent_id)).size!==1)throw Error('Selecciona cuentas MT5 propias conectadas al mismo servicio OLFX');
+ const agentId=accounts[0]?.agent_id;
+ const paired=await db.from('olon_own_agents').select('id').eq('id',agentId).eq('status','paired').maybeSingle();
+ if(paired.error||!paired.data)throw Error('El servicio de estas cuentas no está emparejado');
+ return agentId;
+}
+export async function managedRead(db:any,owner:string,group:any){
+ const result=await db.from('olon_own_accounts').select(metadata).eq('student_id',owner).eq('platform','mt5').neq('status','revoked').is('admin_deleted_at',null).order('created_at',{ascending:false}).limit(50);
+ if(result.error)throw Error('No se pudieron consultar tus cuentas conectadas');
+ const accounts=(result.data||[]).map(({student_id,admin_deleted_at,...a}:any)=>a);
+ let agentId=group?.agent_id||accounts[0]?.agent_id;
+ let paired;
+ if(agentId)paired=await db.from('olon_own_agents').select('id').eq('id',agentId).eq('status','paired').maybeSingle();
+ else paired=await db.from('olon_own_agents').select('id').eq('status','paired').order('created_at',{ascending:false}).limit(1).maybeSingle();
+ if(paired.error)throw Error('No se pudo comprobar el servicio de copia');
+ agentId=paired.data?.id;
+ const service=agentId?await db.from('olfx_copy_agents').select('last_seen_at,version,worker_count').eq('agent_id',agentId).maybeSingle():{data:null,error:null};
+ if(service.error)throw Error('No se pudo consultar la conexión del servicio');
+ const runtime=group?await db.from('olfx_copy_runtime').select('revision,state,followers,last_seen_at').eq('group_id',group.id).maybeSingle():{data:null,error:null};
+ if(runtime.error)throw Error('Estado del grupo no disponible');
+ return {group,accounts,agentPaired:!!agentId,service:service.data,runtime:runtime.data};
+}
+export async function handleManaged(db:any,req:Request,input:any,reply:any,hash:any){
+ const token=req.headers.get('x-olfx-agent-token')||'';
+ if(token.length<40||token.length>200)return reply({error:'Agente no autorizado'},401);
+ const result=await db.from('olon_own_agents').select('id,created_by').eq('token_hash',await hash(token)).eq('status','paired').maybeSingle();
+ if(result.error||!result.data)return reply({error:'Agente no autorizado'},401);
+ const agent=result.data;
+ const principal=await db.from('profiles').select('role,status').eq('id',agent.created_by).maybeSingle();
+ if(principal.error||principal.data?.role!=='admin'||principal.data?.status!=='active')return reply({error:'Servicio administrador no autorizado'},403);
+ if(input.action==='agent-presence'){
+  if(!Number.isSafeInteger(input.worker_count)||input.worker_count<0||input.worker_count>50)return reply({error:'Estado inválido'},400);
+  const update=await db.from('olfx_copy_agents').upsert({agent_id:agent.id,last_seen_at:new Date().toISOString(),version:'managed-1',worker_count:input.worker_count},{onConflict:'agent_id'});
+  return update.error?reply({error:'No se pudo actualizar la conexión'},503):reply({ok:true});
+ }
+ if(input.action==='agent-roster'){
+  const result=await db.from('olfx_copy_groups').select('id,owner_id,revision').eq('agent_id',agent.id).order('paused',{ascending:true}).order('updated_at',{ascending:false}).limit(50);
+  if(result.error)return reply({error:'No se pudo consultar la cola de copia'},503);
+  const rows=result.data||[];
+  if(!rows.length)return reply({groups:[]});
+  const owners=await db.from('profiles').select('id').in('id',rows.map((r:any)=>r.owner_id)).eq('status','active').eq('copy_trade_enabled',true);
+  if(owners.error)return reply({error:'No se pudo verificar el acceso'},503);
+  const allowed=new Set((owners.data||[]).map((p:any)=>p.id));
+  return reply({groups:rows.filter((r:any)=>allowed.has(r.owner_id)).map(({id,revision}:any)=>({id,revision}))});
+ }
+ if(typeof input.group_id!=='string'||!/^[0-9a-f-]{36}$/i.test(input.group_id))return reply({error:'Grupo inválido'},400);
+ const found=await db.from('olfx_copy_groups').select(groupColumns).eq('id',input.group_id).eq('agent_id',agent.id).maybeSingle();
+ if(found.error||!found.data)return reply({error:'Grupo no asignado a este servicio'},403);
+ const group=found.data;
+ const owner=await db.from('profiles').select('status,copy_trade_enabled').eq('id',group.owner_id).maybeSingle();
+ if(owner.error||owner.data?.status!=='active'||owner.data?.copy_trade_enabled!==true)return reply({error:'Acceso a Copy Trade desactivado'},403);
+ if(group.settings?.version!==2)return reply({error:'Actualiza la configuración del grupo'},409);
+ let accounts;
+ try{
+  const assigned=await validateAssignment(db,group.owner_id,group.settings);
+  if(assigned!==agent.id)return reply({error:'Asignación de cuentas cambió'},409);
+  if(input.action==='agent-group'){
+   const result=await db.from('olon_own_accounts').select(metadata+',encrypted_payload').eq('student_id',group.owner_id).eq('agent_id',agent.id).in('id',idsFor(group.settings)).neq('status','revoked').is('admin_deleted_at',null);
+   if(result.error||result.data?.length!==idsFor(group.settings).length)return reply({error:'Cuentas no disponibles'},409);
+   accounts=result.data;
+  }
+ }catch{return reply({error:'Cuenta desconectada o asignación no válida'},409);}
+ if(input.action==='agent-group')return reply({group,accounts});
+ if(input.revision!==group.revision)return reply({error:'La configuración cambió'},409);
+ if(input.action==='agent-permit')return group.paused?reply({error:'Grupo pausado'},409):reply({ok:true,revision:group.revision});
+ if(input.action==='agent-managed-heartbeat'){
+  if(!['paused','paper','demo','error'].includes(input.state)||!input.followers||typeof input.followers!=='object'||Array.isArray(input.followers))return reply({error:'Estado inválido'},400);
+  const allowed=new Set(['ok','paused','blocked','error','preparing','authorization_required']);
+  const followers=Object.fromEntries(group.settings.followers.map((f:any)=>[f.id,allowed.has(input.followers[f.id])?input.followers[f.id]:'error']));
+  const update=await db.from('olfx_copy_runtime').upsert({group_id:group.id,agent_id:agent.id,revision:group.revision,state:input.state,followers,last_seen_at:new Date().toISOString()},{onConflict:'group_id'});
+  return update.error?reply({error:'Estado no disponible'},503):reply({ok:true});
+ }
+ return reply({error:'Acción no disponible'},400);
+}
+export async function verifyManagedResume(db:any,owner:string,group:any){
+ if(await validateAssignment(db,owner,group.settings)!==group.agent_id)throw Error('Actualiza las cuentas de tu grupo');
+ const active=await db.from('olfx_copy_groups').select('id').eq('agent_id',group.agent_id).eq('paused',false).limit(8);
+ if(active.error)throw Error('No se pudo comprobar la capacidad del servicio');
+ if(active.data?.length>=8)throw Error('La VPS alcanzó la capacidad de grupos activos; administración debe liberar capacidad');
+ const service=await db.from('olfx_copy_agents').select('last_seen_at').eq('agent_id',group.agent_id).maybeSingle();
+ if(service.error||!fresh(service.data?.last_seen_at))throw Error('El servicio de copia todavía no está conectado');
+}

@@ -25,13 +25,18 @@ test('membership defaults, administrator-only grants, private reads and revocati
    insert into profiles values('${member}','nolotraderfx@gmail.com','active','student'),('${other}','other@example.com','active','student'),('${admin}','admin@example.com','active','admin');`);
   await db.exec(fs.readFileSync('supabase/migrations/20261119172041_olfx_copy_trade_private_pilot.sql','utf8'));
   await db.exec(migration);
+  await db.exec(fs.readFileSync('supabase/migrations/20261203065605_managed_copy_vps_service.sql','utf8'));
+  await db.query('insert into olon_own_agents(id) values($1)',[admin]);
+  await db.query("insert into olfx_copy_agents(agent_id,version) values($1,'managed-1')",[admin]);
   assert.deepEqual((await db.query('select id,copy_trade_enabled from profiles order by id')).rows.map(r=>r.copy_trade_enabled),[true,false,false]);
   await db.query('insert into olfx_copy_groups(owner_id,settings,paused) values($1,$2,false)',[member,{}]);
   await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${other}',false);`);
   assert.equal((await db.query('update profiles set copy_trade_enabled=true where id=$1 returning id',[other])).rows.length,0);
   assert.equal((await db.query('select * from olfx_copy_groups')).rows.length,0);
+  assert.equal((await db.query('select * from olfx_copy_agents')).rows.length,0);
   await db.exec(`select set_config('request.jwt.claim.sub','${member}',false);`);
   assert.equal((await db.query('select * from olfx_copy_groups')).rows.length,1);
+  assert.equal((await db.query('select * from olfx_copy_agents')).rows.length,1);
   await db.exec(`select set_config('request.jwt.claim.sub','${admin}',false);`);
   assert.equal((await db.query('update profiles set copy_trade_enabled=false where id=$1 returning id',[member])).rows.length,1);
   await db.exec(`select set_config('request.jwt.claim.sub','${member}',false);`);

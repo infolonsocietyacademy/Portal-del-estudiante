@@ -5,11 +5,14 @@
  if(!page)return;
  const standalone=page.dataset.standalone==='true';
  let owner=null,group=null,busy=false,dirty=false,seq=0,timer=null,started=false,loaded=false;
- let selectedFollower=null,editorKind='master',activityKey='',activity=[],invalidTarget=null;
+ let selectedFollower=null,editorKind='master',activityKey='',activity=[],invalidTarget=null,connectedAccounts=[],managed=false,serviceState=null;
  const text=(tag,value)=>{const e=document.createElement(tag);e.textContent=value;return e;};
  const notice=(s,bad=false)=>{const e=$('ctFeedback');e.textContent=s;e.dataset.error=String(bad);};
  const userId=()=>typeof currentUser!=='undefined'?currentUser?.id:null;
- const blankAccount=()=>({terminal_path:'',login:'',server:''});
+ const blankAccount=()=>managed?{account_id:''}:{terminal_path:'',login:'',server:''};
+ const accountMeta=a=>connectedAccounts.find(c=>c.id===a?.account_id);
+ const accountName=a=>a?.account_id?(accountMeta(a)?.login_masked||'Cuenta no disponible'):(a?.login?'Cuenta '+a.login:'Sin configurar');
+ const accountServer=a=>a?.account_id?(accountMeta(a)?.broker_server||'—'):(a?.server||'—');
  const follower=()=>({...blankAccount(),id:'CTA_'+crypto.randomUUID().slice(0,8),enabled:false,lot_multiplier:1,max_lots:.6,max_risk_pct:1,max_daily_loss_pct:2,max_positions:5,max_spread_points:40,max_entry_drift_points:50,symbols:{XAUUSD:'XAUUSD',NAS100:'NAS100'}});
  function field(parent,name,label,value,type='text',options={}){
   const l=text('label',label),i=document.createElement('input');
@@ -20,6 +23,13 @@
   l.append(i);parent.append(l);return i;
  }
  function accountFields(parent,a){
+  if(managed){
+   const label=text('label','Cuenta MT5 conectada'),select=document.createElement('select');select.name='account_id';select.required=true;select.setAttribute('aria-label','Cuenta MT5 conectada');
+   const empty=text('option',connectedAccounts.length?'Selecciona una cuenta':'Todavía no tienes cuentas conectadas');empty.value='';select.append(empty);
+   for(const c of connectedAccounts){const option=text('option',c.login_masked+' · '+c.broker_server);option.value=c.id;select.append(option);}
+   select.value=a?.account_id||'';label.append(select);parent.append(label);
+   const hint=text('p','La conexión y el terminal los administra automáticamente la VPS.');hint.className='ctFieldHint';parent.append(hint);return;
+  }
   field(parent,'login','Número de cuenta',a.login,'number',{step:'1',min:'1',max:String(Number.MAX_SAFE_INTEGER)});
   field(parent,'server','Servidor exacto',a.server,'text',{maxLength:100,placeholder:'Axi-US51-Live'});
   field(parent,'terminal_path','Ruta del terminal en Windows',a.terminal_path,'text',{placeholder:'C:\\OLFX_COPY\\MAESTRA\\terminal64.exe'});
@@ -35,7 +45,7 @@
   for(const box of boxes)box.hidden=box.dataset.id!==selectedFollower;
   const picker=$('ctSelectedFollower');picker.replaceChildren();
   for(const [index,box] of boxes.entries()){
-   const login=box.querySelector('[name=login]').value;
+   const login=managed?accountName({account_id:box.querySelector('[name=account_id]').value}):box.querySelector('[name=login]').value;
    const option=text('option',login?'Cuenta '+login:'Nueva receptora '+(index+1));
    option.value=box.dataset.id;picker.append(option);
   }
@@ -57,7 +67,7 @@
  function addFollower(f){
   const box=document.createElement('fieldset');box.className='ctFollower';box.dataset.id=f.id;
   const legend=text('legend','FOLLOWER ACCOUNT');box.append(legend);
-  const heading=document.createElement('div');heading.className='ctFollowerCardHead';const marker=text('span','F');marker.className='ctRoleIcon';const title=text('strong',f.login?'Cuenta '+f.login:'Nueva cuenta receptora');heading.append(marker,title);box.append(heading);
+  const heading=document.createElement('div');heading.className='ctFollowerCardHead';const marker=text('span','F');marker.className='ctRoleIcon';const title=text('strong',f.account_id?accountName(f):f.login?'Cuenta '+f.login:'Nueva cuenta receptora');heading.append(marker,title);box.append(heading);
   const fields=document.createElement('div');fields.className='ctGrid';box.append(fields);accountFields(fields,f);
   let lotFields;
   if(standalone){
@@ -99,6 +109,8 @@
  }
  function draw(result){
   group=result.group;dirty=false;
+  if(Array.isArray(result.accounts)){connectedAccounts=result.accounts;managed=true;}
+  if(result.service!==undefined)serviceState=result.service;
   const settings=group?.settings||{master:blankAccount(),followers:[follower()]};
   $('ctMaster').replaceChildren();accountFields($('ctMaster'),settings.master);
   $('ctFollowers').replaceChildren();settings.followers.forEach(addFollower);
@@ -107,32 +119,37 @@
   runtime(result);controls();
  }
  function runtime(result){
+  if(Array.isArray(result.accounts))connectedAccounts=result.accounts;
+  if(result.service!==undefined)serviceState=result.service;
   const r=result.runtime,online=r&&Date.now()-Date.parse(r.last_seen_at)<20000;
   const applied=r&&group&&r.revision===group.revision;
   const followers=group?.settings?.followers||[],master=group?.settings?.master;
   $('ctCount').textContent=group?String(followers.length):'0';
   $('ctEnabledCount').textContent=group?String(followers.filter(f=>f.enabled).length):'0';
-  $('ctMasterName').textContent=master?.login?'Cuenta '+master.login:'Sin configurar';
-  $('ctMasterServer').textContent=master?.server||'—';
+  $('ctMasterName').textContent=master?accountName(master):'Sin configurar';
+  $('ctMasterServer').textContent=master?accountServer(master):'—';
   $('ctMasterMode').textContent=group?(group.mode==='demo'?'DEMO':'SIMULACIÓN'):'Sin modo configurado';
   $('ctState').dataset.tone=online&&applied&&r.state==='error'?'error':online&&applied&&!group.paused&&r.state===group.mode?'active':'waiting';
   $('ctAgent').dataset.tone=online?'active':'waiting';
   $('ctState').textContent=!group?'Sin configurar':group.paused?(online&&applied&&r.state==='paused'?'Pausa confirmada':'Pausa solicitada'):(online&&applied?(r.state==='error'?'Error · revisar VPS':r.state===group.mode?(group.mode==='demo'?'Demo activa':'Simulación activa'):'Esperando inicio del agente'):'Esperando confirmación de VPS');
-  $('ctAgent').textContent=online?'Agente Copy Trade conectado':result.agentPaired?'Equipo emparejado · agente Copy Trade sin conexión':'Sin equipo propio emparejado';
-  $('ctUpdated').textContent=r?'Último contacto: '+new Date(r.last_seen_at).toLocaleString('es-PR',{timeZone:'America/Puerto_Rico'}):'Todavía no hay contacto del agente Copy Trade.';
+  const serviceOnline=managed?!!serviceState&&Date.now()-Date.parse(serviceState.last_seen_at)<30000:online;
+  $('ctAgent').dataset.tone=serviceOnline?'active':'waiting';
+  $('ctAgent').textContent=managed?(serviceOnline?'Servicio de copia conectado':result.agentPaired?'Servicio pendiente de conexión':'Servicio en preparación'):(online?'Agente Copy Trade conectado':result.agentPaired?'Equipo emparejado · agente Copy Trade sin conexión':'Sin equipo propio emparejado');
+  $('ctUpdated').textContent=(managed?serviceState:r)?'Último contacto: '+new Date((managed?serviceState:r).last_seen_at).toLocaleString('es-PR',{timeZone:'America/Puerto_Rico'}):managed?'La conexión se confirmará cuando el servicio de la VPS esté activo.':'Todavía no hay contacto del agente Copy Trade.';
+  if($('ctConnectedEmpty'))$('ctConnectedEmpty').hidden=!managed||connectedAccounts.length>0;
   const rows=$('ctStatusRows');rows.replaceChildren();
   for(const f of group?.settings.followers||[]){
    const tr=document.createElement('tr');
-   const labels={ok:'Correcta',paused:'Pausada',blocked:'Bloqueada · revisar VPS',error:'Error · revisar VPS'};
+   const labels={ok:'Correcta',paused:'Pausada',blocked:'Bloqueada · revisar VPS',error:'Error · revisar VPS',preparing:'Preparando conexión',authorization_required:'Autoriza ejecución demo'};
    const state=f.enabled?(online&&applied?labels[r.followers?.[f.id]]||'Pendiente':'Sin confirmar'):'Desactivada';
-   const first=text('td','');const icon=text('span',standalone?String(f.login).slice(-2):'F');icon.className=standalone?'ctAccountAvatar':'ctMiniRole';
-   if(standalone){const account=document.createElement('div'),identity=document.createElement('div');account.className='ctAccountCell';identity.append(text('strong','Cuenta '+f.login),text('small','MT5 · '+f.server));account.append(icon,identity);first.append(account);tr.append(first);[Number(f.lot_multiplier)===1?'Mismo lote':f.lot_multiplier+'×',String(f.max_lots)+' lotes'].forEach(v=>tr.append(text('td',v)));}
+   const first=text('td','');const icon=text('span',standalone?String(accountName(f)).slice(-2):'F');icon.className=standalone?'ctAccountAvatar':'ctMiniRole';
+   if(standalone){const account=document.createElement('div'),identity=document.createElement('div');account.className='ctAccountCell';identity.append(text('strong',accountName(f)),text('small','MT5 · '+accountServer(f)));account.append(icon,identity);first.append(account);tr.append(first);[Number(f.lot_multiplier)===1?'Mismo lote':f.lot_multiplier+'×',String(f.max_lots)+' lotes'].forEach(v=>tr.append(text('td',v)));}
    else{first.append(icon,document.createTextNode(' '+String(f.login)));tr.append(first);[f.server,f.lot_multiplier+'×',String(f.max_lots)].forEach(v=>tr.append(text('td',v)));}
    const td=document.createElement('td'),pill=text('span',state);pill.className='ctPill';pill.dataset.tone=state==='Correcta'?'active':state.startsWith('Error')||state.startsWith('Bloqueada')?'error':'waiting';td.append(pill);tr.append(td);
    if(standalone){
     const cell=document.createElement('td'),buttons=document.createElement('div'),edit=text('button','Ajustar'),toggle=text('button',f.enabled?'Deshabilitar':'Habilitar');buttons.className='ctRowControls';
-    edit.type='button';edit.setAttribute('aria-label','Ajustar cuenta '+f.login);edit.addEventListener('click',()=>selectEditor('follower',f.id,true));
-    toggle.type='button';toggle.dataset.ctToggle=f.id;toggle.disabled=busy||!group.paused||dirty;toggle.setAttribute('aria-label',(f.enabled?'Deshabilitar':'Habilitar')+' cuenta '+f.login);
+    edit.type='button';edit.setAttribute('aria-label','Ajustar '+accountName(f));edit.addEventListener('click',()=>selectEditor('follower',f.id,true));
+    toggle.type='button';toggle.dataset.ctToggle=f.id;toggle.disabled=busy||!group.paused||dirty;toggle.setAttribute('aria-label',(f.enabled?'Deshabilitar':'Habilitar')+' '+accountName(f));
     toggle.addEventListener('click',()=>{if(busy||!group.paused||dirty)return;selectEditor('follower',f.id,true);const checkbox=[...$('ctFollowers').children].find(box=>box.dataset.id===f.id)?.querySelector('[name=enabled]');if(checkbox){checkbox.checked=!f.enabled;dirty=true;controls();notice('Cambio pendiente. Guarda los ajustes para aplicarlo.');}});
     buttons.append(edit,toggle);cell.append(buttons);tr.append(cell);
    }
@@ -150,8 +167,8 @@
   if(data?.error)throw Error(data.error);return data;
  }
  function collect(){
-  const account=box=>({login:Number(box.querySelector('[name=login]').value),server:box.querySelector('[name=server]').value.trim(),terminal_path:box.querySelector('[name=terminal_path]').value.trim()});
-  return {version:1,master:account($('ctMaster')),followers:[...$('ctFollowers').children].map(box=>{
+  const account=box=>managed?{account_id:box.querySelector('[name=account_id]').value}:({login:Number(box.querySelector('[name=login]').value),server:box.querySelector('[name=server]').value.trim(),terminal_path:box.querySelector('[name=terminal_path]').value.trim()});
+  return {version:managed?2:1,master:account($('ctMaster')),followers:[...$('ctFollowers').children].map(box=>{
    const f={...account(box),id:box.dataset.id,enabled:box.querySelector('[name=enabled]').checked};
    for(const k of ['lot_multiplier','max_lots','max_risk_pct','max_daily_loss_pct','max_positions','max_spread_points','max_entry_drift_points'])f[k]=Number(box.querySelector('[name='+k+']').value);
    const pairs=box.querySelector('[name=symbols]').value.split(',').map(p=>p.trim().split('=').map(s=>s.trim()));
@@ -162,9 +179,9 @@
  async function load(replace=true){
   if(busy||!userId())return;
   const stamp=++seq,actor=userId();
-  try{const result=await invoke({action:'read'});if(seq!==stamp||actor!==userId())return;loaded=true;
+  try{const result=await invoke({action:'read',...(standalone?{managed:true}:{})});if(seq!==stamp||actor!==userId())return;loaded=true;
    if(replace)draw(result);else{
-    if(group?.revision!==result.group?.revision&&!dirty){draw(result);}
+    if((group?.revision!==result.group?.revision||(!dirty&&Array.isArray(result.accounts)&&JSON.stringify(connectedAccounts)!==JSON.stringify(result.accounts)))&&!dirty){draw(result);}
     else if(group?.revision===result.group?.revision)runtime(result);
    }
   }catch(e){if(actor===userId())notice(e.message,true);}
@@ -210,7 +227,7 @@
  }
  function visibility(){
   const id=userId(),visible=!page.classList.contains('hidden')&&!$('portal')?.classList.contains('hidden')&&!document.hidden;
-  if(id!==owner){owner=id;seq++;group=null;dirty=false;loaded=false;$('ctMaster').replaceChildren();$('ctFollowers').replaceChildren();$('ctStatusRows').replaceChildren();notice('');$('ctState').textContent='Sin cargar';$('ctAgent').textContent='';$('ctUpdated').textContent='';$('ctCount').textContent='—';$('ctEnabledCount').textContent='—';$('ctMasterName').textContent='Sin configurar';$('ctMasterServer').textContent='—';$('ctMasterMode').textContent='Sin modo configurado';delete $('ctState').dataset.tone;delete $('ctAgent').dataset.tone;if(standalone){selectedFollower=null;editorKind='master';activityKey='';activity=[];$('ctActivityList').replaceChildren(text('li','La actividad aparecerá al conectar tu grupo.'));$('ctSelectedFollower').replaceChildren();}}
+  if(id!==owner){owner=id;seq++;group=null;dirty=false;loaded=false;$('ctMaster').replaceChildren();$('ctFollowers').replaceChildren();$('ctStatusRows').replaceChildren();notice('');$('ctState').textContent='Sin cargar';$('ctAgent').textContent='';$('ctUpdated').textContent='';$('ctCount').textContent='—';$('ctEnabledCount').textContent='—';$('ctMasterName').textContent='Sin configurar';$('ctMasterServer').textContent='—';$('ctMasterMode').textContent='Sin modo configurado';delete $('ctState').dataset.tone;delete $('ctAgent').dataset.tone;if(standalone){selectedFollower=null;editorKind='master';activityKey='';activity=[];connectedAccounts=[];managed=false;serviceState=null;$('ctActivityList').replaceChildren(text('li','La actividad aparecerá al conectar tu grupo.'));$('ctSelectedFollower').replaceChildren();}}
   if(timer){clearTimeout(timer);timer=null;}
   if(!visible||!id)return;
   init();if(!loaded&&!busy)load();

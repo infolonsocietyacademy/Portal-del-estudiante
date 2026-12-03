@@ -119,6 +119,22 @@ def validate_config(cfg):
 class State:
     def __init__(self, path, cfg, mode):
         self.path = path
+        self.aliases = {}
+        if cfg.get('managed'):
+            master = {k:cfg['master'][k] for k in ('login','server','terminal_path')}
+            scope = hashlib.sha256(json.dumps({'master':master,'mode':mode,'managed':1},sort_keys=True).encode()).hexdigest()
+            self.data = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {'scope':scope,'followers':{},'identities':{}}
+            if self.data.get('scope') != scope:
+                raise Blocked('La identidad de la maestra cambió; revisa el grupo y su historial antes de continuar')
+            identities = self.data.setdefault('identities',{})
+            for f in cfg['followers']:
+                key = f['account_id']
+                identity = hashlib.sha256(json.dumps({k:f[k] for k in ('login','server','terminal_path')},sort_keys=True).encode()).hexdigest()
+                if key in identities and identities[key] != identity:
+                    raise Blocked('La identidad de una receptora cambió; no se descarta su historial')
+                identities[key] = identity
+                self.aliases[f['id']] = key
+            return
         # Cambios de límites conservan el historial; cambios de identidad lo bloquean.
         scope = {"master": {k: cfg["master"][k] for k in ("login", "server", "terminal_path")},
                  "followers": [{k: f[k] for k in ("id", "login", "server", "terminal_path")} for f in cfg["followers"]], "mode": mode}
@@ -128,6 +144,7 @@ class State:
             raise Blocked("Identidades cambiadas: conserva el estado anterior y utiliza otra configuración para el nuevo grupo")
 
     def follower(self, name):
+        name = self.aliases.get(name,name)
         return self.data["followers"].setdefault(name, {"started": None, "records": {}, "pending": None, "paper": [], "days": {}})
 
     def save(self):
@@ -157,20 +174,28 @@ class MT5:
         self.api, self.cfg, self.expected, self.demo = api, cfg, account, demo
 
     def __enter__(self):
-        if not Path(self.expected["terminal_path"]).is_file():
-            raise Blocked("No existe el terminal64.exe configurado")
-        if not self.api.initialize(self.expected["terminal_path"], timeout=10000):
-            self.api.shutdown()
-            raise Blocked("No se pudo conectar al terminal MT5")
+        self._lock = None
+        if self.expected.get('_terminal_lock'):
+            self._lock = exclusive(Path(self.expected['_terminal_lock']))
+            self._lock.__enter__()
         try:
+            if not Path(self.expected["terminal_path"]).is_file():
+                raise Blocked("No existe el terminal64.exe configurado")
+            options = {'timeout':10000}
+            if self.expected.get('_portable'):
+                options.update(portable=True,login=self.expected['login'],server=self.expected['server'],password=self.expected['_login_password'])
+            if not self.api.initialize(self.expected["terminal_path"], **options):
+                raise Blocked("No se pudo conectar al terminal MT5")
             self.verify()
         except Exception:
             self.api.shutdown()
+            if self._lock:self._lock.__exit__(None,None,None)
             raise
         return self
 
     def __exit__(self, *_):
         self.api.shutdown()
+        if self._lock:self._lock.__exit__(None,None,None)
 
     def verify(self):
         a, t = self.api.account_info(), self.api.terminal_info()

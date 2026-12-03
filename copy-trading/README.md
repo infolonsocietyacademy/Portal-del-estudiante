@@ -1,3 +1,13 @@
+# Servicio administrado de Copy Trade
+
+La versión actual usa cuentas MT5 conectadas mediante OLFX Connect; el portal ya no necesita rutas de Windows. Usa [README_VPS.md](README_VPS.md) y el paquete `downloads/OLFX_Copy_VPS.zip`. Ejecuta `INSTALAR_VPS.cmd` una vez en tu VPS. El proceso conserva el emparejamiento original, prepara terminales automáticamente y arranca mediante una tarea supervisada de Windows.
+
+El acceso sigue limitado a miembros con Copy Trade habilitado. Se mantienen simulación y receptoras demo, sin ejecución en cuentas reales.
+
+---
+
+La documentación siguiente corresponde al piloto anterior con configuración manual de terminales (versión 1); se conserva para compatibilidad y pruebas.
+
 # OLFX Copy Trade · piloto con ajustes en el portal
 
 Una maestra copia a tus propias cuentas receptoras. El panel guarda la configuración en Supabase y el agente Windows consulta solo el grupo del propietario que emparejó OLFX CONNECT. Las cuentas de otros estudiantes no se utilizan ni se importan como receptoras.

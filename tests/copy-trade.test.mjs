@@ -23,7 +23,7 @@ function fixture(){
    return Promise.resolve({data:one?data[0]||null:data,error:null}).then(resolve,reject);
   }catch(e){return Promise.reject(e).then(resolve,reject);}}};return b;
  }};
- const source=stripTypeScriptTypes(fs.readFileSync('supabase/functions/olfx-copy-control/index.ts','utf8').replace(/^import .*;\n/gm,''));
+ const source=stripTypeScriptTypes(fs.readFileSync('supabase/functions/olfx-copy-control/managed.ts','utf8').replace(/^export /gm,'')+'\n'+fs.readFileSync('supabase/functions/olfx-copy-control/index.ts','utf8').replace(/^import .*;\n/gm,''));
  vm.runInNewContext(source,{console,URL,Request,Response,TextEncoder,Uint8Array,crypto:webcrypto,validateSettings,createClient:()=>db,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.invalid':'test-key'},serve:fn=>handler=fn}});
  return {tables,async request(action,body={},jwt='valid',agent=null){const r=await handler(new Request('https://fn.invalid',{method:'POST',headers:{...(jwt?{authorization:'Bearer '+jwt}:{}),...(agent?{'x-olfx-agent-token':agent}:{})},body:JSON.stringify({action,...body})}));return {status:r.status,data:await r.json()};}};
 }

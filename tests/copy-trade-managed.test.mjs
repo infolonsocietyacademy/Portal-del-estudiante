@@ -1,0 +1,100 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {stripTypeScriptTypes} from 'node:module';
+import {webcrypto,createHash} from 'node:crypto';
+import {JSDOM} from 'jsdom';
+import {validateSettings} from '../supabase/functions/olfx-copy-control/config.mjs';
+const owner='10000000-0000-0000-0000-000000000001',other='10000000-0000-0000-0000-000000000002',admin='10000000-0000-0000-0000-000000000003';
+const agent='20000000-0000-0000-0000-000000000001',foreignAgent='20000000-0000-0000-0000-000000000002',groupId='40000000-0000-0000-0000-000000000001';
+const master='30000000-0000-0000-0000-000000000001',receiver='30000000-0000-0000-0000-000000000002',foreign='30000000-0000-0000-0000-000000000003';
+const token='olfx_'+ 'a'.repeat(50),foreignToken='olfx_'+ 'b'.repeat(50);
+const old=JSON.parse(fs.readFileSync('copy-trading/config.example.json','utf8'));
+const {login,server,terminal_path,...risk}=old.followers[0];
+const cfg={version:2,master:{account_id:master},followers:[{...risk,id:'F_01',account_id:receiver,enabled:true}]};
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+function fixture(){
+ let handler;
+ const profiles=[{id:owner,role:'student',status:'active',copy_trade_enabled:true},{id:other,role:'student',status:'active',copy_trade_enabled:true},{id:admin,role:'admin',status:'active',copy_trade_enabled:false}];
+ const row=(id,student_id=owner)=>({id,student_id,agent_id:agent,platform:'mt5',broker_server:'Broker-Demo',login_masked:'****'+id.slice(-4),status:'active',admin_deleted_at:null,encrypted_payload:{ciphertext:'ENCRYPTED-PRIVATE-PAYLOAD'}});
+ const tables={profiles,olon_own_agents:[{id:agent,created_by:admin,status:'paired',token_hash:createHash('sha256').update(token).digest('hex')},{id:foreignAgent,created_by:admin,status:'paired',token_hash:createHash('sha256').update(foreignToken).digest('hex')}],olon_own_accounts:[row(master),row(receiver),row(foreign,other)],olfx_copy_groups:[],olfx_copy_runtime:[],olfx_copy_agents:[]};
+ const db={auth:{getUser:async jwt=>({data:{user:jwt==='owner'?{id:owner}:jwt==='other'?{id:other}:null}})},from(table){
+  let filters=[],cols,one=false,kind,values;
+  const q={select(c){cols=c;return q;},eq(k,v){filters.push(r=>r[k]===v);return q;},neq(k,v){filters.push(r=>r[k]!==v);return q;},is(k,v){filters.push(r=>(r[k]??null)===v);return q;},in(k,vs){filters.push(r=>vs.includes(r[k]));return q;},order(){return q;},limit(){return q;},maybeSingle(){one=true;return q;},insert(v){kind='insert';values=v;return q;},update(v){kind='update';values=v;return q;},upsert(v){kind='upsert';values=v;return q;},then(resolve,reject){try{
+   let rows=tables[table].filter(r=>filters.every(f=>f(r)));
+   if(kind==='insert'){rows=[{id:groupId,revision:1,...values}];tables[table].push(...rows);}
+   if(kind==='update')rows.forEach(r=>Object.assign(r,values));
+   if(kind==='upsert'){const key=table==='olfx_copy_agents'?'agent_id':'group_id';let prior=tables[table].find(r=>r[key]===values[key]);if(prior)Object.assign(prior,values);else tables[table].push(values);rows=[];}
+   const data=rows.map(r=>cols?Object.fromEntries(cols.split(',').map(k=>[k,r[k]])):{...r});
+   return Promise.resolve({data:one?data[0]||null:data,error:null}).then(resolve,reject);
+  }catch(e){return Promise.reject(e).then(resolve,reject);}}};return q;
+ }};
+ const source=stripTypeScriptTypes(fs.readFileSync('supabase/functions/olfx-copy-control/managed.ts','utf8').replace(/^export /gm,'')+'\n'+fs.readFileSync('supabase/functions/olfx-copy-control/index.ts','utf8').replace(/^import .*;\n/gm,''));
+ vm.runInNewContext(source,{console,URL,Request,Response,TextEncoder,Uint8Array,crypto:webcrypto,validateSettings,createClient:()=>db,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.invalid':'test-key'},serve:fn=>handler=fn}});
+ return {tables,async request(action,body={},jwt='owner',agentToken=null){const response=await handler(new Request('https://fn.invalid',{method:'POST',headers:{...(jwt?{authorization:'Bearer '+jwt}:{}),...(agentToken?{'x-olfx-agent-token':agentToken}:{})},body:JSON.stringify({action,...body})}));return {status:response.status,data:await response.json()};}};
+}
+
+test('managed contract needs connected account IDs, strips paths/passwords and rejects duplicate accounts',()=>{
+ const cleaned=validateSettings({...cfg,password:'SECRET',terminal_path:'C:\\unsafe\\terminal64.exe'});
+ assert.equal(cleaned.version,2);assert.deepEqual(cleaned.master,{account_id:master});assert.equal(JSON.stringify(cleaned).includes('SECRET'),false);
+ assert.throws(()=>validateSettings({...cfg,master:{account_id:'../../escape'}}));
+ assert.throws(()=>validateSettings({...cfg,followers:[{...cfg.followers[0],account_id:master}]}));
+ assert.throws(()=>validateSettings({...cfg,followers:[{...cfg.followers[0],max_lots:NaN}]}));
+});
+test('managed saves enforce ownership, one paired VPS and pause; browser reads never expose encrypted credentials',async()=>{
+ const f=fixture();
+ assert.equal((await f.request('save',{settings:{...cfg,master:{account_id:foreign}},mode:'paper',revision:null})).status,400);
+ f.tables.olon_own_accounts[1].agent_id=foreignAgent;
+ assert.equal((await f.request('save',{settings:cfg,mode:'paper',revision:null})).status,400);
+ f.tables.olon_own_accounts[1].agent_id=agent;
+ const saved=await f.request('save',{settings:cfg,mode:'paper',revision:null});assert.equal(saved.status,200);assert.equal(saved.data.group.paused,true);
+ assert.equal(f.tables.olfx_copy_groups[0].agent_id,agent);
+ const read=await f.request('read',{managed:true});assert.equal(read.status,200);assert.equal(read.data.accounts.length,2);
+ assert.equal(JSON.stringify(read.data).includes('ENCRYPTED-PRIVATE'),false);
+ const otherRead=await f.request('read',{managed:true},'other');assert.equal(otherRead.data.group,null);assert.equal(otherRead.data.accounts.length,1);
+});
+test('central service has an independent heartbeat before groups exist and requires an administrator pairing',async()=>{
+ const f=fixture();
+ assert.equal((await f.request('agent-presence',{worker_count:0},null,token)).status,200);
+ const read=await f.request('read',{managed:true});assert.ok(read.data.service.last_seen_at);assert.equal(read.data.group,null);
+ f.tables.profiles.find(p=>p.id===admin).role='student';
+ assert.equal((await f.request('agent-roster',{},null,token)).status,403);
+});
+test('only the assigned service can retrieve a member group and its encrypted account payloads',async()=>{
+ const f=fixture();await f.request('save',{settings:cfg,mode:'paper',revision:null});
+ const roster=await f.request('agent-roster',{},null,token);assert.equal(roster.data.groups.length,1);assert.equal('settings' in roster.data.groups[0],false);
+ assert.equal((await f.request('agent-group',{group_id:groupId},null,foreignToken)).status,403);
+ const owned=await f.request('agent-group',{group_id:groupId},null,token);assert.equal(owned.status,200);assert.equal(owned.data.accounts.length,2);
+ assert.equal(owned.data.accounts.some(a=>a.student_id===other),false);
+ f.tables.profiles[0].copy_trade_enabled=false;
+ assert.equal((await f.request('agent-group',{group_id:groupId},null,token)).status,403);
+ assert.equal((await f.request('agent-roster',{},null,token)).data.groups.length,0);
+});
+test('resume needs both service presence and prepared group heartbeat; revocation stops the next permit',async()=>{
+ const f=fixture();await f.request('save',{settings:cfg,mode:'paper',revision:null});
+ assert.equal((await f.request('resume',{revision:1})).status,409);
+ await f.request('agent-presence',{worker_count:1},null,token);
+ await f.request('agent-managed-heartbeat',{group_id:groupId,revision:1,state:'paused',followers:{F_01:'paused'}},null,token);
+ assert.equal((await f.request('resume',{revision:1})).status,200);
+ assert.equal((await f.request('agent-permit',{group_id:groupId,revision:2},null,token)).status,200);
+ f.tables.olon_own_accounts[1].status='revoked';
+ assert.equal((await f.request('agent-permit',{group_id:groupId,revision:2},null,token)).status,409);
+});
+test('the managed portal selects connected accounts and saves no terminal paths or manual account fields',async()=>{
+ const f=fixture();await f.request('save',{settings:cfg,mode:'paper',revision:null});await f.request('agent-presence',{worker_count:0},null,token);
+ const result=(await f.request('read',{managed:true})).data;
+ const html=fs.readFileSync('copy-trade.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+ const dom=new JSDOM(html,{url:'https://portal.test',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,d=w.document,calls=[];
+ try{
+  w.currentUser={id:owner};d.getElementById('copyTradePage').classList.remove('hidden');
+  w.supabaseClient={functions:{invoke:async(name,{body})=>{calls.push(body);return {data:body.action==='save'?{group:{...result.group,settings:body.settings}}:result};}}};
+  w.eval(fs.readFileSync('copy-trade.js','utf8'));await tick();
+  assert.equal(d.querySelectorAll('[name=terminal_path],[name=login],[name=server]').length,0);
+  assert.equal(d.querySelector('#ctMaster [name=account_id]').value,master);
+  assert.match(d.getElementById('ctAgent').textContent,/Servicio de copia conectado/);
+  d.getElementById('ctForm').dispatchEvent(new w.Event('submit',{cancelable:true}));await tick();
+  const saved=calls.find(c=>c.action==='save');assert.equal(saved.settings.version,2);assert.equal(saved.settings.followers[0].account_id,receiver);
+  assert.equal(JSON.stringify(saved).includes('terminal_path'),false);
+ }finally{w.close();}
+});
