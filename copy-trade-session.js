@@ -13,11 +13,12 @@ const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY)
       timeout = setTimeout(() => reject(Error('No se pudo verificar la conexión. Reintenta sin cerrar tu sesión.')), 12000);
     })]).finally(() => clearTimeout(timeout));
   };
-  function hidePrivate(message) {
+  function hidePrivate(message,title='Tu centro de copia') {
     currentUser = null;
     $('copyTradePage').classList.add('hidden');
     $('ctAuthGate').hidden = false;
     $('ctAuthMessage').textContent = message;
+    $('ctAuthTitle').textContent = title;
     $('ctUserName').textContent = 'Mi cuenta';
     $('ctUserAvatar').textContent = 'O';
     window.dispatchEvent(new Event('olfx-copy-auth'));
@@ -27,6 +28,7 @@ const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY)
     checking = true;
     const stamp = generation;
     $('ctAuthRetry').hidden = true;
+    $('ctAuthRetry').textContent = 'Reintentar conexión';
     try {
       if (!supabaseClient) throw Error('No se pudo cargar la conexión. Comprueba internet y vuelve a abrir esta página.');
       const {data, error} = await deadline(supabaseClient.auth.getUser());
@@ -38,7 +40,7 @@ const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY)
       }
       const user = data.user;
       const [profileResult, maintenanceResult] = await Promise.all([
-        deadline(supabaseClient.from('profiles').select('id,full_name,role,status').eq('id', user.id).maybeSingle()),
+        deadline(supabaseClient.from('profiles').select('id,full_name,role,status,copy_trade_enabled').eq('id', user.id).maybeSingle()),
         deadline(supabaseClient.from('olon_portal_maintenance').select('enabled').eq('id', true).single())
       ]);
       if (stamp !== generation) return;
@@ -57,6 +59,12 @@ const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY)
         $('ctAuthRetry').hidden = false;
         return;
       }
+      if(profile.copy_trade_enabled !== true){
+        hidePrivate('Accede a Copy Trade con una membresía habilitada. Administración puede activar tu acceso desde el portal.','Activa tu membresía');
+        $('ctAuthRetry').textContent = 'Actualizar acceso';
+        $('ctAuthRetry').hidden = false;
+        return;
+      }
       currentUser = profile;
       $('ctUserName').textContent = profile.full_name?.split(' ')[0] || 'Mi cuenta';
       $('ctUserAvatar').textContent = (profile.full_name || 'O').charAt(0).toUpperCase();
@@ -72,6 +80,12 @@ const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY)
     }
   }
   $('ctAuthRetry').addEventListener('click', () => void verify());
+  window.addEventListener('olfx-copy-access-revoked',()=>{
+    generation++;
+    hidePrivate('Tu membresía de Copy Trade está desactivada. Administración puede habilitar tu acceso.','Activa tu membresía');
+    $('ctAuthRetry').textContent='Actualizar acceso';
+    $('ctAuthRetry').hidden=false;
+  });
   supabaseClient?.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT' || (event === 'SIGNED_IN' && currentUser && session?.user?.id !== currentUser.id)) {
       generation++;

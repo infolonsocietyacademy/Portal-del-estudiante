@@ -11,7 +11,7 @@ const cfg=JSON.parse(fs.readFileSync('copy-trading/config.example.json'));
 const actor='10000000-0000-0000-0000-000000000001',other='10000000-0000-0000-0000-000000000002';
 const groupId='20000000-0000-0000-0000-000000000001',token='olfx_'+ 'a'.repeat(50);
 function fixture(){
- let handler;const tables={profiles:[{id:actor,status:'active'},{id:other,status:'active'}],olon_own_agents:[{id:actor,created_by:actor,status:'paired',token_hash:createHash('sha256').update(token).digest('hex')}],olfx_copy_groups:[],olfx_copy_runtime:[]};
+ let handler;const tables={profiles:[{id:actor,status:'active',copy_trade_enabled:true},{id:other,status:'active',copy_trade_enabled:true}],olon_own_agents:[{id:actor,created_by:actor,status:'paired',token_hash:createHash('sha256').update(token).digest('hex')}],olfx_copy_groups:[],olfx_copy_runtime:[]};
  const db={auth:{getUser:async jwt=>jwt==='valid'?{data:{user:{id:actor}}}:jwt==='other'?{data:{user:{id:other}}}:{data:null,error:{}}},from(table){
   let filters=[],one=false,values,kind,cols;
   const b={select(c){cols=c;return b;},eq(k,v){filters.push([k,v]);return b;},limit(){return b;},maybeSingle(){one=true;return b;},insert(v){values=v;kind='insert';return b;},update(v){values=v;kind='update';return b;},upsert(v){values=v;kind='upsert';return b;},then(resolve,reject){try{
@@ -38,6 +38,16 @@ test('API rejects anonymous/invalid tokens and real execution',async()=>{
  const f=fixture();assert.equal((await f.request('read',{},null)).status,401);assert.equal((await f.request('read',{},'bad')).status,401);
  assert.equal((await f.request('save',{settings:cfg,mode:'real',revision:null})).status,400);
  assert.equal(f.tables.olfx_copy_groups.length,0);
+});
+test('disabled Copy Trade membership blocks user actions and VPS config/heartbeat',async()=>{
+ const f=fixture();await f.request('save',{settings:cfg,mode:'paper',revision:null});
+ f.tables.profiles[0].copy_trade_enabled=false;
+ for(const action of ['read','save','resume','pause']){
+  const result=await f.request(action,{settings:cfg,mode:'paper',revision:1});
+  assert.equal(result.status,403);assert.equal(result.data.code,'COPY_ACCESS_REQUIRED');
+  assert.equal('group' in result.data,false);
+ }
+ for(const action of ['agent-config','agent-heartbeat'])assert.equal((await f.request(action,{},null,token)).status,403);
 });
 test('save is private, paused and rejects stale changes',async()=>{
  const f=fixture(),result=await f.request('save',{settings:{...cfg,password:'SECRET'},mode:'paper',revision:null});assert.equal(result.status,200);assert.equal(result.data.group.paused,true);

@@ -145,7 +145,8 @@
  async function invoke(body){
   if(typeof supabaseClient==='undefined')throw Error('Inicia sesión en el portal');
   const {data,error}=await supabaseClient.functions.invoke('olfx-copy-control',{body});
-  if(error){let detail;try{detail=(await error.context?.clone().json())?.error;}catch{}throw Error(detail||'No se pudo completar la solicitud');}
+  if(error){let failure;try{failure=await error.context?.clone().json();}catch{}if(failure?.code==='COPY_ACCESS_REQUIRED')window.dispatchEvent(new Event('olfx-copy-access-revoked'));throw Error(failure?.error||'No se pudo completar la solicitud');}
+  if(data?.code==='COPY_ACCESS_REQUIRED')window.dispatchEvent(new Event('olfx-copy-access-revoked'));
   if(data?.error)throw Error(data.error);return data;
  }
  function collect(){

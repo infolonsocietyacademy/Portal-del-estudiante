@@ -93,7 +93,7 @@ test('verified active session opens the independent page and revoked profiles re
   const dom=new JSDOM(html,{url:'https://portal.test/copy-trade.html',runScripts:'outside-only',pretendToBeVisual:true});
   const w=dom.window,d=w.document;
   try{
-   const db={auth:{getUser:async()=>({data:{user:{id:'verified',email:'trader@example.com'}}}),onAuthStateChange:()=>{}},from(table){const result={data:table==='profiles'?{id:'verified',status:active?'active':'blocked',full_name:'Trader Demo'}:{enabled:false}};const q={select:()=>q,eq:()=>q,maybeSingle:async()=>result,single:async()=>result};return q;}};
+   const db={auth:{getUser:async()=>({data:{user:{id:'verified',email:'trader@example.com'}}}),onAuthStateChange:()=>{}},from(table){const result={data:table==='profiles'?{id:'verified',status:active?'active':'blocked',full_name:'Trader Demo',copy_trade_enabled:true}:{enabled:false}};const q={select:()=>q,eq:()=>q,maybeSingle:async()=>result,single:async()=>result};return q;}};
    w.supabase={createClient:()=>db};w.eval(fs.readFileSync('copy-trade-session.js','utf8'));await tick();
    assert.equal(d.getElementById('copyTradePage').classList.contains('hidden'),!active);
    assert.equal(d.getElementById('ctAuthGate').hidden,active);

@@ -22,8 +22,9 @@ Deno.serve(async req=>{
    if(token.length<40||token.length>200)return reply({error:'Agente no autorizado'},401);
    const {data:agent,error:ae}=await db.from('olon_own_agents').select('id,created_by').eq('token_hash',await hash(token)).eq('status','paired').maybeSingle();
    if(ae||!agent)return reply({error:'Agente no autorizado'},401);
-   const {data:profile}=await db.from('profiles').select('status').eq('id',agent.created_by).maybeSingle();
+   const {data:profile}=await db.from('profiles').select('status,copy_trade_enabled').eq('id',agent.created_by).maybeSingle();
    if(profile?.status!=='active')return reply({error:'Propietario inactivo'},403);
+   if(profile.copy_trade_enabled!==true)return reply({error:'Membresía de Copy Trade desactivada',code:'COPY_ACCESS_REQUIRED'},403);
    const {data:group,error:ge}=await db.from('olfx_copy_groups').select(columns).eq('owner_id',agent.created_by).maybeSingle();
    if(ge)return reply({error:'No se pudo leer el grupo'},503);
    if(action==='agent-config')return reply({group});
@@ -41,8 +42,9 @@ Deno.serve(async req=>{
   const {data:auth,error:authError}=await db.auth.getUser(jwt);
   if(authError||!auth?.user)return reply({error:'Sesión no autorizada'},401);
   const owner=auth.user.id;
-  const {data:profile,error:pe}=await db.from('profiles').select('status').eq('id',owner).maybeSingle();
+  const {data:profile,error:pe}=await db.from('profiles').select('status,copy_trade_enabled').eq('id',owner).maybeSingle();
   if(pe||profile?.status!=='active')return reply({error:'Acceso no disponible'},403);
+  if(profile.copy_trade_enabled!==true)return reply({error:'Activa tu membresía de Copy Trade',code:'COPY_ACCESS_REQUIRED'},403);
   const {data:group,error:ge}=await db.from('olfx_copy_groups').select(columns).eq('owner_id',owner).maybeSingle();
   if(ge)return reply({error:'No se pudo consultar Copy Trade'},503);
   if(action==='read'){
