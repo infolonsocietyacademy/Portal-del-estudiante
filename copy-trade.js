@@ -28,7 +28,7 @@
    const empty=text('option',connectedAccounts.length?'Selecciona una cuenta':'Todavía no tienes cuentas conectadas');empty.value='';select.append(empty);
    for(const c of connectedAccounts){const option=text('option',c.login_masked+' · '+c.broker_server);option.value=c.id;select.append(option);}
    select.value=a?.account_id||'';label.append(select);parent.append(label);
-   const hint=text('p','La conexión y el terminal los administra automáticamente la VPS.');hint.className='ctFieldHint';parent.append(hint);return;
+   return;
   }
   field(parent,'login','Número de cuenta',a.login,'number',{step:'1',min:'1',max:String(Number.MAX_SAFE_INTEGER)});
   field(parent,'server','Servidor exacto',a.server,'text',{maxLength:100,placeholder:'Axi-US51-Live'});
@@ -221,7 +221,6 @@
    $('ctMasterTab').addEventListener('click',()=>selectEditor('master'));
    $('ctFollowerTab').addEventListener('click',()=>selectEditor('follower'));
    $('ctSelectedFollower').addEventListener('change',e=>selectEditor('follower',e.target.value));
-   $('ctConnectionHelp').addEventListener('click',()=>{$('ctConnectionDetails').open=!$('ctConnectionDetails').open;});
    for(const link of document.querySelectorAll('[data-ct-nav]'))link.addEventListener('click',()=>{for(const item of document.querySelectorAll('[data-ct-nav]')){const active=item===link;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');}});
   }
  }
