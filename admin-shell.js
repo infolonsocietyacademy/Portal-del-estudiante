@@ -191,7 +191,7 @@
     });
     let selected="adminOverviewBlock",restoredFor=null;
     const toggle=mobileBar.querySelector("button");
-    const mobile=()=>window.innerWidth<=900;
+    const mobile=()=>window.innerWidth<=980;
     function setMenu(opening,restoreFocus=false){
       opening=opening&&mobile();
       shell.classList.toggle("olAdminMenuOpen",opening);

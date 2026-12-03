@@ -2,14 +2,33 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {JSDOM}=require('jsdom');
-function harness(){
+function harness(width=1280,admin=false){
  const dom=new JSDOM(fs.readFileSync('index.html','utf8'),{url:'https://qa.invalid/',runScripts:'outside-only',pretendToBeVisual:true});
  const w=dom.window,d=w.document;
+ Object.defineProperty(w,'innerWidth',{value:width,writable:true});
+ const media=[];
+ w.matchMedia=query=>{
+  const limit=Number(query.match(/max-width:\s*(\d+)px/)?.[1]);
+  const listeners=[];
+  const value={matches:w.innerWidth<=limit,limit,addEventListener:(event,fn)=>listeners.push(fn),listeners};media.push(value);return value;
+ };
+ w.HTMLElement.prototype.scrollIntoView=function(){};
+ if(admin){
+  w.currentUser={id:'qa-admin',role:'admin',status:'active'};w.isAdminUser=u=>u?.role==='admin';
+  w.showPage=id=>d.querySelectorAll('.page').forEach(el=>el.classList.toggle('hidden',el.id!==id));
+  d.getElementById('portal').classList.add('admin-mode');w.showPage('admin');
+  w.eval(fs.readFileSync('admin-shell.js','utf8'));
+ }
  w.olonMtRecords={linked:()=>false};
  const nodes={canvas:d.querySelector('#balanceChart'),license:d.querySelector('#olonLicenseCode'),login:d.querySelector('#loginCode'),signup:d.querySelector('#signupEmail'),goal:d.querySelector('#monthlyGoalInput')};
  for(const file of ['terminal-workspace.js','student-dashboard.js','portal-copy-layout.js'])w.eval(fs.readFileSync(file,'utf8'));
  d.dispatchEvent(new w.Event('DOMContentLoaded'));
- return {dom,w,d,nodes};
+ return {dom,w,d,nodes,resize(next){
+  w.innerWidth=next;const changed=[];
+  for(const value of media){const matches=next<=value.limit;if(matches!==value.matches)changed.push(value);value.matches=matches;}
+  for(const value of changed)for(const fn of value.listeners)fn({matches:value.matches});
+  w.dispatchEvent(new w.Event('resize'));
+ }};
 }
 test('Copy Engine layout preserves live metric roots, canvas and account controls',()=>{
  const q=harness();try{
@@ -20,6 +39,48 @@ test('Copy Engine layout preserves live metric roots, canvas and account control
   assert.equal(q.d.querySelectorAll('#olonSummaryKPIs').length,1);
   q.w.olonStudentSummary.setConnectionState(false);
   for(const value of q.d.querySelectorAll('#olonSummaryKPIs [data-kpi-source]'))assert.equal(value.textContent,'—');
+ }finally{q.w.close();}
+});
+test('mobile puts access and account controls ahead of the chart without losing their values',()=>{
+ const q=harness(390);try{
+  const workspace=q.d.querySelector('.portalCopyWorkspace'),account=q.d.getElementById('olonSummaryMT5'),license=q.d.getElementById('vipPayment');
+  const children=[...workspace.children];
+  assert.ok(children.indexOf(account)<children.indexOf(q.d.getElementById('olonSummaryGrowth')));
+  assert.ok(children.indexOf(license)<children.indexOf(q.d.getElementById('olonSummaryGrowth')));
+  assert.equal(q.d.querySelector('.portalCopyAccountDetails').open,false);
+  q.nodes.license.value='OLFX-30D-EXAMPLE';q.nodes.login.value='qa@example.invalid';
+  assert.equal(q.d.querySelector('.homeShell').firstElementChild.id,'homeAccess');
+  q.resize(1280);
+  assert.equal(q.d.querySelector('.portalCopyInspector #olonLicenseCode'),q.nodes.license);
+  assert.equal(q.nodes.license.value,'OLFX-30D-EXAMPLE');assert.equal(q.nodes.login.value,'qa@example.invalid');
+  assert.equal(q.d.querySelector('.portalCopyAccountDetails').open,true);
+  assert.equal(q.d.querySelector('.portalCopyInspector').hidden,false);
+  q.resize(390);assert.equal(q.d.querySelector('.portalCopyInspector').hidden,true);
+  assert.equal(q.d.querySelectorAll('.portalCopyAccountDetails').length,1);
+ }finally{q.w.close();}
+});
+test('admin header and bottom bar open and close the administrative menu',()=>{
+ const q=harness(390,true);try{
+  const root=q.d.getElementById('olAdminWorkspace');
+  q.d.getElementById('mobileMenuToggle').click();
+  assert.equal(root.classList.contains('olAdminMenuOpen'),true);
+  assert.equal(q.d.getElementById('mobileMenuToggle').getAttribute('aria-controls'),'olAdminSidebar');
+  q.d.getElementById('portalMoreToggle').click();
+  assert.equal(root.classList.contains('olAdminMenuOpen'),false);
+  q.d.getElementById('portalMoreToggle').click();
+  q.d.querySelector('.olAdminCloseMenu').click();
+  assert.equal(root.classList.contains('olAdminMenuOpen'),false);
+  assert.equal(q.d.getElementById('sidebar').classList.contains('open'),false);
+ }finally{q.w.close();}
+});
+test('tablet administration uses the same drawer through the 980px breakpoint',()=>{
+ const q=harness(950,true);try{
+  q.d.getElementById('mobileMenuToggle').click();
+  assert.equal(q.d.getElementById('olAdminWorkspace').classList.contains('olAdminMenuOpen'),true);
+  assert.equal(q.d.querySelector('.olAdminMenuToggle').getAttribute('aria-expanded'),'true');
+  q.d.querySelector('.olAdminCloseMenu').click();
+  assert.equal(q.d.getElementById('olAdminWorkspace').classList.contains('olAdminMenuOpen'),false);
+  assert.equal(q.d.querySelector('#sidebar').classList.contains('open'),false);
  }finally{q.w.close();}
 });
 test('entry retains the original login and registration fields and handlers',()=>{

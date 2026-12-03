@@ -203,9 +203,99 @@
     if (title && !portal?.classList.contains('admin-mode') && !dashboard?.classList.contains('hidden')) title.textContent = 'Tu centro de trading.';
     document.querySelector('.portalCopyHeadingAction')?.toggleAttribute('hidden', !!dashboard?.classList.contains('hidden') || portal?.classList.contains('admin-mode'));
   }
+  function mobileLayout() {
+    const portal = $('portal');
+    const dashboard = $('dashboard');
+    const workspace = dashboard?.querySelector('.portalCopyWorkspace');
+    const inspector = dashboard?.querySelector('.portalCopyInspector');
+    const account = $('olonSummaryMT5');
+    const license = $('vipPayment');
+    const goals = $('olonSummaryGoals');
+    const welcome = $('portalWelcomeCard');
+    const auth = $('auth');
+    const entryLayout = auth?.querySelector('.homeShell');
+    const entryHero = auth?.querySelector('.homeHero');
+    const entryLogin = $('homeAccess');
+    const entrySidebar = auth?.querySelector('.portalCopyEntrySidebar');
+    const entryTopbar = auth?.querySelector('.homeTopbar');
+    const entryActions = auth?.querySelector('.homeNav');
+    const phone = window.matchMedia('(max-width: 980px)');
+    const compactEntry = window.matchMedia('(max-width: 980px)');
+    const compactHeader = window.matchMedia('(max-width: 980px)');
+    let lastPhone = null;
+    if (entryActions) entryActions.classList.add('portalCopyEntryActions');
+    if (account) {
+      const details = make('details', 'portalCopyAccountDetails');
+      details.append(make('summary', '', 'Estadísticas de la cuenta'));
+      for (const node of [...account.children]) {
+        if (node.matches('.olSummaryMT5Metrics,.olSummaryMT5Foot')) details.append(node);
+      }
+      account.append(details);
+    }
+    const more = $('portalMoreToggle');
+    const moreLabel = more?.querySelector('.portalDockLabel');
+    if (moreLabel) moreLabel.textContent = 'Más';
+    const analysisLabel = portal?.querySelector('[data-dock-page="comparacion"] .portalDockLabel');
+    if (analysisLabel) analysisLabel.textContent = 'Análisis';
+    const topbar = portal?.querySelector('.portalTopbar');
+    if (topbar) {
+      const mark = make('span', 'portalCopyMobileWordmark');
+      mark.innerHTML = 'OLF<b>X</b>';
+      mark.setAttribute('aria-label', 'OLFX');
+      topbar.insertBefore(mark, topbar.querySelector('.portalTopActions'));
+    }
+    $('chatFab')?.setAttribute('aria-label', 'Abrir Mentor Live');
+    function arrange() {
+      const mobile = phone.matches;
+      if (workspace && inspector && welcome && account && license && goals && mobile !== lastPhone) {
+        for (const panel of [account, license, goals]) panel.classList.toggle('portalCopyMobilePanel', mobile);
+        if (mobile) {
+          welcome.after(account, license);
+          $('olonSummaryGrowth')?.after(goals);
+        } else {
+          inspector.append(account, license, goals);
+        }
+        inspector.hidden = mobile;
+        account.querySelector('.portalCopyAccountDetails').open = !mobile;
+      }
+      lastPhone = mobile;
+      if (entryLayout && entryHero && entryLogin) {
+        if (compactEntry.matches) entryLayout.replaceChildren(entryLogin, entryHero);
+        else entryLayout.replaceChildren(entryHero, entryLogin);
+      }
+      if (entrySidebar && entryTopbar && entryActions) {
+        if (compactHeader.matches) entrySidebar.insertBefore(entryActions, entrySidebar.querySelector('.ctNavigation'));
+        else entryTopbar.append(entryActions);
+      }
+    }
+    for (const media of [phone, compactEntry, compactHeader]) media.addEventListener('change', arrange);
+    arrange();
+
+    // Both visible menu triggers must open the administration's own drawer.
+    const adminShell = $('olAdminWorkspace');
+    function syncMenuState() {
+      const admin = portal?.classList.contains('admin-mode');
+      for (const trigger of [$('mobileMenuToggle'), more]) {
+        trigger?.setAttribute('aria-controls', admin ? 'olAdminSidebar' : 'sidebar');
+        if (admin) trigger?.setAttribute('aria-expanded', String(adminShell?.classList.contains('olAdminMenuOpen') || false));
+      }
+    }
+    for (const trigger of [$('mobileMenuToggle'), more]) trigger?.addEventListener('click', event => {
+      if (!portal?.classList.contains('admin-mode') || window.innerWidth > 980) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      document.querySelector('.olAdminMenuToggle')?.click();
+      syncMenuState();
+    }, true);
+    if (adminShell) new MutationObserver(syncMenuState).observe(adminShell, {attributes:true, attributeFilter:['class']});
+    if (portal) new MutationObserver(syncMenuState).observe(portal, {attributes:true, attributeFilter:['class']});
+    syncMenuState();
+  }
   function init() {
+    if (document.body.dataset.copyEngineReady) return;
+    document.body.dataset.copyEngineReady = 'true';
     document.body.classList.add('portalCopyEngine');
-    navigation();entry();student();admin();heading();
+    navigation();entry();student();admin();heading();mobileLayout();
     window.addEventListener('olon:pagechange', heading);
     window.addEventListener('olon:session', heading);
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
