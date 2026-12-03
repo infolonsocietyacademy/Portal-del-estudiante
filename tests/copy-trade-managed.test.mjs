@@ -1,3 +1,4 @@
+import {createAgentLookup} from '../supabase/functions/olfx-copy-control/agent-auth.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -32,7 +33,7 @@ function fixture(){
   }catch(e){return Promise.reject(e).then(resolve,reject);}}};return q;
  }};
  const source=stripTypeScriptTypes(fs.readFileSync('supabase/functions/olfx-copy-control/managed.ts','utf8').replace(/^export /gm,'')+'\n'+fs.readFileSync('supabase/functions/olfx-copy-control/index.ts','utf8').replace(/^import .*;\n/gm,''));
- vm.runInNewContext(source,{console,URL,Request,Response,TextEncoder,Uint8Array,crypto:webcrypto,validateSettings,createClient:()=>db,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.invalid':'test-key'},serve:fn=>handler=fn}});
+ vm.runInNewContext(source,{console,URL,Request,Response,TextEncoder,Uint8Array,crypto:webcrypto,validateSettings,createAgentLookup,createClient:()=>db,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.invalid':k==='SUPABASE_SERVICE_ROLE_KEY'?'test-key':undefined},serve:fn=>handler=fn}});
  return {tables,queries,async request(action,body={},jwt='owner',agentToken=null){const response=await handler(new Request('https://fn.invalid',{method:'POST',headers:{...(jwt?{authorization:'Bearer '+jwt}:{}),...(agentToken?{'x-olfx-agent-token':agentToken}:{})},body:JSON.stringify({action,...body})}));return {status:response.status,data:await response.json()};}};
 }
 

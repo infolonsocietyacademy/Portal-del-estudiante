@@ -1,9 +1,25 @@
+import postgres from 'npm:postgres@3.4.7';
+import { createAgentLookup } from './agent-auth.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
 import { validateSettings } from './config.mjs';
 import { managedActions,handleManaged,managedRead,validateAssignment,verifyManagedResume } from './managed.ts';
 
 const url=Deno.env.get('SUPABASE_URL')!;
 const db=createClient(url,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
+// Bounded server-only connection. Parameterized SELECT; no authorization cache.
+const databaseURL=Deno.env.get('SUPABASE_DB_URL');
+const sql=databaseURL?postgres(databaseURL,{prepare:false,max:1,connect_timeout:2,idle_timeout:20,max_lifetime:1800,
+ ssl:{rejectUnauthorized:true},connection:{statement_timeout:2000},onnotice:()=>{}}):null;
+const lookupAgent=createAgentLookup(sql?async (digest:string)=>{
+ const rows=await sql`select a.id,a.created_by,json_build_object('role',p.role,'status',p.status) as principal
+  from public.olon_own_agents a left join public.profiles p on p.id=a.created_by
+  where a.token_hash=${digest} and a.status='paired' limit 1`;
+ return rows[0]||null;
+}:null,async (digest:string)=>{
+ const result=await db.from('olon_own_agents').select('id,created_by,principal:profiles!olon_own_agents_created_by_fkey(role,status)').eq('token_hash',digest).eq('status','paired').maybeSingle();
+ if(result.error)throw Error('Agent lookup unavailable');
+ return result.data;
+},{onFallback:()=>console.info('OLFX_AUTH_TRANSPORT_FALLBACK')});
 const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info,x-olfx-agent-token','Access-Control-Allow-Methods':'POST,OPTIONS','Content-Type':'application/json','Cache-Control':'no-store'};
 const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers});
 const hash=async(v:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))).map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -18,7 +34,7 @@ Deno.serve(async req=>{
   if(raw.length>60000)return reply({error:'Configuración demasiado grande'},413);
   let input;try{input=JSON.parse(raw);}catch{return reply({error:'Solicitud inválida'},400);}
   const action=input?.action;
-  if(managedActions.has(action))return await handleManaged(db,req,input,reply,hash);
+  if(managedActions.has(action))return await handleManaged(db,req,input,reply,hash,lookupAgent);
   if(['agent-config','agent-heartbeat'].includes(action)){
    const token=req.headers.get('x-olfx-agent-token')||'';
    if(token.length<40||token.length>200)return reply({error:'Agente no autorizado'},401);

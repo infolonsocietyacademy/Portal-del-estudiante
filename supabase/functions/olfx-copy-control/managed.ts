@@ -32,10 +32,11 @@ export async function managedRead(db:any,owner:string,group:any){
  if(runtime.error)throw Error('Estado del grupo no disponible');
  return {group,accounts,agentPaired:!!agentId,service:service.data,runtime:runtime.data};
 }
-export async function handleManaged(db:any,req:Request,input:any,reply:any,hash:any){
+export async function handleManaged(db:any,req:Request,input:any,reply:any,hash:any,lookup:any=null){
  const token=req.headers.get('x-olfx-agent-token')||'';
  if(token.length<40||token.length>200)return reply({error:'Agente no autorizado'},401);
- const result=await db.from('olon_own_agents').select('id,created_by,principal:profiles!olon_own_agents_created_by_fkey(role,status)').eq('token_hash',await hash(token)).eq('status','paired').maybeSingle();
+ const digest=await hash(token);
+ const result=lookup?{data:await lookup(digest),error:null}:await db.from('olon_own_agents').select('id,created_by,principal:profiles!olon_own_agents_created_by_fkey(role,status)').eq('token_hash',digest).eq('status','paired').maybeSingle();
  if(result.error||!result.data)return reply({error:'Agente no autorizado'},401);
  const agent=result.data;
  // The FK embeds the current owner profile in the same query; no cached authorization.
