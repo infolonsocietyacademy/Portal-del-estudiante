@@ -81,7 +81,7 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 <link rel="stylesheet" href="./student-dashboard.css?v=20261113-unified-summary-1">
 <link rel="stylesheet" href="./proptraderz.css?v=20261128-9">
 <link rel="stylesheet" href="./olfx-gex-terminal.css?v=20261201-market-membership-1">
-<link rel="stylesheet" href="./copy-trade.css?v=20261202-copier-engine-1">
+<link rel="stylesheet" href="./copy-trade.css?v=20261203-standalone-3">
 <link rel="stylesheet" href="./maintenance.css?v=20261114-boot-screen-restored-4">
 <link rel="stylesheet" href="./admin-mt5-accounts.css?v=20261119-mt5-delete-any-2">
 <link rel="stylesheet" href="./admin-github.css?v=20261201-market-membership-1">
@@ -909,30 +909,51 @@ window.addEventListener("load", () => {
     </section>
 
     <section id="copyTradePage" class="page hidden copyTradePage" aria-labelledby="copyTradeTitle">
-      <header class="ctHeader"><div><span class="ctEyebrow">OLFX CONNECT / TRADE COPIER</span><h2 id="copyTradeTitle">Copier Engine</h2><p>Administra tus cuentas, reglas y conexiones desde un solo lugar.</p></div><span class="ctBadge">PILOTO · SIMULACIÓN / DEMO</span></header>
-      <div class="ctSummary">
-        <div><span>Estado del copiador</span><strong id="ctState">Sin cargar</strong><small>Grupo privado</small></div>
-        <div><span>Receptoras registradas</span><strong id="ctCount">—</strong><small>Hasta 20 por grupo</small></div>
-        <div><span>Receptoras habilitadas</span><strong id="ctEnabledCount">—</strong><small>Según configuración guardada</small></div>
-        <div><span>Agente Windows / VPS</span><strong id="ctAgent">Sin comprobar</strong><small id="ctUpdated"></small></div>
-      </div>
-      <section class="ctPanel ctEngine" aria-labelledby="ctEngineTitle">
-        <div class="ctSectionHead"><div><span class="ctEyebrow">COPIER GROUP 01</span><h3 id="ctEngineTitle">Trade Copiers</h3><p>Supervisa tu cuenta maestra y sus receptoras.</p></div><div class="ctActions"><button type="button" class="btn secondary" id="ctRefresh">Actualizar</button><button type="button" class="btn secondary" id="ctPause" disabled>Pausar grupo</button><button type="button" class="btn" id="ctResume" disabled>Iniciar modo seleccionado</button></div></div>
-        <div class="ctMasterStrip"><span class="ctRoleIcon" aria-hidden="true">M</span><div><span class="ctEyebrow">MASTER ACCOUNT</span><strong id="ctMasterName">Sin configurar</strong><small id="ctMasterServer">—</small></div><span id="ctMasterMode" class="ctPill">Sin modo confirmado</span></div>
-        <div class="ctFollowerHeading"><span aria-hidden="true">↳</span> Cuentas receptoras / Followers</div>
-        <div class="ctTableWrap"><table><thead><tr><th>Cuenta</th><th>Servidor</th><th>Multiplicador</th><th>Límite lotes</th><th>Estado confirmado</th></tr></thead><tbody id="ctStatusRows"></tbody></table></div>
-        <p id="ctFeedback" class="ctFeedback" role="status" aria-live="polite"></p>
-      </section>
-      <form id="ctForm">
-        <fieldset id="ctEditor"><legend class="ctVisuallyHidden">Configuración de Copy Trade</legend>
-          <details class="ctPanel ctConfigPanel" id="ctMasterPanel" open><summary><span class="ctStep">01</span><span>Master Account<small>Configurar la cuenta de origen</small></span></summary><p>Abre cada cuenta en su propia instalación de MT5 en Windows. La conexión de estadísticas con clave de inversor es independiente del copiador.</p><div id="ctMaster" class="ctGrid"></div></details>
-          <section class="ctPanel ctConfigPanel"><div class="ctSectionHead"><div><span class="ctEyebrow">02 / ACCOUNT CONFIGURATION</span><h3>Follower Accounts</h3></div><button type="button" class="btn secondary" id="ctAdd">+ Agregar receptora</button></div><p>Ejemplo: maestra 0.60 lotes × 0.5 = 0.30 lotes en la receptora, sujeto a sus límites. Solo se copian entradas nuevas con SL válido; el TP se copia cuando está definido.</p><div id="ctFollowers"></div></section>
-          <details class="ctPanel ctConfigPanel"><summary><span class="ctStep">03</span><span>Execution Settings<small>Modo de prueba y reglas de operación</small></span></summary><label>Cómo trabajará el copiador<select id="ctMode"><option value="paper">Simulación · sin enviar órdenes</option><option value="demo">Demo · envía órdenes solo a cuentas demo</option></select></label><p>Las contraseñas permanecen en MetaTrader. El portal guarda números de cuenta, servidores, rutas y ajustes; cada usuario solo ve su propio grupo.</p><p>Pausar detiene las entradas y el seguimiento del copiador. Las posiciones que ya estén abiertas conservan su SL/TP en el bróker. Guarda los ajustes mientras el grupo está pausado.</p></details>
-        </fieldset>
-        <div class="ctSaveBar"><div><strong>Configuración del copiador</strong><small>Guardar los ajustes mantiene el grupo pausado.</small></div><button type="submit" class="btn" id="ctSave">Guardar ajustes y dejar pausado</button></div>
-      </form>
-      <details class="ctPanel ctConfigPanel"><summary><span class="ctStep">04</span><span>Connection Center<small>Preparar Windows / VPS</small></span></summary><p>Se necesita el agente Copy Trade aparte del sincronizador de estadísticas. Usa <code>copy-trading/INICIAR_COPY_PORTAL.cmd</code> del repositorio en Windows. Reutiliza el emparejamiento OLFX existente y consulta los ajustes de este panel. Mantén terminales distintos para maestra y receptoras, con las cuentas correctas iniciadas. Esta etapa admite simulación y ejecución demo; la ejecución en cuentas reales todavía no está habilitada.</p><p>Cuando el agente confirme la conexión, guarda tus cuentas y pulsa «Iniciar modo seleccionado». Una pausa se confirma al finalizar el ciclo en curso. Los errores detallados quedan en la ventana de Windows.</p></details>
-    </section>
+  <div class="ctTerminal">
+    <header class="ctTop">
+      <div class="ctIdentity"><span class="ctLogo" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M7 31V9h8v22M18 31V16h6v15M27 31V5h6v26M5 35h30" stroke="currentColor" stroke-width="2.6"/></svg></span><div><div class="ctKicker">OLFX SYSTEMS / EXECUTION</div><h2 id="copyTradeTitle">COPIER<span> / </span>TERMINAL</h2></div></div>
+      <div class="ctTopRight"><a class="ctReturnPortal" href="./index.html" id="ctReturnPortal">← Volver al Portal del Trader</a><span class="ctModeTag">PAPER / DEMO ONLY</span><span class="ctTopSub">MT5 · PRIVATE WORKSPACE</span></div>
+    </header>
+    <div class="ctCommand">
+      <div class="ctCommandTitle"><span class="ctPulse" aria-hidden="true"></span><div><span class="ctKicker">CONTROL / GROUP 01</span><strong id="ctState">Sin cargar</strong></div></div>
+      <div class="ctCommandActions"><button type="button" class="btn secondary" id="ctRefresh">↻ Actualizar</button><button type="button" class="btn secondary" id="ctPause" disabled>■ Pausar</button><button type="button" class="btn" id="ctResume" disabled>▶ Iniciar</button></div>
+    </div>
+    <div class="ctWorkspace">
+      <aside class="ctRail" aria-label="Estaciones del terminal">
+        <span class="ctRailHeading">WORKSPACE</span>
+        <button type="button" data-ct-view="monitor" aria-pressed="true"><span aria-hidden="true">▦</span>Monitor</button>
+        <button type="button" data-ct-view="master" aria-pressed="false"><span aria-hidden="true">◇</span>Master</button>
+        <button type="button" data-ct-view="followers" aria-pressed="false"><span aria-hidden="true">≋</span>Followers</button>
+        <button type="button" data-ct-view="execution" aria-pressed="false"><span aria-hidden="true">⚙</span>Execution</button>
+        <button type="button" data-ct-view="diagnostics" aria-pressed="false"><span aria-hidden="true">⌁</span>Diagnostics</button>
+        <div class="ctRailBottom"><span class="ctKicker">PROTOCOL</span><b>MT5</b><small>PRIVATE GROUP</small></div>
+      </aside>
+      <main class="ctDesk" id="ctOverview" aria-label="Monitor de ejecución">
+        <div class="ctDeskHeader"><div><span class="ctKicker">01 / OPERATIONS DESK</span><h3 id="ctEngineTitle">Replication monitor</h3></div><span class="ctDataTag">DATOS DEL AGENTE</span></div>
+        <div class="ctMasterStrip"><span class="ctRoleIcon">M</span><div class="ctMasterInfo"><span class="ctKicker">SOURCE / MASTER</span><strong id="ctMasterName">Sin configurar</strong><small id="ctMasterServer">—</small></div><span id="ctMasterMode" class="ctPill">Sin confirmar</span><button class="ctLinkButton" type="button" data-ct-view="master">Editar ↗</button></div>
+        <div class="ctBus"><span></span><b>REPLICATION BUS</b><span></span></div>
+        <div class="ctMatrixHeader"><div><span class="ctKicker">02 / DESTINATIONS</span><h3>Follower matrix</h3></div><button type="button" class="ctLinkButton" data-ct-view="followers">Gestionar cuentas ↗</button></div>
+        <div class="ctTableWrap"><table><thead><tr><th>Cuenta</th><th>Servidor</th><th>Lot ×</th><th>Máx.</th><th>Estado</th></tr></thead><tbody id="ctStatusRows"></tbody></table></div>
+        <div class="ctDeskFoot"><div><span class="ctKicker">GUARDADAS</span><strong id="ctCount">—</strong></div><div><span class="ctKicker">HABILITADAS</span><strong id="ctEnabledCount">—</strong></div><div><span class="ctKicker">LATENCIA</span><strong>— <small>ms</small></strong><small>Sin telemetría</small></div></div>
+        <div class="ctNotice"><strong>RISK GATE / PROTECCIÓN</strong><p>Solo nuevas posiciones con SL válido. Se aplican límites de riesgo, volumen y spread. Pausar detiene entradas y seguimiento; las posiciones conservan su SL/TP del bróker.</p></div>
+      </main>
+      <aside class="ctInspector" aria-label="Inspector de configuración">
+        <div class="ctInspectorHead"><span class="ctKicker">CONFIGURATION / INSPECTOR</span><h3 id="ctInspectorTitle">Workspace status</h3></div>
+        <div id="ctMonitorPanel" class="ctInspectorBody" data-ct-panel="monitor"><div class="ctInspectorStatus"><span class="ctKicker">VPS / HEARTBEAT</span><strong id="ctAgent">Sin comprobar</strong><small id="ctUpdated"></small></div><div class="ctInspectorGuide"><span class="ctKicker">SETUP SEQUENCE</span><button type="button" data-ct-view="master">01 <span>Configurar Master</span> →</button><button type="button" data-ct-view="followers">02 <span>Receptoras y riesgo</span> →</button><button type="button" data-ct-view="execution">03 <span>Seleccionar modo</span> →</button><button type="button" data-ct-view="diagnostics">04 <span>Diagnóstico VPS</span> →</button></div><p>Configura y guarda el grupo antes de iniciar el agente. La confirmación de pausa es necesaria antes de comenzar el copiado.</p></div>
+        <form id="ctForm" hidden>
+          <fieldset id="ctEditor"><legend class="ctVisuallyHidden">Configuración de Copy Trade</legend>
+            <section id="ctMasterPanel" class="ctInspectorBody" data-ct-panel="master" hidden><span class="ctKicker">SOURCE / ACCOUNT</span><p>Terminal MT5 independiente. Usa el número y servidor exactos de la sesión abierta en Windows.</p><div id="ctMaster" class="ctGrid"></div></section>
+            <section id="ctFollowerPanel" class="ctInspectorBody" data-ct-panel="followers" hidden><div class="ctInspectorInline"><span class="ctKicker">DESTINATION / RISK</span><button type="button" class="btn secondary" id="ctAdd">+ Cuenta</button></div><p>Multiplicador 1.00 = mismo volumen de origen, sujeto a los límites. Cada receptora tiene sus propias reglas.</p><div id="ctFollowers"></div></section>
+            <section id="ctExecutionPanel" class="ctInspectorBody" data-ct-panel="execution" hidden><span class="ctKicker">EXECUTION / MODE</span><label>Modo del grupo<select id="ctMode"><option value="paper">Simulación · sin órdenes</option><option value="demo">Demo · solo cuentas demo</option></select></label><p>El motor no admite cuentas reales receptoras. Las credenciales permanecen en MetaTrader. Guarda los cambios con el grupo pausado.</p><p>La pausa no cierra posiciones y detiene también el seguimiento.</p></section>
+          </fieldset>
+          <div class="ctSaveBar"><small>Guardar deja el grupo pausado.</small><button type="submit" class="btn" id="ctSave">Guardar ajustes</button></div>
+        </form>
+        <section id="ctConnectionPanel" class="ctInspectorBody" data-ct-panel="diagnostics" hidden><span class="ctKicker">WINDOWS / FAST BETA</span><p>Usa terminales diferentes del sincronizador de estadísticas. Abre CMD en la instalación del motor:</p><code>%LOCALAPPDATA%\OLFXCopyEngineFast\app</code><code>"..\venv\Scripts\python.exe" diagnostico.py --terminals</code><p>Verifica las identidades y el modo de las cuentas. Inicia el agente y espera la confirmación de pausa. El detalle de latencia y errores de ejecución permanece en la VPS.</p><p>Sin conexión no se deben interpretar posiciones como cerradas.</p></section>
+      </aside>
+    </div>
+    <footer class="ctStatusBar"><span>OLFX / PRIVATE EXECUTION</span><p id="ctFeedback" class="ctFeedback" role="status" aria-live="polite"></p><span>ESTADO / 5s EN VISTA</span></footer>
+  </div>
+</section>
 
     <section id="notificationsPage" class="page hidden" aria-labelledby="pushPageTitle">
       <header class="pushPageHeader"><div><span class="pushEyebrow">OLON / SIEMPRE CONECTADO</span><h3 id="pushPageTitle">Notificaciones del celular</h3><p>Clases y avisos de acceso, a tiempo y en tus manos.</p></div><div class="pushHeaderIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></div></header>
@@ -1762,7 +1783,8 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./proptraderz.js?v=20261130-radar-1" defer></script>
 <script src="./olfx-gex-core.js?v=20261128-11" defer></script>
 <script src="./olfx-gex-terminal.js?v=20261128-mobile-13" defer></script>
-<script src="./copy-trade.js?v=20261202-copier-engine-1" defer></script>
+<script src="./copy-trade.js?v=20261203-standalone-3" defer></script>
+<script src="./copier-workspace.js?v=20261203-standalone-3" defer></script>
 <script src="./olon-own-connect.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./mt5-live.js?v=20261114-live-calendar-1" defer></script>
 <script src="./student-dashboard.js?v=20261130-range-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261202-covers-3" defer></script></body>
