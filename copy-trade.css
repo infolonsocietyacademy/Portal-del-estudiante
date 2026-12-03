@@ -96,3 +96,21 @@
 #copyTradePage .ctVisuallyHidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:1050px){#copyTradePage .ctWorkspace{grid-template-columns:104px minmax(0,1fr)}#copyTradePage .ctInspector{grid-column:2;border-left:0;border-top:1px solid var(--ct-edge)}#copyTradePage .ctRail{grid-row:1/3}#copyTradePage .ctGrid{grid-template-columns:repeat(2,minmax(0,1fr))}#copyTradePage .ctGrid label:last-child{grid-column:1/-1}}
 @media(max-width:650px){#copyTradePage .ctTop,#copyTradePage .ctCommand{flex-wrap:wrap;padding:12px}#copyTradePage .ctTopRight{align-items:flex-start}#copyTradePage .ctWorkspace{display:block;min-height:0}#copyTradePage .ctRail{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--ct-edge);padding:0;gap:0}#copyTradePage .ctRailHeading,#copyTradePage .ctRailBottom{display:none}#copyTradePage .ctRail button{flex:1 1 auto;justify-content:center;border-left:0;border-bottom:2px solid transparent;padding:9px 6px;font-size:11px}#copyTradePage .ctRail button[aria-pressed=true]{border-bottom-color:var(--ct-accent)}#copyTradePage .ctDesk{padding:12px}#copyTradePage .ctMasterStrip{flex-wrap:wrap}#copyTradePage .ctStatusBar{flex-wrap:wrap}#copyTradePage .ctStatusBar>span{white-space:normal}#copyTradePage .ctGrid{grid-template-columns:minmax(0,1fr)}}
+
+/* Dedicated route: keep the authenticated shell mounted, hide only unrelated chrome. */
+body.olfxCopierStandalone{background:#090d12!important;overflow-x:hidden}
+body.olfxCopierStandalone #portal.ctWorkspacePath,
+body.olfxCopierStandalone #portal .ctWorkspacePath{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;padding:0!important;position:static!important;transform:none!important;overflow:visible!important;min-height:0!important;height:auto!important;grid-template-columns:none!important}
+body.olfxCopierStandalone #portal .ctWorkspacePath>:not(.ctWorkspacePath):not(#copyTradePage),
+body.olfxCopierStandalone #portal.ctWorkspacePath>:not(.ctWorkspacePath):not(#copyTradePage){display:none!important}
+body.olfxCopierStandalone #copyTradePage:not(.hidden){display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;min-height:100dvh!important}
+body.olfxCopierStandalone #copyTradePage .ctTerminal{min-height:100dvh;display:flex;flex-direction:column;border:0;border-radius:0}
+body.olfxCopierStandalone #copyTradePage .ctWorkspace{flex:1;grid-template-columns:180px minmax(0,1fr) minmax(320px,28%);min-height:calc(100dvh - 180px)}
+body.olfxCopierStandalone #copyTradePage .ctTop{padding:24px 30px}
+body.olfxCopierStandalone #copyTradePage .ctDesk{padding:28px}
+body.olfxCopierStandalone #copyTradePage .ctRail button{font-size:13px;padding:15px 14px}
+body.olfxCopierStandalone #copyTradePage .ctInspectorBody{padding:20px}
+#copyTradePage .ctReturnPortal{color:#d9e5ef;text-decoration:none;font-size:12px;font-weight:600;padding:7px 10px;border:1px solid var(--ct-edge);background:#18212a}
+#copyTradePage .ctReturnPortal:hover,#copyTradePage .ctReturnPortal:focus-visible{color:var(--ct-accent);outline:1px solid var(--ct-accent)}
+@media(max-width:1100px){body.olfxCopierStandalone #copyTradePage .ctWorkspace{grid-template-columns:140px minmax(0,1fr)}body.olfxCopierStandalone #copyTradePage .ctInspector{grid-column:2;grid-row:2;border-top:1px solid var(--ct-edge);border-left:0}body.olfxCopierStandalone #copyTradePage .ctRail{grid-row:1/3}}
+@media(max-width:650px){body.olfxCopierStandalone #copyTradePage .ctWorkspace{display:block;min-height:0}body.olfxCopierStandalone #copyTradePage .ctTop,body.olfxCopierStandalone #copyTradePage .ctDesk{padding:14px}body.olfxCopierStandalone #copyTradePage .ctRail button{padding:10px 6px;font-size:11px}}
