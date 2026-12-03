@@ -1,0 +1,215 @@
+/* Copy Engine's actual layout, applied to the existing portal nodes. */
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const make = (tag, cls, text) => {
+    const node = document.createElement(tag);
+    node.className = cls;
+    if (text) node.textContent = text;
+    return node;
+  };
+  function brand(caption) {
+    const link = make('a', 'ctBrand');
+    link.href = './index.html';
+    link.setAttribute('aria-label', 'OLFX · ' + caption);
+    link.innerHTML = '<span>OLF<b>X</b><i></i></span><small>' + caption + '</small>';
+    return link;
+  }
+  function routeButton(text, page, cls = 'btn') {
+    const button = make('button', cls, text);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      const nav = document.querySelector('#sidebar [data-page="' + page + '"]');
+      window.showPage?.(page, nav);
+    });
+    return button;
+  }
+  function student() {
+    const dashboard = $('dashboard');
+    if (!dashboard?.classList.contains('olSummaryFocused') || dashboard.dataset.copyLayout) return;
+    dashboard.dataset.copyLayout = 'ready';
+    const workspace = make('div', 'ctWorkspace portalCopyWorkspace');
+    const inspector = make('aside', 'ctInspector portalCopyInspector');
+    inspector.setAttribute('aria-label', 'Mi cuenta y acceso');
+    const layout = make('div', 'ctLayout portalCopyLayout');
+    const welcome = $('portalWelcomeCard');
+    const metrics = $('olonSummaryKPIs');
+    const account = $('olonSummaryMT5');
+    const goals = $('olonSummaryGoals');
+    const license = $('vipPayment');
+    if (!welcome || !metrics || !account || !goals || !license) return;
+
+    // The same metric strip used above the master account in Copy Engine.
+    const grid = metrics.querySelector('.olSummaryKPIGrid');
+    grid.classList.add('ctMetrics');
+    for (const [index, metric] of [...grid.children].entries()) {
+      const copy = make('div', 'portalCopyMetricValue');
+      copy.append(...metric.childNodes);
+      const icon = make('span', 'ctMetricIcon');
+      icon.setAttribute('aria-hidden', 'true');
+      const paths = [
+        '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M7 6V4h10v2M3 11h18"/>',
+        '<path d="M3 17l6-6 4 3 8-10M15 4h6v6"/>',
+        '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+        '<path d="M2 12h5l3-8 4 16 3-8h5"/>'
+      ];
+      icon.innerHTML = '<svg viewBox="0 0 24 24">' + paths[index] + '</svg>';
+      metric.append(icon, copy);
+    }
+    const note = $('olonSummaryConnectionNotice');
+    metrics.replaceChildren(grid);
+    if (note) metrics.append(note);
+    workspace.append(metrics);
+
+    // Reuse the real welcome/profile and license controls; no duplicate IDs.
+    inspector.append(license);
+    welcome.classList.add('ctMasterStrip');
+    const avatar = welcome.querySelector('.profileHeroAvatar');
+    if (avatar) { avatar.classList.add('ctMasterAvatar'); welcome.prepend(avatar); }
+    const identity = welcome.querySelector('.welcomeHeroContent');
+    identity?.classList.add('ctMasterIdentity');
+    if (identity) identity.prepend(make('span', 'ctMasterLabel', 'Tu espacio personal'));
+    welcome.append(routeButton('Ver cuentas', 'metaapiAccountsPage', 'ctTextButton'));
+    workspace.append(welcome);
+
+    account.classList.add('portalCopyAccount');
+    inspector.prepend(account);
+    inspector.append(goals);
+    for (const id of ['olonSummaryGrowth', 'olonSummaryCalendar', 'olonSummaryRanking', 'olonSummaryQuickLinks']) {
+      const section = $(id);
+      if (section) { section.classList.add('portalCopySection'); workspace.append(section); }
+    }
+    // Any added functional dashboard modules remain visible in the workspace.
+    for (const child of [...dashboard.children]) if (child !== metrics) workspace.append(child);
+    layout.append(workspace, inspector);
+    dashboard.replaceChildren(layout);
+  }
+  function navigation() {
+    const sidebar = $('sidebar');
+    if (!sidebar || sidebar.dataset.copyLayout) return;
+    sidebar.dataset.copyLayout = 'ready';
+    sidebar.classList.add('ctSidebar');
+    const top = sidebar.querySelector('.portalSidebarTop');
+    top.querySelector('.olfxBrand')?.remove();
+    top.prepend(brand('PORTAL DEL TRADER'));
+    const eyebrow = sidebar.querySelector('.portalSidebarEyebrow');
+    eyebrow.classList.add('ctAcademy');
+    eyebrow.replaceChildren(document.createTextNode('OLON Society Academy'));
+    sidebar.querySelector('.portalNav').classList.add('ctNavigation');
+    sidebar.querySelector('.sidebarBottom')?.classList.add('ctSidebarBottom');
+    const bottom = sidebar.querySelector('.sidebarBottom');
+    if (bottom) bottom.prepend(make('p', 'portalCopyMotto', 'Tu estrategia.\nTus cuentas. Un solo lugar.'));
+    const topbar = document.querySelector('#portal .portalTopbar');
+    topbar.classList.add('ctTopbar');
+    const title = make('span', 'ctBackLink portalCopyTopTitle', 'Portal del Trader');
+    topbar.prepend(title);
+    const actions = topbar.querySelector('.portalTopActions');
+    actions.classList.add('ctTopbarRight');
+    actions.prepend(make('span', 'ctPrivate', 'Espacio privado'));
+    const heading = document.querySelector('#portal .portalPageInfo');
+    heading.classList.add('ctPageHeading');
+    const copy = make('div', 'portalCopyHeadingText');
+    copy.append(...heading.childNodes);
+    heading.append(copy, routeButton('Conectar cuenta', 'metaapiAccountsPage', 'btn portalCopyHeadingAction'));
+    heading.querySelector('.portalTopBreadcrumb').textContent = 'OLFX CONNECT';
+  }
+  function entry() {
+    const auth = $('auth');
+    if (!auth || auth.dataset.copyLayout) return;
+    auth.dataset.copyLayout = 'ready';
+    const sidebar = make('aside', 'ctSidebar portalCopyEntrySidebar');
+    sidebar.setAttribute('aria-label', 'Navegación de OLFX');
+    sidebar.append(brand('PORTAL DEL TRADER'), make('p', 'ctAcademy', 'OLON Society Academy'));
+    const nav = make('nav', 'ctNavigation');
+    const paths = ['<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>', '<path d="m2 9 10-6 10 6-10 6-10-6ZM6 12v7c4 3 8 3 12 0v-7"/>', '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M21 21v-3"/>', '<path d="M21 11a8 8 0 0 1-8 8H7l-4 3V6a3 3 0 0 1 3-3h7a8 8 0 0 1 8 8Z"/>'];
+    [...auth.querySelectorAll('.homeNav>a')].forEach((link, index) => {
+      link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + paths[index] + '</svg><span>' + link.textContent + '</span>';
+      if (!index) link.classList.add('active');
+      nav.append(link);
+    });
+    sidebar.append(nav);
+    const bottom = make('div', 'ctSidebarBottom');
+    bottom.append(make('span', 'ctDemoLabel', 'OLON SOCIETY ACADEMY'), make('p', '', 'Tu estrategia.\nTus cuentas. Un solo lugar.'), make('small', '', 'Portal del Trader · Puerto Rico'));
+    sidebar.append(bottom);
+    const shell = make('div', 'ctShell');
+    const topbar = auth.querySelector('.homeTopbar');
+    topbar.classList.add('ctTopbar');
+    topbar.querySelector('.homeBrand').remove();
+    topbar.prepend(make('span', 'ctBackLink', 'Portal del Trader'));
+    topbar.querySelector('.homeNav').classList.add('ctTopbarRight');
+    const main = auth.querySelector('.homeMain');
+    main.classList.add('copyTradePage');
+    const hero = auth.querySelector('.homeHero');
+    const pageHeading = make('div', 'ctPageHeading');
+    const title = make('div', '');
+    title.append(make('span', 'ctEyebrow', 'OLFX CONNECT'), make('h1', '', 'Tu centro de trading.'), make('p', '', 'Tu formación. Tus resultados. Todas tus herramientas bajo control.'));
+    pageHeading.append(title);
+    const layout = auth.querySelector('.homeShell');
+    layout.classList.add('ctLayout');
+    main.prepend(pageHeading);
+    hero.classList.add('ctWorkspace');
+    hero.replaceChildren();
+    const metrics = make('div', 'ctMetrics portalCopyEntryMetrics');
+    for (const [label, value, help] of [['Formación', 'Academia', 'Clases y mentoría'], ['Análisis', 'Bitácora', 'Tu rendimiento, en contexto'], ['Comunidad', 'OLON', 'Comparte tu proceso']]) {
+      const metric = make('div', ''); const copy = make('div', '');
+      copy.append(make('span', '', label), make('strong', '', value), make('small', '', help)); metric.append(copy);metrics.append(metric);
+    }
+    hero.append(metrics);
+    const strip = make('section', 'ctMasterStrip');
+    const identity = make('div', 'ctMasterIdentity');
+    identity.append(make('span', 'ctMasterLabel', 'OLON Society Academy'), make('h2', '', 'Tu siguiente paso empieza aquí.'), make('span', '', 'Entra a tu cuenta y continúa con tu proceso de trading.'));
+    strip.append(make('span', 'ctMasterAvatar', 'O'), identity);hero.append(strip);
+    const features = auth.querySelector('.homeFeatureGrid');
+    hero.append(features);
+    const login = $('homeAccess');
+    login.classList.add('ctInspector');
+    const intro = login.querySelector('.authPanelIntro');
+    intro.classList.add('ctInspectorHeader');
+    intro.querySelector('span').classList.add('ctEyebrow');
+    const tape = $('homeMarketTape');
+    const below = auth.querySelector('.homeBelow');
+    below.append(tape);
+    shell.append(topbar, main);auth.prepend(sidebar, shell);
+  }
+  function admin() {
+    const sidebar = $('olAdminSidebar');
+    if (!sidebar || sidebar.dataset.copyLayout) return;
+    sidebar.dataset.copyLayout = 'ready';sidebar.classList.add('ctSidebar');
+    sidebar.prepend(brand('ADMINISTRACIÓN'), make('p', 'ctAcademy', 'OLON Society Academy'));
+    sidebar.querySelector('.olAdminRepoNav')?.classList.add('ctNavigation');
+    document.querySelector('.olAdminWorkspaceTopbar')?.classList.add('ctPageHeading');
+    const overview = document.querySelector('[data-admin-view="adminOverviewBlock"]');
+    if (overview) {
+      const metrics = overview.querySelector('.adminWorkspaceMetrics');
+      metrics?.classList.add('ctMetrics');
+      const hero = overview.querySelector('.adminWorkspaceHero');
+      hero?.classList.add('ctMasterStrip');
+      const inspector = overview.querySelector('.adminWorkspacePanels');
+      inspector?.classList.add('ctInspector');
+      const workspace = make('div', 'ctWorkspace');
+      const layout = make('div', 'ctLayout portalCopyAdminLayout');
+      if (metrics) workspace.append(metrics);
+      if (hero) workspace.append(hero);
+      for (const child of [...overview.children]) if (child !== inspector) workspace.append(child);
+      layout.append(workspace);
+      if (inspector) layout.append(inspector);
+      overview.replaceChildren(layout);
+    }
+  }
+  function heading() {
+    const portal = $('portal');
+    const dashboard = $('dashboard');
+    const title = $('pageTitle');
+    if (title && !portal?.classList.contains('admin-mode') && !dashboard?.classList.contains('hidden')) title.textContent = 'Tu centro de trading.';
+    document.querySelector('.portalCopyHeadingAction')?.toggleAttribute('hidden', !!dashboard?.classList.contains('hidden') || portal?.classList.contains('admin-mode'));
+  }
+  function init() {
+    document.body.classList.add('portalCopyEngine');
+    navigation();entry();student();admin();heading();
+    window.addEventListener('olon:pagechange', heading);
+    window.addEventListener('olon:session', heading);
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  else init();
+})();

@@ -1,0 +1,222 @@
+/* Layout adapters only. The visual components above come from Copy Engine. */
+body.portalCopyEngine {--ct-surface:#fff;--ct-on-blue:#fff;--bg:#fff;--panel:#fff;--panel2:#f5f8fd;--line:#e7ecf4;--text:#172336;--muted:#64728a;background:var(--ct-surface)!important;color:var(--ct-ink)!important}
+body.portalCopyEngine :is(#auth,#portal) {--olfx-bg:var(--ct-surface)!important;--olfx-surface:var(--ct-surface)!important;--olfx-ink:var(--ct-ink)!important;--olfx-muted:var(--ct-muted)!important;--olfx-blue:var(--ct-blue)!important;--olfx-line:var(--ct-line)!important;--olfx-soft:#edf4ff!important;background:var(--ct-surface)!important;color:var(--ct-ink)!important}
+body.portalCopyEngine :is(#auth,#portal) * {font-family:Inter,"Segoe UI",Arial,sans-serif!important;letter-spacing:normal!important}
+body.portalCopyEngine :is(.ctBrand>span,.ctBrand>span b) {font-family:Inter,"Segoe UI",Arial,sans-serif!important;letter-spacing:-.12em!important}
+body.portalCopyEngine .ctBrand>small {font-size:.8rem!important;font-weight:750!important;letter-spacing:.19em!important;color:var(--ct-ink)!important}
+body.portalCopyEngine :is(.ctBrand>span,.ctPageHeading h1) {color:var(--ct-ink)!important}
+body.portalCopyEngine .ctPageHeading h1 {font-size:clamp(1.9rem,3.2vw,2.7rem)!important;font-weight:750!important;letter-spacing:-.055em!important}
+body.portalCopyEngine .ctSidebar {background:linear-gradient(180deg,var(--ct-surface) 50%,var(--ct-soft))!important}
+body.portalCopyEngine .ctAcademy {font-weight:400!important}
+body.portalCopyEngine :is(.ctInspector,.ctTopbar) {background:var(--ct-surface)!important}
+body.portalCopyEngine .btn {color:var(--ct-on-blue)!important}
+body.portalCopyEngine .btn.secondary {color:var(--ct-ink)!important;background:var(--ct-surface)!important}
+body.portalCopyEngine #portal :is(.portalCopyHeadingAction,.ctTextButton) {letter-spacing:normal!important}
+body.portalCopyEngine #portal:not(.hidden):not(.admin-mode) {display:block!important;grid-template-columns:none!important;padding:0!important}
+body.portalCopyEngine #portal:not(.admin-mode)>#sidebar {position:fixed!important;inset:0 auto 0 0!important;width:228px!important;min-width:228px!important;max-width:228px!important;height:100dvh!important;max-height:100dvh!important;padding:38px 20px 24px!important;z-index:40!important;overflow-y:auto!important;border-right:1px solid var(--ct-line)!important}
+body.portalCopyEngine #portal:not(.admin-mode)>main.main {margin-left:228px!important;padding:0 38px 30px!important;width:calc(100% - 228px)!important;max-width:none!important;display:block!important;overflow:visible!important;background:var(--ct-surface)!important}
+body.portalCopyEngine #sidebar .portalSidebarTop {padding:0!important;margin:0!important;border:0!important}
+body.portalCopyEngine #sidebar .portalSidebarTop>.ctBrand {padding:0 14px!important}
+body.portalCopyEngine #sidebar .ctAcademy {margin:27px 12px 38px!important;padding:22px 0 0!important;border-top:1px solid var(--ct-line)!important;display:block!important;letter-spacing:normal!important;font-size:.85rem!important;font-weight:400!important;color:var(--ct-muted)!important}
+body.portalCopyEngine #sidebar :is(.terminalToolsTitle,.cyberSidebarProfile,.portalNavGroup,.portalLiveDot) {display:none!important}
+body.portalCopyEngine #sidebar .portalBrand {position:absolute!important;right:12px!important;top:22px!important;border:0!important;padding:0!important;margin:0!important}
+body.portalCopyEngine #sidebar .ctNavigation {display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important;flex:none!important;width:100%!important}
+body.portalCopyEngine #sidebar .portalNavLink {min-height:50px!important;padding:12px 15px!important;gap:13px!important;border:0!important;border-radius:10px!important;font-size:.94rem!important;font-weight:550!important;background:transparent!important;color:#56637a!important;box-shadow:none!important}
+body.portalCopyEngine #sidebar .portalNavLink .portalNavText {font-size:.94rem!important;font-weight:550!important;line-height:1.45!important;color:inherit!important}
+body.portalCopyEngine #sidebar .portalNavLink.active {background:#eaf2ff!important;color:var(--ct-blue)!important}
+body.portalCopyEngine #sidebar .portalNavLink.active .portalNavText {font-weight:700!important}
+body.portalCopyEngine #sidebar :is(.portalNavIcon,.portalNavIcon svg) {width:22px!important;height:22px!important;color:inherit!important}
+body.portalCopyEngine #sidebar .sidebarBottom {margin-top:auto!important;padding:42px 12px 0!important;border:0!important}
+body.portalCopyEngine #sidebar .portalCopyMotto {font-size:.9rem!important;line-height:1.6!important;color:var(--ct-muted)!important;white-space:pre-line!important}
+body.portalCopyEngine #sidebar .portalAccessCard {display:none!important}
+body.portalCopyEngine #portal .portalTopbar {margin:0 -38px!important;padding:0 38px!important;height:83px!important;min-height:83px!important;border-radius:0!important;border:0!important;border-bottom:1px solid var(--ct-line)!important;box-shadow:none!important}
+body.portalCopyEngine #portal .portalTopbar :is(.terminalBrand,.terminalHeaderCover,.terminalHeaderShade,.terminalCoverButton,.cyberPortalWordmark,.cyberProfileEdit,.planBadge) {display:none!important}
+body.portalCopyEngine #portal .portalTopActions {margin-left:auto!important;gap:12px!important}
+body.portalCopyEngine #portal .portalUserPill {background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+body.portalCopyEngine #portal .profileAvatar {width:34px!important;height:34px!important;border:1px solid #dae7fb!important;border-radius:50%!important;background:#eaf2ff!important;color:var(--ct-blue)!important;box-shadow:none!important}
+body.portalCopyEngine #portal .cyberProfileCode {display:none!important}
+body.portalCopyEngine #portal .cyberProfileInfo b {font-size:.875rem!important;font-weight:600!important}
+body.portalCopyEngine #portal .ctPageHeading {display:flex!important;align-items:center!important;justify-content:space-between!important;gap:20px!important;padding:34px 0 0!important;margin:0 0 33px!important;border:0!important;background:transparent!important}
+body.portalCopyEngine #portal .ctPageHeading #pageTitle {font-size:clamp(1.9rem,3.2vw,2.7rem)!important;font-weight:750!important;letter-spacing:-.055em!important;line-height:1.15!important;margin:0 0 12px!important}
+body.portalCopyEngine #portal .ctPageHeading #pageSubtitle {font-size:.94rem!important;color:var(--ct-muted)!important;margin:0!important}
+body.portalCopyEngine #portal .portalTopBreadcrumb {display:block!important;font-size:.75rem!important;font-weight:750!important;letter-spacing:.12em!important;color:#577196!important;margin-bottom:10px!important}
+body.portalCopyEngine #portal #olonMarketTape {display:none!important}
+body.portalCopyEngine #portal #dashboard.olSummaryFocused:not(.hidden) {display:block!important;padding:0!important;gap:0!important}
+body.portalCopyEngine #portal .portalCopyLayout {grid-template-columns:minmax(0,1fr) 340px!important;gap:28px!important;align-items:start!important}
+body.portalCopyEngine #portal .portalCopyWorkspace {min-width:0!important}
+body.portalCopyEngine #portal .portalCopyInspector {padding:25px 23px!important;border:1px solid var(--ct-line)!important;border-radius:18px!important;background:var(--ct-surface)!important;box-shadow:0 10px 36px #17376406!important}
+body.portalCopyEngine #portal #olonSummaryKPIs {background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important;margin:0 0 20px!important}
+body.portalCopyEngine #portal #olonSummaryKPIs .ctMetrics {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:0!important;margin:7px 0 16px!important}
+body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI {display:flex!important;flex-direction:row!important;gap:10px!important;min-height:0!important;align-items:flex-start!important;padding:0 12px!important;border:0!important;border-right:1px solid var(--ct-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+body.portalCopyEngine #portal .portalCopyMetricValue {min-width:0!important;flex:1!important}
+body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI:first-child {padding-left:0!important}
+body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI:last-child {border-right:0!important;padding-right:0!important}
+body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI strong {display:block!important;margin:5px 0!important;font-size:1.9rem!important;line-height:1.3!important;font-weight:700!important;letter-spacing:-.04em!important;color:var(--ct-ink)!important;overflow-wrap:anywhere!important}
+body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI span:not(.ctMetricIcon) {display:block!important;font-size:.85rem!important;line-height:1.5!important;color:var(--ct-muted)!important}
+body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI.negative strong {color:#b33038!important}
+body.portalCopyEngine #portal #olonSummaryConnectionNotice {font-size:.75rem!important;line-height:1.6!important;color:var(--ct-muted)!important;margin:0!important}
+body.portalCopyEngine #portal #portalWelcomeCard {display:flex!important;align-items:center!important;gap:15px!important;min-height:0!important;padding:23px 20px!important;margin:0 0 32px!important;border:1px solid #dbe9ff!important;border-radius:14px!important;background:linear-gradient(115deg,#eef5ff,#e2efff 68%,#cce1ff)!important;box-shadow:none!important;overflow:hidden!important}
+body.portalCopyEngine #portal #portalWelcomeCard::after {display:block!important}
+body.portalCopyEngine #portal #portalWelcomeCard :is(.cyberWelcomeIdentity,.cyberBlinkCaret,.profileHeroCover) {display:none!important}
+body.portalCopyEngine #portal #portalWelcomeCard .ctMasterAvatar {display:grid!important;width:52px!important;height:52px!important;flex:none!important;margin:0!important;border:0!important;background:linear-gradient(135deg,#1b72ff,#0644dc)!important;color:#fff!important;box-shadow:0 5px 16px #075bff25!important}
+body.portalCopyEngine #portal #portalWelcomeCard .ctMasterIdentity {flex:1!important;min-width:0!important;padding:0!important;display:block!important}
+body.portalCopyEngine #portal #portalWelcomeCard .ctMasterLabel {font-size:.75rem!important;color:#0b57ce!important;font-weight:650!important}
+body.portalCopyEngine #portal #portalWelcomeText {font-size:1.1rem!important;line-height:1.4!important;margin:0 0 6px!important;font-weight:700!important;color:#172336!important}
+body.portalCopyEngine #portal .welcomeSub {font-size:.8rem!important;line-height:1.6!important;color:#567094!important;margin:0!important}
+body.portalCopyEngine #portal :is(.portalCopySection,.portalCopyAccount,#olonSummaryGoals) {padding:0!important;margin:0 0 30px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+body.portalCopyEngine #portal .portalCopySection>.olSummaryBlockHeader {border:0!important;margin-bottom:15px!important;padding:0!important;gap:15px!important}
+body.portalCopyEngine #portal .olSummaryBlockHeader h3 {font-size:1.2rem!important;font-weight:700!important;letter-spacing:-.035em!important;margin:0 0 6px!important}
+body.portalCopyEngine #portal .olSummaryBlockHeader p {font-size:.85rem!important;line-height:1.6!important;color:var(--ct-muted)!important;margin:0!important}
+body.portalCopyEngine #portal .olSummaryDetail {border:0!important;background:transparent!important;color:var(--ct-blue)!important;box-shadow:none!important;font-size:.8rem!important;padding:8px!important;min-height:44px!important}
+body.portalCopyEngine #portal .olSummaryGrowthBlock .chartBox {padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+body.portalCopyEngine #portal .olGrowthBalance {margin:15px 0!important}
+body.portalCopyEngine #portal .olGrowthBalance>strong {font-size:2.3rem!important;line-height:1.1!important;color:var(--ct-ink)!important}
+body.portalCopyEngine #portal .olGrowthPlot {height:270px!important}
+body.portalCopyEngine #portal .olGrowthCaption {color:var(--ct-muted)!important;border-color:var(--ct-line)!important;font-size:.75rem!important;line-height:1.6!important}
+body.portalCopyEngine #portal .olGrowthPeriods {max-width:310px!important;border:0!important;border-radius:8px!important;background:#f3f6fb!important;padding:4px!important}
+body.portalCopyEngine #portal .olGrowthPeriods button {background:transparent!important;color:var(--ct-muted)!important;font-size:.8rem!important;min-height:36px!important;border-radius:6px!important}
+body.portalCopyEngine #portal .olGrowthPeriods button[aria-pressed=true] {background:#fff!important;color:var(--ct-blue)!important;box-shadow:0 2px 7px #203e6910!important}
+body.portalCopyEngine #portal .portalCopyInspector>.portalCopyAccount>.olSummaryBlockHeader {display:block!important;border-bottom:1px solid var(--ct-line)!important;padding-bottom:17px!important;margin-bottom:18px!important}
+body.portalCopyEngine #portal .portalCopyInspector .olSummaryBlockHeader h3 {font-size:1.2rem!important;margin-bottom:9px!important}
+body.portalCopyEngine #portal .portalCopyInspector .olSummaryBlockHeader p {font-size:.8rem!important;line-height:1.6!important}
+body.portalCopyEngine #portal .portalCopyInspector .olSummaryMT5Top {display:flex!important;flex-wrap:wrap!important;gap:12px!important}
+body.portalCopyEngine #portal .portalCopyInspector .olSummaryMT5Status {font-size:.8rem!important;line-height:1.6!important;color:var(--ct-muted)!important}
+body.portalCopyEngine #portal .portalCopyInspector .olSummaryMT5Metrics {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0!important}
+body.portalCopyEngine #portal .portalCopyInspector .olSummaryMT5Metric {background:transparent!important;border:0!important;border-bottom:1px solid var(--ct-line)!important;border-radius:0!important;min-height:80px!important;padding:14px 5px!important}
+body.portalCopyEngine #portal .portalCopyInspector .olSummaryMT5Metric span {font-size:.75rem!important;line-height:1.5!important;color:var(--ct-muted)!important}
+body.portalCopyEngine #portal .portalCopyInspector .olSummaryMT5Metric strong {font-size:1.2rem!important;color:var(--ct-ink)!important;font-weight:650!important}
+body.portalCopyEngine #portal .portalCopyInspector .olSummaryMT5Foot {background:var(--ct-soft)!important;border:0!important;padding:14px!important;border-radius:10px!important;font-size:.75rem!important;line-height:1.7!important;color:var(--ct-muted)!important}
+body.portalCopyEngine #portal .portalCopyInspector #vipPayment {max-width:none!important;width:100%!important;flex:none!important;display:block!important;border:0!important;border-top:1px solid var(--ct-line)!important;background:transparent!important;padding:24px 0 0!important;margin:0 0 25px!important;border-radius:0!important}
+body.portalCopyEngine #portal .portalCopyInspector #olonLicenseStudentCard {background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important}
+body.portalCopyEngine #portal .portalCopyInspector .olonLicenseProfileInputRow {display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+body.portalCopyEngine #portal .portalCopyInspector .olonLicenseProfileInputRow input {flex:1 1 100%!important;width:100%!important;min-width:0!important}
+body.portalCopyEngine #portal .portalCopyInspector #olonLicenseRedeem {flex:1!important}
+body.portalCopyEngine #portal .portalCopyInspector .olSummaryGoalsGrid {grid-template-columns:1fr!important;gap:20px!important}
+body.portalCopyEngine #portal .portalCopyInspector .goalCard {border:0!important;padding:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+body.portalCopyEngine #portal .portalCopyInspector #olonSummaryGoals {padding-top:24px!important;border-top:1px solid var(--ct-line)!important;margin-bottom:0!important}
+body.portalCopyEngine #portal .olSummaryCalendarBlock .calendarCard {border:0!important;padding:0!important;box-shadow:none!important;background:transparent!important}
+body.portalCopyEngine #portal .olSummaryQuickGrid {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+body.portalCopyEngine #portal .olSummaryQuickLink {border:1px solid var(--ct-line)!important;background:var(--ct-soft)!important;border-radius:10px!important;padding:15px!important}
+/* Public page uses the same sidebar, header, metric strip and inspector. */
+body.portalCopyEngine #auth.homePremium {display:block;padding:0!important;background:var(--ct-surface)!important}
+body.portalCopyEngine #auth>.ctShell {margin-left:228px!important}
+body.portalCopyEngine #auth .homeTopbar {width:auto!important;max-width:none!important;height:83px!important;min-height:83px!important;margin:0!important;padding:0 38px!important;border-bottom:1px solid var(--ct-line)!important;border-radius:0!important;box-shadow:none!important;background:var(--ct-surface)!important}
+body.portalCopyEngine #auth .homeTopbar::before,body.portalCopyEngine #auth .homeTopbar::after {display:none!important}
+body.portalCopyEngine #auth .homeMain {width:auto!important;max-width:1900px!important;padding:34px 38px 0!important;margin:0 auto!important}
+body.portalCopyEngine #auth .homeShell {display:grid!important;grid-template-columns:minmax(0,1fr) 340px!important;gap:28px!important;padding:0!important;margin:0!important;min-height:0!important;align-items:start!important}
+body.portalCopyEngine #auth .homeHero {padding:0!important;min-width:0!important}
+body.portalCopyEngine #auth .homeLoginCard {padding:25px 23px!important;border:1px solid var(--ct-line)!important;border-radius:18px!important;box-shadow:0 10px 36px #17376406!important;background:var(--ct-surface)!important;max-width:none!important;width:100%!important}
+body.portalCopyEngine #auth .authPanelIntro {margin:0 0 18px!important;padding-bottom:17px!important;border-bottom:1px solid var(--ct-line)!important}
+body.portalCopyEngine #auth .authPanelIntro h2 {font-size:1.2rem!important;line-height:1.3!important;margin:0 0 9px!important;font-weight:700!important;letter-spacing:-.035em!important}
+body.portalCopyEngine #auth .authPanelIntro p {font-size:.8rem!important;line-height:1.6!important;margin:0!important}
+body.portalCopyEngine #auth .authPanelIntro>span {font-size:.7rem!important;letter-spacing:.09em!important;font-weight:750!important;margin-bottom:8px!important;color:#577196!important}
+body.portalCopyEngine #auth .homeFeatureGrid {display:grid!important;grid-template-columns:1fr!important;gap:0!important;margin:0!important}
+body.portalCopyEngine #auth .homeFeature {display:grid!important;grid-template-columns:40px minmax(0,1fr)!important;gap:0 15px!important;border:0!important;border-bottom:1px solid var(--ct-line)!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;padding:20px 0!important}
+body.portalCopyEngine #auth .homeFeatureIcon {grid-row:1/3!important;background:#edf4ff!important;border-radius:10px!important;display:grid!important;place-items:center!important;width:40px!important;height:40px!important;margin:0!important;border:0!important}
+body.portalCopyEngine #auth .homeFeature h3 {font-size:.95rem!important;line-height:1.5!important;margin:0 0 5px!important;font-weight:650!important;letter-spacing:-.02em!important}
+body.portalCopyEngine #auth .homeFeature p {font-size:.85rem!important;line-height:1.6!important;margin:0!important;color:var(--ct-muted)!important}
+body.portalCopyEngine #auth .homeBelow {margin-top:36px!important;padding-top:28px!important;border-top:1px solid var(--ct-line)!important}
+body.portalCopyEngine #auth .homeBelow>.homeSectionHead {display:none!important}
+body.portalCopyEngine #auth .homeInfoGrid {margin-top:0!important;gap:20px!important}
+body.portalCopyEngine #auth .homeInfoPanel {border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}
+body.portalCopyEngine #auth .homeFooter {border-top:1px solid var(--ct-line)!important}
+body.portalCopyEngine #auth .homeConsoleStrip {display:none!important}
+body.portalCopyEngine #auth .portalCopyEntryMetrics {grid-template-columns:1fr 1fr 1fr!important}
+body.portalCopyEngine #auth .portalCopyEntryMetrics strong {font-size:1.45rem!important}
+body.portalCopyEngine #auth .ctSidebarBottom p {white-space:pre-line!important}
+body.portalCopyEngine #auth .homeMarketTape {margin-top:25px!important;border:0!important;background:transparent!important;padding:0!important}
+/* Administration uses the exact Copy Engine frame as well. */
+body.portalCopyEngine #portal.admin-mode>main.main {margin-left:228px!important;width:calc(100% - 228px)!important;padding:0 38px 30px!important;background:var(--ct-surface)!important}
+body.portalCopyEngine #portal.admin-mode :is(.olAdminShell,.olAdminMain,.olAdminPageHost,.olAdminView) {display:block!important;background:var(--ct-surface)!important;padding:0!important;border:0!important}
+body.portalCopyEngine #portal.admin-mode .olAdminShell[hidden],body.portalCopyEngine #portal.admin-mode .olAdminView[hidden] {display:none!important}
+body.portalCopyEngine #portal.admin-mode .olAdminRepositoryHeader {display:none!important}
+body.portalCopyEngine #portal.admin-mode>main.main>.portalPageInfo {display:none!important}
+body.portalCopyEngine #portal.admin-mode .portalCopyAdminLayout {grid-template-columns:minmax(0,1fr) 340px!important;gap:28px!important;align-items:start!important}
+body.portalCopyEngine #portal.admin-mode .olAdminSidebar {position:fixed!important;inset:0 auto 0 0!important;width:228px!important;height:100dvh!important;max-height:100dvh!important;padding:38px 20px 24px!important;border-right:1px solid var(--ct-line)!important;overflow-y:auto!important;z-index:40!important}
+body.portalCopyEngine #portal.admin-mode .olAdminSidebar .ctAcademy {margin-bottom:26px!important}
+body.portalCopyEngine #portal.admin-mode .olAdminSidebarHeading {display:none!important}
+body.portalCopyEngine #portal.admin-mode .olAdminNavGroup {font-size:.75rem!important;letter-spacing:.04em!important;margin-top:20px!important}
+body.portalCopyEngine #portal.admin-mode .olAdminNavItem {padding:12px 15px!important;min-height:50px!important;font-size:.94rem!important;font-weight:550!important;gap:13px!important;border-radius:10px!important;color:#56637a!important;background:transparent!important}
+body.portalCopyEngine #portal.admin-mode .olAdminNavItem.active {background:#eaf2ff!important;color:var(--ct-blue)!important;font-weight:700!important}
+body.portalCopyEngine #portal.admin-mode .olAdminNavItem.active::before {display:none!important}
+body.portalCopyEngine #portal.admin-mode .olAdminWorkspaceTopbar {padding:34px 0 0!important;margin:0 0 33px!important;border:0!important;background:transparent!important}
+body.portalCopyEngine #portal.admin-mode #olAdminWorkspaceTitle {font-size:2.7rem!important;letter-spacing:-.055em!important;font-weight:750!important;color:var(--ct-ink)!important;margin:0 0 12px!important}
+body.portalCopyEngine #portal.admin-mode #olAdminWorkspaceMeta {font-size:.94rem!important;color:var(--ct-muted)!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspaceMetrics {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;border:0!important;margin:25px 0!important;padding:0!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspaceMetrics .adminMetric {padding:12px 18px!important;border:0!important;border-right:1px solid var(--ct-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;min-height:110px!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspaceMetrics .adminMetric:nth-child(3n) {border-right:0!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspaceMetrics .adminMetric b {font-size:1.9rem!important;font-weight:700!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspaceHero {padding:23px 20px!important;margin-bottom:32px!important;min-height:0!important;background:linear-gradient(115deg,#eef5ff,#e2efff 68%,#cce1ff)!important;border:1px solid #dbe9ff!important;border-radius:14px!important;box-shadow:none!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspacePanels {padding:25px 23px!important;border:1px solid var(--ct-line)!important;border-radius:18px!important;background:var(--ct-surface)!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspacePanels>.adminWorkspaceCard {padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}
+body.portalCopyEngine #portal.admin-mode #adminOverviewBlock {display:none!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspaceHero {display:block!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspaceHeroMain {display:block!important;min-width:0!important;width:100%!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspaceHeroMain h2 {font-size:1.1rem!important;line-height:1.4!important}
+body.portalCopyEngine #portal.admin-mode .adminWorkspaceHeroMain p {font-size:.85rem!important;line-height:1.6!important}
+@media(min-width:1600px){body.portalCopyEngine #portal .portalCopyLayout,body.portalCopyEngine #auth .homeShell{grid-template-columns:minmax(0,1fr) 370px!important;gap:40px!important}}
+@media(max-width:1250px) and (min-width:981px){
+ body.portalCopyEngine #portal:not(.admin-mode)>#sidebar,body.portalCopyEngine #portal.admin-mode .olAdminSidebar {width:190px!important;min-width:190px!important;max-width:190px!important;padding-left:12px!important;padding-right:12px!important}
+ body.portalCopyEngine #portal>main.main,body.portalCopyEngine #portal.admin-mode>main.main {margin-left:190px!important;width:calc(100% - 190px)!important;padding-inline:24px!important}
+ body.portalCopyEngine #portal .portalTopbar {margin-inline:-24px!important;padding-inline:24px!important}
+ body.portalCopyEngine #portal .portalCopyLayout,body.portalCopyEngine #auth .homeShell{grid-template-columns:minmax(0,1fr) 310px!important;gap:20px!important}
+ body.portalCopyEngine #portal .ctMetricIcon {display:none!important}
+}
+@media(max-width:1050px){body.portalCopyEngine #portal .portalCopyLayout{grid-template-columns:minmax(0,1fr)!important}body.portalCopyEngine #portal .portalCopyInspector{max-width:none!important}}
+@media(max-width:1200px){body.portalCopyEngine #portal.admin-mode .portalCopyAdminLayout{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:980px){
+ body.portalCopyEngine #portal:not(.admin-mode)>main.main,body.portalCopyEngine #portal.admin-mode>main.main {margin-left:0!important;width:100%!important;padding:0 24px 90px!important}
+ body.portalCopyEngine #portal .portalTopbar {margin-inline:-24px!important;padding:0 24px!important;min-height:61px!important;height:61px!important}
+ body.portalCopyEngine #portal:not(.admin-mode)>#sidebar {width:305px!important;min-width:0!important;max-width:90vw!important;padding:24px 20px!important;z-index:60!important;visibility:hidden!important;transform:translateX(-100%)!important;pointer-events:none!important}
+ body.portalCopyEngine #portal:not(.admin-mode)>#sidebar.open {visibility:visible!important;transform:none!important;pointer-events:auto!important}
+ body.portalCopyEngine #portal .ctPrivate {display:none!important}
+ body.portalCopyEngine #portal .portalCopyTopTitle {display:none!important}
+ body.portalCopyEngine #portal #portalMenuClose {display:grid!important;place-items:center!important}
+ body.portalCopyEngine #portal .ctPageHeading {align-items:flex-start!important;gap:18px!important;flex-wrap:wrap!important}
+ body.portalCopyEngine #portal #olonSummaryKPIs .ctMetrics{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ body.portalCopyEngine #portal.admin-mode .olAdminSidebar {visibility:hidden!important;transform:translateX(-100%)!important;pointer-events:none!important}
+ body.portalCopyEngine #portal.admin-mode .olAdminMenuOpen .olAdminSidebar {visibility:visible!important;transform:none!important;pointer-events:auto!important;z-index:70!important}
+ body.portalCopyEngine #auth .homeShell {grid-template-columns:minmax(0,1fr)!important}
+ body.portalCopyEngine #auth .homeLoginCard {max-width:600px!important}
+}
+@media(min-width:901px) and (max-width:980px){body.portalCopyEngine #portal.admin-mode>main.main{margin-left:190px!important;width:calc(100% - 190px)!important}body.portalCopyEngine #portal.admin-mode .olAdminSidebar{visibility:visible!important;transform:none!important;pointer-events:auto!important;width:190px!important;padding-inline:12px!important}}
+@media(max-width:650px){
+ body.portalCopyEngine #auth>.ctSidebar {position:static!important;width:100%!important;height:auto!important;padding:17px 18px 0!important;border-right:0!important}
+ body.portalCopyEngine #auth>.ctSidebar .ctAcademy,body.portalCopyEngine #auth>.ctSidebar .ctSidebarBottom {display:none!important}
+ body.portalCopyEngine #auth>.ctSidebar .ctNavigation {display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important}
+ body.portalCopyEngine #auth>.ctSidebar .ctNavigation a {display:flex!important;flex-direction:column!important;gap:5px!important;min-width:0!important}
+ body.portalCopyEngine #auth>.ctShell {margin-left:0!important}
+ body.portalCopyEngine #auth .homeTopbar{padding-inline:18px!important;height:61px!important;min-height:61px!important}
+ body.portalCopyEngine #auth .homeMain{padding:25px 18px 0!important}
+ body.portalCopyEngine #auth .homeNav{gap:8px!important}
+ body.portalCopyEngine #auth .ctPageHeading h1{font-size:2rem!important}
+ body.portalCopyEngine #portal:not(.admin-mode)>main.main{padding-inline:18px!important}
+ body.portalCopyEngine #portal .portalTopbar{margin-inline:-18px!important;padding-inline:18px!important}
+ body.portalCopyEngine #portal .ctPageHeading #pageTitle{font-size:2rem!important}
+ body.portalCopyEngine #portal .ctPageHeading>.btn{width:100%!important}
+ body.portalCopyEngine #portal #olonSummaryKPIs .ctMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:22px 0!important}
+ body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI:nth-child(2){border-right:0!important}
+ body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI:nth-child(3){padding-left:0!important}
+ body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI:last-child{grid-column:auto!important;padding:0 12px!important;background:transparent!important;border:0!important}
+ body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI:last-child>.portalCopyMetricValue{display:block!important}
+ body.portalCopyEngine #portal #portalWelcomeCard{display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;align-items:start!important;padding:19px 15px!important;gap:12px!important}
+ body.portalCopyEngine #portal #portalWelcomeCard .ctMasterAvatar{grid-column:1!important;grid-row:1!important;width:43px!important;height:43px!important;align-self:start!important}
+ body.portalCopyEngine #portal #portalWelcomeCard .ctMasterIdentity{grid-column:2!important;grid-row:1!important;width:auto!important;max-width:none!important}
+ body.portalCopyEngine #portal #portalWelcomeCard .ctTextButton{grid-column:2!important;justify-self:start!important;margin:0!important;padding:0!important;min-height:30px!important}
+ body.portalCopyEngine #portal .portalCopyInspector{padding:20px 17px!important;border-radius:13px!important}
+ body.portalCopyEngine #portal .olSummaryBlockHeader{flex-wrap:wrap!important;align-items:flex-start!important}
+ body.portalCopyEngine #portal #olonSummaryKPIs .olSummaryKPI strong{font-size:1.7rem!important}
+ body.portalCopyEngine #portal .ctMetricIcon {display:none!important}
+ body.portalCopyEngine #portal .portalCopyLayout{gap:24px!important}
+ body.portalCopyEngine #portal.admin-mode #olAdminWorkspaceTitle{font-size:2rem!important}
+ body.portalCopyEngine #portal.admin-mode .adminWorkspaceMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body.portalCopyEngine #auth .portalCopyEntryMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+/* Keep an explicitly selected dark appearance readable without changing layout. */
+body.portalCopyEngine.atlas-dark{--ct-surface:#152033;--ct-ink:#eaf0fa;--ct-muted:#a3b1c7;--ct-line:#2b394d;--ct-soft:#0e1726}
+body.portalCopyEngine.atlas-dark :is(#sidebar .portalNavLink,.olAdminNavItem){color:var(--ct-muted)!important}
+body.portalCopyEngine.atlas-dark :is(#sidebar .portalNavLink.active,.olAdminNavItem.active){background:#1c3152!important;color:#80b1ff!important}
+body.portalCopyEngine.atlas-dark .ctBrand>span{color:var(--ct-ink)!important}
+body.portalCopyEngine.atlas-dark .ctBrand>small{color:var(--ct-ink)!important}
+body.portalCopyEngine.atlas-dark :is(#auth,#portal) .ctEyebrow{color:var(--ct-muted)!important}
+body.portalCopyEngine :is(#auth.hidden,#portal.hidden),body.portalCopyEngine .portalCopyHeadingAction[hidden]{display:none!important}
