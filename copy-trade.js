@@ -123,6 +123,13 @@
  }
  function init(){
   if(started)return;started=true;
+  page.querySelectorAll('[data-ct-jump]').forEach(button=>button.addEventListener('click',()=>{
+   const target=$(button.dataset.ctJump);
+   if(!target||!page.contains(target))return;
+   if(target.tagName==='DETAILS')target.open=true;
+   target.scrollIntoView?.({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?'auto':'smooth'});
+  }));
+
   $('ctAdd').addEventListener('click',()=>{if($('ctFollowers').children.length>=20){notice('Máximo de 20 receptoras',true);return;}addFollower(follower());dirty=true;controls();});
   $('ctForm').addEventListener('input',()=>{dirty=true;controls();});
   $('ctForm').addEventListener('change',()=>{dirty=true;controls();});
