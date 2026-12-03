@@ -100,3 +100,16 @@ test('the managed portal selects connected accounts and saves no terminal paths 
   assert.equal(JSON.stringify(saved).includes('terminal_path'),false);
  }finally{w.close();}
 });
+test('service connection activity appears even before any group is saved',async()=>{
+ const html=fs.readFileSync('copy-trade.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+ const dom=new JSDOM(html,{url:'https://portal.test',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,d=w.document;
+ try{
+  w.currentUser={id:owner};d.getElementById('copyTradePage').classList.remove('hidden');
+  w.supabaseClient={functions:{invoke:async()=>({data:{group:null,accounts:[],runtime:null,agentPaired:true,service:{last_seen_at:new Date().toISOString()}}})}};
+  w.eval(fs.readFileSync('copy-trade.js','utf8'));await tick();
+  assert.match(d.getElementById('ctAgent').textContent,/Servicio de copia conectado/);
+  assert.match(d.getElementById('ctActivityList').textContent,/Servicio de copia conectado/);
+  assert.equal(d.getElementById('ctCount').textContent,'0');
+  assert.equal(d.querySelectorAll('[name=terminal_path]').length,0);
+ }finally{w.close();}
+});

@@ -157,7 +157,7 @@
   }
   if(!followers.length){const row=document.createElement('tr'),cell=text('td','Todavía no hay receptoras guardadas. Configura tus cuentas para comenzar.');cell.colSpan=5;cell.className='ctEmpty';row.append(cell);rows.append(row);
   }
-  if(standalone){const key=JSON.stringify([group?.revision,group?.paused,online,applied,r?.state,r?.followers]);if(key!==activityKey){activityKey=key;if(group)recordActivity($('ctState').textContent+' · '+(online?'Agente conectado':'Agente sin confirmar'));}}
+  if(standalone){const key=JSON.stringify([group?.revision,group?.paused,online,serviceOnline,applied,r?.state,r?.followers]);if(key!==activityKey){activityKey=key;if(group)recordActivity($('ctState').textContent+' · '+(online?'Grupo conectado':'Grupo sin confirmar'));else if(managed)recordActivity(serviceOnline?'Servicio de copia conectado. Selecciona tus cuentas para configurar el grupo.':'Esperando la conexión del servicio de copia.');}}
  }
  async function invoke(body){
   if(typeof supabaseClient==='undefined')throw Error('Inicia sesión en el portal');
