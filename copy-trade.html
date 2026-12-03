@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex,nofollow">
+  <title>OLFX Copy Engine · Tu centro de copia</title>
+  <link rel="icon" href="./assets/favicon.png">
+  <link rel="stylesheet" href="./copy-trade-premium.css?v=20261203-fintech-1">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="./copy-trade-session.js?v=20261203-fintech-1" defer></script>
+  <script src="./copy-trade.js?v=20261203-fintech-1" defer></script>
+</head>
+<body class="ctStandalone">
+  <svg class="ctSymbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="ic-accounts" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6M21 21v-3a6 6 0 0 0-4-5"/></symbol>
+    <symbol id="ic-activity" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+    <symbol id="ic-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+    <symbol id="ic-link" viewBox="0 0 24 24"><path d="m10 14 4-4M8 16l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 1 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(1 0)"/></symbol>
+    <symbol id="ic-shield" viewBox="0 0 24 24"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8 12l3 3 5-6"/></symbol>
+    <symbol id="ic-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  </defs></svg>
+
+  <aside class="ctSidebar" aria-label="Navegación de Copy Engine">
+    <a class="ctBrand" href="./copy-trade.html" aria-label="OLFX Copy Engine"><span>OLF<b>X</b><i></i></span><small>COPY ENGINE</small></a>
+    <p class="ctAcademy">OLON Society Academy</p>
+    <nav class="ctNavigation">
+      <a href="#ctOverview" class="active" data-ct-nav="ctOverview" aria-current="page"><svg><use href="#ic-grid"/></svg>Resumen</a>
+      <a href="#ctAccounts" data-ct-nav="ctAccounts"><svg><use href="#ic-accounts"/></svg>Cuentas</a>
+      <a href="#ctActivity" data-ct-nav="ctActivity"><svg><use href="#ic-activity"/></svg>Actividad</a>
+      <a href="#ctSettings" data-ct-nav="ctSettings"><svg><use href="#ic-settings"/></svg>Configuración</a>
+    </nav>
+    <div class="ctSidebarBottom"><span class="ctDemoLabel">SIMULACIÓN / DEMO</span><p>Tu estrategia.<br>Tus cuentas. Un solo lugar.</p><a href="./index.html" class="ctPortalLink">Volver al portal</a><small>OLFX Connect</small></div>
+  </aside>
+
+  <div class="ctShell">
+    <header class="ctTopbar"><a href="./index.html" class="ctBackLink">Volver al portal</a><div class="ctTopbarRight"><span class="ctPrivate"><svg><use href="#ic-shield"/></svg>Espacio privado</span><span id="ctUserAvatar" class="ctAvatar">O</span><span id="ctUserName">Mi cuenta</span></div></header>
+    <section id="ctAuthGate" class="ctAuthGate" role="status"><span class="ctGateIcon"><svg><use href="#ic-shield"/></svg></span><h1>Preparando tu centro de copia</h1><p id="ctAuthMessage">Verificando tu sesión del Portal del Trader…</p><div class="ctActions"><button type="button" id="ctAuthRetry" class="btn" hidden>Reintentar conexión</button><a href="./index.html" class="btn secondary">Ir al portal</a></div></section>
+
+    <main id="copyTradePage" class="copyTradePage hidden" data-standalone="true" aria-labelledby="copyTradeTitle">
+      <div class="ctPageHeading" id="ctOverview"><div><span class="ctEyebrow">OLFX CONNECT</span><h1 id="copyTradeTitle">Tu centro de copia<span>.</span></h1><p>Una cuenta maestra. Todas tus conexiones bajo control.</p></div><button type="button" id="ctConfigureMaster" class="btn"><svg><use href="#ic-plus"/></svg>Configurar grupo</button></div>
+      <div class="ctLayout">
+        <div class="ctWorkspace">
+          <div class="ctMetrics" aria-label="Resumen del copiador"><div><span class="ctMetricIcon"><svg><use href="#ic-accounts"/></svg></span><div><span>Cuentas receptoras</span><strong id="ctCount">—</strong><small>Hasta 20 por grupo</small></div></div><div><span class="ctMetricIcon"><svg><use href="#ic-link"/></svg></span><div><span>Receptoras habilitadas</span><strong id="ctEnabledCount">—</strong><small>Según ajustes guardados</small></div></div><div><span class="ctMetricIcon"><svg><use href="#ic-activity"/></svg></span><div><span>Estado del copiador</span><strong id="ctState">Sin cargar</strong><small>Confirmación del agente</small></div></div></div>
+
+          <section class="ctMasterStrip" aria-label="Cuenta maestra"><span class="ctMasterAvatar">M</span><div class="ctMasterIdentity"><span class="ctMasterLabel">Cuenta maestra</span><h2 id="ctMasterName">Sin configurar</h2><span id="ctMasterServer">Añade tu cuenta de origen</span></div><div class="ctMasterMeta"><span>Modo de ejecución</span><strong id="ctMasterMode">Sin configurar</strong><span class="ctPlatformTag">MetaTrader 5</span></div><button type="button" id="ctEditMaster" class="ctTextButton">Configurar</button></section>
+
+          <section id="ctAccounts" class="ctAccountsSection" aria-labelledby="ctAccountsTitle"><div class="ctSectionHead"><div><h2 id="ctAccountsTitle">Cuentas receptoras</h2><p>Define cómo seguirá cada cuenta a la maestra.</p></div><button type="button" id="ctQuickAdd" class="btn secondary"><svg><use href="#ic-plus"/></svg>Agregar cuenta</button></div><div class="ctTableWrap"><table><thead><tr><th>Cuenta / servidor</th><th>Lotaje</th><th>Límite</th><th>Estado confirmado</th><th>Control</th></tr></thead><tbody id="ctStatusRows"></tbody></table></div><div class="ctEngineControls"><button type="button" id="ctRefresh" class="btn secondary">Actualizar</button><button type="button" id="ctPause" class="btn secondary" disabled>Pausar grupo</button><button type="button" id="ctResume" class="btn" disabled>Iniciar copia</button></div><p id="ctFeedback" class="ctFeedback" role="status" aria-live="polite"></p></section>
+
+          <section id="ctActivity" class="ctActivitySection" aria-labelledby="ctActivityTitle"><div class="ctSectionHead"><div><h2 id="ctActivityTitle">Actividad de conexión</h2><p>Estados observados durante esta sesión.</p></div><span class="ctLiveLabel">Actualización cada 5 s</span></div><ol id="ctActivityList" class="ctActivityList"><li class="ctEmpty">La actividad aparecerá al conectar tu grupo.</li></ol></section>
+          <section class="ctConnectionCard" aria-label="Conexión Windows"><span class="ctConnectionIcon"><svg><use href="#ic-link"/></svg></span><div><h3>Conexión Windows / VPS</h3><strong id="ctAgent">Sin comprobar</strong><p id="ctUpdated"></p></div><button type="button" id="ctConnectionHelp" class="ctTextButton">Ver preparación</button></section>
+          <details id="ctConnectionDetails" class="ctHelp"><summary>Preparar el agente Copy Trade</summary><p>Abre una instalación distinta de MT5 para la maestra y para cada receptora. Cada terminal debe tener su cuenta iniciada. Ejecuta el agente Copy Trade en tu Windows / VPS y conserva el emparejamiento de OLFX Connect.</p><p>Guarda el grupo en simulación y espera a que se confirme la conexión del agente antes de iniciarlo. La sincronización de estadísticas es independiente del copiador.</p></details>
+          <p class="ctModeNote"><svg><use href="#ic-shield"/></svg>Simulación y cuentas demo. Las contraseñas permanecen en MetaTrader.</p>
+        </div>
+
+        <aside id="ctSettings" class="ctInspector" aria-labelledby="ctInspectorTitle"><div class="ctInspectorHeader"><span class="ctEyebrow">PERSONALIZA TU COPIA</span><h2 id="ctInspectorTitle">Configuración de cuenta</h2><p id="ctInspectorDescription">Configura la maestra y añade tus receptoras.</p></div><form id="ctForm"><fieldset id="ctEditor"><legend class="ctVisuallyHidden">Configuración de Copy Trade</legend><div class="ctEditorTabs" role="group" aria-label="Cuenta a configurar"><button type="button" id="ctMasterTab" class="active" aria-pressed="true">Maestra</button><button type="button" id="ctFollowerTab" aria-pressed="false">Receptoras</button></div>
+            <section id="ctMasterPanel" class="ctConfigPanel"><h3>Cuenta de origen</h3><p class="ctFieldHint">Usa el número y servidor exactos de MetaTrader.</p><div id="ctMaster" class="ctGrid"></div></section>
+            <section id="ctFollowerPanel" class="ctConfigPanel" hidden><label class="ctFollowerPicker">Selecciona una receptora<select id="ctSelectedFollower" aria-label="Receptora a configurar"></select></label><div id="ctFollowers"></div><button type="button" id="ctAdd" class="btn secondary ctFullWidth">Agregar receptora</button></section>
+            <details id="ctExecutionSettings" class="ctExecutionSettings"><summary>Modo y reglas del grupo</summary><label>Modo de ejecución<select id="ctMode"><option value="paper">Simulación · sin enviar órdenes</option><option value="demo">Demo · solo cuentas demo</option></select></label><p>Solo se copian entradas nuevas con SL válido. El TP se copia cuando está definido. Las cuentas reales no están habilitadas en esta etapa.</p><p>Pausar detiene las entradas y el seguimiento. Las posiciones abiertas conservan su SL/TP en el bróker.</p></details>
+          </fieldset><div class="ctSaveBar"><button type="submit" id="ctSave" class="btn ctFullWidth">Guardar ajustes</button><p id="ctSaveHint">Guarda con el grupo pausado. El guardado no inicia la copia.</p></div></form></aside>
+      </div>
+      <footer class="ctFooter"><span>OLFX Copy Engine</span><span>OLON Society Academy · Grupo privado</span></footer>
+    </main>
+  </div>
+</body>
+</html>

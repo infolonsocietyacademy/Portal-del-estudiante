@@ -3,7 +3,9 @@
  'use strict';
  const $=id=>document.getElementById(id),page=$('copyTradePage');
  if(!page)return;
+ const standalone=page.dataset.standalone==='true';
  let owner=null,group=null,busy=false,dirty=false,seq=0,timer=null,started=false,loaded=false;
+ let selectedFollower=null,editorKind='master',activityKey='',activity=[],invalidTarget=null;
  const text=(tag,value)=>{const e=document.createElement(tag);e.textContent=value;return e;};
  const notice=(s,bad=false)=>{const e=$('ctFeedback');e.textContent=s;e.dataset.error=String(bad);};
  const userId=()=>typeof currentUser!=='undefined'?currentUser?.id:null;
@@ -22,14 +24,55 @@
   field(parent,'server','Servidor exacto',a.server,'text',{maxLength:100,placeholder:'Axi-US51-Live'});
   field(parent,'terminal_path','Ruta del terminal en Windows',a.terminal_path,'text',{placeholder:'C:\\OLFX_COPY\\MAESTRA\\terminal64.exe'});
  }
+ function selectEditor(kind,id,scroll=false){
+  if(!standalone)return;
+  editorKind=kind;
+  const boxes=[...$('ctFollowers').children];
+  if(id)selectedFollower=id;
+  if(!boxes.some(box=>box.dataset.id===selectedFollower))selectedFollower=boxes[0]?.dataset.id||null;
+  $('ctMasterPanel').hidden=kind!=='master';
+  $('ctFollowerPanel').hidden=kind!=='follower';
+  for(const box of boxes)box.hidden=box.dataset.id!==selectedFollower;
+  const picker=$('ctSelectedFollower');picker.replaceChildren();
+  for(const [index,box] of boxes.entries()){
+   const login=box.querySelector('[name=login]').value;
+   const option=text('option',login?'Cuenta '+login:'Nueva receptora '+(index+1));
+   option.value=box.dataset.id;picker.append(option);
+  }
+  if(selectedFollower)picker.value=selectedFollower;
+  picker.disabled=!boxes.length;
+  $('ctMasterTab').classList.toggle('active',kind==='master');
+  $('ctFollowerTab').classList.toggle('active',kind==='follower');
+  $('ctMasterTab').setAttribute('aria-pressed',String(kind==='master'));
+  $('ctFollowerTab').setAttribute('aria-pressed',String(kind==='follower'));
+  $('ctInspectorDescription').textContent=kind==='master'?'Configura la cuenta que origina tus operaciones.':'Ajusta el lotaje y los límites de cada receptora.';
+  if(scroll&&typeof $('ctSettings').scrollIntoView==='function')$('ctSettings').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ }
+ function recordActivity(message){
+  if(!standalone)return;
+  activity.unshift({message,at:new Date()});activity=activity.slice(0,15);
+  const list=$('ctActivityList');list.replaceChildren();
+  for(const item of activity){const li=document.createElement('li'),mark=text('span','•'),time=text('time',item.at.toLocaleTimeString('es-PR',{hour:'2-digit',minute:'2-digit'}));mark.className='ctActivityMark';time.dateTime=item.at.toISOString();li.append(mark,text('span',item.message),time);list.append(li);}
+ }
  function addFollower(f){
   const box=document.createElement('fieldset');box.className='ctFollower';box.dataset.id=f.id;
   const legend=text('legend','FOLLOWER ACCOUNT');box.append(legend);
   const heading=document.createElement('div');heading.className='ctFollowerCardHead';const marker=text('span','F');marker.className='ctRoleIcon';const title=text('strong',f.login?'Cuenta '+f.login:'Nueva cuenta receptora');heading.append(marker,title);box.append(heading);
   const fields=document.createElement('div');fields.className='ctGrid';box.append(fields);accountFields(fields,f);
-  const advanced=document.createElement('details');advanced.className='ctAdvanced';advanced.append(text('summary','Risk & Symbol Settings · Ajustes avanzados'));box.append(advanced);const risk=document.createElement('div');risk.className='ctGrid ctRiskGrid';advanced.append(risk);
-  field(risk,'lot_multiplier','Multiplicador de lotaje',f.lot_multiplier,'number',{max:'100'});
-  field(risk,'max_lots','Máximo de lotes por entrada',f.max_lots,'number',{max:'1000'});
+  let lotFields;
+  if(standalone){
+   const sizing=document.createElement('div');sizing.className='ctSizing';box.append(sizing);sizing.append(text('p','Ajustes de lotaje'));
+   const label=text('label','Cómo copiará esta cuenta'),select=document.createElement('select');select.name='lot_mode';select.setAttribute('aria-label','Cómo copiará esta cuenta');
+   for(const [value,name] of [['same','Mismo lote que la maestra'],['multiplier','Multiplicador personalizado']]){const option=text('option',name);option.value=value;select.append(option);}
+   select.value=Number(f.lot_multiplier)===1?'same':'multiplier';label.append(select);sizing.append(label);
+   lotFields=document.createElement('div');lotFields.className='ctGrid ctRiskGrid';lotFields.style.marginTop='16px';sizing.append(lotFields);
+   const multiplier=field(lotFields,'lot_multiplier','Multiplicador de lotaje',f.lot_multiplier,'number',{max:'100'});
+   const sync=()=>{multiplier.parentElement.hidden=select.value==='same';if(select.value==='same')multiplier.value='1';};
+   select.addEventListener('change',sync);sync();
+   field(lotFields,'max_lots','Límite de lotes por entrada',f.max_lots,'number',{max:'1000'});
+  }
+  const advanced=document.createElement('details');advanced.className='ctAdvanced';advanced.append(text('summary',standalone?'Límites de riesgo y símbolos':'Risk & Symbol Settings · Ajustes avanzados'));box.append(advanced);const risk=document.createElement('div');risk.className='ctGrid ctRiskGrid';advanced.append(risk);
+  if(!standalone){field(risk,'lot_multiplier','Multiplicador de lotaje',f.lot_multiplier,'number',{max:'100'});field(risk,'max_lots','Máximo de lotes por entrada',f.max_lots,'number',{max:'1000'});}
   field(risk,'max_risk_pct','Riesgo máximo por entrada (%)',f.max_risk_pct,'number',{max:'100'});
   field(risk,'max_daily_loss_pct','Límite de pérdida diaria (%)',f.max_daily_loss_pct,'number',{max:'100'});
   field(risk,'max_positions','Máximo de posiciones copiadas',f.max_positions,'number',{min:'1',max:'100',step:'1'});
@@ -39,7 +82,7 @@
   const control=text('label','Incluir esta receptora');control.className='ctCheck';
   const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.name='enabled';checkbox.checked=f.enabled;control.prepend(checkbox);box.append(control);
   const remove=text('button','Eliminar receptora');remove.type='button';remove.className='btn secondary';
-  remove.addEventListener('click',()=>{box.remove();dirty=true;controls();});const footer=document.createElement('div');footer.className='ctFollowerFooter';footer.append(control,remove);box.append(footer);$('ctFollowers').append(box);
+  remove.addEventListener('click',()=>{box.remove();dirty=true;selectEditor('follower');controls();});const footer=document.createElement('div');footer.className='ctFollowerFooter';footer.append(control,remove);box.append(footer);$('ctFollowers').append(box);
  }
  function controls(){
   const running=group&&!group.paused;
@@ -48,6 +91,11 @@
   $('ctPause').disabled=busy||!group||group.paused;
   $('ctResume').disabled=busy||!group||running||dirty;
   $('ctRefresh').disabled=busy;
+  if(standalone){
+   $('ctQuickAdd').disabled=busy||running;
+   for(const button of document.querySelectorAll('[data-ct-toggle]'))button.disabled=busy||running||dirty;
+   $('ctSaveHint').textContent=running?'Pausa el grupo para cambiar su configuración.':dirty?'Tienes cambios pendientes. Guarda para aplicarlos.':'Guarda con el grupo pausado. El guardado no inicia la copia.';
+  }
  }
  function draw(result){
   group=result.group;dirty=false;
@@ -55,6 +103,7 @@
   $('ctMaster').replaceChildren();accountFields($('ctMaster'),settings.master);
   $('ctFollowers').replaceChildren();settings.followers.forEach(addFollower);
   $('ctMode').value=group?.mode||'paper';
+  selectEditor(editorKind,selectedFollower);
   runtime(result);controls();
  }
  function runtime(result){
@@ -76,12 +125,22 @@
    const tr=document.createElement('tr');
    const labels={ok:'Correcta',paused:'Pausada',blocked:'Bloqueada · revisar VPS',error:'Error · revisar VPS'};
    const state=f.enabled?(online&&applied?labels[r.followers?.[f.id]]||'Pendiente':'Sin confirmar'):'Desactivada';
-   const first=text('td','');const icon=text('span','F');icon.className='ctMiniRole';first.append(icon,document.createTextNode(' '+String(f.login)));tr.append(first);
-   [f.server,f.lot_multiplier+'×',String(f.max_lots)].forEach(v=>tr.append(text('td',v)));
-   const td=document.createElement('td'),pill=text('span',state);pill.className='ctPill';pill.dataset.tone=state==='Correcta'?'active':state.startsWith('Error')||state.startsWith('Bloqueada')?'error':'waiting';td.append(pill);tr.append(td);rows.append(tr);
+   const first=text('td','');const icon=text('span',standalone?String(f.login).slice(-2):'F');icon.className=standalone?'ctAccountAvatar':'ctMiniRole';
+   if(standalone){const account=document.createElement('div'),identity=document.createElement('div');account.className='ctAccountCell';identity.append(text('strong','Cuenta '+f.login),text('small','MT5 · '+f.server));account.append(icon,identity);first.append(account);tr.append(first);[Number(f.lot_multiplier)===1?'Mismo lote':f.lot_multiplier+'×',String(f.max_lots)+' lotes'].forEach(v=>tr.append(text('td',v)));}
+   else{first.append(icon,document.createTextNode(' '+String(f.login)));tr.append(first);[f.server,f.lot_multiplier+'×',String(f.max_lots)].forEach(v=>tr.append(text('td',v)));}
+   const td=document.createElement('td'),pill=text('span',state);pill.className='ctPill';pill.dataset.tone=state==='Correcta'?'active':state.startsWith('Error')||state.startsWith('Bloqueada')?'error':'waiting';td.append(pill);tr.append(td);
+   if(standalone){
+    const cell=document.createElement('td'),buttons=document.createElement('div'),edit=text('button','Ajustar'),toggle=text('button',f.enabled?'Deshabilitar':'Habilitar');buttons.className='ctRowControls';
+    edit.type='button';edit.setAttribute('aria-label','Ajustar cuenta '+f.login);edit.addEventListener('click',()=>selectEditor('follower',f.id,true));
+    toggle.type='button';toggle.dataset.ctToggle=f.id;toggle.disabled=busy||!group.paused||dirty;toggle.setAttribute('aria-label',(f.enabled?'Deshabilitar':'Habilitar')+' cuenta '+f.login);
+    toggle.addEventListener('click',()=>{if(busy||!group.paused||dirty)return;selectEditor('follower',f.id,true);const checkbox=[...$('ctFollowers').children].find(box=>box.dataset.id===f.id)?.querySelector('[name=enabled]');if(checkbox){checkbox.checked=!f.enabled;dirty=true;controls();notice('Cambio pendiente. Guarda los ajustes para aplicarlo.');}});
+    buttons.append(edit,toggle);cell.append(buttons);tr.append(cell);
+   }
+   rows.append(tr);
   }
   if(!followers.length){const row=document.createElement('tr'),cell=text('td','Todavía no hay receptoras guardadas. Configura tus cuentas para comenzar.');cell.colSpan=5;cell.className='ctEmpty';row.append(cell);rows.append(row);
   }
+  if(standalone){const key=JSON.stringify([group?.revision,group?.paused,online,applied,r?.state,r?.followers]);if(key!==activityKey){activityKey=key;if(group)recordActivity($('ctState').textContent+' · '+(online?'Agente conectado':'Agente sin confirmar'));}}
  }
  async function invoke(body){
   if(typeof supabaseClient==='undefined')throw Error('Inicia sesión en el portal');
@@ -117,24 +176,40 @@
    if(action==='save'){body.settings=collect();body.mode=$('ctMode').value;}
    const result=await invoke(body);if(actor!==userId())return;
    group=result.group;draw({group,agentPaired:false});
+   recordActivity(action==='save'?'Configuración guardada; grupo pausado.':action==='pause'?'Pausa del grupo solicitada.':'Inicio del grupo solicitado.');
    notice(action==='save'?'Ajustes guardados. El grupo quedó pausado.':action==='pause'?'Pausa solicitada. Espera la confirmación del agente.':'Inicio solicitado. Espera la confirmación del agente.');
   }catch(e){if(actor===userId())notice(e.message,true);}
   finally{busy=false;controls();if(actor===userId())await load(false);}
  }
  function init(){
   if(started)return;started=true;
-  $('ctAdd').addEventListener('click',()=>{if($('ctFollowers').children.length>=20){notice('Máximo de 20 receptoras',true);return;}addFollower(follower());dirty=true;controls();});
+  $('ctAdd').addEventListener('click',()=>{if(busy||(group&&!group.paused))return;if($('ctFollowers').children.length>=20){notice('Máximo de 20 receptoras',true);return;}const f=follower();addFollower(f);dirty=true;selectEditor('follower',f.id,true);controls();});
   $('ctForm').addEventListener('input',()=>{dirty=true;controls();});
   $('ctForm').addEventListener('change',()=>{dirty=true;controls();});
-  $('ctForm').addEventListener('invalid',e=>{let el=e.target.parentElement;while(el&&el!==page){if(el.tagName==='DETAILS')el.open=true;el=el.parentElement;}},true);
+  $('ctForm').addEventListener('invalid',e=>{
+   if(standalone){
+    e.preventDefault();if(invalidTarget)return;invalidTarget=e.target;
+    queueMicrotask(()=>{const target=invalidTarget,box=target.closest('.ctFollower');selectEditor(box?'follower':'master',box?.dataset.id,true);let el=target.parentElement;while(el&&el!==page){if(el.tagName==='DETAILS')el.open=true;el=el.parentElement;}target.focus();notice('Completa o corrige «'+target.parentElement.firstChild.textContent+'» antes de guardar.',true);invalidTarget=null;});
+   }else{let el=e.target.parentElement;while(el&&el!==page){if(el.tagName==='DETAILS')el.open=true;el=el.parentElement;}}
+  },true);
   $('ctForm').addEventListener('submit',e=>{e.preventDefault();mutate('save');});
   $('ctPause').addEventListener('click',()=>mutate('pause'));
   $('ctResume').addEventListener('click',()=>mutate('resume'));
   $('ctRefresh').addEventListener('click',()=>{if(dirty){notice('Guarda tus cambios antes de actualizar',true);return;}load();});
+  if(standalone){
+   $('ctConfigureMaster').addEventListener('click',()=>selectEditor('master',null,true));
+   $('ctEditMaster').addEventListener('click',()=>selectEditor('master',null,true));
+   $('ctQuickAdd').addEventListener('click',()=>$('ctAdd').click());
+   $('ctMasterTab').addEventListener('click',()=>selectEditor('master'));
+   $('ctFollowerTab').addEventListener('click',()=>selectEditor('follower'));
+   $('ctSelectedFollower').addEventListener('change',e=>selectEditor('follower',e.target.value));
+   $('ctConnectionHelp').addEventListener('click',()=>{$('ctConnectionDetails').open=!$('ctConnectionDetails').open;});
+   for(const link of document.querySelectorAll('[data-ct-nav]'))link.addEventListener('click',()=>{for(const item of document.querySelectorAll('[data-ct-nav]')){const active=item===link;item.classList.toggle('active',active);if(active)item.setAttribute('aria-current','page');else item.removeAttribute('aria-current');}});
+  }
  }
  function visibility(){
   const id=userId(),visible=!page.classList.contains('hidden')&&!$('portal')?.classList.contains('hidden')&&!document.hidden;
-  if(id!==owner){owner=id;seq++;group=null;dirty=false;loaded=false;$('ctMaster').replaceChildren();$('ctFollowers').replaceChildren();$('ctStatusRows').replaceChildren();notice('');$('ctState').textContent='Sin cargar';$('ctAgent').textContent='';$('ctUpdated').textContent='';$('ctCount').textContent='—';$('ctEnabledCount').textContent='—';$('ctMasterName').textContent='Sin configurar';$('ctMasterServer').textContent='—';$('ctMasterMode').textContent='Sin modo configurado';delete $('ctState').dataset.tone;delete $('ctAgent').dataset.tone;}
+  if(id!==owner){owner=id;seq++;group=null;dirty=false;loaded=false;$('ctMaster').replaceChildren();$('ctFollowers').replaceChildren();$('ctStatusRows').replaceChildren();notice('');$('ctState').textContent='Sin cargar';$('ctAgent').textContent='';$('ctUpdated').textContent='';$('ctCount').textContent='—';$('ctEnabledCount').textContent='—';$('ctMasterName').textContent='Sin configurar';$('ctMasterServer').textContent='—';$('ctMasterMode').textContent='Sin modo configurado';delete $('ctState').dataset.tone;delete $('ctAgent').dataset.tone;if(standalone){selectedFollower=null;editorKind='master';activityKey='';activity=[];$('ctActivityList').replaceChildren(text('li','La actividad aparecerá al conectar tu grupo.'));$('ctSelectedFollower').replaceChildren();}}
   if(timer){clearTimeout(timer);timer=null;}
   if(!visible||!id)return;
   init();if(!loaded&&!busy)load();
@@ -143,5 +218,6 @@
  new MutationObserver(visibility).observe(page,{attributes:true,attributeFilter:['class']});
  if($('portal'))new MutationObserver(visibility).observe($('portal'),{attributes:true,attributeFilter:['class']});
  document.addEventListener('visibilitychange',visibility);
+ window.addEventListener('olfx-copy-auth',visibility);
  window.olonCopyTrade={load};visibility();
 })();
