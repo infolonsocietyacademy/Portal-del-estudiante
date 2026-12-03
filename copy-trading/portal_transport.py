@@ -12,6 +12,7 @@ from copy_bot import atomic_json
 
 ENDPOINT='https://xanhhfashgkyrvphprts.supabase.co/functions/v1/olfx-copy-control'
 ROUTE=DATA/'network-route.json'
+REGIONS=('us-east-1','us-west-2')
 _local=threading.local()
 _clients=[]
 _lock=threading.Lock()
@@ -20,9 +21,9 @@ _lock=threading.Lock()
 def _client():
     client=getattr(_local,'client',None)
     if client is None or client.is_closed:
-        client=httpx.Client(verify=True,follow_redirects=False,timeout=7,
+        client=httpx.Client(verify=True,follow_redirects=False,timeout=7,http2=not getattr(_local,'http1_only',False),
             limits=httpx.Limits(max_connections=2,max_keepalive_connections=2,keepalive_expiry=30),
-            headers={'User-Agent':'OLFXCopyVPS/managed-network-2'})
+            headers={'User-Agent':'OLFXCopyVPS/managed-network-3'})
         _local.client=client
         with _lock:_clients.append(client)
     return client
@@ -49,23 +50,25 @@ def selected_region():
     try:
         if ROUTE.stat().st_size>4096:return None
         region=json.loads(ROUTE.read_text(encoding='utf-8')).get('region')
-        return region if region=='us-west-2' else None
+        return region if region in REGIONS else None
     except (OSError,ValueError,AttributeError):return None
 
 
 def post(token,body,*,region=None,timeout=7):
     headers={'Content-Type':'application/json','x-olfx-agent-token':token}
     if region:
-        if region!='us-west-2':raise ValueError('Unsupported route')
+        if region not in REGIONS:raise ValueError('Unsupported route')
         headers['x-region']=region
     try:
         # Per-call headers prevent credential leakage between threads or callers.
         response=_client().post(ENDPOINT,content=json.dumps(body,allow_nan=False).encode('utf-8'),headers=headers,timeout=timeout)
+        _local.http_version=response.http_version
         response.raise_for_status()
         value=response.json()
         if not isinstance(value,dict) or value.get('error'):raise ValueError('Request rejected')
         return value
-    except Exception:
+    except Exception as exc:
+        if isinstance(exc,httpx.RemoteProtocolError):_local.http1_only=True
         _discard_client()
         # Do not resend: the server may already have accepted the operation.
         raise
@@ -73,35 +76,71 @@ def post(token,body,*,region=None,timeout=7):
 
 def request(token,body,*,timeout=7):
     region=selected_region()
-    if getattr(_local,'region_failed',False):region=None
+    failed_region,until=getattr(_local,'failed_route',(None,0))
+    if region==failed_region and time.monotonic()<until:region=None
     try:return post(token,body,region=region,timeout=timeout)
     except (httpx.TransportError,httpx.HTTPStatusError) as exc:
         # Future cycles can use automatic routing. Never replay the failed call.
         if region and (not isinstance(exc,httpx.HTTPStatusError) or exc.response.status_code>=500):
-            _local.region_failed=True
+            _local.failed_route=(region,time.monotonic()+60)
         raise
 
 
-def choose_region(samples):
-    auto=samples.get('automatic');near=samples.get('us-west-2')
-    if near is not None and (auto is None or near+max(10,auto*.1)<auto):return 'us-west-2'
-    return None
+def choose_region(samples,current=None,control_samples=None):
+    valid={k:v for k,v in samples.items() if isinstance(v,(int,float)) and v>=0}
+    if not valid:return current
+    preferred=current or 'automatic'
+    score=valid
+    if control_samples is not None:
+        # Do not improve the badge at the expense of the real control requests.
+        score={k:v for k,v in control_samples.items() if k in valid and isinstance(v,(int,float)) and v>=0}
+        if preferred in valid:
+            score={k:v for k,v in score.items() if valid[k]<=valid[preferred]+max(5,valid[preferred]*.05)}
+        if not score:return current
+    best=min(score,key=score.get)
+    if preferred in score and score[preferred]-score[best]<=max(10,score[preferred]*.1):
+        best=preferred
+    return None if best=='automatic' else best
 
 
-def optimize_network(token,probe=post,clock=time.perf_counter):
-    samples={}
-    for region,label in [(None,'automatic'),('us-west-2','us-west-2')]:
+def optimize_network(token,probe=post,clock=time.perf_counter,stop=None):
+    candidates=[(None,'automatic'),*[(r,r) for r in REGIONS]]
+    actions=('agent-ping','agent-roster')
+    raw={label:{action:[] for action in actions} for _,label in candidates};ready=set()
+    deadline=time.monotonic()+20
+    def cancelled():return time.monotonic()>=deadline or (stop is not None and stop.is_set())
+    # Warm each route, then interleave both ping and representative control reads.
+    for region,label in candidates:
+        if cancelled():break
         try:
-            # Exclude the first TLS handshake / cold start from warmed comparisons.
-            probe(token,{'action':'agent-ping'},region=region,timeout=3)
-            timings=[]
-            for _ in range(3):
-                start=clock();probe(token,{'action':'agent-ping'},region=region,timeout=3)
-                timings.append((clock()-start)*1000)
-            samples[label]=statistics.median(timings)
-        except Exception:samples[label]=None
-    region=choose_region(samples)
-    # Local preference only; no broker credentials or tokens are written here.
-    atomic_json(ROUTE,{'version':1,'region':region or '',
-                      'measured_at':time.time(),'median_ms':{k:round(v) if v is not None else None for k,v in samples.items()}})
+            for action in actions:probe(token,{'action':action},region=region,timeout=3)
+            ready.add(label)
+        except Exception:pass
+    for _ in range(3):
+        for region,label in candidates:
+            if cancelled():break
+            if label not in ready:continue
+            try:
+                for action in actions:
+                    if cancelled():break
+                    start=clock();probe(token,{'action':action},region=region,timeout=3)
+                    raw[label][action].append((clock()-start)*1000)
+            except Exception:ready.discard(label)
+    def medians(action):return {k:statistics.median(v[action]) if len(v[action])==3 and k in ready else None for k,v in raw.items()}
+    samples=medians('agent-ping');controls=medians('agent-roster')
+    current=selected_region()
+    region=choose_region(samples,current,controls)
+    if stop is not None and stop.is_set():return samples,current
+    atomic_json(ROUTE,{'version':2,'region':region or '',
+                      'measured_at':time.time(),'median_ms':{k:round(v) if v is not None else None for k,v in samples.items()},
+                      'control_median_ms':{k:round(v) if v is not None else None for k,v in controls.items()}})
     return samples,region
+
+
+def maintain_route(token,stop):
+    # Isolated from both the trade worker and displayed ping. No orders are sent.
+    delay=60
+    while not stop.wait(delay):
+        try:optimize_network(token,stop=stop)
+        except Exception:pass
+        delay=300

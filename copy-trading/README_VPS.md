@@ -43,3 +43,10 @@ Pausa tus grupos, descomprime el paquete actualizado y ejecuta INSTALAR_VPS.cmd 
 El motor reutiliza sesiones HTTPS independientes por hilo para el supervisor, la medición y los grupos. Mantiene los controles de autorización en cada solicitud y no reenvía automáticamente solicitudes con resultado incierto. El instalador compara la ruta automática con la región del servidor mediante tres muestras después del calentamiento. Solo elige la región del servidor si la mediana mejora más del 10% y al menos 10 ms; conserva la ruta automática cuando la diferencia es pequeña. La preferencia queda localmente sin claves. Un fallo de transporte o del servidor permite que el siguiente ciclo use la ruta automática; la solicitud fallida no se repite.
 
 La mejora real depende de la ubicación y la red de la VPS y se confirma después de actualizarla. El indicador sigue midiendo solicitudes autenticadas reales con los mismos umbrales de colores.
+
+## Rutas adaptativas y HTTP/2
+Esta versión negocia HTTP/2 cuando está disponible y conserva HTTP/1.1 como alternativa. Compara las rutas automática, costa este (Virginia) y región del servidor (Oregón) con tres muestras autenticadas intercaladas después del calentamiento. Mantiene la ruta actual cuando la diferencia no supera 10 ms o el 10%. La comparación vuelve a ejecutarse por separado cada cinco minutos; no pausa los grupos ni sustituye las mediciones reales del indicador.
+
+Un fallo de red bloquea esa solicitud; los siguientes ciclos pueden usar la ruta automática durante un minuto. No se repite ninguna solicitud con resultado incierto. Las mediciones de comparación tienen un presupuesto de tiempo y se cancelan al detener el supervisor. No se cambia la ubicación de la base de datos ni se compra infraestructura. La reducción real depende de la ruta y se confirma en la VPS después de instalar esta versión.
+
+La selección también comprueba solicitudes autenticadas de control (consulta de grupos): una ruta que reduce solo el ping pero empeora el control no se elige por ese motivo. Las medianas de ambas clases de solicitudes quedan en el diagnóstico local.

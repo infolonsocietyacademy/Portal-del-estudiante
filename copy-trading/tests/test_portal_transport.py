@@ -28,7 +28,7 @@ class TransportTests(unittest.TestCase):
         self.proxy.start()
         self.temp=tempfile.TemporaryDirectory()
         self.route=patch.object(transport,'ROUTE',Path(self.temp.name)/'network-route.json');self.route.start()
-        transport._local.client=None;transport._local.region_failed=False
+        transport._local.client=None;transport._local.failed_route=(None,0);transport._local.http1_only=False
     def tearDown(self):
         transport.close_clients();transport._local.client=None
         self.route.stop();self.temp.cleanup();self.proxy.stop()
@@ -57,10 +57,14 @@ class TransportTests(unittest.TestCase):
         for samples,want in [({'automatic':302,'us-west-2':150},'us-west-2'),({'automatic':100,'us-west-2':95},None),({'automatic':100,'us-west-2':120},None),({'automatic':None,'us-west-2':150},'us-west-2'),({'automatic':100,'us-west-2':None},None)]:
             self.assertEqual(transport.choose_region(samples),want)
     def test_optimizer_uses_three_warmed_samples_and_writes_no_credentials(self):
-        probe=Mock(return_value={'ok':True})
-        clock=Mock(side_effect=[0,.3,1,1.31,2,2.29,3,3.1,4,4.11,5,5.09])
+        elapsed=[0]
+        def record(*args,region=None,**kwargs):
+            elapsed[0]+={None:.3,'us-east-1':.15,'us-west-2':.1}[region]
+            return {'ok':True}
+        probe=Mock(side_effect=record)
+        clock=lambda:elapsed[0]
         values,region=transport.optimize_network('PRIVATE-TOKEN',probe,clock)
-        self.assertEqual(region,'us-west-2');self.assertEqual(probe.call_count,8)
+        self.assertEqual(region,'us-west-2');self.assertEqual(probe.call_count,24)
         self.assertAlmostEqual(values['automatic'],300);self.assertAlmostEqual(values['us-west-2'],100)
         self.assertNotIn('PRIVATE-TOKEN',transport.ROUTE.read_text())
         self.assertEqual(transport.selected_region(),'us-west-2')
@@ -77,3 +81,35 @@ class TransportTests(unittest.TestCase):
         _,region=transport.optimize_network('token',probe)
         self.assertIsNone(region);self.assertIsNone(transport.selected_region())
         transport.ROUTE.write_text('[]');self.assertIsNone(transport.selected_region())
+
+    def test_east_route_can_win_but_small_changes_keep_the_current_route(self):
+        self.assertEqual(transport.choose_region({'automatic':140,'us-east-1':70,'us-west-2':115},'us-west-2'),'us-east-1')
+        self.assertEqual(transport.choose_region({'automatic':105,'us-east-1':110,'us-west-2':115},'us-west-2'),'us-west-2')
+        transport.ROUTE.write_text(json.dumps({'region':'us-east-1'}));self.assertEqual(transport.selected_region(),'us-east-1')
+    def test_benchmark_interleaves_only_read_only_authenticated_probes(self):
+        probe=Mock(return_value={'ok':True})
+        transport.optimize_network('local-token',probe)
+        routes=[call.kwargs['region'] for call in probe.call_args_list]
+        self.assertEqual(routes,[None,None,'us-east-1','us-east-1','us-west-2','us-west-2']*4)
+        self.assertTrue(all(call.args[0]=='local-token' and call.args[1]['action'] in ('agent-ping','agent-roster') for call in probe.call_args_list))
+    def test_stopping_background_optimizer_preserves_current_route_and_does_not_probe(self):
+        transport.ROUTE.write_text(json.dumps({'region':'us-west-2'}))
+        stop=Mock();stop.is_set.return_value=True;probe=Mock()
+        _,region=transport.optimize_network('token',probe,stop=stop)
+        self.assertEqual(region,'us-west-2');probe.assert_not_called()
+        self.assertEqual(transport.selected_region(),'us-west-2')
+        stop.wait.return_value=True
+        with patch.object(transport,'optimize_network') as optimize:
+            transport.maintain_route('token',stop);optimize.assert_not_called()
+    def test_protocol_error_does_not_replay_request_and_allows_http1_for_future_calls(self):
+        client=Mock();client.post.side_effect=httpx.RemoteProtocolError('stream failed')
+        with patch.object(transport,'_client',return_value=client),patch.object(transport,'_discard_client'):
+            with self.assertRaises(httpx.RemoteProtocolError):transport.post('token',{'action':'agent-permit'})
+        self.assertEqual(client.post.call_count,1);self.assertTrue(transport._local.http1_only)
+
+    def test_better_ping_never_justifies_materially_slower_control_requests(self):
+        ping={'automatic':90,'us-east-1':50,'us-west-2':100}
+        control={'automatic':220,'us-east-1':400,'us-west-2':120}
+        self.assertEqual(transport.choose_region(ping,'us-west-2',control),'us-west-2')
+        control['us-east-1']=70
+        self.assertEqual(transport.choose_region(ping,'us-west-2',control),'us-east-1')
