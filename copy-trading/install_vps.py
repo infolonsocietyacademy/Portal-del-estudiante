@@ -13,7 +13,7 @@ from managed_accounts import DATA, local_config
 from copy_bot import Blocked
 
 TASK='OLFX Copy VPS'
-RUNTIME=('copy_bot.py','portal_agent.py','managed_accounts.py','copy_vps.py','windows_job.py','connection_ping.py','requirements.txt')
+RUNTIME=('copy_bot.py','portal_agent.py','managed_accounts.py','copy_vps.py','windows_job.py','connection_ping.py','portal_transport.py','requirements.txt')
 
 
 def quote_ps(value):
@@ -112,6 +112,8 @@ def install():
         print('Preparando el entorno Python de OLFX Copy...')
         venv.EnvBuilder(with_pip=True).create(env)
     subprocess.run([str(python),'-m','pip','install','--disable-pip-version-check','-r',str(app/'requirements.txt')],check=True)
+    print('Comparando rutas de conexión desde esta VPS...')
+    subprocess.run([str(python),str(app/'copy_vps.py'),'--optimize-network'],check=True)
     print('Comprobando la vinculación original y el servidor de copia...')
     subprocess.run([str(python),str(app/'copy_vps.py'),'--diagnostic'],check=True)
     started=time.time()

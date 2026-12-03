@@ -11,10 +11,10 @@ import subprocess
 import sys
 import time
 import threading
-import urllib.request
 from copy_bot import Blocked, MT5, State, atomic_json, exclusive
 from managed_accounts import DATA, DemoAuthorizationRequired, account_id, local_config, resolve_group
 from connection_ping import ping_loop
+from portal_transport import request as network_request, optimize_network
 from portal_agent import cycle
 from windows_job import WindowsChildJob
 
@@ -25,16 +25,9 @@ MAX_WORKERS=8
 
 
 def request(token, body):
-    req=urllib.request.Request(ENDPOINT,data=json.dumps(body,allow_nan=False).encode(),method='POST',
-        headers={'Content-Type':'application/json','x-olfx-agent-token':token,'User-Agent':'OLFXCopyVPS/'+VERSION})
     try:
-        with urllib.request.urlopen(req,timeout=7) as response:
-            result=json.load(response)
-        if result.get('error'):
-            raise ValueError('rejected')
-        return result
+        return network_request(token,body,timeout=7)
     except Exception as exc:
-        # Never log HTTP payloads, tokens, broker messages or decrypted passwords.
         raise Blocked('Servicio sin conexión o acceso revocado; ciclo detenido') from exc
 
 
@@ -174,9 +167,15 @@ def supervisor():
 
 def main():
     parser=argparse.ArgumentParser(description='OLFX Copy VPS - conexiones administradas')
-    parser.add_argument('--group');parser.add_argument('--diagnostic',action='store_true')
+    parser.add_argument('--optimize-network',action='store_true');parser.add_argument('--group');parser.add_argument('--diagnostic',action='store_true')
     args=parser.parse_args()
-    if args.diagnostic:
+    if args.optimize_network:
+        samples,region=optimize_network(local_config()['agent_token'])
+        for label,name in [('automatic','Ruta automática'),('us-west-2','Ruta junto al servidor')]:
+            value=samples[label]
+            print(name+': '+(str(round(value))+' ms' if value is not None else 'no disponible'))
+        print('Ruta seleccionada: '+('junto al servidor' if region else 'automática'))
+    elif args.diagnostic:
         local=local_config()
         request(local['agent_token'],{'action':'agent-presence','worker_count':0})
         print('OK: vinculación original, MT5 y servidor de copia. No se muestran credenciales.')

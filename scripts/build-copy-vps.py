@@ -4,7 +4,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 FILES=('INSTALAR_VPS.cmd','DIAGNOSTICO_VPS.cmd','AUTORIZAR_DEMO.cmd','DETENER_VPS.cmd',
-       'install_vps.py','copy_vps.py','managed_accounts.py','copy_bot.py','portal_agent.py','windows_job.py','connection_ping.py','requirements.txt','README_VPS.md')
+       'install_vps.py','copy_vps.py','managed_accounts.py','copy_bot.py','portal_agent.py','windows_job.py','connection_ping.py','portal_transport.py','requirements.txt','README_VPS.md')
 
 
 def build():

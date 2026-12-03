@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 import sys
 import time
-import urllib.request
 
+from portal_transport import request as network_request
 from copy_bot import Blocked, Engine, MT5, Paper, State, exclusive, snapshot, validate_config
 
 LOG = logging.getLogger('olfx.copy.portal')
@@ -17,16 +17,10 @@ ENDPOINT = 'https://xanhhfashgkyrvphprts.supabase.co/functions/v1/olfx-copy-cont
 
 
 def request(token, body):
-    req = urllib.request.Request(ENDPOINT, data=json.dumps(body, allow_nan=False).encode(),
-                                 headers={'Content-Type': 'application/json', 'x-olfx-agent-token': token}, method='POST')
     try:
-        with urllib.request.urlopen(req, timeout=5) as response:
-            result = json.load(response)
+        return network_request(token,body,timeout=5)
     except Exception as exc:
         raise Blocked('Portal sin conexión o solicitud rechazada; se detuvo este ciclo') from exc
-    if result.get('error'):
-        raise Blocked('El portal rechazó la solicitud; actualiza los ajustes')
-    return result
 
 
 def validate_group(group, reader_path):

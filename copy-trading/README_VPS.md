@@ -38,3 +38,8 @@ Validación de desarrollo: pruebas con intermediario simulado, controles de acce
 El portal muestra la latencia HTTPS de ida y vuelta medida por el servicio Windows hacia el servidor OLFX, incluyendo red y procesamiento del servidor. No es una medición de Mbps ni del tiempo de ejecución del bróker. Cada 5 segundos se toma una muestra; verde: menos de 100 ms, chinita: 100–250 ms, rojo: más de 250 ms. Una muestra con más de 15 segundos no muestra milisegundos. Un agente anterior muestra «Medición pendiente» hasta instalar esta actualización.
 
 Pausa tus grupos, descomprime el paquete actualizado y ejecuta INSTALAR_VPS.cmd con el usuario habitual. Conserva emparejamiento, claves y estado de operaciones. El instalador comprueba la conexión antes de confirmar. Después vuelve a iniciar los grupos que quieras utilizar.
+
+## Optimización de conexión
+El motor reutiliza sesiones HTTPS independientes por hilo para el supervisor, la medición y los grupos. Mantiene los controles de autorización en cada solicitud y no reenvía automáticamente solicitudes con resultado incierto. El instalador compara la ruta automática con la región del servidor mediante tres muestras después del calentamiento. Solo elige la región del servidor si la mediana mejora más del 10% y al menos 10 ms; conserva la ruta automática cuando la diferencia es pequeña. La preferencia queda localmente sin claves. Un fallo de transporte o del servidor permite que el siguiente ciclo use la ruta automática; la solicitud fallida no se repite.
+
+La mejora real depende de la ubicación y la red de la VPS y se confirma después de actualizarla. El indicador sigue midiendo solicitudes autenticadas reales con los mismos umbrales de colores.
