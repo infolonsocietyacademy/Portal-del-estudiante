@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="./copy-trade-premium.css?v=20261203-managed-vps-2">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./copy-trade-session.js?v=20261203-managed-vps-2" defer></script>
-  <script src="./copy-trade.js?v=20261203-managed-vps-2" defer></script>
+  <script src="./copy-trade.js?v=20261203-copy-cleanup-1" defer></script>
 </head>
 <body class="ctStandalone">
   <svg class="ctSymbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -50,8 +50,7 @@
           <section id="ctAccounts" class="ctAccountsSection" aria-labelledby="ctAccountsTitle"><div class="ctSectionHead"><div><h2 id="ctAccountsTitle">Cuentas receptoras</h2><p>Define cómo seguirá cada cuenta a la maestra.</p></div><button type="button" id="ctQuickAdd" class="btn secondary"><svg><use href="#ic-plus"/></svg>Agregar cuenta</button></div><div class="ctTableWrap"><table><thead><tr><th>Cuenta / servidor</th><th>Lotaje</th><th>Límite</th><th>Estado confirmado</th><th>Control</th></tr></thead><tbody id="ctStatusRows"></tbody></table></div><div class="ctEngineControls"><button type="button" id="ctRefresh" class="btn secondary">Actualizar</button><button type="button" id="ctPause" class="btn secondary" disabled>Pausar grupo</button><button type="button" id="ctResume" class="btn" disabled>Iniciar copia</button></div><p id="ctFeedback" class="ctFeedback" role="status" aria-live="polite"></p></section>
 
           <section id="ctActivity" class="ctActivitySection" aria-labelledby="ctActivityTitle"><div class="ctSectionHead"><div><h2 id="ctActivityTitle">Actividad de conexión</h2><p>Estados observados durante esta sesión.</p></div><span class="ctLiveLabel">Actualización cada 5 s</span></div><ol id="ctActivityList" class="ctActivityList"><li class="ctEmpty">Esperando la primera confirmación del servicio.</li></ol></section>
-          <section class="ctConnectionCard" aria-label="Conexión Windows"><span class="ctConnectionIcon"><svg><use href="#ic-link"/></svg></span><div><h3>Conexión del servicio</h3><strong id="ctAgent">Sin comprobar</strong><p id="ctUpdated"></p></div><button type="button" id="ctConnectionHelp" class="ctTextButton">Detalles del servicio</button></section>
-          <details id="ctConnectionDetails" class="ctHelp"><summary>Servicio de copia administrado</summary><p>La VPS mantiene las conexiones y prepara los terminales de tus cuentas automáticamente. Puedes cerrar el portal: el proceso continúa mientras la VPS y su sesión de Windows estén activas.</p><p>Simulación usa el acceso de lectura de las cuentas conectadas. Para ejecutar en demo se requiere autorizar esa cuenta con permiso de trading en la VPS.</p><a class="btn secondary" href="./downloads/OLFX_Copy_VPS.zip">Descargar instalador VPS</a></details>
+          <section class="ctConnectionCard" aria-label="Conexión del servicio"><span class="ctConnectionIcon"><svg><use href="#ic-link"/></svg></span><div><h3>Conexión del servicio</h3><strong id="ctAgent">Sin comprobar</strong><p id="ctUpdated"></p></div></section>
           <p class="ctModeNote"><svg><use href="#ic-shield"/></svg>Simulación y cuentas demo. Las contraseñas permanecen en MetaTrader.</p>
         </div>
 
