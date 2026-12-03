@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<link rel="stylesheet" href="./portal-fintech.css?v=20261203-olfx-1">
 <link rel="stylesheet" href="./summary-professional.css?v=20261130-range-1">
 
 <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon.png">
@@ -135,8 +136,7 @@ window.addEventListener("load", () => {
   <div class="homeCyberAmbient" aria-hidden="true"><div class="homeOrbitalGlobe"></div></div>
   <header class="homeTopbar">
     <a class="homeBrand" href="#auth" aria-label="OLON Society Academy - Inicio">
-      <img src="./assets/favicon.png" alt="" width="43" height="43">
-      <span class="homeBrandName">OLON Society <span>Academy</span></span><span class="homeBrandMeta">EDUCACIÓN · TRADING · COMUNIDAD</span>
+      <span class="olfxBrand" aria-hidden="true"><span class="olfxBrandMark">OLF<b>X</b></span><span class="olfxBrandCaption">PORTAL DEL TRADER</span></span><span class="homeBrandMeta">OLON Society Academy<br>Tu comunidad de trading</span>
     </a>
     <nav class="homeNav" aria-label="Navegación principal">
       <a href="#auth">Inicio</a>
@@ -154,10 +154,10 @@ window.addEventListener("load", () => {
   <main class="homeMain">
     <div class="authShell homeShell">
       <div class="authHero homeHero">
-        <div class="homeEyebrow">OLON SOCIETY ACADEMY</div>
-        <h1 aria-label="Portal del Trader">Portal del <em id="typewriterTrader" aria-hidden="true">Trader</em></h1>
-        <h2>Tu formación y tus resultados en un solo lugar</h2>
-        <p class="homeLead">Lleva tu bitácora de trading, consulta las próximas clases y analiza tu progreso de trading.</p>
+        <div class="homeEyebrow">BIENVENIDO A TU ESPACIO OLFX</div>
+        <h1>Todo tu trading.<br>Un solo <em>lugar.</em></h1>
+        <h2>Tus cuentas, tu formación y tu siguiente paso.</h2>
+        <p class="homeLead">Conecta con tu comunidad, analiza tus resultados y construye tu proceso con las herramientas de OLON Society Academy.</p>
         <div class="homeTraits" aria-label="Herramientas del portal">
           <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8M10 20V13M16 20V4M22 20V10"/></svg> Bitácora</span>
           <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 10 10-7 10 7-10 7-10-7Z"/><path d="M6 13v6c4 3 8 3 12 0v-6M22 10v7"/></svg> Clases</span>
@@ -207,7 +207,7 @@ window.addEventListener("load", () => {
           <div class="field"><label for="signupEmailConfirm">Confirma tu correo</label><input id="signupEmailConfirm" type="email" placeholder="Repite tu correo" autocomplete="email"><div id="emailVerifyStatus" class="emailStatus neutral">Verifica que tu correo esté escrito correctamente.</div><button type="button" class="btn secondary full verifyBtn" onclick="verifySignupEmail()">Comprobar correo</button></div>
           <div class="signupHoney" aria-hidden="true"><label for="signupWebsite">Sitio web</label><input type="text" id="signupWebsite" tabindex="-1" autocomplete="off"></div>
           <div class="signupMembership"><span>Membresía</span><strong>VIP</strong></div>
-          <button id="signupSubmitBtn" class="btn full" type="button" onclick="signup()">Enviar solicitud de acceso →</button>
+          <button id="signupSubmitBtn" class="btn full" type="button" onclick="signup()">Enviar solicitud de acceso</button>
           <div id="signupRequestResult" class="authNote" role="status" aria-live="polite" hidden></div><div class="authLegal"><div class="authLegalItem"><div class="authLegalIcon">🛡️</div><div><b>Acceso sujeto a aprobación</b><p>Enviar la solicitud no crea una cuenta de inmediato. Cuando el administrador la apruebe, te dará una contraseña temporal.</p></div></div></div>
         </div>
       </div>
@@ -261,6 +261,7 @@ window.addEventListener("load", () => {
   <button id="portalMenuBackdrop" type="button" class="portalMenuBackdrop" aria-label="Cerrar menú" tabindex="-1" hidden></button>
   <aside id="sidebar" class="sidebar portalSidebar" role="dialog" aria-labelledby="terminalToolsTitle" aria-hidden="true" tabindex="-1" inert>
     <div class="portalSidebarTop">
+      <a class="olfxBrand" href="./index.html" aria-label="OLFX · Portal del Trader"><span class="olfxBrandMark" aria-hidden="true">OLF<b>X</b></span><span class="olfxBrandCaption">PORTAL DEL TRADER</span></a>
       <div class="brand portalBrand">
         <h2 id="terminalToolsTitle" class="terminalToolsTitle">Tus herramientas</h2>
         <button id="portalMenuClose" type="button" class="portalSidebarClose" aria-label="Cerrar menú">
@@ -364,7 +365,7 @@ window.addEventListener("load", () => {
     </section>
 
       <div class="portalPageInfo terminalPageHeading">
-        <div class="portalTopBreadcrumb">PORTAL PRIVADO<span class="cyberBlinkCaret cyberBreadcrumbCaret" aria-hidden="true">_</span></div>
+        <div class="portalTopBreadcrumb">TU ESPACIO OLFX</div>
         <h2 id="pageTitle">Resumen de rendimiento</h2>
         <p id="pageSubtitle">Tu actividad y progreso en la academia.</p>
       </div>
@@ -1670,7 +1671,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./script.js?v=20261203-copy-fintech-1" defer></script>
 <script src="./olfx-games-lobby.js?v=4.5" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
-<script src="./appearance.js?v=20261109-terminal-1" defer></script>
+<script src="./appearance.js?v=20261203-olfx-1" defer></script>
 <script src="./trade-history.js?v=20261130-range-1" defer></script>
 
 

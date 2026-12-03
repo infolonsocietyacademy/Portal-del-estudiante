@@ -7,7 +7,7 @@
   const password = document.getElementById("olonChangePasswordBtn");
   const sounds = document.getElementById("soundSwitch");
   const guestKey = "olon_trader_guest_appearance";
-  const defaultStyle = {mode:"dark",accent:"#6aa7ef",text:null,font:"inter",fontSize:100};
+  const defaultStyle = {mode:"light",accent:"#075bff",text:null,font:"inter",fontSize:100};
   const fonts = {
     inter:'Inter,system-ui,-apple-system,"Segoe UI",sans-serif',
     system:'system-ui,-apple-system,"Segoe UI",sans-serif',
@@ -83,10 +83,15 @@
     body.classList.toggle("atlas-dark",theme.mode === "dark");
     document.documentElement.style.colorScheme = theme.mode;
     body.style.setProperty("--trader-accent",theme.accent);
+    const accessibleAccent = legible(theme.accent,theme.mode);
+    body.style.setProperty("--trader-custom-accent",accessibleAccent);
+    body.style.setProperty("--trader-custom-on",contrast(accessibleAccent,"#ffffff") >= 4.5 ? "#ffffff" : "#10213b");
     body.style.setProperty("--trader-accent-ink",legible(theme.accent,theme.mode));
     body.style.setProperty("--trader-accent-on",contrast(theme.accent,"#ffffff") >= 4.5 ? "#ffffff" : "#000000");
     body.style.setProperty("--trader-text",ink);
+    body.style.setProperty("--trader-custom-text",ink);
     body.style.setProperty("--trader-font",fonts[theme.font]);
+    body.style.setProperty("--trader-custom-font",fonts[theme.font]);
     body.style.setProperty("--trader-font-scale",String(theme.fontSize / 100));
     document.documentElement.style.setProperty("--trader-font-scale",String(theme.fontSize / 100));
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content",palette.surfaces[0]);

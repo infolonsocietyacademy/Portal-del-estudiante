@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <link rel="stylesheet" href="./portal-fintech.css?v=20261203-olfx-1">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101622">
@@ -17,7 +18,7 @@
       <img src="./assets/favicon.png" alt="" width="39" height="39">
       <span>OLON Society <em>Academy</em></span>
     </a>
-    <a href="./index.html" class="recoveryBack">← Regresar al portal</a>
+    <a href="./index.html" class="recoveryBack">Regresar al portal</a>
   </header>
   <main class="recoveryMain">
     <section class="recoveryCard" aria-labelledby="recoveryTitle">
@@ -28,7 +29,7 @@
       <form id="recoveryEmailForm" autocomplete="on">
         <label for="recoveryEmail">Correo electrónico registrado</label>
         <input type="email" id="recoveryEmail" name="email" autocomplete="email" placeholder="correo@ejemplo.com" required maxlength="254">
-        <button type="submit" id="recoverySendBtn" class="recoveryPrimary">Enviar enlace a mi correo →</button>
+        <button type="submit" id="recoverySendBtn" class="recoveryPrimary">Enviar enlace a mi correo</button>
         <p class="recoveryHelp">Si eres administrador, escribe el correo vinculado a tu cuenta. El nombre de usuario <b>admin</b> no es un correo electrónico.</p>
       </form>
       <details class="recoveryFallback" id="recoveryFallback">
@@ -37,7 +38,7 @@
         <form id="recoveryPastedLinkForm" autocomplete="off">
           <label for="recoveryPastedLink">Enlace copiado del correo</label>
           <textarea id="recoveryPastedLink" rows="3" maxlength="4000" placeholder="Pega aquí el enlace de recuperación..." required spellcheck="false" autocapitalize="none" autocomplete="off"></textarea>
-          <button type="submit" id="recoveryVerifyLinkBtn" class="recoveryPrimary">Verificar enlace y cambiar contraseña →</button>
+          <button type="submit" id="recoveryVerifyLinkBtn" class="recoveryPrimary">Verificar enlace y cambiar contraseña</button>
           <p class="recoveryHelp">El enlace es privado y solo sirve una vez. No lo compartas con nadie.</p>
         </form>
       </details>
@@ -46,7 +47,7 @@
         <input type="password" id="recoveryPassword" name="new-password" autocomplete="new-password" placeholder="Mínimo 12 caracteres" minlength="12" maxlength="256" required>
         <label for="recoveryPasswordConfirm">Confirmar contraseña</label>
         <input type="password" id="recoveryPasswordConfirm" name="confirm-password" autocomplete="new-password" placeholder="Repite tu contraseña" minlength="12" maxlength="256" required>
-        <button type="submit" id="recoveryUpdateBtn" class="recoveryPrimary">Guardar nueva contraseña →</button>
+        <button type="submit" id="recoveryUpdateBtn" class="recoveryPrimary">Guardar nueva contraseña</button>
         <p class="recoveryHelp">Utiliza una contraseña larga y única que no hayas usado antes.</p>
       </form>
       <p id="recoveryMessage" class="recoveryMessage" role="status" aria-live="polite" hidden></p>
