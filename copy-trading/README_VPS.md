@@ -33,3 +33,8 @@ MT5 puede requerir que habilites el trading algorítmico y el acceso de la API P
 **DIAGNOSTICO_VPS.cmd** comprueba el acceso local y al servidor sin mostrar tokens. Los registros rotan en `%LOCALAPPDATA%\OLFXCopy\logs`. **DETENER_VPS.cmd** detiene y desactiva únicamente la tarea del copiador, sin borrar cuentas, claves ni operaciones.
 
 Validación de desarrollo: pruebas con intermediario simulado, controles de acceso, cifrado y paquetes. La conexión efectiva a tus terminales Windows debe confirmarse al ejecutar el instalador; este paquete no puede instalarse a distancia desde ChatGPT ni certificar disponibilidad ininterrumpida del bróker.
+
+## Conexión en vivo
+El portal muestra la latencia HTTPS de ida y vuelta medida por el servicio Windows hacia el servidor OLFX, incluyendo red y procesamiento del servidor. No es una medición de Mbps ni del tiempo de ejecución del bróker. Cada 5 segundos se toma una muestra; verde: menos de 100 ms, chinita: 100–250 ms, rojo: más de 250 ms. Una muestra con más de 15 segundos no muestra milisegundos. Un agente anterior muestra «Medición pendiente» hasta instalar esta actualización.
+
+Pausa tus grupos, descomprime el paquete actualizado y ejecuta INSTALAR_VPS.cmd con el usuario habitual. Conserva emparejamiento, claves y estado de operaciones. El instalador comprueba la conexión antes de confirmar. Después vuelve a iniciar los grupos que quieras utilizar.

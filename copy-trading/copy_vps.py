@@ -10,9 +10,11 @@ import signal
 import subprocess
 import sys
 import time
+import threading
 import urllib.request
 from copy_bot import Blocked, MT5, State, atomic_json, exclusive
 from managed_accounts import DATA, DemoAuthorizationRequired, account_id, local_config, resolve_group
+from connection_ping import ping_loop
 from portal_agent import cycle
 from windows_job import WindowsChildJob
 
@@ -119,6 +121,8 @@ def supervisor():
     signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
     with exclusive(DATA/'managed-service.lock'), WindowsChildJob() as job:
         LOG.info('OLFX Copy VPS conectado al supervisor; simulación/demo, hasta %s grupos simultáneos.',MAX_WORKERS)
+        ping_stop=threading.Event()
+        threading.Thread(target=ping_loop,args=(token,request,ping_stop),daemon=True,name='olfx-connection').start()
         try:
             while not stopping:
                 try:
@@ -164,6 +168,7 @@ def supervisor():
                     if stopping:break
                     time.sleep(1)
         finally:
+            ping_stop.set()
             for process,_ in children.values():stop_child(process)
 
 

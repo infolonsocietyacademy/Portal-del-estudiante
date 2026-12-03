@@ -6,6 +6,7 @@
  const standalone=page.dataset.standalone==='true';
  let owner=null,group=null,busy=false,dirty=false,seq=0,timer=null,started=false,loaded=false;
  let selectedFollower=null,editorKind='master',activityKey='',activity=[],invalidTarget=null,connectedAccounts=[],managed=false,serviceState=null;
+ let connectionReadAt=0;
  const text=(tag,value)=>{const e=document.createElement(tag);e.textContent=value;return e;};
  const notice=(s,bad=false)=>{const e=$('ctFeedback');e.textContent=s;e.dataset.error=String(bad);};
  const userId=()=>typeof currentUser!=='undefined'?currentUser?.id:null;
@@ -118,9 +119,23 @@
   selectEditor(editorKind,selectedFollower);
   runtime(result);controls();
  }
+ function renderConnection(){
+  const badge=$('ctConnectionQuality');if(!badge)return;
+  const now=Date.now(),fresh=stamp=>{const age=now-Date.parse(stamp);return Number.isFinite(age)&&age>=-5000&&age<15000;};
+  const online=managed&&serviceState&&fresh(serviceState.last_seen_at)&&now-connectionReadAt<15000;
+  const valid=online&&Number.isSafeInteger(serviceState.ping_ms)&&serviceState.ping_ms>=0&&serviceState.ping_ms<=60000&&fresh(serviceState.ping_at);
+  const ms=valid?serviceState.ping_ms:null;
+  const quality=ms===null?'offline':ms<100?'excellent':ms<=250?'good':'poor';
+  const label=ms===null?(online?'Medición pendiente':'Sin conexión'):(quality==='excellent'?'Excelente':quality==='good'?'Buena':'Mala')+' · '+ms+' ms';
+  badge.dataset.quality=quality;
+  if(badge.textContent!==label)badge.textContent=label;
+  badge.title='Latencia HTTPS de ida y vuelta entre el servicio de copia y el servidor. Actualización cada 5 s.';
+ }
+ setInterval(renderConnection,1000);
  function runtime(result){
   if(Array.isArray(result.accounts))connectedAccounts=result.accounts;
-  if(result.service!==undefined)serviceState=result.service;
+  if(result.service!==undefined){serviceState=result.service;connectionReadAt=Date.now();}
+  renderConnection();
   const r=result.runtime,online=r&&Date.now()-Date.parse(r.last_seen_at)<20000;
   const applied=r&&group&&r.revision===group.revision;
   const followers=group?.settings?.followers||[],master=group?.settings?.master;
@@ -184,7 +199,7 @@
     if((group?.revision!==result.group?.revision||(!dirty&&Array.isArray(result.accounts)&&JSON.stringify(connectedAccounts)!==JSON.stringify(result.accounts)))&&!dirty){draw(result);}
     else if(group?.revision===result.group?.revision)runtime(result);
    }
-  }catch(e){if(actor===userId())notice(e.message,true);}
+  }catch(e){if(actor===userId()){connectionReadAt=0;renderConnection();notice(e.message,true);}}
  }
  async function mutate(action){
   if(busy)return;
@@ -196,7 +211,7 @@
    group=result.group;draw({group,agentPaired:false});
    recordActivity(action==='save'?'Configuración guardada; grupo pausado.':action==='pause'?'Pausa del grupo solicitada.':'Inicio del grupo solicitado.');
    notice(action==='save'?'Ajustes guardados. El grupo quedó pausado.':action==='pause'?'Pausa solicitada. Espera la confirmación del agente.':'Inicio solicitado. Espera la confirmación del agente.');
-  }catch(e){if(actor===userId())notice(e.message,true);}
+  }catch(e){if(actor===userId()){connectionReadAt=0;renderConnection();notice(e.message,true);}}
   finally{busy=false;controls();if(actor===userId())await load(false);}
  }
  function init(){
@@ -226,7 +241,7 @@
  }
  function visibility(){
   const id=userId(),visible=!page.classList.contains('hidden')&&!$('portal')?.classList.contains('hidden')&&!document.hidden;
-  if(id!==owner){owner=id;seq++;group=null;dirty=false;loaded=false;$('ctMaster').replaceChildren();$('ctFollowers').replaceChildren();$('ctStatusRows').replaceChildren();notice('');$('ctState').textContent='Sin cargar';$('ctAgent').textContent='';$('ctUpdated').textContent='';$('ctCount').textContent='—';$('ctEnabledCount').textContent='—';$('ctMasterName').textContent='Sin configurar';$('ctMasterServer').textContent='—';$('ctMasterMode').textContent='Sin modo configurado';delete $('ctState').dataset.tone;delete $('ctAgent').dataset.tone;if(standalone){selectedFollower=null;editorKind='master';activityKey='';activity=[];connectedAccounts=[];managed=false;serviceState=null;$('ctActivityList').replaceChildren(text('li','La actividad aparecerá al conectar tu grupo.'));$('ctSelectedFollower').replaceChildren();}}
+  if(id!==owner){owner=id;seq++;group=null;dirty=false;loaded=false;$('ctMaster').replaceChildren();$('ctFollowers').replaceChildren();$('ctStatusRows').replaceChildren();notice('');$('ctState').textContent='Sin cargar';$('ctAgent').textContent='';$('ctUpdated').textContent='';$('ctCount').textContent='—';$('ctEnabledCount').textContent='—';$('ctMasterName').textContent='Sin configurar';$('ctMasterServer').textContent='—';$('ctMasterMode').textContent='Sin modo configurado';delete $('ctState').dataset.tone;delete $('ctAgent').dataset.tone;if(standalone){connectionReadAt=0;renderConnection();selectedFollower=null;editorKind='master';activityKey='';activity=[];connectedAccounts=[];managed=false;serviceState=null;$('ctActivityList').replaceChildren(text('li','La actividad aparecerá al conectar tu grupo.'));$('ctSelectedFollower').replaceChildren();}}
   if(timer){clearTimeout(timer);timer=null;}
   if(!visible||!id)return;
   init();if(!loaded&&!busy)load();

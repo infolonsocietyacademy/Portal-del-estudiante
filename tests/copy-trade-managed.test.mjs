@@ -113,3 +113,30 @@ test('service connection activity appears even before any group is saved',async(
   assert.equal(d.querySelectorAll('[name=terminal_path]').length,0);
  }finally{w.close();}
 });
+
+test('connection ping validates reports and only the paired administrator may publish measurements',async()=>{
+ const f=fixture();await f.request('agent-presence',{worker_count:0},null,token);
+ for(const value of [-1,60001,1.5,'42',null])assert.equal((await f.request('agent-ping',{ping_ms:value},null,token)).status,400);
+ assert.equal((await f.request('agent-ping',{ping_ms:42},null,token)).status,200);
+ const read=(await f.request('read',{managed:true})).data;
+ assert.equal(read.service.ping_ms,42);assert.ok(read.service.ping_at);
+ const before=read.service.last_seen_at;
+ await f.request('agent-ping',{},null,token);
+ assert.equal(f.tables.olfx_copy_agents[0].last_seen_at,before);
+ f.tables.profiles.find(p=>p.id===admin).role='student';
+ assert.equal((await f.request('agent-ping',{ping_ms:42},null,token)).status,403);
+});
+test('connection colors use real fresh VPS reports and expire without retaining old milliseconds',async()=>{
+ for(const [ms,age,label,quality] of [[0,0,'Excelente · 0 ms','excellent'],[99,0,'Excelente · 99 ms','excellent'],[100,0,'Buena · 100 ms','good'],[250,0,'Buena · 250 ms','good'],[251,0,'Mala · 251 ms','poor'],[42,20000,'Medición pendiente','offline'],[null,0,'Medición pendiente','offline']]){
+  const html=fs.readFileSync('copy-trade.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+  const dom=new JSDOM(html,{url:'https://portal.test',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window,d=w.document;
+  try{
+   w.currentUser={id:owner};d.getElementById('copyTradePage').classList.remove('hidden');
+   w.supabaseClient={functions:{invoke:async()=>({data:{group:null,accounts:[],agentPaired:true,service:{last_seen_at:new Date().toISOString(),ping_ms:ms,ping_at:new Date(Date.now()-age).toISOString()}}})}};
+   w.eval(fs.readFileSync('copy-trade.js','utf8'));await tick();
+   const badge=d.getElementById('ctConnectionQuality');assert.equal(badge.textContent,label);assert.equal(badge.dataset.quality,quality);
+   w.supabaseClient.functions.invoke=async()=>{throw Error('offline');};
+   d.getElementById('ctRefresh').click();await tick();assert.equal(badge.textContent,'Sin conexión');assert.equal(badge.dataset.quality,'offline');
+  }finally{w.close();}
+ }
+});

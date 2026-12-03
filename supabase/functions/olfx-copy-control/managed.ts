@@ -1,6 +1,6 @@
 // The paired administrator's VPS may serve explicitly assigned member groups.
 // Encrypted broker payloads are returned only to that VPS, never to browser reads.
-export const managedActions=new Set(['agent-presence','agent-roster','agent-group','agent-permit','agent-managed-heartbeat']);
+export const managedActions=new Set(['agent-ping','agent-presence','agent-roster','agent-group','agent-permit','agent-managed-heartbeat']);
 const idsFor=(settings:any)=>[settings.master.account_id,...settings.followers.map((f:any)=>f.account_id)];
 const metadata='id,student_id,agent_id,platform,broker_server,login_masked,status,admin_deleted_at';
 const groupColumns='id,owner_id,agent_id,settings,mode,paused,revision,updated_at';
@@ -26,7 +26,7 @@ export async function managedRead(db:any,owner:string,group:any){
  else paired=await db.from('olon_own_agents').select('id').eq('status','paired').order('created_at',{ascending:false}).limit(1).maybeSingle();
  if(paired.error)throw Error('No se pudo comprobar el servicio de copia');
  agentId=paired.data?.id;
- const service=agentId?await db.from('olfx_copy_agents').select('last_seen_at,version,worker_count').eq('agent_id',agentId).maybeSingle():{data:null,error:null};
+ const service=agentId?await db.from('olfx_copy_agents').select('last_seen_at,version,worker_count,ping_ms,ping_at').eq('agent_id',agentId).maybeSingle():{data:null,error:null};
  if(service.error)throw Error('No se pudo consultar la conexión del servicio');
  const runtime=group?await db.from('olfx_copy_runtime').select('revision,state,followers,last_seen_at').eq('group_id',group.id).maybeSingle():{data:null,error:null};
  if(runtime.error)throw Error('Estado del grupo no disponible');
@@ -40,6 +40,13 @@ export async function handleManaged(db:any,req:Request,input:any,reply:any,hash:
  const agent=result.data;
  const principal=await db.from('profiles').select('role,status').eq('id',agent.created_by).maybeSingle();
  if(principal.error||principal.data?.role!=='admin'||principal.data?.status!=='active')return reply({error:'Servicio administrador no autorizado'},403);
+ if(input.action==='agent-ping'){
+  if(input.ping_ms===undefined)return reply({ok:true});
+  if(!Number.isSafeInteger(input.ping_ms)||input.ping_ms<0||input.ping_ms>60000)return reply({error:'Medición inválida'},400);
+  // Update only an existing supervisor presence: a ping never keeps the copier online.
+  const update=await db.from('olfx_copy_agents').update({ping_ms:input.ping_ms,ping_at:new Date().toISOString()}).eq('agent_id',agent.id);
+  return update.error?reply({error:'Medición no disponible'},503):reply({ok:true});
+ }
  if(input.action==='agent-presence'){
   if(!Number.isSafeInteger(input.worker_count)||input.worker_count<0||input.worker_count>50)return reply({error:'Estado inválido'},400);
   const update=await db.from('olfx_copy_agents').upsert({agent_id:agent.id,last_seen_at:new Date().toISOString(),version:'managed-1',worker_count:input.worker_count},{onConflict:'agent_id'});
