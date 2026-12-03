@@ -1,4 +1,5 @@
 import {createAgentLookup} from '../supabase/functions/olfx-copy-control/agent-auth.mjs';
+import {createProbeDiagnostics} from '../supabase/functions/olfx-copy-control/connection-timing.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,7 +26,7 @@ function fixture(){
   }catch(e){return Promise.reject(e).then(resolve,reject);}}};return b;
  }};
  const source=stripTypeScriptTypes(fs.readFileSync('supabase/functions/olfx-copy-control/managed.ts','utf8').replace(/^export /gm,'')+'\n'+fs.readFileSync('supabase/functions/olfx-copy-control/index.ts','utf8').replace(/^import .*;\n/gm,''));
- vm.runInNewContext(source,{console,URL,Request,Response,TextEncoder,Uint8Array,crypto:webcrypto,validateSettings,createAgentLookup,createClient:()=>db,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.invalid':k==='SUPABASE_SERVICE_ROLE_KEY'?'test-key':undefined},serve:fn=>handler=fn}});
+ vm.runInNewContext(source,{console,URL,Request,Response,TextEncoder,Uint8Array,crypto:webcrypto,validateSettings,createAgentLookup,createProbeDiagnostics,createClient:()=>db,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.invalid':k==='SUPABASE_SERVICE_ROLE_KEY'?'test-key':undefined},serve:fn=>handler=fn}});
  return {tables,async request(action,body={},jwt='valid',agent=null){const r=await handler(new Request('https://fn.invalid',{method:'POST',headers:{...(jwt?{authorization:'Bearer '+jwt}:{}),...(agent?{'x-olfx-agent-token':agent}:{})},body:JSON.stringify({action,...body})}));return {status:r.status,data:await r.json()};}};
 }
 test('contract rejects duplicate accounts, executable paths, invalid numbers and strips credentials',()=>{

@@ -1,5 +1,6 @@
 import postgres from 'npm:postgres@3.4.7';
 import { createAgentLookup } from './agent-auth.mjs';
+import { createProbeDiagnostics } from './connection-timing.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.4';
 import { validateSettings } from './config.mjs';
 import { managedActions,handleManaged,managedRead,validateAssignment,verifyManagedResume } from './managed.ts';
@@ -25,6 +26,7 @@ const reply=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status
 const hash=async(v:string)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)))).map(b=>b.toString(16).padStart(2,'0')).join('');
 const safeRevision=(v:unknown)=>Number.isSafeInteger(v)&&Number(v)>0;
 const columns='id,settings,mode,paused,revision,updated_at';
+const diagnoseProbe=createProbeDiagnostics();
 
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response('ok',{headers});
@@ -34,7 +36,11 @@ Deno.serve(async req=>{
   if(raw.length>60000)return reply({error:'Configuración demasiado grande'},413);
   let input;try{input=JSON.parse(raw);}catch{return reply({error:'Solicitud inválida'},400);}
   const action=input?.action;
-  if(managedActions.has(action))return await handleManaged(db,req,input,reply,hash,lookupAgent);
+  if(managedActions.has(action)){
+   if(action==='agent-ping'&&input.ping_ms===undefined)
+    return await diagnoseProbe(lookup=>handleManaged(db,req,input,reply,hash,lookup),lookupAgent);
+   return await handleManaged(db,req,input,reply,hash,lookupAgent);
+  }
   if(['agent-config','agent-heartbeat'].includes(action)){
    const token=req.headers.get('x-olfx-agent-token')||'';
    if(token.length<40||token.length>200)return reply({error:'Agente no autorizado'},401);
