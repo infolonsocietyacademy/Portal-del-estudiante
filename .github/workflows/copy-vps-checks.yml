@@ -1,7 +1,7 @@
 name: Copy VPS Windows and Python checks
 on:
   push:
-    branches: [main, codex/copy-vps-managed-20261203, codex/copy-connection-ping-20261203, codex/copy-network-speed-20261203]
+    branches: [main, codex/copy-vps-managed-20261203, codex/copy-connection-ping-20261203, codex/copy-network-speed-20261203, codex/copy-monitor-20261203]
     paths: ['copy-trading/**', 'scripts/build-copy-vps.py', '.github/workflows/copy-vps-checks.yml']
   workflow_dispatch:
 permissions:
