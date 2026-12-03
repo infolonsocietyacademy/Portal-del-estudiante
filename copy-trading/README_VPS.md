@@ -32,4 +32,6 @@ MT5 puede requerir que habilites el trading algorítmico y el acceso de la API P
 
 **DIAGNOSTICO_VPS.cmd** comprueba el acceso local y al servidor sin mostrar tokens. Los registros rotan en `%LOCALAPPDATA%\OLFXCopy\logs`. **DETENER_VPS.cmd** detiene y desactiva únicamente la tarea del copiador, sin borrar cuentas, claves ni operaciones.
 
+Si una versión anterior muestra «Windows no pudo registrar o iniciar la tarea» al principio de la instalación, descarga de nuevo el ZIP completo, descomprímelo y ejecuta **INSTALAR_VPS.cmd** con el mismo usuario. La comprobación inicial ahora admite que la tarea todavía no exista. Si Windows rechaza alguna operación, el instalador muestra la etapa y su código de error, sin exponer claves. No borres ni vuelvas a emparejar OLFX Connect.
+
 Validación de desarrollo: pruebas con intermediario simulado, controles de acceso, cifrado y paquetes. La conexión efectiva a tus terminales Windows debe confirmarse al ejecutar el instalador; este paquete no puede instalarse a distancia desde ChatGPT ni certificar disponibilidad ininterrumpida del bróker.

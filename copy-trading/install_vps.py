@@ -1,5 +1,7 @@
 """One-time Windows installer; reuses the existing OLFX Connect pairing."""
 from __future__ import annotations
+import base64
+import json
 import os
 from pathlib import Path
 import shutil
@@ -16,6 +18,20 @@ RUNTIME=('copy_bot.py','portal_agent.py','managed_accounts.py','copy_vps.py','wi
 
 def quote_ps(value):
     return "'"+str(value).replace("'","''")+"'"
+
+
+def stop_script(task=TASK):
+    # A missing task is expected on the first installation, not a failure.
+    # Enumerate first: a failed name lookup can leave PowerShell's exit code at 1
+    # even with SilentlyContinue.
+    return f"""
+$name={quote_ps(task)}
+$task=Get-ScheduledTask -ErrorAction Stop | Where-Object {{ $_.TaskName -eq $name -and $_.TaskPath -eq '\\' }}
+if ($task) {{
+    Stop-ScheduledTask -InputObject $task -ErrorAction Stop
+    Start-Sleep -Seconds 2
+}}
+"""
 
 
 def registration_script(python, script):
@@ -35,11 +51,46 @@ Write-Output 'Tarea OLFX registrada e iniciada.'
 """
 
 
-def powershell(script):
-    result=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command','-'],input=script,text=True,capture_output=True)
+def powershell(script, phase='preparar la tarea'):
+    # Send one complete Unicode script instead of the interactive stdin parser.
+    # Explicit success/failure codes also make an absent old task a success.
+    wrapped="""
+$ErrorActionPreference='Stop'
+$ProgressPreference='SilentlyContinue'
+[Console]::OutputEncoding=New-Object System.Text.UTF8Encoding($false)
+try {
+"""+script+"""
+    exit 0
+} catch {
+    $detail=[ordered]@{
+        code=$_.Exception.HResult
+        category=[string]$_.CategoryInfo.Category
+        id=[string]$_.FullyQualifiedErrorId
+    }
+    Write-Output ('OLFX_TASK_ERROR:' + ($detail | ConvertTo-Json -Compress))
+    exit 1
+}
+"""
+    encoded=base64.b64encode(wrapped.encode('utf-16le')).decode('ascii')
+    try:
+        result=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-EncodedCommand',encoded],
+                              text=True,encoding='utf-8',errors='replace',capture_output=True,timeout=90)
+    except (OSError,subprocess.TimeoutExpired) as exc:
+        raise Blocked(f'No se pudo {phase}: PowerShell no respondió. Abre DIAGNOSTICO_VPS.cmd.') from exc
     if result.returncode:
-        # Do not emit arbitrary environment or task command lines.
-        raise Blocked('Windows no pudo registrar o iniciar la tarea. Ejecuta el instalador con el mismo usuario que usa OLFX Connect.')
+        # Only allow structured identifiers; never echo stderr or command lines.
+        detail=f'salida {result.returncode}'
+        for line in result.stdout.splitlines():
+            if line.startswith('OLFX_TASK_ERROR:'):
+                try:
+                    error=json.loads(line.split(':',1)[1])
+                    code=int(error['code']) & 0xffffffff
+                    category=str(error['category'])
+                    if category.isascii() and category.isalpha():
+                        detail=f'código 0x{code:08X}, {category}'
+                except (ValueError,TypeError,KeyError):
+                    pass
+        raise Blocked(f'Windows no pudo {phase} ({detail}). Abre DIAGNOSTICO_VPS.cmd. Conserva la vinculación de OLFX Connect.')
 
 
 def install():
@@ -52,7 +103,8 @@ def install():
     app=base/'app';env=base/'venv'
     app.mkdir(parents=True,exist_ok=True)
     # Stop only this installer's existing task. Never stop the statistics reader.
-    powershell(f"$t=Get-ScheduledTask -TaskName {quote_ps(TASK)} -ErrorAction SilentlyContinue; if($t){{Stop-ScheduledTask -TaskName {quote_ps(TASK)}; Start-Sleep -Seconds 2}}")
+    print('Comprobando si existe una instalación anterior de OLFX Copy...')
+    powershell(stop_script(), 'detener la tarea anterior')
     for name in RUNTIME:
         shutil.copy2(Path(__file__).resolve().parent/name,app/name)
     python=env/'Scripts'/'python.exe'
@@ -64,8 +116,8 @@ def install():
     subprocess.run([str(python),str(app/'copy_vps.py'),'--diagnostic'],check=True)
     started=time.time()
     pythonw=env/'Scripts'/'pythonw.exe'
-    powershell(registration_script(pythonw if pythonw.is_file() else python,app/'copy_vps.py'))
-    import json
+    print('Registrando e iniciando la tarea OLFX Copy VPS...')
+    powershell(registration_script(pythonw if pythonw.is_file() else python,app/'copy_vps.py'), 'registrar o iniciar la tarea')
     for _ in range(20):
         try:
             status=json.loads((DATA/'service-status.json').read_text())
