@@ -14,7 +14,7 @@ import threading
 from copy_bot import Blocked, MT5, State, atomic_json, exclusive
 from managed_accounts import DATA, DemoAuthorizationRequired, account_id, local_config, resolve_group
 from connection_ping import ping_loop
-from portal_transport import request as network_request, optimize_network
+from portal_transport import request as network_request, optimize_network, maintain_route
 from portal_agent import cycle
 from windows_job import WindowsChildJob
 
@@ -116,6 +116,7 @@ def supervisor():
         LOG.info('OLFX Copy VPS conectado al supervisor; simulación/demo, hasta %s grupos simultáneos.',MAX_WORKERS)
         ping_stop=threading.Event()
         threading.Thread(target=ping_loop,args=(token,request,ping_stop),daemon=True,name='olfx-connection').start()
+        threading.Thread(target=maintain_route,args=(token,ping_stop),daemon=True,name='olfx-route').start()
         try:
             while not stopping:
                 try:
@@ -171,10 +172,10 @@ def main():
     args=parser.parse_args()
     if args.optimize_network:
         samples,region=optimize_network(local_config()['agent_token'])
-        for label,name in [('automatic','Ruta automática'),('us-west-2','Ruta junto al servidor')]:
+        for label,name in [('automatic','Ruta automática'),('us-east-1','Ruta costa este'),('us-west-2','Ruta junto al servidor')]:
             value=samples[label]
             print(name+': '+(str(round(value))+' ms' if value is not None else 'no disponible'))
-        print('Ruta seleccionada: '+('junto al servidor' if region else 'automática'))
+        print('Ruta seleccionada: '+({'us-east-1':'costa este','us-west-2':'junto al servidor'}.get(region,'automática')))
     elif args.diagnostic:
         local=local_config()
         request(local['agent_token'],{'action':'agent-presence','worker_count':0})
