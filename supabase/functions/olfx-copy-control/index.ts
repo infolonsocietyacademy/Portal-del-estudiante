@@ -80,6 +80,11 @@ Deno.serve(async req=>{
     if(group.settings.version===2){const full=await db.from('olfx_copy_groups').select('agent_id').eq('owner_id',owner).maybeSingle();try{await verifyManagedResume(db,owner,{...group,agent_id:full.data?.agent_id});}catch(e){return reply({error:e instanceof Error?e.message:'Servicio sin conexión'},409);}}
     if(!group.settings.followers.some((f:{enabled:boolean})=>f.enabled))return reply({error:'Activa al menos una receptora y guarda'},400);
     const {data:runtime}=await db.from('olfx_copy_runtime').select('last_seen_at,state,revision').eq('group_id',group.id).maybeSingle();
+    if(group.settings.version===2&&(!runtime||Date.now()-Date.parse(runtime.last_seen_at)>20000)){
+     // Explicitly prioritize this paused group for the bounded VPS worker pool.
+     await db.from('olfx_copy_groups').update({updated_at:new Date().toISOString()}).eq('owner_id',owner).eq('revision',group.revision).eq('paused',true);
+     return reply({error:'Preparando tus conexiones en la VPS. Espera la pausa confirmada y vuelve a iniciar.',code:'COPY_PREPARING'},409);
+    }
     if(!runtime||Date.now()-Date.parse(runtime.last_seen_at)>20000||runtime.revision!==group.revision||runtime.state==='error')return reply({error:'Primero inicia el agente Copy Trade en Windows y espera su conexión'},409);
    }
    const {data,error}=await db.from('olfx_copy_groups').update({paused:action==='pause',revision:group.revision+1,updated_at:new Date().toISOString()}).eq('owner_id',owner).eq('revision',group.revision).select(columns).maybeSingle();

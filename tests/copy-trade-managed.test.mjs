@@ -75,6 +75,8 @@ test('resume needs both service presence and prepared group heartbeat; revocatio
  const f=fixture();await f.request('save',{settings:cfg,mode:'paper',revision:null});
  assert.equal((await f.request('resume',{revision:1})).status,409);
  await f.request('agent-presence',{worker_count:1},null,token);
+ const preparing=await f.request('resume',{revision:1});assert.equal(preparing.data.code,'COPY_PREPARING');
+ assert.equal(f.tables.olfx_copy_groups[0].paused,true);assert.equal(f.tables.olfx_copy_groups[0].revision,1);
  await f.request('agent-managed-heartbeat',{group_id:groupId,revision:1,state:'paused',followers:{F_01:'paused'}},null,token);
  assert.equal((await f.request('resume',{revision:1})).status,200);
  assert.equal((await f.request('agent-permit',{group_id:groupId,revision:2},null,token)).status,200);
