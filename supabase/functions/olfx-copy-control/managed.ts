@@ -35,11 +35,12 @@ export async function managedRead(db:any,owner:string,group:any){
 export async function handleManaged(db:any,req:Request,input:any,reply:any,hash:any){
  const token=req.headers.get('x-olfx-agent-token')||'';
  if(token.length<40||token.length>200)return reply({error:'Agente no autorizado'},401);
- const result=await db.from('olon_own_agents').select('id,created_by').eq('token_hash',await hash(token)).eq('status','paired').maybeSingle();
+ const result=await db.from('olon_own_agents').select('id,created_by,principal:profiles!olon_own_agents_created_by_fkey(role,status)').eq('token_hash',await hash(token)).eq('status','paired').maybeSingle();
  if(result.error||!result.data)return reply({error:'Agente no autorizado'},401);
  const agent=result.data;
- const principal=await db.from('profiles').select('role,status').eq('id',agent.created_by).maybeSingle();
- if(principal.error||principal.data?.role!=='admin'||principal.data?.status!=='active')return reply({error:'Servicio administrador no autorizado'},403);
+ // The FK embeds the current owner profile in the same query; no cached authorization.
+ const principal=agent.principal;
+ if(!principal||principal.role!=='admin'||principal.status!=='active')return reply({error:'Servicio administrador no autorizado'},403);
  if(input.action==='agent-ping'){
   if(input.ping_ms===undefined)return reply({ok:true});
   if(!Number.isSafeInteger(input.ping_ms)||input.ping_ms<0||input.ping_ms>60000)return reply({error:'Medición inválida'},400);

@@ -15,24 +15,25 @@ const {login,server,terminal_path,...risk}=old.followers[0];
 const cfg={version:2,master:{account_id:master},followers:[{...risk,id:'F_01',account_id:receiver,enabled:true}]};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function fixture(){
- let handler;
+ let handler;const queries=[];
  const profiles=[{id:owner,role:'student',status:'active',copy_trade_enabled:true},{id:other,role:'student',status:'active',copy_trade_enabled:true},{id:admin,role:'admin',status:'active',copy_trade_enabled:false}];
  const row=(id,student_id=owner)=>({id,student_id,agent_id:agent,platform:'mt5',broker_server:'Broker-Demo',login_masked:'****'+id.slice(-4),status:'active',admin_deleted_at:null,encrypted_payload:{ciphertext:'ENCRYPTED-PRIVATE-PAYLOAD'}});
  const tables={profiles,olon_own_agents:[{id:agent,created_by:admin,status:'paired',token_hash:createHash('sha256').update(token).digest('hex')},{id:foreignAgent,created_by:admin,status:'paired',token_hash:createHash('sha256').update(foreignToken).digest('hex')}],olon_own_accounts:[row(master),row(receiver),row(foreign,other)],olfx_copy_groups:[],olfx_copy_runtime:[],olfx_copy_agents:[]};
  const db={auth:{getUser:async jwt=>({data:{user:jwt==='owner'?{id:owner}:jwt==='other'?{id:other}:null}})},from(table){
+  queries.push(table);
   let filters=[],cols,one=false,kind,values;
   const q={select(c){cols=c;return q;},eq(k,v){filters.push(r=>r[k]===v);return q;},neq(k,v){filters.push(r=>r[k]!==v);return q;},is(k,v){filters.push(r=>(r[k]??null)===v);return q;},in(k,vs){filters.push(r=>vs.includes(r[k]));return q;},order(){return q;},limit(){return q;},maybeSingle(){one=true;return q;},insert(v){kind='insert';values=v;return q;},update(v){kind='update';values=v;return q;},upsert(v){kind='upsert';values=v;return q;},then(resolve,reject){try{
    let rows=tables[table].filter(r=>filters.every(f=>f(r)));
    if(kind==='insert'){rows=[{id:groupId,revision:1,...values}];tables[table].push(...rows);}
    if(kind==='update')rows.forEach(r=>Object.assign(r,values));
    if(kind==='upsert'){const key=table==='olfx_copy_agents'?'agent_id':'group_id';let prior=tables[table].find(r=>r[key]===values[key]);if(prior)Object.assign(prior,values);else tables[table].push(values);rows=[];}
-   const data=rows.map(r=>cols?Object.fromEntries(cols.split(',').map(k=>[k,r[k]])):{...r});
+   const data=rows.map(r=>cols?.includes('principal:profiles!')?{id:r.id,created_by:r.created_by,principal:profiles.find(p=>p.id===r.created_by)||null}:cols?Object.fromEntries(cols.split(',').map(k=>[k,r[k]])):{...r});
    return Promise.resolve({data:one?data[0]||null:data,error:null}).then(resolve,reject);
   }catch(e){return Promise.reject(e).then(resolve,reject);}}};return q;
  }};
  const source=stripTypeScriptTypes(fs.readFileSync('supabase/functions/olfx-copy-control/managed.ts','utf8').replace(/^export /gm,'')+'\n'+fs.readFileSync('supabase/functions/olfx-copy-control/index.ts','utf8').replace(/^import .*;\n/gm,''));
  vm.runInNewContext(source,{console,URL,Request,Response,TextEncoder,Uint8Array,crypto:webcrypto,validateSettings,createClient:()=>db,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.invalid':'test-key'},serve:fn=>handler=fn}});
- return {tables,async request(action,body={},jwt='owner',agentToken=null){const response=await handler(new Request('https://fn.invalid',{method:'POST',headers:{...(jwt?{authorization:'Bearer '+jwt}:{}),...(agentToken?{'x-olfx-agent-token':agentToken}:{})},body:JSON.stringify({action,...body})}));return {status:response.status,data:await response.json()};}};
+ return {tables,queries,async request(action,body={},jwt='owner',agentToken=null){const response=await handler(new Request('https://fn.invalid',{method:'POST',headers:{...(jwt?{authorization:'Bearer '+jwt}:{}),...(agentToken?{'x-olfx-agent-token':agentToken}:{})},body:JSON.stringify({action,...body})}));return {status:response.status,data:await response.json()};}};
 }
 
 test('managed contract needs connected account IDs, strips paths/passwords and rejects duplicate accounts',()=>{
@@ -139,4 +140,17 @@ test('connection colors use real fresh VPS reports and expire without retaining 
    d.getElementById('ctRefresh').click();await tick();assert.equal(badge.textContent,'Sin conexión');assert.equal(badge.dataset.quality,'offline');
   }finally{w.close();}
  }
+});
+
+
+test('authenticated probes need one database round trip and still reject revoked agents or owners',async()=>{
+ const f=fixture();
+ assert.equal((await f.request('agent-ping',{},null,token)).status,200);
+ assert.deepEqual(f.queries,['olon_own_agents']);
+ const ownerRow=f.tables.profiles.find(p=>p.id===admin);
+ ownerRow.status='inactive';assert.equal((await f.request('agent-ping',{},null,token)).status,403);
+ ownerRow.status='active';ownerRow.role='student';assert.equal((await f.request('agent-ping',{},null,token)).status,403);
+ ownerRow.role='admin';f.tables.olon_own_agents[0].status='revoked';assert.equal((await f.request('agent-ping',{},null,token)).status,401);
+ f.tables.olon_own_agents[0].status='paired';f.tables.profiles.splice(f.tables.profiles.indexOf(ownerRow),1);
+ assert.equal((await f.request('agent-ping',{},null,token)).status,403);
 });
