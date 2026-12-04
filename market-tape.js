@@ -61,11 +61,11 @@
   }
   function sync(){
     for(const v of views){
-      const visible=!v.screen.classList.contains("hidden");
+      const visible=!v.screen.classList.contains("hidden")&&!v.root.hidden;
       if(visible&&!v.active)load(v);
       if(!visible&&v.active)dispose(v);
     }
   }
-  for(const v of views)new MutationObserver(sync).observe(v.screen,{attributes:true,attributeFilter:["class"]});
+  for(const v of views){const observer=new MutationObserver(sync);observer.observe(v.screen,{attributes:true,attributeFilter:["class"]});observer.observe(v.root,{attributes:true,attributeFilter:["hidden"]});}
   sync();
 })();
