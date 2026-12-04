@@ -3,7 +3,7 @@
 <head>
   <link rel="stylesheet" href="./portal-fintech.css?v=20261203-olfx-1">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101622">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Recuperar contraseña | Portal del Trader</title>
@@ -34,6 +34,22 @@ body.olonRecoveryPage.olonRecoveryPage :is(input,textarea,button,a):focus-visibl
 body.olonRecoveryPage.olonRecoveryPage [hidden]{display:none!important}
 @keyframes olfxRecoveryEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){body.olonRecoveryPage.olonRecoveryPage *{animation:none!important;transition:none!important}}
+
+/* Institutional recovery — responsive and touch-friendly. */
+body.olonRecoveryPage.olonRecoveryPage{min-width:0;max-width:100%;overflow-x:hidden}
+body.olonRecoveryPage.olonRecoveryPage .recoveryHeader{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important;padding:16px max(20px,env(safe-area-inset-right)) 16px max(20px,env(safe-area-inset-left))!important}
+body.olonRecoveryPage.olonRecoveryPage .recoveryBrand{min-width:0;display:flex;align-items:center;gap:10px}
+body.olonRecoveryPage.olonRecoveryPage .recoveryBack{display:inline-flex;align-items:center;min-height:44px;white-space:normal}
+body.olonRecoveryPage.olonRecoveryPage .recoveryMain{display:flex!important;flex-direction:column!important;align-items:center!important;width:100%!important;max-width:100%!important;min-width:0!important;padding:clamp(24px,5vw,64px) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;box-sizing:border-box}
+body.olonRecoveryPage.olonRecoveryPage .recoveryCard{width:100%!important;max-width:540px!important;min-width:0!important;box-sizing:border-box}
+body.olonRecoveryPage.olonRecoveryPage .recoveryCard :is(form,input,textarea,button,details){width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+body.olonRecoveryPage.olonRecoveryPage .recoveryCard :is(input,textarea){font-size:16px!important;min-height:48px!important}
+body.olonRecoveryPage.olonRecoveryPage .recoveryPrimary{min-height:48px!important;white-space:normal!important;line-height:1.4!important}
+body.olonRecoveryPage.olonRecoveryPage .recoveryBottomLink{display:inline-flex;align-items:center;min-height:44px}
+body.olonRecoveryPage.olonRecoveryPage :is(.recoveryFoot,.recoveryDescription,.recoveryMessage,.recoveryHelp){overflow-wrap:anywhere;line-height:1.6}
+body.olonRecoveryPage.olonRecoveryPage .recoveryFoot{max-width:540px;text-align:center}
+@media(max-width:600px){body.olonRecoveryPage.olonRecoveryPage .recoveryHeader{padding-inline:16px!important;gap:8px!important}body.olonRecoveryPage.olonRecoveryPage .recoveryCard{padding:23px 18px!important;border-radius:14px!important}body.olonRecoveryPage.olonRecoveryPage #recoveryTitle{font-size:26px!important}body.olonRecoveryPage.olonRecoveryPage .recoveryBrand{font-size:13px!important}body.olonRecoveryPage.olonRecoveryPage .recoveryBack{font-size:12px!important}}
+@media(max-width:359px){body.olonRecoveryPage.olonRecoveryPage .recoveryCard{padding:20px 14px!important}}
 </style>
 </head>
 <body class="olonRecoveryPage">
