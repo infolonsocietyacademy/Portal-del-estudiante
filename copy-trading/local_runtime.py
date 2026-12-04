@@ -351,6 +351,10 @@ def main():
         raise Blocked('La ejecución MT5 requiere Windows; las simulaciones son multiplataforma')
     local_config(); logging_setup('v3-service')
     logging.getLogger().addHandler(logging.StreamHandler())
+    # Routine HTTP responses are not copier activity or latency measurements.
+    # Keep transport warnings/errors visible; SQLite measurements are unaffected.
+    logging.getLogger('httpx').setLevel(logging.WARNING)
+    logging.getLogger('httpcore').setLevel(logging.WARNING)
     stop=threading.Event()
     signal.signal(signal.SIGINT,lambda *_:stop.set()); signal.signal(signal.SIGTERM,lambda *_:stop.set())
     with exclusive(DATA/'managed-service.lock'):
