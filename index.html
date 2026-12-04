@@ -238,6 +238,57 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 #auth#auth.olfxInstitutional .olfxRealMarketTicker .olfxTickerTrack{animation:none!important}
 #auth#auth.olfxInstitutional .olfxRealMarketTicker .olfxTickerLabel{align-self:stretch;display:flex;align-items:center}
 @media(max-width:600px){#auth#auth.olfxInstitutional .olfxRealMarketTicker{height:auto!important;min-height:36px!important}}
+
+/* Centered Institutional access and VIP onboarding. Payment activation remains server-controlled. */
+#auth#auth.olfxInstitutional .olfxCenteredIntro{text-align:center;max-width:720px;margin:0 auto 24px;animation:olfxEntryIn .55s ease both}
+#auth#auth.olfxInstitutional .olfxCenteredIntro .homeEyebrow{justify-content:center!important;margin:0 0 12px!important}
+#auth#auth.olfxInstitutional .olfxCenteredIntro h1{font-size:clamp(35px,5vw,58px)!important;color:var(--i-ink)!important;line-height:1.08!important;letter-spacing:-.05em!important;margin:0 0 12px!important}
+#auth#auth.olfxInstitutional .olfxCenteredIntro h1 em{color:var(--i-mint)!important;font-style:normal}
+#auth#auth.olfxInstitutional .olfxCenteredIntro p{color:var(--i-muted)!important;font-size:14px!important;margin:0!important;line-height:1.6}
+#auth#auth.olfxInstitutional .authShell.homeShell.olfxCenteredShell{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:0!important;width:100%!important;min-height:0!important;padding:0!important;margin:0 auto!important}
+#auth#auth.olfxInstitutional .olfxCenteredShell .homeLoginCard{width:min(100%,500px)!important;max-width:500px!important;align-self:center!important;grid-row:auto!important;margin:0 auto!important}
+#auth#auth.olfxInstitutional .olfxCenteredShell .homeCardMark{justify-content:center!important}
+#auth#auth.olfxInstitutional .olfxCenteredShell .authPanelIntro{text-align:center!important}
+#auth#auth.olfxInstitutional .olfxSignupLicense{margin:18px 0!important;padding:16px!important;border:1px solid #365452!important;border-radius:10px!important;background:linear-gradient(140deg,#193032,#0e1a25)!important}
+#auth#auth.olfxInstitutional .olfxLicenseTop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#auth#auth.olfxInstitutional .olfxLicenseIcon{display:grid;place-items:center;background:#81eed015;color:#81eed0;border:1px solid #81eed044;border-radius:8px;width:37px;height:37px;flex:none}
+#auth#auth.olfxInstitutional .olfxLicenseIcon svg{width:21px;height:21px}
+#auth#auth.olfxInstitutional .olfxLicenseTop small{color:#81eed0!important;font-size:9px!important;letter-spacing:.09em!important}
+#auth#auth.olfxInstitutional .olfxLicenseTop h3{color:#e9f1f6!important;font-size:17px!important;margin:2px 0 0!important}
+#auth#auth.olfxInstitutional .olfxLicenseState{margin-left:auto;color:#b5c7ce!important;border:1px solid #465a60;padding:4px 8px;border-radius:5px;font-size:10px!important;white-space:nowrap}
+#auth#auth.olfxInstitutional .olfxSignupLicense p,#auth#auth.olfxInstitutional .olfxLicenseFuture small{color:#9aabba!important;font-size:12px!important;line-height:1.55!important}
+#auth#auth.olfxInstitutional .olfxLicenseStages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
+#auth#auth.olfxInstitutional .olfxLicenseStages span{padding:8px 6px;background:#0a131e;border:1px solid #304354;border-radius:6px;color:#c6d4dc!important;font-size:10px!important;text-align:center}
+#auth#auth.olfxInstitutional .olfxLicenseStages b{display:block;color:#81eed0!important;font-size:11px!important;margin-bottom:4px}
+#auth#auth.olfxInstitutional .olfxLicenseFuture{margin:0!important}
+#auth#auth.olfxInstitutional .olfxLicenseFuture input:disabled{opacity:.7!important;cursor:not-allowed!important}
+#auth#auth.olfxInstitutional .olfxLicenseFuture small{display:block;margin-top:7px}
+#auth#auth.olfxInstitutional .homeBelow{max-width:1100px!important;margin:54px auto 0!important}
+#auth#auth.olfxInstitutional .homeBelow .olfxBentoGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px!important;margin:24px 0!important}
+#auth#auth.olfxInstitutional .homeBelow .olfxBentoCard{display:flex!important;flex-direction:column!important;gap:9px!important;min-height:180px;padding:22px!important;background:linear-gradient(140deg,#132130,#0f1925)!important;border:1px solid #304354!important;border-radius:14px!important;transition:transform .2s,border-color .2s!important}
+#auth#auth.olfxInstitutional .olfxBentoCard:hover{transform:translateY(-3px);border-color:#81eed07a!important}
+#auth#auth.olfxInstitutional .olfxBentoTop{display:flex;justify-content:space-between;align-items:center;color:#9aabba;font-size:10px;letter-spacing:.08em}
+#auth#auth.olfxInstitutional .olfxBentoTop .homeFeatureIcon{margin:0!important}
+#auth#auth.olfxInstitutional .olfxBentoCard h3{font-size:17px!important;margin:0!important}
+#auth#auth.olfxInstitutional .olfxBentoCard p{font-size:13px!important;margin:0!important;line-height:1.5!important}
+#auth#auth.olfxInstitutional .olfxBentoArt{margin-top:auto;padding-top:8px;color:#81eed0;min-height:44px}
+#auth#auth.olfxInstitutional .olfxBentoArt>svg{display:block;width:100%;height:44px}
+#auth#auth.olfxInstitutional .olfxMiniHeat{display:grid;grid-template-columns:repeat(12,1fr);gap:4px}
+#auth#auth.olfxInstitutional .olfxMiniHeat i{height:14px;border-radius:3px;background:var(--tone);opacity:var(--heat)}
+#auth#auth.olfxInstitutional .olfxMiniCopy{text-align:center;font-size:9px!important}
+#auth#auth.olfxInstitutional .olfxMiniCopy>span,#auth#auth.olfxInstitutional .olfxMiniCopy i,#auth#auth.olfxInstitutional .olfxMiniAcademy span{display:inline-block;padding:5px 9px;border:1px solid #35545b;border-radius:4px;background:#142b31;font-style:normal!important;font-size:9px!important}
+#auth#auth.olfxInstitutional .olfxMiniCopy>div,#auth#auth.olfxInstitutional .olfxMiniAcademy{display:flex;justify-content:center;gap:7px;margin-top:6px}
+#auth#auth.olfxInstitutional .homeBelow .homeInfoGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:14px!important;margin:0!important}
+#auth#auth.olfxInstitutional .homeBelow .homeInfoPanel{padding:23px!important;border-radius:14px!important}
+#auth#auth.olfxInstitutional .homeStatLine{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;margin-top:15px!important}
+#auth#auth.olfxInstitutional .homeStatLine>div{background:#0a131e!important;border:1px solid #304354!important;padding:13px!important;border-radius:8px!important;min-width:0}
+#auth#auth.olfxInstitutional .homeStatLine b{display:block;font-size:28px!important}
+#auth#auth.olfxInstitutional .homeStatLine small{display:block;font-size:11px!important}
+#auth#auth.olfxInstitutional .homeSupportLinks{display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin-top:15px!important}
+#auth#auth.olfxInstitutional .homeSupportLinks a{display:inline-flex!important;align-items:center!important;min-height:42px!important;padding:9px 12px!important;border:1px solid #35545b!important;border-radius:7px!important;text-decoration:none!important}
+#auth#auth.olfxInstitutional .homeFooter{margin-top:24px!important;padding:18px 0!important;border-top:1px solid #304354!important;font-size:11px!important}
+@media(max-width:600px){#auth#auth.olfxInstitutional .homeBelow .olfxBentoGrid,#auth#auth.olfxInstitutional .homeBelow .homeInfoGrid{grid-template-columns:1fr!important}#auth#auth.olfxInstitutional .olfxCenteredIntro{margin-bottom:18px}#auth#auth.olfxInstitutional .homeBelow{margin-top:34px!important}}
+@media(prefers-reduced-motion:reduce){#auth#auth.olfxInstitutional .olfxCenteredIntro,#auth#auth.olfxInstitutional .olfxBentoCard{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body class="trader-themed olonMaintenancePending">
@@ -287,7 +338,7 @@ window.addEventListener("load", () => {
     <a class="homeBrand" href="#auth" aria-label="OLON Society Academy - Inicio">
       <span class="olfxBrand" aria-hidden="true"><span class="olfxBrandMark">OLF<b>X</b></span><span class="olfxBrandCaption">PORTAL DEL TRADER</span></span><span class="homeBrandMeta">OLON Society Academy<br>Tu comunidad de trading</span>
     </a>
-    <nav class="homeNav" aria-label="Navegación principal"><button type="button" id="olfxMotionToggle" aria-pressed="false">Ⅱ Pausar</button>
+    <nav class="homeNav" aria-label="Navegación principal">
       <a href="#auth">Inicio</a>
       <a href="#homeBenefits">Academia</a>
       <a href="#homeCommunity">Comunidad</a>
@@ -309,19 +360,8 @@ window.addEventListener("load", () => {
     <p id="homeMarketTapeStatus" class="marketTapeStatus" role="status">Cargando cotizaciones…</p>
   </section>
   <main class="homeMain">
-    <div class="authShell homeShell">
-      <div class="authHero homeHero">
-        <div class="homeEyebrow">INSTITUTIONAL ACCESS / 2.0</div>
-        <h1>Tu ventaja.<br><em>Tu terminal.</em></h1>
-        <p class="homeLead">Inteligencia de mercado, rendimiento y formación. Todo lo que necesitas para construir tu proceso de trading, en un solo lugar.</p>
-        <div class="homeTraits" aria-label="Herramientas del portal"><span>◈ Market Data</span><span>◎ Macro Intelligence</span><span>⇄ Copy Engine</span><span>▥ Trading Journal</span></div>
-        <div class="homeMarketVisual olfxMotionTerminal">
-          <div class="olfxMotionHead"><strong><i aria-hidden="true"></i> OLFX MARKET INTELLIGENCE</strong><span>SIMULACIÓN</span></div>
-          <div class="olfxMotionChartHead"><div><div class="olfxMotionSymbol">XAUUSD / GOLD · PRECIO ILUSTRATIVO</div><div class="olfxMotionPrice" id="olfxMotionPrice">2,650.00</div></div><div class="olfxMotionTF" aria-label="Velocidad de la simulación"><button type="button" data-olfx-speed="1" class="active" aria-pressed="true">1M</button><button type="button" data-olfx-speed="2" aria-pressed="false">5M</button><button type="button" data-olfx-speed="3" aria-pressed="false">15M</button></div></div>
-          <canvas id="olfxMotionChart" role="img" aria-label="Gráfica animada de velas simuladas. No representa precios ni señales reales."></canvas>
-          <div class="olfxMotionFoot"><span>● Vista de datos simulados</span><span id="olfxMotionClock">PUERTO RICO</span></div>
-        </div>
-      </div>
+    <div class="olfxCenteredIntro"><div class="homeEyebrow">INSTITUTIONAL ACCESS / 2.0</div><h1>Tu acceso a <em>OLFX.</em></h1><p>Tu formación, tus cuentas y tu evolución. Un solo lugar.</p></div>
+    <div class="authShell homeShell olfxCenteredShell">
       <div class="authPanel authPanelGlass homeLoginCard" id="homeAccess">
         <div class="homeCardMark"><img src="./assets/favicon.png" alt="" width="40" height="40"><span>OLON Society <em>Academy</em></span></div>
         <div class="authPanelIntro"><span>ACCESO DE MIEMBROS</span><h2 id="olfxAccessTitle">Bienvenido de nuevo.</h2><p id="olfxAccessSubtitle">Accede a tu espacio de trading.</p></div>
@@ -351,19 +391,24 @@ window.addEventListener("load", () => {
           <div class="field"><label for="signupEmail">Correo electrónico</label><input id="signupEmail" type="email" placeholder="correo@ejemplo.com" autocomplete="email"></div>
           <div class="field"><label for="signupEmailConfirm">Confirma tu correo</label><input id="signupEmailConfirm" type="email" placeholder="Repite tu correo" autocomplete="email"><div id="emailVerifyStatus" class="emailStatus neutral">Verifica que tu correo esté escrito correctamente.</div><button type="button" class="btn secondary full verifyBtn" onclick="verifySignupEmail()">Comprobar correo</button></div>
           <div class="signupHoney" aria-hidden="true"><label for="signupWebsite">Sitio web</label><input type="text" id="signupWebsite" tabindex="-1" autocomplete="off"></div>
-          <div class="signupMembership"><span>Membresía</span><strong>VIP</strong></div>
+          <section class="olfxSignupLicense" aria-labelledby="olfxSignupLicenseTitle">
+  <div class="olfxLicenseTop"><span class="olfxLicenseIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><small>OLFX MEMBERSHIP</small><h3 id="olfxSignupLicenseTitle">Licencia VIP</h3></div><span class="olfxLicenseState">Pendiente</span></div>
+  <p>Tu licencia se vinculará a tu cuenta cuando se confirme tu membresía VIP.</p>
+  <div class="olfxLicenseStages"><span><b>01</b> Solicitud</span><span><b>02</b> Pago verificado</span><span><b>03</b> Activación</span></div>
+  <div class="field olfxLicenseFuture"><label for="olfxSignupLicenseCode">Código de licencia VIP</label><input id="olfxSignupLicenseCode" type="text" placeholder="Disponible al integrar los pagos" disabled autocomplete="off" aria-describedby="olfxLicenseFutureNote"><small id="olfxLicenseFutureNote">Próximamente: activación vinculada a tu pago. Por ahora, administración continúa gestionando el acceso y la licencia.</small></div>
+</section>
           <button id="signupSubmitBtn" class="btn full" type="button" onclick="signup()">Enviar solicitud de acceso</button>
           <div id="signupRequestResult" class="authNote" role="status" aria-live="polite" hidden></div><div class="authLegal"><div class="authLegalItem"><div class="authLegalIcon">🛡️</div><div><b>Acceso sujeto a aprobación</b><p>Enviar la solicitud no crea una cuenta de inmediato. Cuando el administrador la apruebe, te dará una contraseña temporal.</p></div></div></div>
         </div>
       </div>
     </div>
     <section class="homeBelow" id="homeBenefits" aria-label="Beneficios del portal">
-      <div class="homeSectionHead"><div><div class="homeSectionLabel">DENTRO DEL PORTAL</div><h2>Herramientas para tu proceso de trading</h2></div><p>Consulta tus clases, registra tus resultados y revisa tu progreso.</p></div>
-      <div class="homeFeatureGrid">
-        <article class="homeFeature"><div class="homeFeatureIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8M10 20V13M16 20V4M22 20V10"/></svg></div><h3>Seguimiento de rendimiento</h3><p>Registra y analiza tus resultados para comprender tu evolución.</p></article>
-        <article class="homeFeature" id="homeCommunity"><div class="homeFeatureIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><h3>Comunidad VIP</h3><p>Comparte conocimientos y mantén contacto con tu comunidad educativa.</p></article>
-        <article class="homeFeature"><div class="homeFeatureIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 10 10-7 10 7-10 7-10-7Z"/><path d="M6 13v6c4 3 8 3 12 0v-6M22 10v7"/></svg></div><h3>Noticias y mentoría</h3><p>Consulta recursos, noticias y acompañamiento académico.</p></article>
-        <article class="homeFeature"><div class="homeFeatureIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>Control de acceso</h3><p>Solicitudes y permisos administrados de manera privada y segura.</p></article>
+      <div class="homeSectionHead"><div><div class="homeSectionLabel">THE OLFX ECOSYSTEM</div><h2>Descubre el ecosistema OLFX.</h2></div><p>Herramientas de análisis, formación y rendimiento en un solo lugar.</p></div>
+      <div class="homeFeatureGrid olfxBentoGrid">
+        <article class="homeFeature olfxBentoCard"><div class="olfxBentoTop"><div class="homeFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-9"/><path d="M16 5h3v3"/></svg></div><span>01 / OLFX</span></div><h3>Trading Performance</h3><p>Registra tus resultados y analiza tu evolución.</p><div class="olfxBentoArt"><svg viewBox="0 0 180 48" aria-hidden="true"><path d="M0 43 20 35 38 38 58 22 76 28 96 14 114 21 135 7 151 12 180 3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div></article>
+        <article class="homeFeature olfxBentoCard"><div class="olfxBentoTop"><div class="homeFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a18 18 0 0 1 0 18M12 3a18 18 0 0 0 0 18"/></svg></div><span>02 / OLFX</span></div><h3>Market Intelligence</h3><p>Consulta niveles de mercado y análisis macroeconómico.</p><div class="olfxBentoArt"><div class="olfxMiniHeat" aria-hidden="true"><i style="--heat:0.15;--tone:#f38e9a"></i><i style="--heat:0.74;--tone:#81eed0"></i><i style="--heat:0.30;--tone:#81eed0"></i><i style="--heat:0.71;--tone:#81eed0"></i><i style="--heat:0.45;--tone:#81eed0"></i><i style="--heat:0.63;--tone:#f38e9a"></i><i style="--heat:0.57;--tone:#81eed0"></i><i style="--heat:0.52;--tone:#81eed0"></i><i style="--heat:0.67;--tone:#81eed0"></i><i style="--heat:0.39;--tone:#81eed0"></i><i style="--heat:0.73;--tone:#f38e9a"></i><i style="--heat:0.24;--tone:#81eed0"></i><i style="--heat:0.75;--tone:#81eed0"></i><i style="--heat:0.22;--tone:#81eed0"></i><i style="--heat:0.73;--tone:#81eed0"></i><i style="--heat:0.37;--tone:#f38e9a"></i><i style="--heat:0.68;--tone:#81eed0"></i><i style="--heat:0.50;--tone:#81eed0"></i><i style="--heat:0.59;--tone:#81eed0"></i><i style="--heat:0.61;--tone:#81eed0"></i><i style="--heat:0.47;--tone:#f38e9a"></i><i style="--heat:0.70;--tone:#81eed0"></i><i style="--heat:0.33;--tone:#81eed0"></i><i style="--heat:0.74;--tone:#81eed0"></i></div></div></article>
+        <article class="homeFeature olfxBentoCard"><div class="olfxBentoTop"><div class="homeFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></div><span>03 / OLFX</span></div><h3>OLFX Copy Engine</h3><p>Explora la sincronización de cuentas en modo demo.</p><div class="olfxBentoArt"><div class="olfxMiniCopy" aria-hidden="true"><span>MASTER</span><div><i>FOLLOWER</i><i>FOLLOWER</i><i>FOLLOWER</i></div></div></div></article>
+        <article class="homeFeature olfxBentoCard" id="homeCommunity"><div class="olfxBentoTop"><div class="homeFeatureIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 10 10-7 10 7-10 7-10-7Z"/><path d="M6 13v6c4 3 8 3 12 0v-6M22 10v7"/></svg></div><span>04 / OLFX</span></div><h3>OLON Academy</h3><p>Clases, mentoría y comunidad educativa.</p><div class="olfxBentoArt"><div class="olfxMiniAcademy" aria-hidden="true"><span>CLASES</span><span>MENTORÍA</span><span>VIP</span></div></div></article>
       </div>
       <div class="homeInfoGrid">
         <div class="homeInfoPanel">
@@ -1913,39 +1958,10 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./student-dashboard.js?v=20261130-range-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261202-covers-3" defer></script><script src="./portal-copy-layout.js?v=20261203-mobile-3" defer></script><script id="olfx-institutional-motion-init">
 (function(){
 "use strict";
-const auth=document.getElementById("auth"),canvas=document.getElementById("olfxMotionChart"),button=document.getElementById("olfxMotionToggle"),tab=document.getElementById("tabSignup");
-if(!auth||!canvas||!button||!tab)return;
-const ctx=canvas.getContext("2d"),media=matchMedia("(prefers-reduced-motion: reduce)");
-let paused=media.matches,visible=false,timer=null,tick=0,price=2637,candles=[],speed=1;
-const priceLabel=document.getElementById("olfxMotionPrice"),speedButtons=[...auth.querySelectorAll("[data-olfx-speed]")];
-const fmt=n=>n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
-speedButtons.forEach(b=>b.addEventListener("click",()=>{speed=Number(b.dataset.olfxSpeed);speedButtons.forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",String(x===b))})}));
-for(let i=0;i<32;i++){const o=price,c=o+Math.sin(i*1.7)*2.8+.45;candles.push({o,c,h:Math.max(o,c)+1+Math.random()*1.4,l:Math.min(o,c)-1-Math.random()*1.4});price=c}
-let live={...candles[candles.length-1]};
-function draw(){
- if(!ctx)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(w<80||h<40)return;
- const d=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
- ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
- const all=[...candles.slice(-31),live],min=Math.min(...all.map(c=>c.l))-2,max=Math.max(...all.map(c=>c.h))+2,left=17,right=w-64,top=8,bot=h-20,y=v=>top+(max-v)/(max-min)*(bot-top),step=(right-left)/all.length;
- ctx.font="10px monospace";ctx.textAlign="left";
- for(let i=0;i<5;i++){const v=max-(max-min)*i/4,yy=y(v);ctx.strokeStyle="#8199af19";ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillStyle="#8296aa";ctx.fillText(v.toFixed(1),right+9,yy+3)}
- for(let i=0;i<5;i++){const x=left+(right-left)*i/4;ctx.strokeStyle="#8199af12";ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bot);ctx.stroke()}
- all.forEach((c,i)=>{const x=left+step*(i+.5),color=c.c>=c.o?"#81eed0":"#f38e9a",bw=Math.max(2,step*.55);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y(c.h));ctx.lineTo(x,y(c.l));ctx.stroke();ctx.fillRect(x-bw/2,Math.min(y(c.c),y(c.o)),bw,Math.max(2,Math.abs(y(c.c)-y(c.o))))});
- const yy=y(live.c);ctx.setLineDash([3,4]);ctx.strokeStyle="#81eed066";ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#81eed0";ctx.fillRect(right,yy-9,63,18);ctx.fillStyle="#102b25";ctx.fillText(live.c.toFixed(2),right+4,yy+3);if(priceLabel)priceLabel.textContent=fmt(live.c);
-}
-function step(){if(!paused){tick++;live.c+=(Math.random()-.47)*.68*speed;live.h=Math.max(live.h,live.c);live.l=Math.min(live.l,live.c);if(tick%10===0){candles.push({...live});candles=candles.slice(-32);live={o:live.c,c:live.c,h:live.c+.1,l:live.c-.1}}draw()}const clock=document.getElementById("olfxMotionClock");if(clock)clock.textContent=new Date().toLocaleTimeString("es-PR",{timeZone:"America/Puerto_Rico",hour12:false})+" PR"}
-function sync(){const run=visible&&!paused&&!document.hidden&&!auth.classList.contains("hidden")&&!document.body.classList.contains("olonMaintenancePending");if(run&&!timer){step();timer=setInterval(step,340)}else if(!run&&timer){clearInterval(timer);timer=null}if(visible)draw()}
-function motion(){auth.classList.toggle("olfxMotionPaused",paused);button.textContent=paused?"▶ Animar":"Ⅱ Pausar";button.setAttribute("aria-pressed",String(paused));sync()}
-button.addEventListener("click",()=>{paused=!paused;motion()});
-media.addEventListener?.("change",e=>{paused=e.matches;motion()});
+const auth=document.getElementById("auth"),tab=document.getElementById("tabSignup");
+if(!auth||!tab)return;
 function mode(){const signup=tab.classList.contains("active");auth.classList.toggle("olfxSignupMode",signup);document.getElementById("olfxAccessTitle").textContent=signup?"Comienza tu evolución.":"Bienvenido de nuevo.";document.getElementById("olfxAccessSubtitle").textContent=signup?"Solicita tu acceso a OLON Society Academy.":"Accede a tu espacio de trading."}
-new MutationObserver(mode).observe(tab,{attributes:true,attributeFilter:["class"]});
-new MutationObserver(sync).observe(auth,{attributes:true,attributeFilter:["class","hidden"]});
-new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:["class"]});
-if("IntersectionObserver" in window){new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()}).observe(canvas)}else{visible=true}
-document.addEventListener("visibilitychange",sync);window.addEventListener("resize",draw);
-if("ResizeObserver" in window)new ResizeObserver(draw).observe(canvas);
-mode();motion();draw();
+new MutationObserver(mode).observe(tab,{attributes:true,attributeFilter:["class"]});mode();
 })();
 </script>
 <script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-ticker-tape.js"></script>
