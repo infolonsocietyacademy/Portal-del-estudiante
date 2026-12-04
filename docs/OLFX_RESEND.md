@@ -16,6 +16,8 @@ El despliegue inicial crea tablas privadas, RPC restringidos, cola, cron y funci
 
 ## Configuración pendiente antes de activar
 
+Observado al iniciar sesión mediante GitHub con `infolonsocietyacademy@gmail.com`: Resend informa que `olonsocietyacademy.com` pertenece a otro equipo. El formulario ofrece reclamarlo con DNS y advierte que eso revocaría el acceso del equipo actual. **No se ha reclamado ni modificado el DNS.** Localizar primero la cuenta/equipo propietario y usar su configuración existente. No completar una transferencia como parte de esta instalación sin una decisión explícita del propietario.
+
 1. Acceder a Resend y conservar el plan Free. Referencia: https://resend.com/pricing (3,000 correos/mes y 100/día; comprobar la cuota de la cuenta al activar). Sin compra ni actualización automática.
 2. Añadir `olonsocietyacademy.com` en Resend. Copiar **los registros DNS que muestre esa cuenta**, incluidos DKIM y SPF/Return-Path; verificar el dominio. No sustituir los MX de correo entrante ni inventar un DKIM. Revisar el DMARC existente y mantener un único registro SPF por hostname.
 3. Crear una clave Resend con permiso de envío restringido al dominio. Guardarla solamente en los secretos de Edge Functions como `RESEND_API_KEY`. Remitente: `OLON Society Academy <no-reply@olonsocietyacademy.com>`.
