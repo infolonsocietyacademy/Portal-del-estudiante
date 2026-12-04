@@ -187,6 +187,20 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 @media(max-width:980px){#auth#auth.olfxInstitutional .homeShell{grid-template-columns:minmax(0,1fr)!important;gap:32px!important}#auth#auth.olfxInstitutional .homeLoginCard{grid-row:1!important}#auth#auth.olfxInstitutional .homeHero{max-width:640px!important;width:100%!important;justify-self:center!important}#auth#auth.olfxInstitutional .homeNav>a{display:none!important}#auth#auth.olfxInstitutional .homeFeatureGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#auth#auth.olfxInstitutional .homeMain{padding:28px 20px!important}#auth#auth.olfxInstitutional .homeHero h1{font-size:clamp(42px,9vw,65px)!important}}
 @media(max-width:480px){#auth#auth.olfxInstitutional .homeTopbar{padding:14px 16px!important;gap:8px!important}#auth#auth.olfxInstitutional .homeBrandMeta{display:none!important}#auth#auth.olfxInstitutional .homeNav{gap:6px!important}#auth#auth.olfxInstitutional .homeNavOutline{display:none!important}#auth#auth.olfxInstitutional .homeMain{padding:22px 16px!important}#auth#auth.olfxInstitutional .homeLoginCard{padding:24px 19px!important}#auth#auth.olfxInstitutional .homeFeatureGrid{grid-template-columns:1fr!important}#auth#auth.olfxInstitutional .homeBelow>.homeSectionHead{display:block!important}#auth#auth.olfxInstitutional .olfxMotionHead{font-size:10px}}
 @media(prefers-reduced-motion:reduce){#auth#auth.olfxInstitutional *,#auth#auth.olfxInstitutional *::before,#auth#auth.olfxInstitutional *::after,#olonLoader#olonLoader *{animation:none!important;transition:none!important}}
+
+#auth#auth.olfxInstitutional .olfxMotionHead{padding:15px 17px!important;border-color:#263544!important;gap:10px!important}
+#auth#auth.olfxInstitutional .olfxMotionChartHead{padding:14px 17px 0!important;gap:8px!important;align-items:center!important}
+#auth#auth.olfxInstitutional .olfxMotionSymbol{font-size:11px!important;color:#92a4b5!important;line-height:1.5!important}
+#auth#auth.olfxInstitutional .olfxMotionPrice{font:600 26px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace!important;letter-spacing:-1px!important;margin-top:4px;color:#e9f1f6!important;font-variant-numeric:tabular-nums}
+#auth#auth.olfxInstitutional .olfxMotionTF{display:flex!important;gap:8px;flex-shrink:0}
+#auth#auth.olfxInstitutional .olfxMotionTF button{border:0!important;background:transparent!important;color:#92a4b5!important;font:10px ui-monospace,monospace!important;padding:5px!important;min-height:28px!important;border-radius:4px!important;cursor:pointer}
+#auth#auth.olfxInstitutional .olfxMotionTF button.active{color:#81eed0!important;background:#81eed015!important}
+#auth#auth.olfxInstitutional .olfxMotionFoot{padding:10px 17px!important;border-color:#263544!important;letter-spacing:normal!important}
+#auth#auth.olfxInstitutional .olfxMotionFoot>span:first-child{font:10px Inter,"Segoe UI",sans-serif!important}
+#auth#auth.olfxInstitutional .olfxMotionFoot>span:last-child{font:10px ui-monospace,monospace!important;letter-spacing:.09em!important}
+#auth#auth.olfxInstitutional #olfxMotionToggle{background:transparent!important;color:#e9f1f6!important;border:1px solid #263544!important;padding:9px 13px!important;border-radius:6px!important;font-size:12px!important}
+#auth#auth.olfxInstitutional.olfxMotionPaused .olfxMotionHead i{animation-play-state:paused!important}
+@media(max-width:480px){#auth#auth.olfxInstitutional .olfxMotionChartHead{padding-inline:12px!important}#auth#auth.olfxInstitutional .olfxMotionTF{gap:3px!important}#auth#auth.olfxInstitutional .olfxMotionSymbol{font-size:9px!important}#auth#auth.olfxInstitutional .olfxMotionPrice{font-size:24px!important}#auth#auth.olfxInstitutional #olfxMotionToggle{padding:8px!important;font-size:11px!important}}
 </style>
 </head>
 <body class="trader-themed olonMaintenancePending">
@@ -236,7 +250,7 @@ window.addEventListener("load", () => {
     <a class="homeBrand" href="#auth" aria-label="OLON Society Academy - Inicio">
       <span class="olfxBrand" aria-hidden="true"><span class="olfxBrandMark">OLF<b>X</b></span><span class="olfxBrandCaption">PORTAL DEL TRADER</span></span><span class="homeBrandMeta">OLON Society Academy<br>Tu comunidad de trading</span>
     </a>
-    <nav class="homeNav" aria-label="Navegación principal">
+    <nav class="homeNav" aria-label="Navegación principal"><button type="button" id="olfxMotionToggle" aria-pressed="false">Ⅱ Pausar</button>
       <a href="#auth">Inicio</a>
       <a href="#homeBenefits">Academia</a>
       <a href="#homeCommunity">Comunidad</a>
@@ -258,9 +272,9 @@ window.addEventListener("load", () => {
         <div class="homeTraits" aria-label="Herramientas del portal"><span>◈ Market Data</span><span>◎ Macro Intelligence</span><span>⇄ Copy Engine</span><span>▥ Trading Journal</span></div>
         <div class="homeMarketVisual olfxMotionTerminal">
           <div class="olfxMotionHead"><strong><i aria-hidden="true"></i> OLFX MARKET INTELLIGENCE</strong><span>SIMULACIÓN</span></div>
-          <div class="olfxMotionChartHead"><div><small>XAUUSD / GOLD · GRÁFICA ILUSTRATIVA</small><strong>Market overview</strong></div><button type="button" id="olfxMotionToggle" aria-pressed="false">Pausar</button></div>
+          <div class="olfxMotionChartHead"><div><div class="olfxMotionSymbol">XAUUSD / GOLD · PRECIO ILUSTRATIVO</div><div class="olfxMotionPrice" id="olfxMotionPrice">2,650.00</div></div><div class="olfxMotionTF" aria-label="Velocidad de la simulación"><button type="button" data-olfx-speed="1" class="active" aria-pressed="true">1M</button><button type="button" data-olfx-speed="2" aria-pressed="false">5M</button><button type="button" data-olfx-speed="3" aria-pressed="false">15M</button></div></div>
           <canvas id="olfxMotionChart" role="img" aria-label="Gráfica animada de velas simuladas. No representa precios ni señales reales."></canvas>
-          <div class="olfxMotionFoot"><span>Vista de datos simulados</span><span id="olfxMotionClock">PUERTO RICO</span></div>
+          <div class="olfxMotionFoot"><span>● Vista de datos simulados</span><span id="olfxMotionClock">PUERTO RICO</span></div>
         </div>
       </div>
       <div class="authPanel authPanelGlass homeLoginCard" id="homeAccess">
@@ -1857,22 +1871,26 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 const auth=document.getElementById("auth"),canvas=document.getElementById("olfxMotionChart"),button=document.getElementById("olfxMotionToggle"),tab=document.getElementById("tabSignup");
 if(!auth||!canvas||!button||!tab)return;
 const ctx=canvas.getContext("2d"),media=matchMedia("(prefers-reduced-motion: reduce)");
-let paused=media.matches,visible=false,timer=null,tick=0,price=100,candles=[];
-for(let i=0;i<32;i++){const o=price,c=o+Math.sin(i*1.7)*2.2+.3;candles.push({o,c,h:Math.max(o,c)+1,l:Math.min(o,c)-1});price=c}
+let paused=media.matches,visible=false,timer=null,tick=0,price=2637,candles=[],speed=1;
+const priceLabel=document.getElementById("olfxMotionPrice"),speedButtons=[...auth.querySelectorAll("[data-olfx-speed]")];
+const fmt=n=>n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+speedButtons.forEach(b=>b.addEventListener("click",()=>{speed=Number(b.dataset.olfxSpeed);speedButtons.forEach(x=>{x.classList.toggle("active",x===b);x.setAttribute("aria-pressed",String(x===b))})}));
+for(let i=0;i<32;i++){const o=price,c=o+Math.sin(i*1.7)*2.8+.45;candles.push({o,c,h:Math.max(o,c)+1+Math.random()*1.4,l:Math.min(o,c)-1-Math.random()*1.4});price=c}
 let live={...candles[candles.length-1]};
 function draw(){
  if(!ctx)return;const w=canvas.clientWidth,h=canvas.clientHeight;if(w<80||h<40)return;
  const d=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){canvas.width=Math.round(w*d);canvas.height=Math.round(h*d)}
  ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
- const all=[...candles.slice(-31),live],min=Math.min(...all.map(c=>c.l))-2,max=Math.max(...all.map(c=>c.h))+2,left=17,right=w-17,top=12,bot=h-12,y=v=>top+(max-v)/(max-min)*(bot-top),step=(right-left)/all.length;
- ctx.strokeStyle="#8199af23";for(let i=0;i<5;i++){const yy=top+(bot-top)*i/4;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke()}
- for(let i=0;i<6;i++){const x=left+(right-left)*i/5;ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bot);ctx.stroke()}
- all.forEach((c,i)=>{const x=left+step*(i+.5),color=c.c>=c.o?"#81eed0":"#f38e9a",bw=Math.max(2,step*.54);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y(c.h));ctx.lineTo(x,y(c.l));ctx.stroke();ctx.fillRect(x-bw/2,Math.min(y(c.c),y(c.o)),bw,Math.max(2,Math.abs(y(c.c)-y(c.o))))});
- ctx.setLineDash([3,4]);ctx.strokeStyle="#81eed066";ctx.beginPath();ctx.moveTo(left,y(live.c));ctx.lineTo(right,y(live.c));ctx.stroke();ctx.setLineDash([]);
+ const all=[...candles.slice(-31),live],min=Math.min(...all.map(c=>c.l))-2,max=Math.max(...all.map(c=>c.h))+2,left=17,right=w-64,top=8,bot=h-20,y=v=>top+(max-v)/(max-min)*(bot-top),step=(right-left)/all.length;
+ ctx.font="10px monospace";ctx.textAlign="left";
+ for(let i=0;i<5;i++){const v=max-(max-min)*i/4,yy=y(v);ctx.strokeStyle="#8199af19";ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillStyle="#8296aa";ctx.fillText(v.toFixed(1),right+9,yy+3)}
+ for(let i=0;i<5;i++){const x=left+(right-left)*i/4;ctx.strokeStyle="#8199af12";ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bot);ctx.stroke()}
+ all.forEach((c,i)=>{const x=left+step*(i+.5),color=c.c>=c.o?"#81eed0":"#f38e9a",bw=Math.max(2,step*.55);ctx.strokeStyle=color;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y(c.h));ctx.lineTo(x,y(c.l));ctx.stroke();ctx.fillRect(x-bw/2,Math.min(y(c.c),y(c.o)),bw,Math.max(2,Math.abs(y(c.c)-y(c.o))))});
+ const yy=y(live.c);ctx.setLineDash([3,4]);ctx.strokeStyle="#81eed066";ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#81eed0";ctx.fillRect(right,yy-9,63,18);ctx.fillStyle="#102b25";ctx.fillText(live.c.toFixed(2),right+4,yy+3);if(priceLabel)priceLabel.textContent=fmt(live.c);
 }
-function step(){if(!paused){tick++;live.c+=(Math.random()-.47)*.65;live.h=Math.max(live.h,live.c);live.l=Math.min(live.l,live.c);if(tick%10===0){candles.push({...live});candles=candles.slice(-32);live={o:live.c,c:live.c,h:live.c+.1,l:live.c-.1}}draw()}const clock=document.getElementById("olfxMotionClock");if(clock)clock.textContent=new Date().toLocaleTimeString("es-PR",{timeZone:"America/Puerto_Rico",hour12:false})+" PR"}
+function step(){if(!paused){tick++;live.c+=(Math.random()-.47)*.68*speed;live.h=Math.max(live.h,live.c);live.l=Math.min(live.l,live.c);if(tick%10===0){candles.push({...live});candles=candles.slice(-32);live={o:live.c,c:live.c,h:live.c+.1,l:live.c-.1}}draw()}const clock=document.getElementById("olfxMotionClock");if(clock)clock.textContent=new Date().toLocaleTimeString("es-PR",{timeZone:"America/Puerto_Rico",hour12:false})+" PR"}
 function sync(){const run=visible&&!paused&&!document.hidden&&!auth.classList.contains("hidden")&&!document.body.classList.contains("olonMaintenancePending");if(run&&!timer){step();timer=setInterval(step,340)}else if(!run&&timer){clearInterval(timer);timer=null}if(visible)draw()}
-function motion(){auth.classList.toggle("olfxMotionPaused",paused);button.textContent=paused?"Animar":"Pausar";button.setAttribute("aria-pressed",String(paused));sync()}
+function motion(){auth.classList.toggle("olfxMotionPaused",paused);button.textContent=paused?"▶ Animar":"Ⅱ Pausar";button.setAttribute("aria-pressed",String(paused));sync()}
 button.addEventListener("click",()=>{paused=!paused;motion()});
 media.addEventListener?.("change",e=>{paused=e.matches;motion()});
 function mode(){const signup=tab.classList.contains("active");auth.classList.toggle("olfxSignupMode",signup);document.getElementById("olfxAccessTitle").textContent=signup?"Comienza tu evolución.":"Bienvenido de nuevo.";document.getElementById("olfxAccessSubtitle").textContent=signup?"Solicita tu acceso a OLON Society Academy.":"Accede a tu espacio de trading."}
