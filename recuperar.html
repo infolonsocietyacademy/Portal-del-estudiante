@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <link rel="stylesheet" href="./portal-fintech.css?v=20261203-olfx-1">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101622">
@@ -9,47 +8,13 @@
   <title>Recuperar contraseña | Portal del Trader</title>
   <link rel="icon" href="./assets/favicon.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap">
-  <link rel="stylesheet" href="./style.css?v=20261106-trader-fondos">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style id="olfx-institutional-recovery">
-body.olonRecoveryPage.olonRecoveryPage{min-height:100svh;background:radial-gradient(ellipse at 20% 38%,#1c695b25,transparent 48%),radial-gradient(ellipse at 91% 20%,#25508222,transparent 42%),#080e16!important;color:#e9f1f6!important;font-family:Inter,"Segoe UI",sans-serif!important;--olfx-blue:#81eed0!important;--olfx-ink:#e9f1f6!important;--olfx-muted:#9aabba!important;--olfx-line:#304354!important;--olfx-bg:#080e16!important;--olfx-surface:#101a26!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryHeader{background:#080e16!important;border-bottom:1px solid #304354!important;color:#e9f1f6!important;padding:20px clamp(16px,5vw,72px)!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryBrand{color:#e9f1f6!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryBrand em{color:#81eed0!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryMain{padding:clamp(25px,7vw,80px) 16px!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryCard{position:relative;background:linear-gradient(150deg,#162332,#101924 70%)!important;color:#e9f1f6!important;border:1px solid #344554!important;border-radius:16px!important;padding:clamp(24px,4vw,40px)!important;box-shadow:0 30px 100px #0006!important;animation:olfxRecoveryEnter .55s ease both}
-body.olonRecoveryPage.olonRecoveryPage .recoveryCard::before{content:"";position:absolute;top:0;left:25px;right:25px;height:1px;background:linear-gradient(90deg,transparent,#81eed0,transparent);pointer-events:none}
-body.olonRecoveryPage.olonRecoveryPage .recoveryMark{background:#81eed014!important;border:1px solid #304354!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryEyebrow{color:#81eed0!important;font-size:10px!important;letter-spacing:.12em!important}
-body.olonRecoveryPage.olonRecoveryPage #recoveryTitle{color:#e9f1f6!important;font-size:clamp(26px,5vw,34px)!important;letter-spacing:-.04em!important}
-body.olonRecoveryPage.olonRecoveryPage :is(.recoveryDescription,.recoveryHelp,.recoveryFoot,.recoveryFallback p){color:#9aabba!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryCard label{color:#e9f1f6!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryCard :is(input,textarea){background:#0a131e!important;border:1px solid #344556!important;color:#e9f1f6!important;border-radius:7px!important;font-size:16px!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryCard :is(input,textarea)::placeholder{color:#8395a8!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryPrimary{background:#81eed0!important;border:0!important;color:#0a2a23!important;border-radius:7px!important;min-height:48px!important;font-weight:750!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryPrimary:disabled{opacity:.55}
-body.olonRecoveryPage.olonRecoveryPage .recoveryFallback{background:#0a131e!important;border:1px solid #304354!important;color:#e9f1f6!important;border-radius:8px!important}
-body.olonRecoveryPage.olonRecoveryPage :is(.recoveryBack,.recoveryBottomLink,.recoveryFallback summary){color:#81eed0!important}
-body.olonRecoveryPage.olonRecoveryPage :is(input,textarea,button,a):focus-visible{outline:2px solid #81eed0!important;outline-offset:3px!important}
-body.olonRecoveryPage.olonRecoveryPage [hidden]{display:none!important}
-@keyframes olfxRecoveryEnter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){body.olonRecoveryPage.olonRecoveryPage *{animation:none!important;transition:none!important}}
-
-/* Institutional recovery — responsive and touch-friendly. */
-body.olonRecoveryPage.olonRecoveryPage{min-width:0;max-width:100%;overflow-x:hidden}
-body.olonRecoveryPage.olonRecoveryPage .recoveryHeader{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important;padding:16px max(20px,env(safe-area-inset-right)) 16px max(20px,env(safe-area-inset-left))!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryBrand{min-width:0;display:flex;align-items:center;gap:10px}
-body.olonRecoveryPage.olonRecoveryPage .recoveryBack{display:inline-flex;align-items:center;min-height:44px;white-space:normal}
-body.olonRecoveryPage.olonRecoveryPage .recoveryMain{display:flex!important;flex-direction:column!important;align-items:center!important;width:100%!important;max-width:100%!important;min-width:0!important;padding:clamp(24px,5vw,64px) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important;box-sizing:border-box}
-body.olonRecoveryPage.olonRecoveryPage .recoveryCard{width:100%!important;max-width:540px!important;min-width:0!important;box-sizing:border-box}
-body.olonRecoveryPage.olonRecoveryPage .recoveryCard :is(form,input,textarea,button,details){width:100%;max-width:100%;min-width:0;box-sizing:border-box}
-body.olonRecoveryPage.olonRecoveryPage .recoveryCard :is(input,textarea){font-size:16px!important;min-height:48px!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryPrimary{min-height:48px!important;white-space:normal!important;line-height:1.4!important}
-body.olonRecoveryPage.olonRecoveryPage .recoveryBottomLink{display:inline-flex;align-items:center;min-height:44px}
-body.olonRecoveryPage.olonRecoveryPage :is(.recoveryFoot,.recoveryDescription,.recoveryMessage,.recoveryHelp){overflow-wrap:anywhere;line-height:1.6}
-body.olonRecoveryPage.olonRecoveryPage .recoveryFoot{max-width:540px;text-align:center}
-@media(max-width:600px){body.olonRecoveryPage.olonRecoveryPage .recoveryHeader{padding-inline:16px!important;gap:8px!important}body.olonRecoveryPage.olonRecoveryPage .recoveryCard{padding:23px 18px!important;border-radius:14px!important}body.olonRecoveryPage.olonRecoveryPage #recoveryTitle{font-size:26px!important}body.olonRecoveryPage.olonRecoveryPage .recoveryBrand{font-size:13px!important}body.olonRecoveryPage.olonRecoveryPage .recoveryBack{font-size:12px!important}}
-@media(max-width:359px){body.olonRecoveryPage.olonRecoveryPage .recoveryCard{padding:20px 14px!important}}
+<style>
+:root{color-scheme:light;--bg:#f4f7fc;--card:#fff;--ink:#14243f;--muted:#566780;--line:#dce5f1;--blue:#2459e8;--field:#f8faff;--shadow:0 24px 80px #14346712}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b1220;--card:#111e32;--ink:#f1f5ff;--muted:#a9b9ce;--line:#2b3c56;--blue:#82aaff;--field:#0d1728;--shadow:0 24px 80px #0003}}
+*{box-sizing:border-box}body{margin:0;min-width:280px;min-height:100svh;background:radial-gradient(ellipse at 50% 30%,#4178ed12,transparent 65%),var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.6}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}[hidden]{display:none!important}
+.recoveryHeader{display:flex;justify-content:space-between;align-items:center;gap:16px;max-width:1200px;margin:auto;padding:24px clamp(20px,4vw,48px)}.recoveryBrand{display:flex;align-items:center;gap:12px;color:var(--ink);font-weight:750;font-size:15px}.recoveryBrand img{object-fit:contain;border-radius:10px}.recoveryBrand em{font-style:normal}.recoveryBack{font-size:14px;padding:10px 0}
+.recoveryMain{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(24px,6vh,72px) 20px 36px}.recoveryCard{width:100%;max-width:480px;padding:clamp(24px,5vw,40px);border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:var(--shadow)}.recoveryMark{display:grid;place-items:center;width:56px;height:56px;border:1px solid var(--line);border-radius:16px;color:var(--blue);background:var(--field);margin-bottom:24px}.recoveryMark svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}.recoveryEyebrow{font-size:12px;font-weight:750;letter-spacing:.12em;color:var(--blue);text-transform:uppercase}h1{font-size:clamp(27px,5vw,32px);line-height:1.2;letter-spacing:-.045em;margin:12px 0 16px}.recoveryDescription{color:var(--muted);margin:0 0 28px;font-size:16px}form{display:grid;gap:12px}label{font-size:14px;font-weight:650}input,textarea{width:100%;min-width:0;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:14px 16px;color:var(--ink);font:inherit;font-size:16px}input::placeholder,textarea::placeholder{color:var(--muted)}button{font:inherit;cursor:pointer}.recoveryPrimary{width:100%;min-height:52px;padding:14px 18px;border:0;border-radius:12px;background:#2459e8;color:#fff;font-size:15px;font-weight:700;line-height:1.5;margin-top:6px}.recoveryPrimary:hover{background:#1745c5}.recoveryPrimary:disabled{opacity:.6;cursor:wait}.recoveryHelp,.recoveryFoot{font-size:13px;color:var(--muted)}.recoveryHelp{margin:4px 0 0}.recoveryFoot{max-width:420px;text-align:center;padding:0 12px;margin:24px 0 0}.recoveryBottomLink{display:flex;justify-content:center;align-items:center;min-height:44px;margin-top:20px;font-size:14px;font-weight:650}.recoveryFallback{border-top:1px solid var(--line);padding-top:20px;margin-top:24px;font-size:14px;color:var(--muted)}.recoveryFallback summary{cursor:pointer;color:var(--ink);font-weight:600}.recoveryFallback p{font-size:14px}.recoveryMessage{border:1px solid var(--line);background:var(--field);padding:14px 16px;border-radius:12px;font-size:14px;overflow-wrap:anywhere}.recoveryMessage[data-status=error]{color:#b32943;border-color:#d68696}.recoveryMessage[data-status=success]{color:#16724d;border-color:#65aa8a}@media(prefers-color-scheme:dark){.recoveryMessage[data-status=error]{color:#ffacbc}.recoveryMessage[data-status=success]{color:#83dfb6}}:is(input,textarea,button,a,summary):focus-visible{outline:3px solid var(--blue);outline-offset:4px}@media(max-width:480px){.recoveryHeader{padding:16px 20px}.recoveryBrand{font-size:13px;gap:8px}.recoveryBack{display:none}.recoveryMain{padding-top:20px}.recoveryCard{border-radius:20px}.recoveryMark{margin-bottom:20px}}
 </style>
 </head>
 <body class="olonRecoveryPage">
@@ -62,19 +27,19 @@ body.olonRecoveryPage.olonRecoveryPage .recoveryFoot{max-width:540px;text-align:
   </header>
   <main class="recoveryMain">
     <section class="recoveryCard" aria-labelledby="recoveryTitle">
-      <div class="recoveryMark">🔐</div>
-      <div class="recoveryEyebrow">Acceso seguro · OLON Society Academy</div>
+      <div class="recoveryMark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></div>
+      <div class="recoveryEyebrow">Portal del Trader</div>
       <h1 id="recoveryTitle">Recupera tu contraseña</h1>
       <p class="recoveryDescription" id="recoveryDescription">Escribe el correo electrónico de tu cuenta. Recibirás un enlace para crear una contraseña nueva.</p>
       <form id="recoveryEmailForm" autocomplete="on">
         <label for="recoveryEmail">Correo electrónico registrado</label>
         <input type="email" id="recoveryEmail" name="email" autocomplete="email" placeholder="correo@ejemplo.com" required maxlength="254">
         <button type="submit" id="recoverySendBtn" class="recoveryPrimary">Enviar enlace a mi correo</button>
-        <p class="recoveryHelp">Si eres administrador, escribe el correo vinculado a tu cuenta. El nombre de usuario <b>admin</b> no es un correo electrónico.</p>
+        <p class="recoveryHelp">Te enviaremos un enlace privado para recuperar tu acceso.</p>
       </form>
       <details class="recoveryFallback" id="recoveryFallback">
-        <summary>¿El enlace de tu correo abre localhost?</summary>
-        <p>Solicita un correo nuevo. En Gmail, <strong>mantén presionado el botón de recuperación y elige “Copiar enlace”</strong>, sin abrirlo. Después pega el enlace completo aquí. Lo verificaremos directamente con Supabase.</p>
+        <summary>¿Necesitas ayuda con el enlace?</summary>
+        <p>Si no abre, solicita un correo nuevo y utiliza el enlace más reciente. También puedes copiar el enlace del correo y pegarlo aquí para verificarlo de forma segura.</p>
         <form id="recoveryPastedLinkForm" autocomplete="off">
           <label for="recoveryPastedLink">Enlace copiado del correo</label>
           <textarea id="recoveryPastedLink" rows="3" maxlength="4000" placeholder="Pega aquí el enlace de recuperación..." required spellcheck="false" autocapitalize="none" autocomplete="off"></textarea>
@@ -93,7 +58,7 @@ body.olonRecoveryPage.olonRecoveryPage .recoveryFoot{max-width:540px;text-align:
       <p id="recoveryMessage" class="recoveryMessage" role="status" aria-live="polite" hidden></p>
       <a href="./index.html" class="recoveryBottomLink">Volver al inicio de sesión</a>
     </section>
-    <p class="recoveryFoot">La recuperación es administrada por Supabase Auth. Nunca enviamos contraseñas por correo.</p>
+    <p class="recoveryFoot">OLON Society Academy · Acceso seguro<br>Nunca te pediremos tu contraseña por correo.</p>
   </main>
 <script>
 (function(){
@@ -117,6 +82,7 @@ body.olonRecoveryPage.olonRecoveryPage .recoveryFoot{max-width:540px;text-align:
     verified=true;
     emailForm.hidden=true;
     passwordForm.hidden=false;
+    el("recoveryFallback").hidden=true;
     el("recoveryTitle").textContent="Crea tu nueva contraseña";
     el("recoveryDescription").textContent="El enlace fue verificado. Escribe tu nueva contraseña y confírmala.";
     el("recoveryMessage").hidden=true;
@@ -131,6 +97,13 @@ body.olonRecoveryPage.olonRecoveryPage .recoveryFoot{max-width:540px;text-align:
   }
   async function checkRecoveryLink(){
     if(!client){showStatus("No se pudo cargar Supabase. Actualiza la página e inténtalo nuevamente.","error");return;}
+    const incoming=new URLSearchParams(location.hash.substring(1));
+    if(incoming.has("error") || new URLSearchParams(location.search).has("error")){
+      history.replaceState(null,"",location.pathname);
+      showRecoveryRequest();
+      showStatus("El enlace expiró o ya se utilizó. Solicita uno nuevo y abre el correo más reciente.","error");
+      return;
+    }
     if(!resetMode)return;
     const {data,error}=await client.auth.getUser();
     if(error || !data?.user){
@@ -178,7 +151,7 @@ body.olonRecoveryPage.olonRecoveryPage .recoveryFoot{max-width:540px;text-align:
     }catch(err){
       // No se registran ni transmiten los enlaces a ningún otro servicio.
       showStatus("El enlace expiró, ya se utilizó o no es válido. Solicita otro correo nuevo y copia el enlace antes de abrirlo.","error");
-    }finally{btn.disabled=false;btn.textContent="Verificar enlace y cambiar contraseña →";}
+    }finally{btn.disabled=false;btn.textContent="Verificar enlace y cambiar contraseña";}
   });
   emailForm.addEventListener("submit",async(e)=>{
     e.preventDefault();
@@ -201,7 +174,7 @@ body.olonRecoveryPage.olonRecoveryPage .recoveryFoot{max-width:540px;text-align:
       showStatus(/rate.limit|too many|429/i.test(m)?
         "Se alcanzó el límite de envíos. Intenta más tarde.":
         "No se pudo enviar la solicitud. Revisa tu conexión y vuelve a intentarlo.","error");
-    }finally{btn.disabled=false;btn.textContent="Enviar enlace a mi correo →";}
+    }finally{btn.disabled=false;btn.textContent="Enviar enlace a mi correo";}
   });
   passwordForm.addEventListener("submit",async(e)=>{
     e.preventDefault();
@@ -228,7 +201,7 @@ body.olonRecoveryPage.olonRecoveryPage .recoveryFoot{max-width:540px;text-align:
     }catch(err){
       console.error("Supabase password update:",err);
       showStatus(String(err?.message||"No se pudo guardar la nueva contraseña."),"error");
-    }finally{btn.disabled=false;btn.textContent="Guardar nueva contraseña →";}
+    }finally{btn.disabled=false;btn.textContent="Guardar nueva contraseña";}
   });
   checkRecoveryLink().catch(e=>{console.error("Recovery initialization:",e);showStatus("No se pudo verificar el enlace. Inténtalo nuevamente.","error");});
 })();
