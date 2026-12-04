@@ -2122,6 +2122,7 @@ document.addEventListener("DOMContentLoaded", function(){
     if(name.length<2 || name.length>120){alert("Escribe tu nombre completo.");return;}
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254){alert("Escribe un correo electrónico válido.");return;}
     if(email!==confirm){alert("Los correos electrónicos no coinciden.");return;}
+    if(window.olfxEmailVerification&&!await window.olfxEmailVerification.prepare())return;
     setBusy(true);
     try{
       // Una solicitud no es una cuenta de acceso. El administrador verificará
@@ -2129,7 +2130,7 @@ document.addEventListener("DOMContentLoaded", function(){
       const response=await fetch(SUPABASE_URL+"/functions/v1/registration-gateway",{
         method:"POST",
         headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},
-        body:JSON.stringify({action:"apply",name,email,website})
+        body:JSON.stringify({action:"apply",name,email,website,email_proof:window.olfxEmailVerification?.getProof()||""})
       });
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.error||"No se pudo enviar la solicitud.");
@@ -2140,7 +2141,8 @@ document.addEventListener("DOMContentLoaded", function(){
       }
       const send=$auth("signupSubmitBtn");
       if(send)send.textContent="✓ Solicitud recibida";
-      alert("Solicitud enviada a OLON Society Academy. El administrador la revisará y te comunicará los datos de acceso. Este proceso NO requiere un correo automático.");
+      window.olfxEmailVerification?.consumed();
+      alert(result.message||"Solicitud enviada a OLON Society Academy. El administrador revisará tu acceso.");
     }catch(error){
       alert(showAuthError(error,"No se pudo enviar la solicitud."));
     }finally{
