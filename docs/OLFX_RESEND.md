@@ -16,6 +16,23 @@ El despliegue inicial crea tablas privadas, RPC restringidos, cola, cron y funci
 
 ## Configuración pendiente antes de activar
 
+### Verificación actual del dominio
+
+El TXT de propiedad `resend-domain-verification=699a8914a7d6a9e9df1f83aca3785a78` ya se observa públicamente. Resend muestra “You've proven ownership of olonsocietyacademy.com”. Esto acredita propiedad, pero el flujo de transferencia y habilitación de envíos aún requiere los registros siguientes. El propietario autorizó la transferencia y revocación del equipo anterior; no volver a solicitar esa autorización.
+
+La cuenta nueva solicita:
+
+| Tipo | Nombre | Valor |
+| --- | --- | --- |
+| TXT | resend._domainkey | Clave pública DKIM que muestra el asistente actual de Resend; sustituir la anterior, no duplicar el selector. |
+| CNAME | rsend | rsend.forge.rmta.net |
+| CNAME | send | send.forge.rmta.net |
+
+Comprobación pública: el selector DKIM todavía contiene la clave anterior, `rsend` no existe y `send` contiene un TXT `v=spf1 include:amazonses.com ~all` y un MX `10 feedback-smtp.us-east-1.amazonses.com.`. Un CNAME no puede coexistir con esos registros en el mismo nombre. Antes de sustituir los registros del subdominio `send`, conservar sus valores para reversión y verificar que corresponden al emisor antiguo cuya transferencia se autorizó. No cambiar el SPF, MX, A ni CNAME del dominio raíz o de `www`.
+
+GoDaddy rechazó el navegador remoto incluso tras enviar el formulario seguro: “Your browser is a bit unusual...”. El propietario puede efectuar los cambios desde su sesión normal; comprobar después DNS público y Resend. No insistir con métodos alternos para evadir el bloqueo. Los permisos y claves de Resend no se han creado; no hay correos enviados ni flags activados. La creación de clave restringida al dominio espera a que el dominio termine de verificarse.
+
+
 Observado al iniciar sesión mediante GitHub con `infolonsocietyacademy@gmail.com`: Resend informa que `olonsocietyacademy.com` pertenece a otro equipo. El formulario ofrece reclamarlo con DNS y advierte que eso revocaría el acceso del equipo actual. **No se ha reclamado ni modificado el DNS.** Localizar primero la cuenta/equipo propietario y usar su configuración existente. No completar una transferencia como parte de esta instalación sin una decisión explícita del propietario.
 
 1. Acceder a Resend y conservar el plan Free. Referencia: https://resend.com/pricing (3,000 correos/mes y 100/día; comprobar la cuota de la cuenta al activar). Sin compra ni actualización automática.
