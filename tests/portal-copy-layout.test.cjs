@@ -117,3 +117,18 @@ test('layout initialization is idempotent and leaves page visibility to the rout
   assert.equal(q.d.getElementById('portal').classList.contains('hidden'),true);
  }finally{q.w.close();}
 });
+test('quick navigator keeps routes and logout, filters accents and resets on close',async()=>{
+ const q=harness(390);try{
+  const sidebar=q.d.getElementById('sidebar');
+  assert.deepEqual([...sidebar.querySelectorAll('.quickNavCard')].map(x=>x.dataset.page),['dashboard','metaapiAccountsPage','academyClassesPage','comparacion']);
+  assert.equal(sidebar.querySelectorAll('[data-page="historial"]').length,1);
+  assert.equal(sidebar.querySelector('[data-olon-logout]').getAttribute('onclick'),'logout(event)');
+  const input=sidebar.querySelector('input[type="search"]');
+  sidebar.classList.add('open');input.value='simulacion';input.dispatchEvent(new q.w.Event('input'));
+  assert.equal(sidebar.querySelector('[data-page="copyTradePage"]').classList.contains('quickSearchHidden'),false);
+  assert.equal(sidebar.querySelector('[data-page="dashboard"]').classList.contains('quickSearchHidden'),true);
+  input.value='zzzz';input.dispatchEvent(new q.w.Event('input'));assert.equal(sidebar.querySelector('.quickSearchEmpty').hidden,false);
+  sidebar.classList.remove('open');await Promise.resolve();assert.equal(input.value,'');
+  assert.equal(sidebar.querySelector('.quickSearchEmpty').hidden,true);
+ }finally{q.w.close();}
+});

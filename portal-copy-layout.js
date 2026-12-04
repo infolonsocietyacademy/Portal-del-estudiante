@@ -113,6 +113,51 @@
     heading.append(copy, routeButton('Conectar cuenta', 'metaapiAccountsPage', 'btn portalCopyHeadingAction'));
     heading.querySelector('.portalTopBreadcrumb').textContent = 'OLFX CONNECT';
   }
+  function quickNavigation() {
+    const sidebar = $('sidebar');
+    const nav = sidebar?.querySelector('.portalNav');
+    if (!nav || sidebar.dataset.quickNavigation) return;
+    sidebar.dataset.quickNavigation = 'ready';
+    const top = sidebar.querySelector('.portalSidebarTop');
+    top.append(make('strong', 'quickGreeting', 'Tu espacio de trading'));
+    const searchLabel = make('label', 'quickSearch');
+    searchLabel.append(make('span', 'quickSearchLabel', 'Buscar sección'));
+    const search = make('input', 'quickSearchInput');
+    search.type = 'search'; search.placeholder = 'Buscar sección';
+    search.setAttribute('aria-label', 'Buscar sección del portal');
+    search.setAttribute('aria-controls', 'quickNavCards quickNavTools');
+    searchLabel.append(search); nav.before(searchLabel);
+    const cardsTitle = make('h3', 'quickNavTitle', 'Accesos rápidos');
+    const cards = make('div', 'quickNavCards'); cards.id = 'quickNavCards';
+    const toolsTitle = make('h3', 'quickNavTitle', 'Más herramientas');
+    const tools = make('div', 'quickNavTools'); tools.id = 'quickNavTools';
+    const buttons = [...nav.querySelectorAll('.portalNavLink:not(.adminNav)')];
+    const pages = ['dashboard', 'metaapiAccountsPage', 'academyClassesPage', 'comparacion'];
+    pages.forEach(page => {
+      const button = buttons.find(node => node.dataset.page === page);
+      if (button) { button.classList.add('quickNavCard'); cards.append(button); }
+    });
+    buttons.filter(button => !pages.includes(button.dataset.page)).forEach(button => tools.append(button));
+    nav.querySelectorAll('.portalNavGroup:not(.adminNav)').forEach(node => node.remove());
+    nav.prepend(cardsTitle, cards, toolsTitle, tools);
+    const empty = make('p', 'quickSearchEmpty', 'No encontramos esa sección.');
+    empty.hidden = true; empty.setAttribute('role', 'status'); nav.append(empty);
+    const normalize = value => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    function filter() {
+      const query = normalize(search.value.trim());
+      buttons.forEach(button => button.classList.toggle('quickSearchHidden', !normalize(button.textContent).includes(query)));
+      for (const [group, title] of [[cards, cardsTitle], [tools, toolsTitle]]) {
+        title.hidden = ![...group.children].some(button => !button.classList.contains('quickSearchHidden') && !button.classList.contains('hidden'));
+      }
+      empty.hidden = !buttons.every(button => button.classList.contains('quickSearchHidden') || button.classList.contains('hidden'));
+    }
+    search.addEventListener('input', filter);
+    new MutationObserver(() => {
+      if (!sidebar.classList.contains('open') && search.value) { search.value = ''; filter(); }
+    }).observe(sidebar, {attributes:true, attributeFilter:['class']});
+    const exit = sidebar.querySelector('.portalExitBtn > span:last-child');
+    if (exit) exit.textContent = 'Cerrar sesión';
+  }
   function entry() {
     const auth = $('auth');
     if (!auth || auth.dataset.copyLayout) return;
@@ -295,7 +340,7 @@
     if (document.body.dataset.copyEngineReady) return;
     document.body.dataset.copyEngineReady = 'true';
     document.body.classList.add('portalCopyEngine');
-    navigation();entry();student();admin();heading();mobileLayout();
+    navigation();quickNavigation();entry();student();admin();heading();mobileLayout();
     window.addEventListener('olon:pagechange', heading);
     window.addEventListener('olon:session', heading);
     requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
