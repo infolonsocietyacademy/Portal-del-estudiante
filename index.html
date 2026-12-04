@@ -219,6 +219,25 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 @keyframes olfxTickerMarquee{to{transform:translateX(-50%)}}
 @media(max-width:600px){#auth#auth.olfxInstitutional .olfxInstitutionalTicker{height:36px!important}#auth#auth.olfxInstitutional .olfxTickerLabel{padding:0 9px;font-size:9px!important;letter-spacing:.4px!important}#auth#auth.olfxInstitutional .olfxTickerQuote{padding:0 18px}#auth#auth.olfxInstitutional #olfxRealTickerToggle{padding:0 8px!important;font-size:9px!important}}
 @media(prefers-reduced-motion:reduce){#auth#auth.olfxInstitutional .olfxTickerViewport{overflow-x:auto}#auth#auth.olfxInstitutional .olfxTickerTrack{animation:none!important}#auth#auth.olfxInstitutional .olfxTickerGroup[aria-hidden=true]{display:none}}
+
+/* Official compact Web Component with OLFX palette; no fabricated data. */
+#auth#auth.olfxInstitutional .olfxRealMarketTicker{
+ --tv-widget-background-color:transparent;
+ --tv-widget-text-color:#e9f1f6;
+ --tv-widget-price-text-color:#e9f1f6;
+ --tv-widget-accent-color:#81eed0;
+ --tv-widget-positive-color:#81eed0;
+ --tv-widget-negative-color:#f38e9a;
+ --tv-widget-font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+ --tv-widget-popup-background-color:#101a26;
+ color-scheme:dark;
+ height:auto!important;min-height:46px!important;
+}
+#auth#auth.olfxInstitutional .olfxRealMarketTicker .olfxTickerViewport{min-width:0;flex:1;overflow:hidden}
+#auth#auth.olfxInstitutional .olfxRealMarketTicker tv-ticker-tape{display:block;width:100%;min-width:0;color-scheme:dark}
+#auth#auth.olfxInstitutional .olfxRealMarketTicker .olfxTickerTrack{animation:none!important}
+#auth#auth.olfxInstitutional .olfxRealMarketTicker .olfxTickerLabel{align-self:stretch;display:flex;align-items:center}
+@media(max-width:600px){#auth#auth.olfxInstitutional .olfxRealMarketTicker{height:auto!important;min-height:36px!important}}
 </style>
 </head>
 <body class="trader-themed olonMaintenancePending">
@@ -277,12 +296,13 @@ window.addEventListener("load", () => {
       <button type="button" class="homeNavOutline" onclick="toggleAuth('signup');document.getElementById('homeAccess')?.scrollIntoView({behavior:'smooth',block:'center'})">Crear cuenta</button>
     </nav>
   </header>
-  <section class="olfxInstitutionalTicker" aria-label="Mercado demo, variaciones simuladas">
-    <span class="olfxTickerLabel">MERCADO · DEMO</span>
-    <div class="olfxTickerViewport" tabindex="0" aria-label="Variaciones de ejemplo, no cotizaciones reales">
-      <div class="olfxTickerTrack"><div class="olfxTickerGroup"><span class="olfxTickerQuote"><b>XAUUSD</b><span class="olfxTickerUp">+0.42%</span></span><span class="olfxTickerQuote"><b>NASDAQ</b><span class="olfxTickerUp">+0.28%</span></span><span class="olfxTickerQuote"><b>EURUSD</b><span class="olfxTickerDown">−0.12%</span></span><span class="olfxTickerQuote"><b>BTCUSD</b><span class="olfxTickerUp">+0.63%</span></span><span class="olfxTickerQuote"><b>US30</b><span class="olfxTickerDown">−0.18%</span></span><span class="olfxTickerQuote"><b>XAGUSD</b><span class="olfxTickerUp">+0.31%</span></span></div><div class="olfxTickerGroup" aria-hidden="true"><span class="olfxTickerQuote"><b>XAUUSD</b><span class="olfxTickerUp">+0.42%</span></span><span class="olfxTickerQuote"><b>NASDAQ</b><span class="olfxTickerUp">+0.28%</span></span><span class="olfxTickerQuote"><b>EURUSD</b><span class="olfxTickerDown">−0.12%</span></span><span class="olfxTickerQuote"><b>BTCUSD</b><span class="olfxTickerUp">+0.63%</span></span><span class="olfxTickerQuote"><b>US30</b><span class="olfxTickerDown">−0.18%</span></span><span class="olfxTickerQuote"><b>XAGUSD</b><span class="olfxTickerUp">+0.31%</span></span></div></div>
+  <section class="olfxInstitutionalTicker olfxRealMarketTicker" aria-label="Cotizaciones de mercado proporcionadas por TradingView">
+    <span class="olfxTickerLabel">MERCADO</span>
+    <div class="olfxTickerViewport">
+      <tv-ticker-tape theme="dark" transparent item-size="compact" hide-chart symbols="OANDA:XAUUSD,OANDA:NAS100USD,OANDA:EURUSD,BITSTAMP:BTCUSD,OANDA:US30USD,OANDA:XAGUSD">
+        <div class="olfxTickerTrack"><div class="olfxTickerGroup"><span class="olfxTickerQuote">Cargando cotizaciones de mercado…</span></div></div>
+      </tv-ticker-tape>
     </div>
-    
   </section>
   <section id="homeMarketTape" class="homeMarketTape" aria-label="Cotizaciones reales del mercado" hidden>
     <div id="homeMarketTapeMount" class="marketTapeMount"></div>
@@ -1928,6 +1948,7 @@ if("ResizeObserver" in window)new ResizeObserver(draw).observe(canvas);
 mode();motion();draw();
 })();
 </script>
+<script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-ticker-tape.js"></script>
 </body>
 </html>
 
