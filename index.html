@@ -82,11 +82,11 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 <link rel="stylesheet" href="./student-sidebar.css?v=20261110-student-rail-1">
 <link rel="stylesheet" href="./student-dashboard.css?v=20261113-unified-summary-1">
 <link rel="stylesheet" href="./proptraderz.css?v=20261128-9">
-<link rel="stylesheet" href="./olfx-gex-terminal.css?v=20261201-market-membership-1">
+<link rel="stylesheet" href="./olfx-gex-terminal.css?v=20261204-gex-matrix-1">
 <link rel="stylesheet" href="./copy-trade.css?v=20261202-copier-engine-1">
 <link rel="stylesheet" href="./maintenance.css?v=20261114-boot-screen-restored-4">
 <link rel="stylesheet" href="./admin-mt5-accounts.css?v=20261119-mt5-delete-any-2">
-<link rel="stylesheet" href="./admin-github.css?v=20261201-market-membership-1">
+<link rel="stylesheet" href="./admin-github.css?v=20261204-gex-matrix-1">
 <link rel="stylesheet" href="./license-table.css?v=20261118-vip-active-2">
 <link rel="stylesheet" href="./student-github.css?v=20261115-flat-workspace-1">
 <link rel="stylesheet" href="./trading-calendar.css?v=20261128-v2-calendar-1">
@@ -1384,6 +1384,13 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
           <div><span>GEX Flip</span><strong id="gexFlip">—</strong></div>
           <div><span>Expected Move · Día</span><strong id="gexExpected">—</strong></div>
         </div>
+        <div class="gexMatrix" role="region" aria-labelledby="gexMatrixTitle">
+          <div class="gexMatrixHeading"><div><span class="gexKicker">OLFX / GEX HEATMAP</span><h3 id="gexMatrixTitle">Exposición por strike</h3></div><label>Rango<select id="gexMatrixRange"><option value="21">21 strikes cercanos</option><option value="41">41 strikes cercanos</option><option value="all">Todos los strikes</option></select></label></div>
+          <p id="gexMatrixSpot" class="gexMatrixNote"></p>
+          <div class="gexMatrixScroll"><table class="gexMatrixTable"><caption>GEX neto por strike. 0DTE está incluido en el total.</caption><thead><tr><th scope="col">Strike</th><th scope="col">GEX total</th><th scope="col">GEX 0DTE</th></tr></thead><tbody id="gexMatrixBody"></tbody></table></div>
+          <p id="gexMatrixStatus" role="status" class="gexMatrixNote">Carga el terminal para ver la exposición.</p>
+          <p class="gexMatrixNote">Verde: GEX positivo · Rojo: GEX negativo · —: sin dato. Intensidad relativa a toda la tabla. 0DTE vence hoy y forma parte del total; las columnas no se suman. No indica una señal de compra o venta.</p>
+        </div>
         <div class="gexWorkspace">
           <div class="gexChartPanel" id="gexChartPanel">
             <div class="gexChartTools"><div class="gexChartActions"><label>TF<select id="gexChartTimeframe" aria-label="Temporalidad de la gráfica"><option value="5">5m</option><option value="15">15m</option><option value="30">30m</option><option value="60">1H</option><option value="120">2H</option><option value="240">4H</option></select></label><button type="button" id="gexFit">Ajustar</button><button type="button" id="gexChartFullscreen" aria-label="Ver solo la gráfica en pantalla completa" aria-pressed="false">Pantalla completa</button></div></div>
@@ -1953,7 +1960,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./mobile-notifications.js?v=20261115-student-menu-cleanup-1" defer></script>
 <script src="./premium-report.js?v=20261108-performance-1" defer></script>
 <script src="./academy-tools.js?v=20261115-student-menu-cleanup-1" defer></script>
-<script src="./admin-workspace.js?v=20261203-copy-access-1-20261201-market-membership-1" defer></script>
+<script src="./admin-workspace.js?v=20261203-copy-access-1-20261204-gex-matrix-1" defer></script>
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./admin-shell.js?v=20261204-admin-exit-1" defer></script>
 <script src="./admin-billing.js?v=20261110-student-billing-nav-1" defer></script>
@@ -2030,10 +2037,10 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./trading-terminal-pro.js?v=20261108" defer></script>
 <script src="./terminal-workspace.js?v=20261108-fluid-dashboard-1" defer></script>
 <script src="./olfx-macro-intelligence.js?v=20261203-history-data-3" defer></script>
-<script src="./olfx-market-access.js?v=20261201-market-membership-1" defer></script>
+<script src="./olfx-market-access.js?v=20261204-gex-matrix-1" defer></script>
 <script src="./proptraderz.js?v=20261130-radar-1" defer></script>
-<script src="./olfx-gex-core.js?v=20261128-11" defer></script>
-<script src="./olfx-gex-terminal.js?v=20261128-mobile-13" defer></script>
+<script src="./olfx-gex-core.js?v=20261204-gex-matrix-1" defer></script>
+<script src="./olfx-gex-terminal.js?v=20261204-gex-matrix-1" defer></script>
 <script src="./olon-own-connect.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./mt5-live.js?v=20261114-live-calendar-1" defer></script>
 <script src="./student-dashboard.js?v=20261130-range-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261202-covers-3" defer></script><script src="./portal-copy-layout.js?v=20261203-mobile-3" defer></script><script id="olfx-institutional-motion-init">

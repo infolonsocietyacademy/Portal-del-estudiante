@@ -86,8 +86,40 @@
     });
     ctx.restore();heat.restore();
   }
+  function drawMatrix() {
+    const body=$('gexMatrixBody');body.replaceChildren();
+    const current=data?.run?.data;
+    if (!current) {$('gexMatrixSpot').textContent='';$('gexMatrixStatus').textContent='Sin datos cargados.';return;}
+    const rows=core.heatmap(current), spot=current.price;
+    const nearest=core.validNumber(spot)&&rows.length ? rows.reduce((best,row)=>Math.abs(row.price-spot)<Math.abs(best.price-spot)?row:best) : null;
+    const limit=Number($('gexMatrixRange').value);
+    let shown=rows;
+    if (Number.isFinite(limit) && nearest) {
+      const index=rows.indexOf(nearest), start=Math.max(0,Math.min(rows.length-limit,index-Math.floor(limit/2)));
+      shown=rows.slice(start,start+limit);
+    }
+    const maximum=Math.max(1,...rows.flatMap(row=>[Math.abs(row.total||0),Math.abs(row.zero||0)]));
+    const compactValue=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
+    for (const row of shown) {
+      const tr=document.createElement('tr'), strike=document.createElement('th');strike.scope='row';strike.textContent=fmt(row.price);
+      if (row===nearest) {tr.className='gexMatrixSpotRow';const badge=document.createElement('small');badge.textContent='SPOT';strike.append(' ',badge);}
+      tr.append(strike);
+      for (const key of ['total','zero']) {
+        const cell=document.createElement('td'), value=row[key];
+        cell.textContent=value===null?'—':(value>0?'+':'')+compactValue.format(value);
+        cell.title=value===null?'Sin dato':fmt(value);
+        if(value!==null && value!==0) {cell.dataset.sign=value>0?'positive':'negative';cell.style.backgroundColor=`rgba(${value>0?'24,156,99':'201,49,68'},${.16+.66*Math.sqrt(Math.abs(value)/maximum)})`;}
+        tr.append(cell);
+      }
+      body.append(tr);
+    }
+    $('gexMatrixSpot').textContent=markets[selected().instrument]+' · Precio de referencia: '+fmt(spot)+' · '+stamp(data.run.t)+' PR';
+    $('gexMatrixStatus').textContent=rows.length?`${shown.length} de ${rows.length} strikes · SPOT marca el strike disponible más cercano al precio.`:'La fuente no entrega exposición por strike para esta selección.';
+  }
+  $('gexMatrixRange').addEventListener('change',drawMatrix);
   function draw(fit=true) {
     if (!chart || !data) return;
+    drawMatrix();
     const current=data.run?.data||{}, candles=core.bars(data.bars,Number($('gexTimeframe').value),$('gexSession').value);
     const precision=['es','gc','cl','spy','qqq','dia'].includes(selected().instrument)?2:0;
     [series,lineSeries].forEach(s=>s.applyOptions({priceFormat:{type:'price',precision,minMove:precision ? .01 : 1}}));
@@ -124,7 +156,7 @@
     scheduleProfile();
   }
   function clear() {
-    data=null;
+    data=null;drawMatrix();
     if (chart) {series.setData([]);lineSeries.setData([]);lines.forEach(l=>l.owner.removePriceLine(l.line));lines=[];}
     $('gexLevelList').replaceChildren();
     ['gexPrice','gexExpected','gexFlip','gexGamma'].forEach(id=>$(id).textContent='—');
