@@ -444,6 +444,7 @@ window.addEventListener("load", () => {
       <div class="authPanel authPanelGlass homeLoginCard" id="homeAccess">
         <div class="homeCardMark"><img src="./assets/favicon.png" alt="" width="40" height="40"><span>OLON Society <em>Academy</em></span></div>
         <div class="authPanelIntro"><span>ACCESO DE MIEMBROS</span><h2 id="olfxAccessTitle">Bienvenido de nuevo.</h2><p id="olfxAccessSubtitle">Accede a tu espacio de trading.</p></div>
+        <button type="button" class="btn secondary" data-portal-install hidden style="width:100%;margin-bottom:16px">Instalar app</button>
         <div class="tabs authSegmented">
           <button id="tabLogin" type="button" class="active" onclick="toggleAuth('login')">Iniciar sesión</button>
           <button id="tabSignup" type="button" onclick="toggleAuth('signup')">Crear cuenta</button>
@@ -570,6 +571,7 @@ window.addEventListener("load", () => {
         <span class="portalAccessEyebrow">TU CUENTA</span>
         <h3 id="accessStatus">Membresía VIP</h3><small class="cyberAccessHint">Tu estado de acceso se actualiza con tu membresía.</small>
       </div>
+      <button type="button" class="btn secondary" data-portal-install hidden>Instalar app</button>
       <button type="button" class="portalExitBtn" data-olon-logout onclick="logout(event)" aria-label="Cerrar sesión del portal"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M17 16l4-4-4-4M21 12H9"/></svg></span><span>Salir del portal</span></button>
     </div>
   </aside>
@@ -2044,6 +2046,58 @@ new MutationObserver(mode).observe(tab,{attributes:true,attributeFilter:["class"
 })();
 </script>
 <script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-ticker-tape.js"></script>
+
+<style>
+#portalInstallDialog{box-sizing:border-box;width:min(440px,calc(100% - 32px));max-height:85dvh;overflow:auto;border:1px solid #dce3ef;border-radius:24px;padding:28px;background:#fff;color:#17243b;font:16px/1.6 Inter, sans-serif;box-shadow:0 24px 90px #07142644}
+#portalInstallDialog::backdrop{background:#07142699}
+#portalInstallDialog h2{font-size:24px;margin:12px 0}
+#portalInstallDialog ol{padding-left:24px}
+#portalInstallDialog button{min-height:44px;padding:10px 20px;border-radius:12px;border:0;background:#245ce6;color:white;font:inherit;cursor:pointer}
+#portalInstallDialog img{border-radius:16px}
+[data-portal-install][hidden]{display:none!important}
+</style>
+<dialog id="portalInstallDialog" aria-labelledby="portalInstallTitle">
+<img src="./assets/icon-192.png" width="64" height="64" alt="">
+<h2 id="portalInstallTitle">Portal del Trader en tu dispositivo</h2>
+<p>Accede desde tu pantalla de inicio con el icono de OLON.</p>
+<p id="portalInstallFeedback" role="status"></p>
+<ol id="portalInstallSteps"></ol>
+<form method="dialog"><button type="submit">Entendido</button></form>
+</dialog>
+<script id="portal-pwa-install">
+(()=>{
+'use strict';
+const buttons=[...document.querySelectorAll('[data-portal-install]')];
+const dialog=document.getElementById('portalInstallDialog');
+const status=document.getElementById('portalInstallFeedback');
+const steps=document.getElementById('portalInstallSteps');
+const display=matchMedia('(display-mode: standalone)');
+const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let promptEvent=null;
+function paint(){for(const button of buttons)button.hidden=display.matches||navigator.standalone===true;}
+function help(message=''){
+ status.textContent=message;
+ const instructions=ios?['Abre este portal en Safari.','Pulsa Compartir y selecciona Añadir a pantalla de inicio.','Activa Abrir como app si aparece y pulsa Añadir.']:
+ ['Abre el portal en Chrome o Edge.','En el menú del navegador, busca Instalar app o Añadir a pantalla de inicio.','Si no aparece, este navegador puede no permitir la instalación. Prueba con un navegador compatible.'];
+ steps.replaceChildren(...instructions.map(text=>{const li=document.createElement('li');li.textContent=text;return li;}));
+ if(!dialog.open)dialog.showModal();
+}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;paint();});
+window.addEventListener('appinstalled',()=>{promptEvent=null;for(const button of buttons)button.hidden=true;if(dialog.open)dialog.close();});
+display.addEventListener('change',paint);
+for(const button of buttons)button.addEventListener('click',async()=>{
+ if(!promptEvent){help();return;}
+ const pending=promptEvent;promptEvent=null;
+ try{await pending.prompt();const result=await pending.userChoice;if(result.outcome!=='accepted')help('Puedes instalarla cuando quieras.');}
+ catch{help('Completa la instalación desde el menú de tu navegador.');}
+});
+if(window.isSecureContext&&'serviceWorker' in navigator){
+ navigator.serviceWorker.register(new URL('./service-worker.js',location.href),{updateViaCache:'none'}).catch(()=>{console.warn('[OLON] No se pudo preparar la app; vuelve a cargar el portal.');});
+}
+paint();
+})();
+</script>
+
 </body>
 </html>
 
