@@ -18,6 +18,10 @@ El despliegue inicial crea tablas privadas, RPC restringidos, cola, cron y funci
 
 ### Verificación actual del dominio
 
+Estado confirmado en Resend: `STATUS Verified`, `RESEND FORGE Ready`, DKIM y los dos CNAME `rsend`/`send` figuran `Verified`. El DNS público confirma los dos destinos `*.forge.rmta.net` y la clave DKIM nueva. No quedan cambios DNS pendientes para habilitar este dominio.
+
+Pendiente: crear la clave restringida (`Sending access`, dominio `olonsocietyacademy.com`), guardarla en secretos privados, configurar SMTP y probar entrega. El formulario de creación quedó preparado, sin pulsar Add ni generar una clave. El panel web de Supabase sigue sin sesión; el cliente devolvió que no soporta autenticación segura y solicita actualizar la app de ChatGPT. No se han activado flags de envíos ni publicado el frontend de la PR.
+
 El TXT de propiedad `resend-domain-verification=699a8914a7d6a9e9df1f83aca3785a78` ya se observa públicamente. Resend muestra “You've proven ownership of olonsocietyacademy.com”. Esto acredita propiedad, pero el flujo de transferencia y habilitación de envíos aún requiere los registros siguientes. El propietario autorizó la transferencia y revocación del equipo anterior; no volver a solicitar esa autorización.
 
 La cuenta nueva solicita:
@@ -28,7 +32,7 @@ La cuenta nueva solicita:
 | CNAME | rsend | rsend.forge.rmta.net |
 | CNAME | send | send.forge.rmta.net |
 
-Comprobación pública: el selector DKIM todavía contiene la clave anterior, `rsend` no existe y `send` contiene un TXT `v=spf1 include:amazonses.com ~all` y un MX `10 feedback-smtp.us-east-1.amazonses.com.`. Un CNAME no puede coexistir con esos registros en el mismo nombre. Antes de sustituir los registros del subdominio `send`, conservar sus valores para reversión y verificar que corresponden al emisor antiguo cuya transferencia se autorizó. No cambiar el SPF, MX, A ni CNAME del dominio raíz o de `www`.
+Comprobación anterior (resuelta): el selector DKIM contenía la clave anterior, `rsend` no existía y `send` contenía un TXT `v=spf1 include:amazonses.com ~all` y un MX `10 feedback-smtp.us-east-1.amazonses.com.`. Un CNAME no puede coexistir con esos registros en el mismo nombre. Antes de sustituir los registros del subdominio `send`, conservar sus valores para reversión y verificar que corresponden al emisor antiguo cuya transferencia se autorizó. No cambiar el SPF, MX, A ni CNAME del dominio raíz o de `www`.
 
 GoDaddy rechazó el navegador remoto incluso tras enviar el formulario seguro: “Your browser is a bit unusual...”. El propietario puede efectuar los cambios desde su sesión normal; comprobar después DNS público y Resend. No insistir con métodos alternos para evadir el bloqueo. Los permisos y claves de Resend no se han creado; no hay correos enviados ni flags activados. La creación de clave restringida al dominio espera a que el dominio termine de verificarse.
 
