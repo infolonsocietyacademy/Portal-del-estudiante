@@ -46,7 +46,20 @@
     const max = Math.max(1,...rows.map(r=>r.call+r.put));
     return rows.map(r=>({...r,total:r.call+r.put,strength:(r.call+r.put)/max}));
   }
-  const api = {groups,bars,levels,exposure,validNumber};
+  // Keep the provider's signed call/put exposures; 0DTE is part of total.
+  function heatmap(data) {
+    const strikes = new Map();
+    for (const [field,key] of [['gex_strikes','total'],['gex_strikes_0dte','zero']]) {
+      for (const row of Array.isArray(data?.[field]) ? data[field] : []) {
+        if (!Array.isArray(row) || row.length < 3 || !row.slice(0,3).every(validNumber) || row[0] <= 0) continue;
+        const item = strikes.get(row[0]) || {price:row[0],total:null,zero:null};
+        item[key] = (item[key] ?? 0) + row[1] + row[2];
+        strikes.set(row[0],item);
+      }
+    }
+    return [...strikes.values()].sort((a,b)=>b.price-a.price);
+  }
+  const api = {groups,bars,levels,exposure,heatmap,validNumber};
   if (typeof module === 'object' && module.exports) module.exports=api;
   else root.OLFXGexData=api;
 })(typeof window !== 'undefined' ? window : globalThis);

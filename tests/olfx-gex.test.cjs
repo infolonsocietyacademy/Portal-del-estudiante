@@ -119,3 +119,23 @@ test('leaving during a pending native fullscreen request exits a late fullscreen
  }finally{s.dom.window.close();}
 });
 
+test('heatmap preserves signed net exposure, missing values and separate total/0DTE',()=>{
+  assert.deepEqual(core.heatmap({gex_strikes:[[100,10,-30],[100,5,-2],[101,8,-8],[0,1,-2],[102,null,-2]],gex_strikes_0dte:[[100,2,-1],[103,0,0]]}),[
+    {price:103,total:null,zero:0},{price:101,total:0,zero:null},{price:100,total:-17,zero:1}
+  ]);
+  assert.deepEqual(core.heatmap({}),[]);
+});
+test('matrix renders signed source values, marks spot and clears stale data on market change',async()=>{
+  const s=setup(390);try {
+    s.w.document.querySelector('[data-gex-view="terminal"]').click();
+    const reply=await response().json();reply.run.data.gex_strikes=[[99,100,-250],[100,250,-100]];reply.run.data.gex_strikes_0dte=[[100,50,-10]];
+    s.calls[0].resolve({ok:true,json:async()=>reply});await tick();
+    const body=s.w.document.getElementById('gexMatrixBody');
+    assert.equal(body.rows.length,2);
+    assert.match(body.rows[0].textContent,/100 SPOT\+150\+40/);
+    assert.equal(body.rows[1].cells[1].dataset.sign,'negative');
+    assert.equal(body.rows[1].cells[2].textContent,'—');
+    const select=s.w.document.getElementById('gexMarket');select.value='gc';select.dispatchEvent(new s.w.Event('change'));
+    assert.equal(body.rows.length,0);
+  } finally{s.dom.window.close();}
+});
