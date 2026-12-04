@@ -91,6 +91,14 @@
     const footer=document.createElement("div");
     footer.className="olAdminSidebarFooter";
     footer.innerHTML='<strong>OLON Society Academy</strong><span>Portal del Trader</span>';
+    const logoutButton=document.createElement("button");
+    logoutButton.type="button";
+    logoutButton.className="portalExitBtn olAdminLogout";
+    logoutButton.setAttribute("data-olon-logout","");
+    logoutButton.setAttribute("aria-label","Cerrar sesión del portal");
+    logoutButton.innerHTML='<span>Salir del portal</span>';
+    logoutButton.addEventListener("click",event=>window.logout(event));
+    footer.append(logoutButton);
     sidebar.append(finder,nav,empty,footer);
     const content=document.createElement("div");
     content.className="olAdminMain";

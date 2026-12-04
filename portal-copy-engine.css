@@ -308,7 +308,7 @@ body.portalCopyEngine #portal.admin-mode .olAdminSidebar .ctNavigation {display:
  body.portalCopyEngine #portal .portalCopyMobileWordmark b {color:#075bff!important;font-weight:850!important}
  body.portalCopyEngine #portal .portalTopActions {margin-left:auto!important;gap:7px!important;min-width:0!important}
  body.portalCopyEngine #portal .portalTopActions :is(.pushBellButton,.traderAppearanceTrigger) {display:grid!important;place-items:center!important;width:38px!important;height:38px!important;min-height:38px!important;padding:8px!important;border-radius:9px!important}
- body.portalCopyEngine #portal .portalTopActions :is(.traderAppearanceTrigger span,.portalTopLogout,.cyberProfileInfo,.ctPrivate) {display:none!important}
+ body.portalCopyEngine #portal .portalTopActions :is(.traderAppearanceTrigger span,.cyberProfileInfo,.ctPrivate) {display:none!important}
  body.portalCopyEngine #portal .portalTopActions .portalUserPill {padding:0!important;min-width:34px!important;width:34px!important}
  body.portalCopyEngine #portal .portalTopActions .profileAvatar {width:34px!important;height:34px!important;min-width:34px!important}
  body.portalCopyEngine #portal .ctPageHeading {padding:23px 0 0!important;margin-bottom:24px!important;gap:17px!important}
@@ -413,4 +413,22 @@ body.portalCopyEngine #portal.admin-mode .olAdminSidebar .ctNavigation {display:
  body.portalCopyEngine #portal .portalCopyWorkspace>.portalCopyMobilePanel {padding:18px 15px!important}
 }
 
+}
+
+/* Keep account exit available in the dedicated administration navigation. */
+body.portalCopyEngine #portal.admin-mode .olAdminSidebarFooter .olAdminLogout {
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100%!important;min-height:44px!important;margin-top:12px!important;
+ padding:10px 12px!important;border:1px solid var(--ct-line)!important;
+ border-radius:9px!important;background:var(--ct-surface)!important;
+ color:var(--ct-ink)!important;font-size:.875rem!important;cursor:pointer;
+}
+body.portalCopyEngine #portal.admin-mode .olAdminLogout:focus-visible {outline:2px solid var(--ct-blue)!important;outline-offset:3px}
+@media(max-width:980px) {
+ body.portalCopyEngine #portal.admin-mode .portalTopActions .portalTopLogout {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  flex:none!important;width:auto!important;min-width:64px!important;min-height:44px!important;
+  padding:8px!important;gap:5px!important;
+ }
+ body.portalCopyEngine #portal.admin-mode .portalTopActions .portalTopLogout span {display:inline!important;font-size:.875rem!important}
 }
