@@ -14,7 +14,7 @@ import time
 from copy_bot import Blocked, MT5, Paper, atomic_json, exclusive, snapshot
 from copy_vps import logging_setup
 from portal_transport import request as network_request
-from local_execution import LeaseGate, LocalEngine, fence_entries, lease_deadline
+from local_execution import LeaseGate, LocalEngine, fence_entries, lease_deadline, observe_closed
 from local_store import SQLiteState, connect, encode, flush_closed, metrics_for
 from managed_accounts import DATA, account_id, local_config, resolve_group
 from windows_job import WindowsChildJob
@@ -79,6 +79,7 @@ def receiver_main(group, f, deadline, enabled, master_seen, generation, stop, in
                             except Blocked:
                                 needs_fence = True
                                 health.value = 2
+                                observe_closed(data, broker, state)
                                 continue
                             if time.time()-snap['time'] > cfg['max_snapshot_age_seconds']:
                                 needs_fence = True

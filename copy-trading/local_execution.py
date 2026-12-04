@@ -99,3 +99,20 @@ def fence_entries(data, snap, save):
         data['records'].setdefault(str(p['identifier']), {'status': 'skipped', 'reason': 'abierta durante pausa o recuperación local'})
     data['started'] = snap['time']
     save()
+
+
+def observe_closed(data, broker, state):
+    """Read-only audit continues during pause/expired leases; never sends an order."""
+    if data['pending']:
+        return
+    rows = broker.positions()
+    for record in data['records'].values():
+        if record.get('status') != 'active':
+            continue
+        matches = [p for p in rows if p['magic']==record['magic']]
+        if len(matches)>1:
+            raise Blocked('Más de una copia para la misma identidad')
+        if not matches:
+            record['status']='closed'
+    state.save()
+    state.release_closed()

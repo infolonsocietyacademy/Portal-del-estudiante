@@ -28,7 +28,7 @@ Supabase verifica asignación, estado del agente, membresía vigente, cuentas y 
 
 - `PAUSAR_V3.py` crea `%LOCALAPPDATA%\OLFXCopy\v3\PAUSA_TOTAL.txt`: impide nuevos envíos localmente. Un envío ya iniciado puede terminar.
 - La pausa/revocación remota se aplica cuando se recibe el siguiente control; durante una desconexión completa puede tardar hasta el vencimiento del permiso, máximo 15 s. Nunca se presenta como instantánea.
-- La pausa detiene aperturas y seguimiento, incluidos cierres y cambios SL/TP. Las posiciones conservan su SL/TP del bróker.
+- La pausa detiene aperturas y envíos de seguimiento, incluidos cierres y cambios SL/TP. La observación local de cierres para el historial continúa en modo lectura. Las posiciones conservan su SL/TP del bróker.
 - Retirar la pausa local no concede permisos, no altera membresías y no habilita ejecución real.
 
 ## SQLite, duplicados y recuperación

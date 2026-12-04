@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from copy_bot import Blocked, MT5, Paper, State
-from local_execution import LeaseGate, LocalEngine, fence_entries, lease_deadline
+from local_execution import LeaseGate, LocalEngine, fence_entries, lease_deadline, observe_closed
 from local_store import SQLiteState, backup_sqlite, connect, flush_closed, metrics_for, summarize
 from scenario import Quotes, example_config, snap, source
 from validate_local_v3 import simulation, verify_demo
@@ -172,6 +172,14 @@ class LocalTests(unittest.TestCase):
 
     def test_demo_validation_does_not_pass_without_an_actual_journal(self):
         self.assertFalse(verify_demo(self.root)['passed'])
+
+    def test_closed_history_is_released_even_when_lease_expires_before_next_sync(self):
+        self.sync(source());self.sync()
+        self.deadline.value=time.monotonic()-1
+        with patch.object(self.broker,'execute',side_effect=AssertionError('must be read only')):
+            observe_closed(self.data,self.broker,self.state)
+        self.assertEqual(self.state.db.execute('SELECT count(*) FROM journal WHERE ready=1').fetchone()[0],2)
+        self.assertEqual(self.data['records']['9001']['status'],'closed')
 
 
 class SimulationTests(unittest.TestCase):
