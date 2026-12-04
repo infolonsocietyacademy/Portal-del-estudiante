@@ -13,6 +13,7 @@ import time
 
 from copy_bot import Blocked, MT5, Paper, atomic_json, exclusive, snapshot
 from copy_vps import logging_setup
+from connection_ping import ping_loop
 from portal_transport import request as network_request
 from local_execution import LeaseGate, LocalEngine, fence_entries, lease_deadline, observe_closed
 from local_store import SQLiteState, connect, encode, flush_closed, metrics_for
@@ -326,6 +327,16 @@ def telemetry_loop(stop):
         stop.wait(5)
 
 
+def start_background_monitors(local, stop):
+    monitors=(
+        threading.Thread(target=telemetry_loop,args=(stop,),daemon=True,name='olfx-history'),
+        threading.Thread(target=ping_loop,args=(local['agent_token'],request,stop),daemon=True,name='olfx-connection'),
+    )
+    for monitor in monitors:
+        monitor.start()
+    return monitors
+
+
 def main():
     parser = argparse.ArgumentParser(description='OLFX Copy Engine V3 — local, simulación/demo')
     parser.add_argument('--pause', action='store_true'); parser.add_argument('--resume-local',action='store_true')
@@ -349,7 +360,7 @@ def main():
         authorize_demo(); return
     if sys.platform!='win32':
         raise Blocked('La ejecución MT5 requiere Windows; las simulaciones son multiplataforma')
-    local_config(); logging_setup('v3-service')
+    local = local_config(); logging_setup('v3-service')
     logging.getLogger().addHandler(logging.StreamHandler())
     # Routine HTTP responses are not copier activity or latency measurements.
     # Keep transport warnings/errors visible; SQLite measurements are unaffected.
@@ -359,8 +370,7 @@ def main():
     signal.signal(signal.SIGINT,lambda *_:stop.set()); signal.signal(signal.SIGTERM,lambda *_:stop.set())
     with exclusive(DATA/'managed-service.lock'):
         LOG.info('V3 LOCAL: simulación/demo. Ejecución real bloqueada. Permisos: máximo 15 s.')
-        telemetry=threading.Thread(target=telemetry_loop,args=(stop,),daemon=True,name='olfx-history')
-        telemetry.start()
+        start_background_monitors(local, stop)
         control_loop(stop)
 
 
