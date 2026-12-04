@@ -12,14 +12,15 @@ import time
 import venv
 from copy_bot import Blocked, atomic_json, exclusive
 from local_runtime import request
-from install_vps import powershell, quote_ps, registration_script, stop_script
+from install_vps import quote_ps, stop_script
 from local_store import backup_sqlite
 from managed_accounts import DATA, CONNECT, local_config
+from windows_control_v3 import configure_background, write_launchers, powershell
 
 RUNTIME=('copy_bot.py','portal_agent.py','managed_accounts.py','copy_vps.py','windows_job.py',
          'connection_ping.py','portal_transport.py','install_vps.py','local_store.py','local_execution.py',
          'local_runtime.py','requirements.txt','scenario.py','config.example.json','validate_local_v3.py',
-         'README_LOCAL_V3.md')
+         'README_LOCAL_V3.md','windows_control_v3.py','background_v3.py')
 TASKS=('OLFX Copy VPS','OLFX Fast Backend')
 
 
@@ -48,6 +49,7 @@ def old_processes_stopped():
     # Exact known application scripts only. The OLFX Connect statistics reader is excluded.
     scripts=[DATA.parent/'OLFXCopyEngineManaged'/'app'/'copy_vps.py',
              DATA.parent/'OLFXFastBackend'/'app'/'fast_backend.py',
+             DATA.parent/'OLFXCopyEngineV3'/'app'/'background_v3.py',
              DATA.parent/'OLFXCopyEngineV3'/'app'/'local_runtime.py']
     literals=','.join(quote_ps(str(p)) for p in scripts)
     powershell(f'''
@@ -79,7 +81,10 @@ def install():
         xml=destination/(task.replace(' ','_')+'.xml')
         powershell(f'''
 $task=Get-ScheduledTask -ErrorAction Stop | Where-Object {{ $_.TaskName -eq {quote_ps(task)} -and $_.TaskPath -eq '\\' }}
-if ($task) {{ Export-ScheduledTask -InputObject $task | Set-Content -LiteralPath {quote_ps(xml)} -Encoding Unicode }}
+if ($task) {{
+ Export-ScheduledTask -InputObject $task | Set-Content -LiteralPath {quote_ps(xml)} -Encoding Unicode
+ Disable-ScheduledTask -InputObject $task | Out-Null
+}}
 ''','guardar la tarea anterior')
         powershell(stop_script(task),'detener la tarea de copia')
     # Locks are released by the OS after a crash. Never delete a lock or running state.
@@ -101,19 +106,18 @@ if ($task) {{ Export-ScheduledTask -InputObject $task | Set-Content -LiteralPath
             raise Blocked('El backend todavía no confirma V3; no se habilita la tarea')
         if fingerprint_pairing()!=before:
             raise Blocked('La vinculación cambió durante la instalación; no se inicia V3')
-        # Register as the existing Copy task; keep the old task XML available for rollback.
-        # python.exe preserves the service console and useful error messages.
-        script=registration_script(python,app/'local_runtime.py')
-        # Keep initial installation paused locally and remotely, even when Windows restarts.
-        powershell(script.replace('Start-ScheduledTask -TaskName $name',''), 'registrar V3 sin activarlo')
-        for name,args in [('INICIAR_V3.py',[]),('PAUSAR_V3.py',['--pause']),('REANUDAR_LOCAL_V3.py',['--resume-local']),
-                          ('MONITOR_V3.py',['--inspect']),('AUTORIZAR_DEMO_V3.py',['--authorize-demo'])]:
+        # Automatic restarts use pythonw and never create another service console.
+        # Install remains paused; manually opened installer/diagnostics retain errors.
+        configure_background()
+        write_launchers(base)
+        for name,args in [('MONITOR_V3.py',['--inspect']),('AUTORIZAR_DEMO_V3.py',['--authorize-demo'])]:
             code='import subprocess\nimport sys\ntry:\n    subprocess.run('+repr([str(python),str(app/'local_runtime.py'),*args])+',check=True)\nexcept Exception as exc:\n    print("ERROR:",type(exc).__name__)\nfinally:\n    input("Pulsa Enter para cerrar...")\n'
             (base/name).write_text(code,encoding='utf-8')
         print('V3 instalado y PAUSADO. Ejecución real bloqueada.')
         print('Copia de seguridad:',destination)
         print('Accesos Python:',base)
-        print('Abre INICIAR_V3.py. Guarda un grupo en SIMULACIÓN en el portal y luego retira la pausa local con REANUDAR_LOCAL_V3.py.')
+        print('Abre INICIAR_V3.py: arranca en segundo plano, sin una consola permanente. Estado y errores: VER_ESTADO_V3.py.')
+        print('Guarda un grupo en SIMULACIÓN en el portal y retira la pausa local con REANUDAR_LOCAL_V3.py.')
         print('Antes de DEMO: autoriza la receptora y ejecuta la lista de pruebas de README_LOCAL_V3.md.')
         print('La latencia inferior a 100 ms solo se confirmará con mediciones de esta VPS.')
 

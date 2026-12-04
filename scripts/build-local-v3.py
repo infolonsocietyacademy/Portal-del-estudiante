@@ -6,7 +6,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 FILES=('install_local_v3.py','copy_bot.py','portal_agent.py','managed_accounts.py','copy_vps.py','windows_job.py',
        'connection_ping.py','portal_transport.py','install_vps.py','local_store.py','local_execution.py',
-       'local_runtime.py','requirements.txt','scenario.py','config.example.json','validate_local_v3.py','README_LOCAL_V3.md')
+       'local_runtime.py','requirements.txt','scenario.py','config.example.json','validate_local_v3.py','README_LOCAL_V3.md',
+       'windows_control_v3.py','background_v3.py')
 
 
 def build():

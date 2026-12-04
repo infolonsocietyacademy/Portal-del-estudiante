@@ -361,7 +361,8 @@ def main():
     if sys.platform!='win32':
         raise Blocked('La ejecución MT5 requiere Windows; las simulaciones son multiplataforma')
     local = local_config(); logging_setup('v3-service')
-    logging.getLogger().addHandler(logging.StreamHandler())
+    if sys.stderr is not None:
+        logging.getLogger().addHandler(logging.StreamHandler())
     # Routine HTTP responses are not copier activity or latency measurements.
     # Keep transport warnings/errors visible; SQLite measurements are unaffected.
     logging.getLogger('httpx').setLevel(logging.WARNING)
