@@ -170,8 +170,10 @@ def compatible(source, target):
 
 
 class MT5:
-    def __init__(self, api, cfg, account, demo=False):
+    def __init__(self, api, cfg, account, demo=False, before_send=None):
         self.api, self.cfg, self.expected, self.demo = api, cfg, account, demo
+        self.before_send = before_send
+        self.last_send_started = self.last_execution_ms = None
 
     def __enter__(self):
         self._lock = None
@@ -292,7 +294,13 @@ class MT5:
             raise Blocked("Adaptador de lectura: envío deshabilitado")
         # Defensa inmediata contra cambio manual de cuenta entre comprobación y envío.
         self.verify()
-        result = self.api.order_send(prepared)
+        if self.before_send:
+            self.before_send()
+        self.last_send_started = time.perf_counter()
+        try:
+            result = self.api.order_send(prepared)
+        finally:
+            self.last_execution_ms = (time.perf_counter()-self.last_send_started)*1000
         if result is None or result.retcode != self.api.TRADE_RETCODE_DONE:
             raise Blocked("Resultado no confirmado: requiere reconciliación manual; no se reintenta")
         return result._asdict()

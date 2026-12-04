@@ -1,5 +1,6 @@
 import {createAgentLookup} from '../supabase/functions/olfx-copy-control/agent-auth.mjs';
 import {createProbeDiagnostics} from '../supabase/functions/olfx-copy-control/connection-timing.mjs';
+import {validateLatency,validateClosedEvents} from '../supabase/functions/olfx-copy-local-v3/local-v3.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -16,11 +17,11 @@ const old=JSON.parse(fs.readFileSync('copy-trading/config.example.json','utf8'))
 const {login,server,terminal_path,...risk}=old.followers[0];
 const cfg={version:2,master:{account_id:master},followers:[{...risk,id:'F_01',account_id:receiver,enabled:true}]};
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
-function fixture(){
+function fixture(v3=false){
  let handler;const queries=[];
  const profiles=[{id:owner,role:'student',status:'active',copy_trade_enabled:true},{id:other,role:'student',status:'active',copy_trade_enabled:true},{id:admin,role:'admin',status:'active',copy_trade_enabled:false}];
  const row=(id,student_id=owner)=>({id,student_id,agent_id:agent,platform:'mt5',broker_server:'Broker-Demo',login_masked:'****'+id.slice(-4),status:'active',admin_deleted_at:null,encrypted_payload:{ciphertext:'ENCRYPTED-PRIVATE-PAYLOAD'}});
- const tables={profiles,olon_own_agents:[{id:agent,created_by:admin,status:'paired',token_hash:createHash('sha256').update(token).digest('hex')},{id:foreignAgent,created_by:admin,status:'paired',token_hash:createHash('sha256').update(foreignToken).digest('hex')}],olon_own_accounts:[row(master),row(receiver),row(foreign,other)],olfx_copy_groups:[],olfx_copy_runtime:[],olfx_copy_agents:[]};
+ const tables={profiles,olon_own_agents:[{id:agent,created_by:admin,status:'paired',token_hash:createHash('sha256').update(token).digest('hex')},{id:foreignAgent,created_by:admin,status:'paired',token_hash:createHash('sha256').update(foreignToken).digest('hex')}],olon_own_accounts:[row(master),row(receiver),row(foreign,other)],olfx_copy_groups:[],olfx_copy_runtime:[],olfx_copy_agents:[],olfx_copy_local_history:[]};
  const db={auth:{getUser:async jwt=>({data:{user:jwt==='owner'?{id:owner}:jwt==='other'?{id:other}:null}})},from(table){
   queries.push(table);
   let filters=[],cols,one=false,kind,values;
@@ -28,13 +29,14 @@ function fixture(){
    let rows=tables[table].filter(r=>filters.every(f=>f(r)));
    if(kind==='insert'){rows=[{id:groupId,revision:1,...values}];tables[table].push(...rows);}
    if(kind==='update')rows.forEach(r=>Object.assign(r,values));
-   if(kind==='upsert'){const key=table==='olfx_copy_agents'?'agent_id':'group_id';let prior=tables[table].find(r=>r[key]===values[key]);if(prior)Object.assign(prior,values);else tables[table].push(values);rows=[];}
+   if(kind==='upsert'){for(const item of Array.isArray(values)?values:[values]){const keys=table==='olfx_copy_local_history'?['group_id','account_id','event_id']:[table==='olfx_copy_agents'?'agent_id':'group_id'];let prior=tables[table].find(r=>keys.every(k=>r[k]===item[k]));if(prior&&table!=='olfx_copy_local_history')Object.assign(prior,item);else if(!prior)tables[table].push(item);}rows=[];}
    const data=rows.map(r=>cols?.includes('principal:profiles!')?{id:r.id,created_by:r.created_by,principal:profiles.find(p=>p.id===r.created_by)||null}:cols?Object.fromEntries(cols.split(',').map(k=>[k,r[k]])):{...r});
    return Promise.resolve({data:one?data[0]||null:data,error:null}).then(resolve,reject);
   }catch(e){return Promise.reject(e).then(resolve,reject);}}};return q;
  }};
- const source=stripTypeScriptTypes(fs.readFileSync('supabase/functions/olfx-copy-control/managed.ts','utf8').replace(/^export /gm,'')+'\n'+fs.readFileSync('supabase/functions/olfx-copy-control/index.ts','utf8').replace(/^import .*;\n/gm,''));
- vm.runInNewContext(source,{console,URL,Request,Response,TextEncoder,Uint8Array,crypto:webcrypto,validateSettings,createAgentLookup,createProbeDiagnostics,createClient:()=>db,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.invalid':k==='SUPABASE_SERVICE_ROLE_KEY'?'test-key':undefined},serve:fn=>handler=fn}});
+ const directory=v3?'supabase/functions/olfx-copy-local-v3/':'supabase/functions/olfx-copy-control/';
+ const source=stripTypeScriptTypes(fs.readFileSync(directory+'managed.ts','utf8').replace(/^export /gm,'')+'\n'+fs.readFileSync(directory+'index.ts','utf8').replace(/^import .*;\n/gm,''));
+ vm.runInNewContext(source,{console,URL,Request,Response,TextEncoder,Uint8Array,crypto:webcrypto,validateSettings,validateLatency,validateClosedEvents,createAgentLookup,createProbeDiagnostics,createClient:()=>db,Deno:{env:{get:k=>k==='SUPABASE_URL'?'https://test.invalid':k==='SUPABASE_SERVICE_ROLE_KEY'?'test-key':undefined},serve:fn=>handler=fn}});
  return {tables,queries,async request(action,body={},jwt='owner',agentToken=null){const response=await handler(new Request('https://fn.invalid',{method:'POST',headers:{...(jwt?{authorization:'Bearer '+jwt}:{}),...(agentToken?{'x-olfx-agent-token':agentToken}:{})},body:JSON.stringify({action,...body})}));return {status:response.status,data:await response.json()};}};
 }
 
@@ -155,4 +157,49 @@ test('authenticated probes need one database round trip and still reject revoked
  ownerRow.role='admin';f.tables.olon_own_agents[0].status='revoked';assert.equal((await f.request('agent-ping',{},null,token)).status,401);
  f.tables.olon_own_agents[0].status='paired';f.tables.profiles.splice(f.tables.profiles.indexOf(ownerRow),1);
  assert.equal((await f.request('agent-ping',{},null,token)).status,403);
+});
+
+test('V3 temporary leases are bounded, pause-aware and reject revoked memberships, accounts and foreign pairings',async()=>{
+ const f=fixture(true);await f.request('save',{settings:cfg,mode:'paper',revision:null});
+ assert.equal((await f.request('agent-local-capabilities',{},null,token)).data.live_enabled,false);
+ const paused=await f.request('agent-local-lease',{group_id:groupId},null,token);
+ assert.equal(paused.status,200);assert.equal(paused.data.lease,null);
+ f.tables.olfx_copy_groups[0].paused=false;
+ const active=await f.request('agent-local-lease',{group_id:groupId},null,token);
+ assert.deepEqual(active.data.lease,{revision:1,ttl_seconds:15});
+ assert.equal((await f.request('agent-local-lease',{group_id:groupId},null,foreignToken)).status,403);
+ f.tables.olon_own_accounts[1].status='revoked';
+ assert.equal((await f.request('agent-local-lease',{group_id:groupId},null,token)).status,409);
+ f.tables.olon_own_accounts[1].status='active';f.tables.profiles[0].copy_trade_enabled=false;
+ assert.equal((await f.request('agent-local-lease',{group_id:groupId},null,token)).status,403);
+ f.tables.profiles[0].copy_trade_enabled=true;f.tables.olfx_copy_groups[0].mode='live';
+ assert.equal((await f.request('agent-local-lease',{group_id:groupId},null,token)).status,409);
+});
+
+test('V3 closed-history replays are idempotent and reject foreign accounts and raw credentials',async()=>{
+ const f=fixture(true);await f.request('save',{settings:cfg,mode:'paper',revision:null});
+ const event={event_id:'50000000-0000-0000-0000-000000000001',account_id:receiver,mode:'paper',occurred_at:Date.now()/1000,payload:{action:{kind:'open',symbol:'XAUUSD',magic:'72057594037927935',side:0,volume:.1,sl:2498,tp:2505,password:'NEVER-STORE'},metrics:{engine:2,copy:3,paper_execution:1},token:'NEVER-STORE'}};
+ for(let i=0;i<2;i++)assert.equal((await f.request('agent-local-history',{group_id:groupId,events:[event]},null,token)).status,200);
+ assert.equal(f.tables.olfx_copy_local_history.length,1);
+ assert.equal(f.tables.olfx_copy_local_history[0].payload.action.magic,'72057594037927935');
+ assert.equal(JSON.stringify(f.tables.olfx_copy_local_history).includes('NEVER-STORE'),false);
+ assert.equal((await f.request('agent-local-history',{group_id:groupId,events:[{...event,account_id:foreign}]},null,token)).status,400);
+ assert.equal((await f.request('agent-local-history',{group_id:groupId,events:[event]},null,foreignToken)).status,403);
+ // Logging does not reactivate a revoked account or alter membership.
+ f.tables.olon_own_accounts[1].status='revoked';f.tables.profiles[0].copy_trade_enabled=false;
+ assert.equal((await f.request('agent-local-history',{group_id:groupId,events:[event]},null,token)).status,200);
+ assert.equal(f.tables.olon_own_accounts[1].status,'revoked');assert.equal(f.tables.profiles[0].copy_trade_enabled,false);
+});
+
+test('V3 telemetry keeps high measurements intact, enforces group revision and cannot claim simulated broker latency',async()=>{
+ const f=fixture(true);await f.request('save',{settings:cfg,mode:'paper',revision:null});
+ const sample={last_ms:550,avg_ms:280,max_ms:550,jitter_ms:10,count:3,at:Date.now()/1000};
+ const latency={mode:'paper',receivers:{F_01:{engine:sample}}};
+ const body={group_id:groupId,revision:1,state:'paper',followers:{F_01:'ok'},latency};
+ assert.equal((await f.request('agent-local-heartbeat',body,null,token)).status,200);
+ const read=await f.request('read',{managed:true});assert.equal(read.data.runtime.latency.receivers.F_01.engine.max_ms,550);
+ assert.equal(read.data.runtime.latency.receivers.F_01.broker,null);
+ assert.equal((await f.request('agent-local-heartbeat',{...body,revision:2},null,token)).status,409);
+ latency.receivers.F_01.broker=sample;
+ assert.equal((await f.request('agent-local-heartbeat',body,null,token)).status,400);
 });

@@ -10,7 +10,9 @@
   <link rel="stylesheet" href="./copy-trade-premium.css?v=20261203-connection-1">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="./copy-trade-session.js?v=20261203-managed-vps-2" defer></script>
-  <script src="./copy-trade.js?v=20261203-connection-1" defer></script>
+  <script src="./copy-latency.js?v=20261204-v3" defer></script>
+  <script src="./copy-trade.js?v=20261204-v3" defer></script>
+  <link rel="stylesheet" href="./copy-latency.css?v=20261204-v3">
 </head>
 <body class="ctStandalone">
   <svg class="ctSymbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -51,7 +53,7 @@
 
           <section id="ctActivity" class="ctActivitySection" aria-labelledby="ctActivityTitle"><div class="ctSectionHead"><div><h2 id="ctActivityTitle">Actividad de conexión</h2><p>Estados observados durante esta sesión.</p></div><span class="ctLiveLabel">Actualización cada 5 s</span></div><ol id="ctActivityList" class="ctActivityList"><li class="ctEmpty">Esperando la primera confirmación del servicio.</li></ol></section>
           <section class="ctConnectionCard" aria-label="Conexión del servicio"><span class="ctConnectionIcon"><svg><use href="#ic-link"/></svg></span><div><h3>Conexión</h3><span id="ctConnectionQuality" class="ctConnectionQuality" data-quality="offline" role="status" aria-live="polite">Sin conexión</span><strong id="ctAgent">Sin comprobar</strong><p id="ctUpdated"></p></div></section>
-          <p class="ctModeNote"><svg><use href="#ic-shield"/></svg>Simulación y cuentas demo. Las contraseñas permanecen en MetaTrader.</p>
+          <p class="ctModeNote"><svg><use href="#ic-shield"/></svg>Simulación y cuentas demo. <a href="./downloads/OLFX_Copy_Engine_V3.py" download>Instalador V3 · Python</a></p>
         </div>
 
         <aside id="ctSettings" class="ctInspector" aria-labelledby="ctInspectorTitle"><div class="ctInspectorHeader"><span class="ctEyebrow">PERSONALIZA TU COPIA</span><h2 id="ctInspectorTitle">Configuración de cuenta</h2><p id="ctInspectorDescription">Configura la maestra y añade tus receptoras.</p></div><form id="ctForm"><fieldset id="ctEditor"><legend class="ctVisuallyHidden">Configuración de Copy Trade</legend><div class="ctEditorTabs" role="group" aria-label="Cuenta a configurar"><button type="button" id="ctMasterTab" class="active" aria-pressed="true">Maestra</button><button type="button" id="ctFollowerTab" aria-pressed="false">Receptoras</button></div>
