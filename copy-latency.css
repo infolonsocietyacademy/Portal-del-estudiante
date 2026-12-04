@@ -1,0 +1,8 @@
+/* Uses the current portal's typography, cards, colors and table layout. */
+.ctLatency {margin-block:1.5rem}
+.ctLatency select {max-width:100%;padding:.6rem;border:1px solid #dce2e9;border-radius:.5rem;background:inherit;color:inherit;font:inherit}
+.ctLatency .ctTableWrap {max-width:100%;overflow-x:auto}
+.ctLatency table {min-width:42rem}
+.ctLatency th,.ctLatency td {padding:.8rem;text-align:left;font-size:.875rem;white-space:nowrap}
+.ctLatency p {font-size:.875rem;line-height:1.5}
+.ctLatency [data-latency-stale=true] {font-style:italic}

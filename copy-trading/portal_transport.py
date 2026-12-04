@@ -53,14 +53,15 @@ def selected_region():
     except (OSError,ValueError,AttributeError):return None
 
 
-def post(token,body,*,region=None,timeout=7):
+def post(token,body,*,region=None,timeout=7,endpoint=None):
+    endpoint=ENDPOINT if endpoint is None else endpoint
     headers={'Content-Type':'application/json','x-olfx-agent-token':token}
     if region:
         if region!='us-west-2':raise ValueError('Unsupported route')
         headers['x-region']=region
     try:
         # Per-call headers prevent credential leakage between threads or callers.
-        response=_client().post(ENDPOINT,content=json.dumps(body,allow_nan=False).encode('utf-8'),headers=headers,timeout=timeout)
+        response=_client().post(endpoint,content=json.dumps(body,allow_nan=False).encode('utf-8'),headers=headers,timeout=timeout)
         response.raise_for_status()
         value=response.json()
         if not isinstance(value,dict) or value.get('error'):raise ValueError('Request rejected')
@@ -71,10 +72,16 @@ def post(token,body,*,region=None,timeout=7):
         raise
 
 
-def request(token,body,*,timeout=7):
+def request(token,body,*,timeout=7,endpoint=None):
+    endpoint=ENDPOINT if endpoint is None else endpoint
     region=selected_region()
     if getattr(_local,'region_failed',False):region=None
-    try:return post(token,body,region=region,timeout=timeout)
+    try:
+        if endpoint==ENDPOINT:
+            return post(token,body,region=region,timeout=timeout)
+        if endpoint!='https://xanhhfashgkyrvphprts.supabase.co/functions/v1/olfx-copy-local-v3':
+            raise ValueError('Unsupported endpoint')
+        return post(token,body,region=region,timeout=timeout,endpoint=endpoint)
     except (httpx.TransportError,httpx.HTTPStatusError) as exc:
         # Future cycles can use automatic routing. Never replay the failed call.
         if region and (not isinstance(exc,httpx.HTTPStatusError) or exc.response.status_code>=500):

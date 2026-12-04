@@ -133,6 +133,7 @@
  }
  setInterval(renderConnection,1000);
  function runtime(result){
+  document.dispatchEvent(new CustomEvent('olfx-copy-runtime',{detail:{group,result}}));
   if(Array.isArray(result.accounts))connectedAccounts=result.accounts;
   if(result.service!==undefined){serviceState=result.service;connectionReadAt=Date.now();}
   renderConnection();
@@ -241,6 +242,7 @@
  }
  function visibility(){
   const id=userId(),visible=!page.classList.contains('hidden')&&!$('portal')?.classList.contains('hidden')&&!document.hidden;
+  if(id!==owner)document.dispatchEvent(new CustomEvent('olfx-copy-runtime',{detail:{group:null,result:{}}}));
   if(id!==owner){owner=id;seq++;group=null;dirty=false;loaded=false;$('ctMaster').replaceChildren();$('ctFollowers').replaceChildren();$('ctStatusRows').replaceChildren();notice('');$('ctState').textContent='Sin cargar';$('ctAgent').textContent='';$('ctUpdated').textContent='';$('ctCount').textContent='—';$('ctEnabledCount').textContent='—';$('ctMasterName').textContent='Sin configurar';$('ctMasterServer').textContent='—';$('ctMasterMode').textContent='Sin modo configurado';delete $('ctState').dataset.tone;delete $('ctAgent').dataset.tone;if(standalone){connectionReadAt=0;renderConnection();selectedFollower=null;editorKind='master';activityKey='';activity=[];connectedAccounts=[];managed=false;serviceState=null;$('ctActivityList').replaceChildren(text('li','La actividad aparecerá al conectar tu grupo.'));$('ctSelectedFollower').replaceChildren();}}
   if(timer){clearTimeout(timer);timer=null;}
   if(!visible||!id)return;

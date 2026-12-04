@@ -1,8 +1,8 @@
 name: Copy VPS Windows and Python checks
 on:
   push:
-    branches: [main, codex/copy-vps-managed-20261203, codex/copy-connection-ping-20261203, codex/copy-network-speed-20261203]
-    paths: ['copy-trading/**', 'scripts/build-copy-vps.py', '.github/workflows/copy-vps-checks.yml']
+    branches: [main, codex/olfx-local-v3, codex/copy-vps-managed-20261203, codex/copy-connection-ping-20261203, codex/copy-network-speed-20261203]
+    paths: ['copy-trading/**', 'scripts/build-copy-vps.py', 'scripts/build-local-v3.py', '.github/workflows/copy-vps-checks.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,3 +19,9 @@ jobs:
       - run: python -m unittest discover -s copy-trading/tests -p 'test_*.py'
       - run: python -m compileall -q copy-trading
       - run: python scripts/build-copy-vps.py
+      - run: python scripts/build-local-v3.py
+      - run: python copy-trading/validate_local_v3.py --simulation --output simulation-v3.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: local-v3-windows-simulation
+          path: simulation-v3.json
