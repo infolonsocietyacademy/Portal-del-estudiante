@@ -70,6 +70,14 @@ Deno.serve(async(req:Request)=>{
    if(body?.website)return respond({ok:true,message:"Solicitud recibida."});
    const remote=(req.headers.get("x-forwarded-for")||"").split(",")[0].trim();
    const ipHash=await hex(remote+"|"+SERVICE.slice(0,32));
+   const emailConfig=await db("rpc/olfx_email_config",{method:"POST",body:"{}"});
+   if(emailConfig?.enabled&&emailConfig?.pin_enabled&&!await whoIsAdmin(req)){
+    const proof=String(body.email_proof||"");
+    if(proof.length<64||proof.length>128)return respond({error:"Verifica tu correo con el PIN de 6 dígitos."},400);
+    const verified=await db("rpc/olfx_submit_verified_request",{method:"POST",body:JSON.stringify({p_email:email,p_name:full_name,p_ip_hash:ipHash,p_proof_hash:await hex(proof)})});
+    if(!verified?.ok)return respond({error:verified?.error||"Verifica tu correo."},400);
+    return respond({ok:true,message:"Correo verificado. Solicitud recibida; administración revisará tu acceso."});
+   }
    const fifteen=new Date(Date.now()-15*60_000).toISOString();
    const recent=await db("access_requests?ip_hash=eq."+ipHash+"&created_at=gte."+encodeURIComponent(fifteen)+"&select=id&limit=6");
    if(recent.length>=5)return respond({error:"Demasiadas solicitudes recientes. Intenta más tarde."},429);
