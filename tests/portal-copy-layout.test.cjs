@@ -85,11 +85,12 @@ test('tablet administration uses the same drawer through the 980px breakpoint',(
 });
 test('entry retains the original login and registration fields and handlers',()=>{
  const q=harness();try{
-  assert.equal(q.d.querySelector('#auth .ctInspector #loginCode'),q.nodes.login);
-  assert.equal(q.d.querySelector('#auth .ctInspector #signupEmail'),q.nodes.signup);
+  assert.equal(q.d.querySelector('#auth .homeLoginCard #loginCode'),q.nodes.login);
+  assert.equal(q.d.querySelector('#auth .homeLoginCard #signupEmail'),q.nodes.signup);
   assert.equal(q.d.querySelector('#loginSubmitBtn').getAttribute('onclick'),'login()');
   assert.equal(q.d.querySelector('#signupSubmitBtn').getAttribute('onclick'),'signup()');
-  assert.equal(q.d.querySelectorAll('#auth>.ctSidebar').length,1);
+  assert.equal(q.d.querySelectorAll('#auth>.ctSidebar').length,0);
+  assert.equal(q.d.querySelectorAll('#auth .olfxCenteredShell #homeAccess').length,1);
   const ids=[...q.d.querySelectorAll('[id]')].map(el=>el.id);
   assert.equal(ids.length,new Set(ids).size);
  }finally{q.w.close();}
@@ -107,7 +108,8 @@ test('layout initialization is idempotent and leaves page visibility to the rout
  const q=harness();try{
   q.w.eval(fs.readFileSync('portal-copy-layout.js','utf8'));
   assert.equal(q.d.querySelectorAll('#dashboard>.ctLayout').length,1);
-  assert.equal(q.d.querySelectorAll('#auth>.ctSidebar').length,1);
+  assert.equal(q.d.querySelectorAll('#auth>.ctSidebar').length,0);
+  assert.equal(q.d.querySelectorAll('#auth .olfxCenteredShell #homeAccess').length,1);
   const dashboard=q.d.getElementById('dashboard');dashboard.classList.add('hidden');
   q.w.dispatchEvent(new q.w.CustomEvent('olon:pagechange',{detail:{id:'historial'}}));
   assert.equal(dashboard.classList.contains('hidden'),true);

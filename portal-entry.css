@@ -1,0 +1,147 @@
+/* Public access owns its layout and palette. Important declarations belong to
+   the first existing layer so the generated Copy Engine layer cannot win. */
+@layer portalVisibility {
+  #auth.olfxInstitutional {
+    --i-bg:#f4f7fb!important;
+    --i-panel:#ffffff!important;
+    --i-line:#d7e1ed!important;
+    --i-ink:#17263a!important;
+    --i-muted:#52647a!important;
+    --i-mint:#075bdb!important;
+    --entry-soft:#edf3fb!important;
+    --entry-on-accent:#ffffff!important;
+    --entry-shadow:0 18px 60px #203e6810!important;
+    background:radial-gradient(ellipse at 50% 12%,#dceaff80,transparent 55%),var(--i-bg)!important;
+    color:var(--i-ink)!important;
+    color-scheme:light!important;
+  }
+  body.atlas-dark #auth.olfxInstitutional {
+    --i-bg:#080e16!important;
+    --i-panel:#101c2a!important;
+    --i-line:#304354!important;
+    --i-ink:#e9f1f6!important;
+    --i-muted:#acbdcd!important;
+    --i-mint:#81eed0!important;
+    --entry-soft:#142735!important;
+    --entry-on-accent:#092820!important;
+    --entry-shadow:0 18px 60px #00000030!important;
+    background:radial-gradient(ellipse at 50% 12%,#1c695b25,transparent 55%),var(--i-bg)!important;
+    color-scheme:dark!important;
+  }
+  #auth.olfxInstitutional::before {display:none!important}
+  #auth.olfxInstitutional .homeTopbar {
+    width:100%!important;max-width:none!important;height:auto!important;min-height:76px!important;
+    margin:0!important;padding:16px max(24px,env(safe-area-inset-right)) 16px max(24px,env(safe-area-inset-left))!important;
+    background:var(--i-panel)!important;border-bottom:1px solid var(--i-line)!important;
+  }
+  #auth.olfxInstitutional :is(.olfxBrandMark,.homeCardMark,.authPanelIntro h2,.homeBelow h2,.homeBelow h3) {color:var(--i-ink)!important}
+  #auth.olfxInstitutional :is(.olfxBrandMark b,.homeCardMark em) {color:var(--i-mint)!important}
+  #auth.olfxInstitutional :is(.olfxBrandCaption,.homeBrandMeta,.homeNav>a) {color:var(--i-muted)!important}
+  #auth.olfxInstitutional .homeNav :is(button,.homeNavOutline) {
+    color:var(--i-ink)!important;background:transparent!important;border:1px solid var(--i-line)!important;
+    min-height:44px!important;border-radius:9px!important;
+  }
+  #auth.olfxInstitutional .homeMain {
+    display:block!important;width:100%!important;max-width:1240px!important;min-width:0!important;
+    margin:0 auto!important;padding:28px max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))!important;
+  }
+  #auth.olfxInstitutional .olfxCenteredIntro {width:100%!important;max-width:720px!important;margin:0 auto 28px!important;text-align:center!important}
+  #auth.olfxInstitutional .olfxCenteredIntro .homeEyebrow {display:flex!important;justify-content:center!important;color:var(--i-mint)!important;font-size:.875rem!important;line-height:1.5!important;margin:0 0 12px!important}
+  #auth.olfxInstitutional .olfxCenteredIntro h1 {
+    color:var(--i-ink)!important;font-size:clamp(2rem,4vw,3.25rem)!important;font-weight:750!important;
+    line-height:1.15!important;letter-spacing:-.045em!important;margin:0 0 12px!important;text-wrap:balance!important;
+  }
+  #auth.olfxInstitutional .olfxCenteredIntro h1 em {color:var(--i-mint)!important;font-style:normal!important}
+  #auth.olfxInstitutional .olfxCenteredIntro p {color:var(--i-muted)!important;font-size:1rem!important;line-height:1.6!important;margin:0!important;text-wrap:balance!important}
+  #auth.olfxInstitutional .authShell.homeShell.olfxCenteredShell {
+    display:block!important;width:100%!important;max-width:none!important;min-height:0!important;
+    margin:0 auto!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important;
+  }
+  #auth.olfxInstitutional .olfxCenteredShell #homeAccess {
+    display:block!important;position:relative!important;inset:auto!important;float:none!important;
+    width:100%!important;max-width:520px!important;min-width:0!important;height:auto!important;min-height:0!important;
+    margin:0 auto!important;padding:32px!important;background:var(--i-panel)!important;color:var(--i-ink)!important;
+    border:1px solid var(--i-line)!important;border-radius:20px!important;box-shadow:var(--entry-shadow)!important;
+    transform:none!important;animation:none!important;scroll-margin-top:24px!important;
+  }
+  #auth.olfxInstitutional #homeAccess::before,#auth.olfxInstitutional #homeAccess::after {display:none!important}
+  #auth.olfxInstitutional #homeAccess .homeCardMark {display:none!important}
+  #auth.olfxInstitutional #homeAccess .homeCardMark img {width:36px!important;height:36px!important;transform:none!important}
+  #auth.olfxInstitutional #homeAccess .homeCardMark span {padding-left:12px!important;border-color:var(--i-line)!important}
+  #auth.olfxInstitutional #homeAccess .authPanelIntro {text-align:center!important;padding:0!important;margin:0 0 24px!important;border:0!important}
+  #auth.olfxInstitutional #homeAccess .authPanelIntro>span {color:var(--i-mint)!important;font-size:.875rem!important;letter-spacing:.08em!important}
+  #auth.olfxInstitutional #homeAccess .authPanelIntro h2 {font-size:clamp(1.5rem,3vw,1.875rem)!important;line-height:1.2!important;letter-spacing:-.035em!important;margin:10px 0!important;text-wrap:balance!important;overflow-wrap:normal!important}
+  #auth.olfxInstitutional #homeAccess .authPanelIntro p {color:var(--i-muted)!important;font-size:1rem!important;line-height:1.5!important;margin:0!important}
+  #auth.olfxInstitutional #homeAccess .authSegmented {display:flex!important;margin:0 0 24px!important;padding:4px!important;gap:4px!important;border:1px solid var(--i-line)!important;border-radius:12px!important;background:var(--entry-soft)!important}
+  #auth.olfxInstitutional #homeAccess .authSegmented::after {display:none!important}
+  #auth.olfxInstitutional #homeAccess .authSegmented button {flex:1 1 0!important;min-width:0!important;min-height:46px!important;padding:10px 8px!important;border:0!important;border-radius:8px!important;color:var(--i-muted)!important;background:transparent!important;font-size:.9375rem!important;line-height:1.4!important;box-shadow:none!important}
+  #auth.olfxInstitutional #homeAccess .authSegmented button.active {color:var(--i-ink)!important;background:var(--i-panel)!important;font-weight:700!important;box-shadow:0 2px 6px #1028480a!important}
+  #auth.olfxInstitutional #homeAccess :is(#loginForm,#signupForm).active {display:block!important;animation:none!important}
+  #auth.olfxInstitutional #homeAccess :is(#loginForm,#signupForm):not(.active) {display:none!important}
+  #auth.olfxInstitutional #homeAccess .field {width:100%!important;margin:0 0 18px!important}
+  #auth.olfxInstitutional #homeAccess label {display:block!important;color:var(--i-ink)!important;font-size:.9375rem!important;line-height:1.5!important;margin-bottom:8px!important}
+  #auth.olfxInstitutional #homeAccess input {
+    width:100%!important;max-width:100%!important;min-width:0!important;min-height:50px!important;
+    background:var(--i-bg)!important;color:var(--i-ink)!important;border:1px solid var(--i-line)!important;border-radius:10px!important;
+    font-size:1rem!important;line-height:1.5!important;padding:12px 14px!important;box-shadow:none!important;
+  }
+  #auth.olfxInstitutional #homeAccess input::placeholder {color:var(--i-muted)!important;opacity:1!important}
+  #auth.olfxInstitutional #homeAccess input:focus {border-color:var(--i-mint)!important;outline:2px solid var(--i-mint)!important;outline-offset:2px!important}
+  #auth.olfxInstitutional #homeAccess #loginPass {padding-right:54px!important}
+  #auth.olfxInstitutional #homeAccess .togglePassword {color:var(--i-muted)!important;background:transparent!important;width:44px!important;height:44px!important;padding:10px!important;top:50%!important;right:3px!important;transform:translateY(-50%)!important}
+  #auth.olfxInstitutional #homeAccess .btn {width:100%!important;min-height:50px!important;border-radius:10px!important;padding:12px 16px!important;font-size:1rem!important;font-weight:650!important;line-height:1.5!important;white-space:normal!important}
+  #auth.olfxInstitutional #homeAccess :is(#loginSubmitBtn,#signupSubmitBtn) {color:var(--entry-on-accent)!important;background:var(--i-mint)!important;border:1px solid var(--i-mint)!important;box-shadow:none!important;transform:none!important}
+  #auth.olfxInstitutional #homeAccess :is(#loginSubmitBtn,#signupSubmitBtn)::after {display:none!important}
+  #auth.olfxInstitutional #homeAccess .btn.secondary {color:var(--i-ink)!important;background:var(--entry-soft)!important;border:1px solid var(--i-line)!important;box-shadow:none!important}
+  #auth.olfxInstitutional #homeAccess :is(.recoveryShortcut a,.authHelp a) {color:var(--i-mint)!important;font-size:.875rem!important;min-height:36px!important;line-height:1.5!important}
+  #auth.olfxInstitutional #homeAccess :is(.authHelp,.authLegal p,.emailStatus,#signupForm>p,.olfxSignupLicense p,.olfxLicenseFuture small) {color:var(--i-muted)!important;font-size:.875rem!important;line-height:1.6!important}
+  #auth.olfxInstitutional #homeAccess .authHelp {text-align:center!important;margin-top:16px!important}
+  #auth.olfxInstitutional #homeAccess .authLegal {border-color:var(--i-line)!important;margin-top:24px!important;padding-top:16px!important;gap:12px!important}
+  #auth.olfxInstitutional #homeAccess .authLegalItem {border:0!important;background:transparent!important;padding:0!important}
+  #auth.olfxInstitutional #homeAccess .authLegalItem b {color:var(--i-ink)!important;font-size:.875rem!important}
+  #auth.olfxInstitutional #homeAccess .authLegalIcon {background:var(--entry-soft)!important}
+  #auth.olfxInstitutional #signupForm>h2 {display:none!important}
+  #auth.olfxInstitutional #signupForm>p {margin:0 0 20px!important}
+  #auth.olfxInstitutional .olfxSignupLicense {background:var(--entry-soft)!important;border-color:var(--i-line)!important;border-radius:12px!important;padding:16px!important}
+  #auth.olfxInstitutional .olfxLicenseTop {flex-wrap:wrap!important;gap:10px!important}
+  #auth.olfxInstitutional .olfxLicenseIcon {color:var(--i-mint)!important;background:var(--i-panel)!important;border-color:var(--i-line)!important}
+  #auth.olfxInstitutional .olfxLicenseTop small {color:var(--i-mint)!important;font-size:.875rem!important;letter-spacing:normal!important}
+  #auth.olfxInstitutional .olfxLicenseTop h3 {color:var(--i-ink)!important;font-size:1.125rem!important}
+  #auth.olfxInstitutional .olfxLicenseState {color:var(--i-muted)!important;border-color:var(--i-line)!important;background:var(--i-panel)!important;font-size:.875rem!important;white-space:normal!important}
+  #auth.olfxInstitutional .olfxLicenseStages {gap:6px!important}
+  #auth.olfxInstitutional .olfxLicenseStages span {color:var(--i-ink)!important;background:var(--i-panel)!important;border-color:var(--i-line)!important;font-size:.875rem!important;padding:10px 6px!important}
+  #auth.olfxInstitutional .olfxLicenseStages b {color:var(--i-mint)!important;font-size:.875rem!important}
+  #auth.olfxInstitutional .olfxLicenseFuture {margin:0!important}
+  #auth.olfxInstitutional .olfxLicenseFuture input:disabled {opacity:1!important;color:var(--i-muted)!important}
+  #auth.olfxInstitutional .homeBelow {max-width:1040px!important;margin:56px auto 0!important;border-color:var(--i-line)!important}
+  #auth.olfxInstitutional .homeBelow>.homeSectionHead {display:block!important;text-align:center!important;max-width:650px!important;margin:0 auto 28px!important}
+  #auth.olfxInstitutional .homeSectionLabel {color:var(--i-mint)!important;font-size:.875rem!important}
+  #auth.olfxInstitutional .homeBelow :is(p,small,.homeFooter) {color:var(--i-muted)!important;font-size:.875rem!important;line-height:1.6!important}
+  #auth.olfxInstitutional .homeBelow .olfxBentoGrid {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px!important}
+  #auth.olfxInstitutional .homeBelow :is(.olfxBentoCard,.homeInfoPanel) {display:flex!important;flex-direction:column!important;gap:10px!important;background:var(--i-panel)!important;border:1px solid var(--i-line)!important;border-radius:16px!important;padding:24px!important}
+  #auth.olfxInstitutional .olfxBentoTop {color:var(--i-muted)!important}
+  #auth.olfxInstitutional .homeFeatureIcon {background:var(--entry-soft)!important;grid-row:auto!important}
+  #auth.olfxInstitutional .homeFeatureIcon svg {stroke:var(--i-mint)!important}
+  #auth.olfxInstitutional .olfxBentoArt {color:var(--i-mint)!important}
+  #auth.olfxInstitutional .olfxBentoArt>svg {width:100%!important;height:44px!important}
+  #auth.olfxInstitutional :is(.olfxMiniCopy>span,.olfxMiniCopy i,.olfxMiniAcademy span,.homeStatLine>div,.homeSupportLinks a) {color:var(--i-mint)!important;background:var(--entry-soft)!important;border-color:var(--i-line)!important}
+  #auth.olfxInstitutional .homeStatLine b {color:var(--i-ink)!important}
+  #auth.olfxInstitutional .homeFooter {border-color:var(--i-line)!important}
+  #auth.olfxInstitutional :is(a,button,input):focus-visible {outline:2px solid var(--i-mint)!important;outline-offset:3px!important}
+  @media(max-width:600px) {
+    #auth.olfxInstitutional .homeTopbar {padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))!important;min-height:66px!important}
+    #auth.olfxInstitutional .homeMain {padding:28px max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important}
+    #auth.olfxInstitutional .olfxCenteredIntro {margin-bottom:24px!important}
+    #auth.olfxInstitutional .olfxCenteredIntro .homeEyebrow {font-size:.75rem!important}
+    #auth.olfxInstitutional .olfxCenteredShell #homeAccess {padding:24px 20px!important;border-radius:16px!important}
+    #auth.olfxInstitutional #homeAccess .homeCardMark {font-size:.9375rem!important;gap:10px!important}
+    #auth.olfxInstitutional .homeBelow {margin-top:36px!important}
+    #auth.olfxInstitutional .homeBelow :is(.olfxBentoGrid,.homeInfoGrid) {grid-template-columns:minmax(0,1fr)!important}
+    #auth.olfxInstitutional .homeBelow :is(.olfxBentoCard,.homeInfoPanel) {padding:20px!important}
+  }
+  @media(max-width:359px) {
+    #auth.olfxInstitutional .olfxCenteredShell #homeAccess {padding:22px 16px!important}
+    #auth.olfxInstitutional .olfxLicenseStages {grid-template-columns:minmax(0,1fr)!important}
+    #auth.olfxInstitutional .olfxLicenseStages b {display:inline!important;margin-right:6px!important}
+  }
+}
