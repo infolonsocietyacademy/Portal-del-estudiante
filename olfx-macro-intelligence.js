@@ -23,7 +23,7 @@
   const timestamp=s=>s?new Intl.DateTimeFormat('es-PR',{timeZone:'America/Puerto_Rico',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(s))+' PR':'Pendiente';
   const value=(m,def)=>number(m?.value,def.digits)+(m?.value===null||m?.value===undefined?'':def.unit);
   function shell(){
-    root.innerHTML=`<link rel="stylesheet" href="./olfx-macro-intelligence.css?v=20261130-impact-4"><div class="macro atelier">
+    root.innerHTML=`<link rel="stylesheet" href="./olfx-macro-intelligence.css?v=20261130-impact-4"><style>.eventBias{margin:12px 0 4px;padding:12px;border:1px solid currentColor;border-color:rgba(128,128,128,.25);border-radius:10px;display:grid;gap:8px;min-width:0}.eventBias>strong,.eventBiasScenario>strong{font-size:10px;letter-spacing:.07em;text-transform:uppercase}.eventBiasRow{display:flex;flex-wrap:wrap;gap:6px}.eventBiasChip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;padding:5px 8px;border-radius:6px;border:1px solid currentColor;white-space:normal}.eventBiasChip.bull{color:#16835b;background:rgba(22,131,91,.09)}.eventBiasChip.bear{color:#d05252;background:rgba(208,82,82,.09)}.eventBiasChip.neutral{color:inherit;opacity:.82}.eventBias small{font-size:11px;line-height:1.5;white-space:normal}.eventBiasScenario{display:grid;gap:6px;padding-top:8px;border-top:1px solid rgba(128,128,128,.25)}@media(max-width:600px){.eventBiasChip{font-size:10px;padding:4px 6px}.eventBias{padding:9px}}</style><div class="macro atelier">
       <header class="masthead"><div class="wordmark"><img src="./assets/logo.png" alt="OLON Society Academy" width="56" height="56"><span>OLFX<strong>RESEARCH DIVISION</strong></span></div><span class="edition"><span class="editionMark" aria-hidden="true">✧</span> U.S. ECONOMIC INTELLIGENCE</span></header>
       <div class="heading"><div><p class="eyebrow">PERSPECTIVA PARA DECIDIR MEJOR</p><h1>Macro <em>Intelligence.</em></h1><p class="intro">Entiende las fuerzas detrás del movimiento.</p></div><button class="refresh" type="button" aria-label="Consultar fuentes" data-refresh><span aria-hidden="true">↻</span><span class="refreshCaption">Consultar fuentes</span></button></div>
       <div id="macroNotice" class="notice" role="status" aria-live="polite" hidden></div>
@@ -140,17 +140,59 @@
     root.querySelectorAll('[data-panel]').forEach(p=>p.hidden=p.dataset.panel!==activeTab);
     root.querySelectorAll('[data-tab]').forEach(b=>{const yes=b.dataset.tab===activeTab;b.setAttribute('aria-selected',String(yes));b.tabIndex=yes?0:-1;});
   }
+
+  // Event-specific conditional scenarios, not a forecast of an unpublished release.
+  function eventBias(e){
+    const text=(e.title+' '+(e.originalTitle||'')).toLowerCase();
+    const kind=e.metric==='cpi'||/\bcpi\b|consumer price/.test(text)?'inflation':
+      e.metric==='payrolls'||/nfp|employment situation/.test(text)?'jobs':
+      /pce|personal income/.test(text)?'pce':/ppi|producer price/.test(text)?'ppi':
+      e.metric==='fed'||/fomc/.test(text)?'fed':/jolts|job openings/.test(text)?'jolts':
+      /\bpib\b|\bgdp\b|gross domestic product/.test(text)?'growth':'other';
+    const out=payload.outlook,drivers=out.drivers||[];
+    const metricOk=id=>{const m=payload.metrics.find(x=>x.id===id);return !!m&&!m.stale&&!m.retained&&Number.isFinite(m.value);};
+    const future=e.at?Date.parse(e.at)>Date.now():e.day>prDay();
+    let state=0,reason='La API no ofrece consenso ni resultado específico del evento.';
+    if(future&&kind==='inflation'&&metricOk('cpi')&&metricOk('core')){
+      const d=drivers[0];state=Number(d?.state)||0;reason=d?.text||'Inflación sin tendencia utilizable.';
+    }else if(future&&kind==='jobs'&&metricOk('unemployment')&&metricOk('payrolls')){
+      const d=drivers[2];state=Number(d?.state)||0;reason=d?.text||'Empleo sin tendencia utilizable.';
+    }else if(future&&kind==='fed'&&out.coverage===3&&payload.metrics.filter(m=>['cpi','core','real','unemployment','payrolls'].includes(m.id)).every(m=>!m.stale&&!m.retained)){
+      state=Number(out.direction)||0;reason=out.title+' · contexto de tasas, no pronóstico de la Fed.';
+    }
+    if(!future){state=0;reason='Resultado del evento no verificado; no se emite sesgo previo.';}
+    const mixedNas=['jobs','jolts','growth'].includes(kind);
+    const scenarios={
+      inflation:['CPI más alto de lo esperado','CPI más bajo de lo esperado'],
+      pce:['Inflación PCE superior al consenso','Inflación PCE inferior al consenso'],
+      ppi:['PPI superior al consenso','PPI inferior al consenso'],
+      jobs:['Empleo y salarios más fuertes de lo esperado','Empleo y salarios más débiles de lo esperado'],
+      jolts:['Vacantes superiores al consenso','Vacantes inferiores al consenso'],
+      growth:['PIB superior al consenso y tasas esperadas al alza','PIB inferior al consenso y tasas esperadas a la baja'],
+      fed:['Fed más restrictiva de lo esperado','Fed más flexible de lo esperado'],
+      other:['Si aumentan las expectativas de tasas de EE. UU.','Si disminuyen las expectativas de tasas de EE. UU.']
+    }[kind];
+    const dir=(symbol,s)=>symbol==='NAS100'&&mixedNas?0:s*(symbol==='USD'?1:-1);
+    return {state,reason,scenarios,dir};
+  }
+  function renderEventBias(e,symbols=Object.keys(assetInfo),compact=false){
+    const b=eventBias(e);
+    const chip=(symbol,s)=>{const v=b.dir(symbol,s);return '<span class="eventBiasChip '+(v>0?'bull':v<0?'bear':'neutral')+'"><b>'+symbol+'</b> '+(v>0?'↗ Posible LONG':v<0?'↘ Posible SHORT':'↔ NEUTRAL')+'</span>';};
+    const row=s=>symbols.map(symbol=>chip(symbol,s)).join('');
+    return '<section class="eventBias" aria-label="Escenarios de impacto macro"><strong>SESGO PREVIO · CONTEXTO HISTÓRICO</strong><div class="eventBiasRow">'+row(b.state)+'</div><small>'+escape(b.reason)+' · Sin consenso conectado; no es probabilidad ni señal de entrada.</small>'+
+      (compact?'':'<div class="eventBiasScenario"><strong>SI '+escape(b.scenarios[0])+'</strong><div class="eventBiasRow">'+row(1)+'</div></div><div class="eventBiasScenario"><strong>SI '+escape(b.scenarios[1])+'</strong><div class="eventBiasRow">'+row(-1)+'</div></div><small>Escenarios condicionales por canal de tasas. Nasdaq puede reaccionar en ambos sentidos a crecimiento y empleo. Confirmar con el dato publicado y la reacción del precio.</small>')+'</section>';
+  }
   function renderNews(){
     const e=upcoming()[0],box=root.getElementById('macroNextNews');if(!box)return;
     box.className='nextNews'+(e?' '+impactClass(e):'');
-    box.innerHTML=e?`<div>${impactBadge(e)}<p class="eyebrow">PRÓXIMO EVENTO IMPORTANTE / ${asset}</p><h3>${escape(e.title)}</h3><p>${date(e.day)} · ${e.at?clock(e.at):'Hora por confirmar'} · ${escape(e.source)}</p></div><div class="newsClock"><span>TIEMPO HASTA EL EVENTO</span><strong data-event-countdown="${escape(e.at||'')}">${e.at?'—':'Fecha confirmada'}</strong><button type="button" data-open-calendar>Abrir agenda</button></div>`:'<p>No hay próximos eventos confirmados en las fuentes disponibles.</p>';
+    box.innerHTML=e?`<div>${impactBadge(e)}<p class="eyebrow">PRÓXIMO EVENTO IMPORTANTE / ${asset}</p><h3>${escape(e.title)}</h3><p>${date(e.day)} · ${e.at?clock(e.at):'Hora por confirmar'} · ${escape(e.source)}</p>${renderEventBias(e,[asset],true)}</div><div class="newsClock"><span>TIEMPO HASTA EL EVENTO</span><strong data-event-countdown="${escape(e.at||'')}">${e.at?'—':'Fecha confirmada'}</strong><button type="button" data-open-calendar>Abrir agenda</button></div>`:'<p>No hay próximos eventos confirmados en las fuentes disponibles.</p>';
   }
   function renderCalendar(){
     const box=root.getElementById('macro-panel-calendario');if(!box)return;
     const now=prDay(),tom=new Date(now+'T12:00:00Z');tom.setUTCDate(tom.getUTCDate()+1);const tomorrow=tom.toISOString().slice(0,10);
     const week=new Date(now+'T12:00:00Z');week.setUTCDate(week.getUTCDate()+(7-week.getUTCDay())%7);const weekEnd=week.toISOString().slice(0,10);
     const events=relevantEvents().filter(e=>eventFilter==='today'?e.day===now:eventFilter==='tomorrow'?e.day===tomorrow:eventFilter==='week'?e.day>=now&&e.day<=weekEnd:e.at?Date.parse(e.at)>Date.now():e.day>=now);
-    box.innerHTML=`<div class="calendarHeading"><div><p class="eyebrow">AGENDA ECONÓMICA / ESTADOS UNIDOS</p><h2>Próximas noticias</h2><p>Publicaciones programadas · horario de Puerto Rico</p></div><span>Consulta ${timestamp(payload.calendar?.checkedAt)}</span></div><div class="eventFilters" role="group" aria-label="Período de noticias">${[['today','Hoy'],['tomorrow','Mañana'],['week','Esta semana'],['upcoming','Próximos eventos']].map(([id,label])=>`<button type="button" data-event-filter="${id}" aria-pressed="${eventFilter===id}">${label}</button>`).join('')}</div>${(payload.calendar?.errors||[]).map(error=>`<p class="notice">${escape(error)}</p>`).join('')}<div class="agendaOverview"><div><strong>${events.length}</strong><span>eventos en este período</span></div><div class="impactLegend"><span class="impact impactHigh"><i aria-hidden="true"></i>${events.filter(e=>e.importance==='Alto').length} alto impacto</span><span class="impact impactMedium"><i aria-hidden="true"></i>${events.filter(e=>e.importance==='Medio').length} impacto medio</span></div></div><div class="eventList">${events.length?events.map(e=>{const m=payload.metrics.find(m=>m.id===e.metric),d=definitions[e.metric];return `<article class="event ${impactClass(e)}"><div class="eventTime"><strong>${date(e.day)}</strong><span>${e.at?clock(e.at):'Hora por confirmar'}</span><small>${e.at&&Date.parse(e.at)<=Date.now()?'Horario transcurrido':'Programado'}</small></div><div class="eventBody"><div class="eventLabel">${impactBadge(e)}<span>USD · XAUUSD · NAS100 · EURUSD</span></div><h3>${escape(e.title)}</h3><p>${escape(e.why)}</p><details><summary>Detalle y último dato disponible</summary><p>${escape(e.originalTitle)}</p>${m&&d?`<p>Último dato de la serie: <strong>${value(m,d)}</strong> · ${date(m.date,m.frequency==='monthly')}. Anterior: ${number(m.previous,d.digits)}${d.unit} · ${date(m.previousDate,m.frequency==='monthly')}. Estos valores corresponden a los períodos indicados, no al evento futuro.</p>`:'<p>Resultado de esta publicación: pendiente de una fuente de resultados. No hay consenso de analistas conectado.</p>'}<a href="${escape(eventLink(e))}" target="_blank" rel="noopener noreferrer">Calendario oficial · ${escape(e.source)}</a></details></div>${e.at&&Date.parse(e.at)>Date.now()?`<strong class="eventCountdown" data-event-countdown="${escape(e.at)}">—</strong>`:''}</article>`;}).join(''):'<div class="empty"><h3>Sin eventos confirmados para este período</h3><p>Explora Próximos eventos. La agenda puede cambiar por decisión del organismo.</p></div>'}</div><p class="matrixNote">Solo impacto alto y medio, clasificados por OLFX. Cobertura: BLS, BEA, reuniones de la Fed y fechas de FRED según disponibilidad. No es un servicio de titulares de última hora. Las fechas pueden revisarse; una hora ausente no se estima.</p>`;
+    box.innerHTML=`<div class="calendarHeading"><div><p class="eyebrow">AGENDA ECONÓMICA / ESTADOS UNIDOS</p><h2>Próximas noticias</h2><p>Publicaciones programadas · horario de Puerto Rico</p></div><span>Consulta ${timestamp(payload.calendar?.checkedAt)}</span></div><div class="eventFilters" role="group" aria-label="Período de noticias">${[['today','Hoy'],['tomorrow','Mañana'],['week','Esta semana'],['upcoming','Próximos eventos']].map(([id,label])=>`<button type="button" data-event-filter="${id}" aria-pressed="${eventFilter===id}">${label}</button>`).join('')}</div>${(payload.calendar?.errors||[]).map(error=>`<p class="notice">${escape(error)}</p>`).join('')}<div class="agendaOverview"><div><strong>${events.length}</strong><span>eventos en este período</span></div><div class="impactLegend"><span class="impact impactHigh"><i aria-hidden="true"></i>${events.filter(e=>e.importance==='Alto').length} alto impacto</span><span class="impact impactMedium"><i aria-hidden="true"></i>${events.filter(e=>e.importance==='Medio').length} impacto medio</span></div></div><div class="eventList">${events.length?events.map(e=>{const m=payload.metrics.find(m=>m.id===e.metric),d=definitions[e.metric];return `<article class="event ${impactClass(e)}"><div class="eventTime"><strong>${date(e.day)}</strong><span>${e.at?clock(e.at):'Hora por confirmar'}</span><small>${e.at&&Date.parse(e.at)<=Date.now()?'Horario transcurrido':'Programado'}</small></div><div class="eventBody"><div class="eventLabel">${impactBadge(e)}<span>USD · XAUUSD · NAS100 · EURUSD</span></div><h3>${escape(e.title)}</h3><p>${escape(e.why)}</p>${renderEventBias(e)}<details><summary>Detalle y último dato disponible</summary><p>${escape(e.originalTitle)}</p>${m&&d?`<p>Último dato de la serie: <strong>${value(m,d)}</strong> · ${date(m.date,m.frequency==='monthly')}. Anterior: ${number(m.previous,d.digits)}${d.unit} · ${date(m.previousDate,m.frequency==='monthly')}. Estos valores corresponden a los períodos indicados, no al evento futuro.</p>`:'<p>Resultado de esta publicación: pendiente de una fuente de resultados. No hay consenso de analistas conectado.</p>'}<a href="${escape(eventLink(e))}" target="_blank" rel="noopener noreferrer">Calendario oficial · ${escape(e.source)}</a></details></div>${e.at&&Date.parse(e.at)>Date.now()?`<strong class="eventCountdown" data-event-countdown="${escape(e.at)}">—</strong>`:''}</article>`;}).join(''):'<div class="empty"><h3>Sin eventos confirmados para este período</h3><p>Explora Próximos eventos. La agenda puede cambiar por decisión del organismo.</p></div>'}</div><p class="matrixNote">Solo impacto alto y medio, clasificados por OLFX. Cobertura: BLS, BEA, reuniones de la Fed y fechas de FRED según disponibilidad. No es un servicio de titulares de última hora. Las fechas pueden revisarse; una hora ausente no se estima.</p>`;
   }
   function renderComparison(){
     const chart=root.getElementById('macroComparisonChart');if(!chart)return;
