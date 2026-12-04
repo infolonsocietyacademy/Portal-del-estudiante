@@ -47,7 +47,8 @@ test('templates escape names, contain logo, text version and correct PIN lifetim
  const {template,makePIN}=await shared();
  for(const kind of ['pin','welcome','payment_license','expiry','recovery']){
   const result=template(kind,{name:'<img src=x onerror=alert(1)>',pin:'000001',code:'OLFX-30D-AAAAA-BBBBB-CCCCC-DDDDD',days:30,due:'2027-01-01'});
-  assert.ok(result.html.includes('OLFX INSTITUTIONAL'));assert.ok(result.html.includes('/assets/logo.png'));assert.ok(result.text.length>20);assert.ok(!result.html.includes('<img src=x'));
+  assert.ok(result.html.includes('OLON Society Academy'));
+  assert.ok(!/institutional/i.test(result.html));assert.ok(result.html.includes('/assets/logo.png'));assert.ok(result.text.length>20);assert.ok(!result.html.includes('<img src=x'));
  }
  assert.match(template('pin',{pin:'000001'}).html,/5 minutos/);
  for(let i=0;i<100;i++)assert.match(makePIN(),/^\d{6}$/);
