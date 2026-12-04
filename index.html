@@ -282,7 +282,7 @@ window.addEventListener("load", () => {
     <div class="olfxTickerViewport" tabindex="0" aria-label="Variaciones de ejemplo, no cotizaciones reales">
       <div class="olfxTickerTrack"><div class="olfxTickerGroup"><span class="olfxTickerQuote"><b>XAUUSD</b><span class="olfxTickerUp">+0.42%</span></span><span class="olfxTickerQuote"><b>NASDAQ</b><span class="olfxTickerUp">+0.28%</span></span><span class="olfxTickerQuote"><b>EURUSD</b><span class="olfxTickerDown">−0.12%</span></span><span class="olfxTickerQuote"><b>BTCUSD</b><span class="olfxTickerUp">+0.63%</span></span><span class="olfxTickerQuote"><b>US30</b><span class="olfxTickerDown">−0.18%</span></span><span class="olfxTickerQuote"><b>XAGUSD</b><span class="olfxTickerUp">+0.31%</span></span></div><div class="olfxTickerGroup" aria-hidden="true"><span class="olfxTickerQuote"><b>XAUUSD</b><span class="olfxTickerUp">+0.42%</span></span><span class="olfxTickerQuote"><b>NASDAQ</b><span class="olfxTickerUp">+0.28%</span></span><span class="olfxTickerQuote"><b>EURUSD</b><span class="olfxTickerDown">−0.12%</span></span><span class="olfxTickerQuote"><b>BTCUSD</b><span class="olfxTickerUp">+0.63%</span></span><span class="olfxTickerQuote"><b>US30</b><span class="olfxTickerDown">−0.18%</span></span><span class="olfxTickerQuote"><b>XAGUSD</b><span class="olfxTickerUp">+0.31%</span></span></div></div>
     </div>
-    <button type="button" id="olfxRealTickerToggle" aria-expanded="false" aria-controls="homeMarketTape">Ver reales</button>
+    
   </section>
   <section id="homeMarketTape" class="homeMarketTape" aria-label="Cotizaciones reales del mercado" hidden>
     <div id="homeMarketTapeMount" class="marketTapeMount"></div>
@@ -1925,8 +1925,6 @@ new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilte
 if("IntersectionObserver" in window){new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;sync()}).observe(canvas)}else{visible=true}
 document.addEventListener("visibilitychange",sync);window.addEventListener("resize",draw);
 if("ResizeObserver" in window)new ResizeObserver(draw).observe(canvas);
-const realToggle=document.getElementById("olfxRealTickerToggle"),realTape=document.getElementById("homeMarketTape");
-if(realToggle&&realTape)realToggle.addEventListener("click",()=>{realTape.hidden=!realTape.hidden;realToggle.setAttribute("aria-expanded",String(!realTape.hidden));realToggle.textContent=realTape.hidden?"Ver reales":"Ocultar reales"});
 mode();motion();draw();
 })();
 </script>
