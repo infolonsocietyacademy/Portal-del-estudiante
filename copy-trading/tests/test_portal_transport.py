@@ -77,3 +77,22 @@ class TransportTests(unittest.TestCase):
         _,region=transport.optimize_network('token',probe)
         self.assertIsNone(region);self.assertIsNone(transport.selected_region())
         transport.ROUTE.write_text('[]');self.assertIsNone(transport.selected_region())
+
+    def test_benchmark_uses_actual_v3_endpoint_for_every_probe(self):
+        probe=Mock(return_value={'ok':True})
+        endpoint=transport.ENDPOINT.replace('olfx-copy-control','olfx-copy-local-v3')
+        transport.optimize_network('token',probe,endpoint=endpoint)
+        self.assertEqual(probe.call_count,8)
+        self.assertTrue(all(call.kwargs['endpoint']==endpoint for call in probe.call_args_list))
+        self.assertTrue(all(call.args[1]=={'action':'agent-ping'} for call in probe.call_args_list))
+
+    def test_route_monitor_stops_without_probing_and_rechecks_after_six_hours(self):
+        stop=threading.Event();stop.set()
+        with patch.object(transport,'optimize_network') as optimize:
+            transport.network_route_loop('token',stop)
+            optimize.assert_not_called()
+        stop=Mock();stop.is_set.side_effect=[False,True]
+        with patch.object(transport,'optimize_network',side_effect=OSError('local write')) as optimize:
+            transport.network_route_loop('token',stop,endpoint='v3-endpoint')
+            optimize.assert_called_once_with('token',endpoint='v3-endpoint')
+            stop.wait.assert_called_once_with(21600)

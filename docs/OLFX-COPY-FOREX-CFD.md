@@ -6,12 +6,16 @@ Motor Windows existente con un proceso MT5 persistente por cuenta y colas locale
 
 La publicación web separa explícitamente la conexión VPS–portal de la ejecución de copia. El monitor mantiene medidas independientes de detección, motor, ejecución del bróker e informes remotos; los picos se conservan y las métricas sin muestras no se inventan.
 
+El resumen de copia muestra último intento, promedio y máximo por receptora, con modo simulación/demo y fecha de muestra. Un informe histórico no se convierte en reciente por un refresco del servicio anterior. Si cambia la revisión del grupo, se esperan mediciones de esa configuración.
+
+La selección de ruta compara el endpoint V3 real mediante sondas autenticadas al iniciar y cada seis horas, en un hilo independiente. Compara encaminamiento automático con us-west-2, conserva conexiones HTTPS y no reenvía solicitudes inciertas. La comparación no envía órdenes, no acorta los permisos ni habilita ejecución real. Requiere actualizar el instalador en la VPS; la actualización web por sí sola no modifica el agente instalado.
+
 El aviso de presencia se separó del hilo de autorización: una respuesta lenta de presencia no bloquea el siguiente trabajo de control. Los procesos MT5 tampoco esperan a ese hilo para enviar cada orden. El permiso remoto de hasta 15 segundos sigue siendo obligatorio y no se prolonga sin autorización. La copia se pausa cuando el permiso caduca o se revoca, y se mantienen límites de riesgo y diario local de operaciones.
 
 ## Validación
 
-- 314 pruebas JavaScript aprobadas.
-- 94 pruebas Python aprobadas en Linux; 6 específicas de Windows omitidas localmente.
+- 315 pruebas JavaScript aprobadas.
+- 96 pruebas Python aprobadas en Linux; 6 específicas de Windows omitidas localmente.
 - Prueba nueva con hilos reales y servidor sintético: presencia bloqueada no bloquea la consulta de control.
 - El instalador público se reconstruyó desde fuentes revisadas y contiene comprobaciones de integridad.
 

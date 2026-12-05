@@ -32,7 +32,7 @@ class ConnectionPingTests(unittest.TestCase):
                 self.assertGreaterEqual(body['ping_ms'],0)
                 stop.set()
             return {'ok':True}
-        with patch.object(local_runtime,'telemetry_loop',return_value=None),patch.object(local_runtime,'network_request',side_effect=transport):
+        with patch.object(local_runtime,'telemetry_loop',return_value=None),patch.object(local_runtime,'network_route_loop',return_value=None),patch.object(local_runtime,'network_request',side_effect=transport):
             monitors=local_runtime.start_background_monitors({'agent_token':'test-local-token'},stop)
             try:
                 self.assertTrue(stop.wait(2),'V3 presence started without its latency producer')

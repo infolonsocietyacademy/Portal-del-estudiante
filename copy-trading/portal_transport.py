@@ -95,15 +95,16 @@ def choose_region(samples):
     return None
 
 
-def optimize_network(token,probe=post,clock=time.perf_counter):
+def optimize_network(token,probe=post,clock=time.perf_counter,*,endpoint=None):
+    options={} if endpoint is None else {'endpoint':endpoint}
     samples={}
     for region,label in [(None,'automatic'),('us-west-2','us-west-2')]:
         try:
             # Exclude the first TLS handshake / cold start from warmed comparisons.
-            probe(token,{'action':'agent-ping'},region=region,timeout=3)
+            probe(token,{'action':'agent-ping'},region=region,timeout=3,**options)
             timings=[]
             for _ in range(3):
-                start=clock();probe(token,{'action':'agent-ping'},region=region,timeout=3)
+                start=clock();probe(token,{'action':'agent-ping'},region=region,timeout=3,**options)
                 timings.append((clock()-start)*1000)
             samples[label]=statistics.median(timings)
         except Exception:samples[label]=None
@@ -112,3 +113,14 @@ def optimize_network(token,probe=post,clock=time.perf_counter):
     atomic_json(ROUTE,{'version':1,'region':region or '',
                       'measured_at':time.time(),'median_ms':{k:round(v) if v is not None else None for k,v in samples.items()}})
     return samples,region
+
+
+def network_route_loop(token,stop,*,endpoint=None):
+    """Probe only; independent of authorization, reporting and the order path."""
+    while not stop.is_set():
+        try:
+            optimize_network(token,endpoint=endpoint)
+        except Exception:
+            # Keep the previous route on local I/O failure. Requests retain their fallback.
+            pass
+        stop.wait(6*60*60)

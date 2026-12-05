@@ -14,7 +14,7 @@ import time
 from copy_bot import Blocked, MT5, Paper, atomic_json, exclusive, snapshot
 from copy_vps import logging_setup
 from connection_ping import ping_loop
-from portal_transport import request as network_request
+from portal_transport import request as network_request, network_route_loop
 from local_execution import LeaseGate, LocalEngine, fence_entries, lease_deadline, observe_closed
 from local_store import SQLiteState, connect, encode, flush_closed, metrics_for
 from managed_accounts import DATA, account_id, local_config, resolve_group
@@ -345,6 +345,9 @@ def start_background_monitors(local, stop):
     monitors=(
         threading.Thread(target=telemetry_loop,args=(stop,),daemon=True,name='olfx-history'),
         threading.Thread(target=ping_loop,args=(local['agent_token'],request,stop),daemon=True,name='olfx-connection'),
+        threading.Thread(target=network_route_loop,args=(local['agent_token'],stop),
+                         kwargs={'endpoint':'https://xanhhfashgkyrvphprts.supabase.co/functions/v1/olfx-copy-local-v3'},
+                         daemon=True,name='olfx-network-route'),
     )
     for monitor in monitors:
         monitor.start()

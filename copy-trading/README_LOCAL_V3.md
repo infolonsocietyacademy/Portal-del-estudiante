@@ -79,3 +79,9 @@ El ping VPS–portal es una medición de control. Engine, Broker Execution y Cop
 Se conserva el permiso temporal máximo de 15 segundos, la revocación y los límites de riesgo. Este cambio no hace al motor independiente de la autorización remota y no incorpora Kubernetes ni replica el backend privado de Traders Connect.
 
 Instala únicamente con los grupos pausados. El instalador conserva la vinculación de OLFX Connect, crea una copia de seguridad y permanece pausado. Una publicación del portal no actualiza por sí sola el programa de Windows. Verifica en la VPS las pruebas de simulación y demo antes de habilitar cualquier grupo; no se promete una latencia inferior a 100 ms.
+
+## Conexión y latencia de copia
+
+V3 compara en un hilo independiente la ruta automática y us-west-2 al iniciar y cada seis horas. Usa ocho sondas autenticadas sin enviar órdenes: una de calentamiento y tres muestras por ruta. Conserva la mediana y solo fuerza Oregón si la mejora supera 10 ms o el 10 %. Las conexiones HTTPS son persistentes. Una falla de red no reenvía una petición incierta ni cambia los permisos de hasta 15 segundos.
+
+El portal muestra última latencia de copia, promedio y máximo por receptora. Simulación local y MT5 demo están identificados por separado. Las medidas corresponden a intentos de envío (también fallidos), desde detección local hasta resultado; no incluyen todo el tiempo desde que se abrió la orden en el servidor maestro. Las muestras se conservan con fecha y no representan un ping continuo. Sin muestras se muestra —. No se promete una reducción hasta medir en la VPS.

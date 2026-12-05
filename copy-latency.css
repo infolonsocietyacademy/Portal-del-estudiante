@@ -6,3 +6,10 @@
 .ctLatency th,.ctLatency td {padding:.8rem;text-align:left;font-size:.875rem;white-space:nowrap}
 .ctLatency p {font-size:.875rem;line-height:1.5}
 .ctLatency [data-latency-stale=true] {font-style:italic}
+.ctCopyLatencySummary {padding:1.25rem;margin-block:1rem;border:1px solid var(--border,#dce2e9);border-radius:1.25rem;background:var(--panel,transparent)}
+.ctCopyLatencySummary h3 {margin:0;font-size:1.125rem}
+.ctCopyLatencyStats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1rem 0}
+.ctCopyLatencyStats dt {font-size:.8rem;opacity:.75}
+.ctCopyLatencyStats dd {margin:.4rem 0 0;font-size:clamp(1rem,3.5vw,1.6rem);font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ctCopyLatencySummary p {margin:.6rem 0 0}
+@media(max-width:380px){.ctCopyLatencySummary{padding:1rem}.ctCopyLatencyStats{gap:.5rem}}

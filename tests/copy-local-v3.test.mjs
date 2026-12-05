@@ -41,3 +41,30 @@ test('V3 latency monitor preserves high samples, missing metrics and receiver is
   assert.equal(d.querySelector('#ctLatencyRows tr[data-latency-stale=true]')!==null,true);
  }finally{w.close();}
 });
+
+test('copy summary distinguishes simulation from demo, keeps real outliers and clears a changed revision',()=>{
+ const html=fs.readFileSync('copy-trade.html','utf8').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'');
+ const dom=new JSDOM(html,{url:'https://portal.test',runScripts:'outside-only'}),w=dom.window,d=w.document;
+ try{
+  w.eval(fs.readFileSync('copy-latency.js','utf8'));
+  const sample={last_ms:1445.5,avg_ms:126.25,max_ms:2000,jitter_ms:10,count:4,at:Date.now()/1000};
+  const detail={group:{id:'GROUP',revision:1,settings:{followers:[{id:'A'},{id:'B'}]}},result:{runtime:{revision:1,last_seen_at:new Date().toISOString(),latency:{mode:'paper',receivers:{A:{copy:sample}}}}}};
+  const emit=()=>d.dispatchEvent(new w.CustomEvent('olfx-copy-runtime',{detail}));emit();
+  assert.match(d.getElementById('ctCopyLatencyMode').textContent,/SIMULACIÓN LOCAL/);
+  assert.equal(d.getElementById('ctCopyLatencyLast').textContent,'1445.50 ms');
+  assert.equal(d.getElementById('ctCopyLatencyAverage').textContent,'126.25 ms');
+  assert.equal(d.getElementById('ctCopyLatencyMax').textContent,'2000.00 ms');
+  const select=d.getElementById('ctLatencyReceiver');select.value='B';select.dispatchEvent(new w.Event('change'));
+  assert.equal(d.getElementById('ctCopyLatencyLast').textContent,'—');
+  assert.match(d.getElementById('ctCopyLatencySample').textContent,/Sin intentos/);
+  select.value='A';select.dispatchEvent(new w.Event('change'));
+  detail.result.runtime.latency.mode='demo';detail.result.runtime.last_seen_at='2020-01-01';emit();
+  assert.match(d.getElementById('ctCopyLatencyMode').textContent,/MT5 DEMO/);
+  assert.match(d.getElementById('ctCopyLatencySample').textContent,/histórico/);
+  const legacy={group:detail.group,result:{runtime:{revision:1,last_seen_at:new Date().toISOString()}}};
+  d.dispatchEvent(new w.CustomEvent('olfx-copy-runtime',{detail:legacy}));
+  assert.match(d.getElementById('ctCopyLatencySample').textContent,/histórico/);
+  detail.group.revision=2;emit();
+  assert.equal(d.getElementById('ctCopyLatencyLast').textContent,'—');
+ }finally{w.close();}
+});
