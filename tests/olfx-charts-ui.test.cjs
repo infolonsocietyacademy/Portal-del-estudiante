@@ -55,13 +55,13 @@ test('initial subscription does not duplicate data loads and inactive heatmap fr
 });
 
 
-test('private MT5 preview connects only active admins to the configured VPS while students remain gated',async()=>{
+test('OLFX VPS feed follows the existing Market Data toggle for students and admins',async()=>{
  const settings={id:true,ws_url:'wss://precios.olonsocietyacademy.com',provider:'AXI FIXTURE',distribution_verified:false};
- for(const [profile,expected] of [[{role:'admin',status:'active'},true],[{role:'student',status:'active',market_data_enabled:true},false]]){
+ for(const [profile,expected] of [[{role:'admin',status:'active'},true],[{role:'student',status:'active',market_data_enabled:true},true],[{role:'student',status:'active',market_data_enabled:false},false]]){
   const q=await setup({profile,settings});try{
    await new Promise(resolve=>setTimeout(resolve,40));
    assert.equal(!!q.w.fixtureSocket,expected);
-   if(!expected)assert.match(q.d.getElementById('feedMessage').textContent,/verificar/);
+   if(!expected)assert.equal(q.d.getElementById('workspace').hidden,true);
   }finally{q.close();}
  }
  const q=await setup({settings:{...settings,ws_url:'wss://other.example'}});try{await new Promise(resolve=>setTimeout(resolve,40));assert.equal(!!q.w.fixtureSocket,false);}finally{q.close();}

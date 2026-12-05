@@ -75,9 +75,9 @@ function startFeed(){
  stopFeed();resetPrice();$('provider').textContent=settings?.provider||'Sin configurar';
  $('feedDetail').textContent='No hay precios simulados. La disponibilidad depende del proveedor conectado.';
  if(!active())return;
- const privatePreview=profile?.role==='admin'&&profile.status==='active'&&['wss://precios.olonsocietyacademy.com','wss://precios.olonsocietyacademy.com/'].includes(settings?.ws_url);
- if(!settings?.ws_url||(!settings?.distribution_verified&&!privatePreview)){$('feedMessage').textContent='Pendiente de conectar y verificar el proveedor de precios en administración.';return;}
- if(privatePreview&&!settings?.distribution_verified)$('feedMessage').textContent='Vista privada de administrador · esperando el servicio MT5 de la VPS.';
+ const portalFeed=['wss://precios.olonsocietyacademy.com','wss://precios.olonsocietyacademy.com/'].includes(settings?.ws_url);
+ if(!settings?.ws_url||(!settings?.distribution_verified&&!portalFeed)){$('feedMessage').textContent='Pendiente de conectar y verificar el proveedor de precios en administración.';return;}
+ if(portalFeed)$('feedMessage').textContent='Esperando el servicio MT5 de la VPS. Acceso según tu permiso de Market Data.';
  closed=false;retries=0;void connectFeed();
 }
 async function connectFeed(){

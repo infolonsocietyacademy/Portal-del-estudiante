@@ -24,14 +24,14 @@ def read_config(path):
         raise ValueError('Use a dedicated MT5 terminal; shared Copy/Connect terminal is blocked.')
     if not cfg.get('provider') or not cfg.get('origins') or not cfg.get('mt5_path'):
         raise ValueError('Configure provider, origins and dedicated mt5_path.')
-    if cfg.get('private_only') is True and (not cfg.get('account_login') or not cfg.get('account_server')):
+    if (cfg.get('private_only') is True or cfg.get('access_mode')=='portal_members') and (not cfg.get('account_login') or not cfg.get('account_server')):
         raise ValueError('Private preview requires an identified MT5 account.')
     for asset, item in cfg.get('symbols', {}).items():
         if asset not in ASSETS or not item.get('broker_symbol'):
             raise ValueError('Invalid explicit symbol mapping')
         if item.get('price_basis') not in ('bid','last'):
             raise ValueError('Specify bid or last price basis.')
-        if cfg.get('private_only') is not True and (item.get('realtime') is not True or not item.get('distribution_reference')):
+        if cfg.get('access_mode')!='portal_members' and cfg.get('private_only') is not True and (item.get('realtime') is not True or not item.get('distribution_reference')):
             raise ValueError('Every enabled symbol needs verified real-time feed and distribution rights.')
     return cfg
 
@@ -59,7 +59,7 @@ class Gateway:
         if response.status_code != 200 or not response.json():
             return False
         p = response.json()[0]
-        if self.cfg.get('private_only') is True:
+        if self.cfg.get('private_only') is True and self.cfg.get('access_mode')!='portal_members':
             return p.get('role')=='admin' and p.get('status')=='active'
         return (p.get('role')=='admin' and p.get('status')=='active') or (p.get('market_data_enabled') is True and p.get('status') in ('active','approved'))
 
@@ -163,7 +163,7 @@ class Gateway:
                 await ws.send(json.dumps({'type':'error','message':'Activo sin feed autorizado disponible.'}))
                 await ws.close(4404,'Unavailable');return
             item=self.cfg['symbols'][asset]
-            await ws.send(json.dumps({'type':'ready','provider':self.cfg['provider'],'broker_symbol':item['broker_symbol'],'price_basis':item['price_basis'],'private_only':self.cfg.get('private_only') is True}))
+            await ws.send(json.dumps({'type':'ready','provider':self.cfg['provider'],'broker_symbol':item['broker_symbol'],'price_basis':item['price_basis'],'private_only':self.cfg.get('private_only') is True and self.cfg.get('access_mode')!='portal_members','access_mode':self.cfg.get('access_mode','configured')}))
             value=await self.refresh(asset,frame)
             await ws.send(json.dumps({'type':'history','symbol':asset,'timeframe':frame,'bars':value['bars']}))
             # A dictionary wrapped in an identity-hashed record for active subscriptions.

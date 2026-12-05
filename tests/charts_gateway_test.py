@@ -100,3 +100,28 @@ class PrivatePreviewTests(unittest.IsolatedAsyncioTestCase):
                 if allowed:self.assertTrue(gateway.read_config(path)['private_only'])
                 else:
                     with self.assertRaises(ValueError):gateway.read_config(path)
+
+
+class MemberSwitchTests(unittest.IsolatedAsyncioTestCase):
+    async def test_market_data_switch_is_enforced_server_side_and_revocable(self):
+        # Even a leftover legacy private flag cannot override explicit portal-members mode.
+        g=gateway.Gateway({'access_mode':'portal_members','private_only':True},None)
+        await g.http.aclose();profile={'role':'student','status':'active','market_data_enabled':False}
+        async def get(url,**kwargs):
+            return Mock(status_code=200,json=lambda:{'id':'synthetic-user'} if '/auth/' in url else [profile])
+        g.http=Mock();g.http.get=get
+        try:
+            self.assertFalse(await g.authorized('SYNTHETIC-TEST'))
+            profile['market_data_enabled']=True;self.assertTrue(await g.authorized('SYNTHETIC-TEST'))
+            profile['market_data_enabled']=False;self.assertFalse(await g.authorized('SYNTHETIC-TEST'))
+            profile.update(market_data_enabled=True,status='blocked');self.assertFalse(await g.authorized('SYNTHETIC-TEST'))
+            profile.update(role='admin',status='active',market_data_enabled=False);self.assertTrue(await g.authorized('SYNTHETIC-TEST'))
+        finally:g.executor.shutdown()
+
+    async def test_member_feed_requires_known_mt5_account_and_explicit_symbols(self):
+        cfg={'dedicated_terminal':True,'access_mode':'portal_members','provider':'AXI FIXTURE','mt5_path':'separate','origins':['https://portal.test'],'symbols':{'XAUUSD':{'broker_symbol':'XAUUSD.a','price_basis':'bid'}}}
+        with tempfile.TemporaryDirectory() as directory:
+            p=Path(directory)/'settings.json';p.write_text(json.dumps(cfg))
+            with self.assertRaises(ValueError):gateway.read_config(p)
+            p.write_text(json.dumps({**cfg,'account_login':'123','account_server':'AXI TEST'}))
+            self.assertEqual(gateway.read_config(p)['symbols']['XAUUSD']['broker_symbol'],'XAUUSD.a')

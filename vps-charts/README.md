@@ -67,18 +67,21 @@ paste JSON: `{"levels":[{"label":"GEX Flip","price":3710.36}],
 Net GEX scalar exposure is not a price; do not paste it as a chart level. Use
 Resistance (Net GEX)/Support (Net GEX) price levels or heatmap net_gex per strike.
 
-## Private administrator preview
+## Portal-controlled MT5 feed
 
-`private_only: true` permits the detected CFD mappings to be tested by active
-administrators without asserting provider distribution permission. The gateway
-checks the current server-side profile and rejects all student JWTs in this mode,
-even when the student has Market Data access. The configuration must identify the
-exact dedicated MT5 account and server. No accounts, passwords or trade actions
-are published. The public distribution validation path is unchanged.
+`access_mode: portal_members` uses the existing server-side Market Data permission.
+Active administrators retain access; students require market_data_enabled=true
+and active/approved status. The gateway checks the real profile at connection and
+again during an active socket (within 30 seconds), including after revocation.
+It does not use client-claimed roles. The legacy private-preview mode remains
+available only when explicitly configured without portal-members mode.
 
-The portal may start this private preview only for an active administrator at the
-configured OLFX VPS WSS hostname. The VPS must be updated with the private gateway
-and mappings before this works. `GET /health` verifies the expected connected MT5
-account and exposes only service status and enabled-symbol count. Historical bars
-and stale ticks never imply current live quotes. The separate Windows helper
-backs up both files and stops/restarts only the verified Chart task action.
+The OLFX VPS hostname uses this same permission in the portal. Its source contract
+metadata is not used as an extra per-student switch and is never set to verified
+by the installer. Third-party feed configuration validation remains unchanged.
+The feed identifies the exact dedicated MT5 account and explicit broker symbols;
+CFDs are never relabeled as futures. No broker passwords or orders are transmitted.
+
+The separate Windows correction backs up the settings and gateway and stops and
+restarts only the task whose action matches the installed OLFX Chart runtime.
+The public /health response exposes only service status and enabled-symbol count.
