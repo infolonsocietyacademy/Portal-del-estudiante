@@ -13,6 +13,7 @@ function theme(){
  let stored;try{stored=localStorage.getItem('olfx-charts-theme');}catch{}
  const dark=stored?stored==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
  document.body.classList.toggle('dark',dark);$('theme').textContent=dark?'Modo claro':'Modo oscuro';
+ if(window.parent!==window){try{document.body.classList.toggle('dark',window.parent.document.body.classList.contains('atlas-dark'));}catch{}}
  if(chart){const style=getComputedStyle(document.body);chart.applyOptions({layout:{background:{type:'solid',color:style.getPropertyValue('--panel').trim()},textColor:style.getPropertyValue('--muted').trim()},grid:{vertLines:{visible:false},horzLines:{color:style.getPropertyValue('--grid').trim()}}});}
 }
 $('theme').onclick=()=>{try{localStorage.setItem('olfx-charts-theme',document.body.classList.contains('dark')?'light':'dark');}catch{}theme();};theme();
@@ -136,7 +137,7 @@ for(const button of document.querySelectorAll('[data-tf]'))button.onclick=()=>{t
 $('fit').onclick=()=>{chart?.timeScale().fitContent();chart?.priceScale('right').applyOptions({autoScale:true});};
 $('showHeatmap').onchange=scheduleHeat;
 $('toggleAll').onclick=()=>{const all=(snapshot?.levels||[]).every(l=>disabled.has(l.label+':'+l.price));for(const l of snapshot?.levels||[]){const key=l.label+':'+l.price;if(all)disabled.delete(key);else disabled.add(key);}$('toggleAll').textContent=all?'Ocultar todos':'Mostrar todos';renderLevels();};
-function fullscreen(){const on=$('chartPanel').classList.toggle('immersive');$('exitFullscreen').hidden=!on;document.body.classList.toggle('chartFullscreen',on);$('fullscreen').textContent=on?'Salir de pantalla completa':'Pantalla completa';}
+function fullscreen(){const on=$('chartPanel').classList.toggle('immersive');$('exitFullscreen').hidden=!on;if(window.parent!==window)window.parent.postMessage({type:'olfx:charts-fullscreen',active:on},location.origin);document.body.classList.toggle('chartFullscreen',on);$('fullscreen').textContent=on?'Salir de pantalla completa':'Pantalla completa';}
 $('fullscreen').onclick=fullscreen;$('exitFullscreen').onclick=fullscreen;document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('chartPanel').classList.contains('immersive'))fullscreen();});
 $('loadHistory').onclick=async()=>{const symbol=$('asset').value;const {data,error}=await client.from('olfx_market_snapshots').select('id,symbol,created_at,observed_at,source').eq('symbol',symbol).order('id',{ascending:false}).limit(20);if(!profile||symbol!==$('asset').value)return;$('history').replaceChildren();if(error){$('history').textContent='No se pudo consultar el historial.';return;}for(const row of data){const item=document.createElement('div');item.className='historyRow';item.textContent=`#${row.id} · ${row.symbol} · Guardada ${stamp(row.created_at)} · Observada ${stamp(row.observed_at)} · ${row.source}`;$('history').append(item);}if(!data.length)$('history').textContent='Sin actualizaciones guardadas.';};
 function preview(){const data=core.parse($('paste').value,$('adminAsset').value);$('previewList').replaceChildren();for(const level of data.levels){const row=document.createElement('div');row.textContent=level.label+' · '+level.price;$('previewList').append(row);}return data;}
@@ -148,5 +149,10 @@ client?.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(profi
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopFeed();if(channel){void client.removeChannel(channel);channel=null;}profile=null;}else void verify();});
 window.addEventListener('pagehide',()=>{authGeneration++;profile=null;cleanup();});window.addEventListener('pageshow',()=>void verify());
 setInterval(()=>{if(!document.hidden)void verify();},30000);
+if(window.parent!==window){
+ const notifySize=()=>window.parent.postMessage({type:'olfx:charts-size',height:Math.ceil(document.body.getBoundingClientRect().height)},location.origin);
+ new ResizeObserver(notifySize).observe(document.body);
+ try{new MutationObserver(theme).observe(window.parent.document.body,{attributes:true,attributeFilter:['class']});}catch{}
+}
 void verify();
 })();

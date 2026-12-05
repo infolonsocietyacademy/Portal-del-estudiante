@@ -1,7 +1,7 @@
 # OLFX Charts – Market Data Intelligence
 
-Entry points: portal sidebar → OLFX Charts, administration → Trading → OLFX Charts.
-The standalone same-origin page reuses the existing Supabase session. Market Data
+Entry points: OLFX Market Data → OLFX Charts tab; administration → Trading → OLFX Charts opens that same integrated tab.
+The same-origin embedded chart reuses the existing Supabase session. Direct charts.html links return to the portal Market Data tab. The chart unloads when leaving its tab or losing access. Market Data
 students must have market_data_enabled and active/approved status; active admins
 can publish and configure the gateway. Server RLS enforces these rules.
 

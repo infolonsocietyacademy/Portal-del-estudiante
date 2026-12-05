@@ -190,9 +190,11 @@
     chart?.remove();chart=null;series=null;lineSeries=null;lines=[];data=null;panel.removeAttribute('aria-busy');
   }
   function selectView(name) {
-    const terminal=name==='terminal';panel.hidden=!terminal;$('ptzFrameHost').hidden=terminal;$('ptzStatus').hidden=terminal;
+    const terminal=name==='terminal',charts=name==='charts';panel.hidden=!terminal;$('ptzFrameHost').hidden=terminal||charts;$('ptzStatus').hidden=terminal||charts;
+    const chartsPanel=$('olfxChartsPanel');if(chartsPanel)chartsPanel.hidden=!charts;
     document.querySelectorAll('[data-gex-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.gexView===name)));
     if (terminal) load();else stop();
+    window.dispatchEvent(new CustomEvent('olfx:market-view',{detail:{view:name}}));
   }
   const chartPanel=$('gexChartPanel'), chartFullscreen=$('gexChartFullscreen');
   let nativeChartFullscreen=false,screenFocus=null,screenScroll=0,screenEpoch=0;

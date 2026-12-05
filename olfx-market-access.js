@@ -23,9 +23,9 @@
       if(version!==revision||!visible())return;
       if(error||!data?.user?.id){set(false);return;}
       const {data:profile,error:profileError}=await supabaseClient.from('profiles')
-        .select('market_data_enabled,status').eq('id',data.user.id).maybeSingle();
+        .select('market_data_enabled,status,role').eq('id',data.user.id).maybeSingle();
       if(version!==revision||!visible())return;
-      set(!profileError&&profile?.market_data_enabled===true&&['active','approved'].includes(profile.status));
+      set(!profileError&&((profile?.role==='admin'&&profile.status==='active')||(profile?.market_data_enabled===true&&['active','approved'].includes(profile.status))));
     }catch{if(version===revision)set(false);}
   }
   window.olfxMarketAccess={allowed:()=>allowed};

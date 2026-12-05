@@ -22,6 +22,7 @@ with sync_playwright() as p:
  page=browser.new_page(viewport={'width':1440,'height':1000});errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0',lambda route:route.fulfill(status=200,content_type='application/javascript',body=MOCK))
+ page.route('http://127.0.0.1:8766/charts.html',lambda route:route.fulfill(status=200,content_type='text/html',body=(ROOT/'charts.html').read_text().replace("if(window.top===window.self)","if(false)")))
  page.goto('http://127.0.0.1:8766/charts.html');page.wait_for_selector('#workspace:visible')
  assert page.locator('.level').count()==2
  assert page.locator('#connection').get_attribute('data-state')=='disconnected'
