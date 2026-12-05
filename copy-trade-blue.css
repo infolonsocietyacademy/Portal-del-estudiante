@@ -1,0 +1,112 @@
+/* Azul limpio: visual treatment only. Existing layout, controls and states stay intact. */
+:root {
+  --ct-blue: #0052ed;
+  --ct-ink: #10244b;
+  --ct-muted: #526680;
+  --ct-line: #cddcf3;
+  --ct-soft: #edf4ff;
+  --ct-radius: 12px;
+  background: #f5f8ff;
+  color: var(--ct-ink);
+  -webkit-font-smoothing: antialiased;
+}
+body { background: #f5f8ff; }
+.ctShell { background: linear-gradient(180deg, #fff 0, #f6f9ff 540px, #f5f8ff 100%); min-height: 100dvh; }
+.ctSidebar { background: linear-gradient(180deg, #fff, #f5f9ff); border-color: var(--ct-line); }
+.ctBrand > span, .ctBrand > small { color: #10244b; }
+.ctBrand i { background: var(--ct-blue); }
+.ctNavigation a { color: #435b7c; border: 1px solid transparent; }
+.ctNavigation a.active { background: #eaf2ff; border-color: #cddfff; color: #0045cc; box-shadow: inset 3px 0 #0052ed; }
+.ctNavigation a:hover { background: #eef5ff; }
+.ctTopbar { background: #ffffffed; border-color: var(--ct-line); }
+.ctAvatar { background: linear-gradient(145deg, #1876ff, #0044dc); color: #fff; border-color: #0052ed; }
+.ctEyebrow { color: #0050df; letter-spacing: .08em; }
+.ctPageHeading h1 { color: #10244b; letter-spacing: -.045em; }
+.ctPageHeading p { color: var(--ct-muted); }
+.btn {
+  background: linear-gradient(180deg, #0865ff, #0043d9);
+  border-color: #0052ed;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px #0052ed12, inset 0 1px #ffffff30;
+}
+.btn:hover:not(:disabled) { background: linear-gradient(180deg, #0057f3, #003bc4); box-shadow: 0 3px 8px #0052ed20; }
+.btn.secondary { color: #174889; border-color: #b9cef0; background: linear-gradient(180deg, #fff, #f3f7ff); box-shadow: inset 0 1px #fff; }
+.btn.secondary:hover:not(:disabled) { background: #eaf2ff; border-color: #8eb6f4; }
+button:disabled { opacity: .52; box-shadow: none; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline-color: #5a9eff; }
+.ctMetrics {
+  background: linear-gradient(180deg, #fff, #f0f6ff);
+  border: 1px solid var(--ct-line);
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 2px 6px #1b4c9110;
+}
+.ctMetrics > div { border-color: #c2d5f2; }
+.ctMetrics strong { color: #10244b; }
+.ctMetrics small { color: #526680; }
+.ctMasterStrip {
+  background: linear-gradient(105deg, #edf4ff, #fff 75%);
+  border-color: #c4d8f8;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px #1b4c9108;
+}
+.ctMasterStrip::after { content: none; }
+.ctMasterAvatar { color: #0052ed; background: linear-gradient(145deg, #d9eaff, #bfd9ff); box-shadow: inset 0 1px #fff; }
+.ctMasterLabel { color: #235493; background: #fff; border-color: #c5d9f7; }
+.ctMasterMeta { border-color: #c5d9f7; }
+.ctAccountsSection, .ctActivitySection, .ctInspector, .ctConnectionCard {
+  background: linear-gradient(115deg, #fff, #f5f9ff);
+  border: 1px solid var(--ct-line);
+  border-radius: 12px;
+  box-shadow: 0 2px 7px #1b4c9108;
+}
+.ctAccountsSection, .ctActivitySection { padding: 20px; }
+.ctSectionHead h2, .ctInspectorHeader h2, .ctConnectionCard h3 { color: #10244b; }
+.ctTableWrap { border: 1px solid #cddcf3; border-radius: 8px; padding: 0 12px; background: #ffffffb3; }
+.ctTableWrap th { background: #edf4ff; color: #304d75; border-color: #cddcf3; font-weight: 650; }
+.ctTableWrap td { border-color: #dce6f6; }
+.ctTableWrap tbody tr:last-child td { border-bottom: 0; }
+.ctTableWrap tbody tr:hover { background: #f2f7ff; }
+.ctAccountAvatar, .ctActivityMark, .ctRoleIcon, .ctConnectionIcon { background: #e8f1ff; color: #0052ed; }
+.ctRowControls button { background: #f6f9ff; border-color: #bfd3f2; color: #174889; }
+.ctPill { padding: 4px 8px; border-radius: 6px; background: #e9eff8; color: #415a7b; }
+.ctPill[data-tone=active] { color: #11713d; background: #e9f8ef; }
+.ctPill[data-tone=error] { color: #b42332; background: #fff0f0; }
+.ctActivityList li { border-color: #dce6f6; }
+.ctActivityList li:last-child { border-bottom: 0; }
+.ctConnectionCard { background: linear-gradient(105deg, #fff, #eff5ff); }
+.ctConnectionQuality { border: 1px solid #00000007; }
+.ctLatency select { border-color: #bfd3f2; border-radius: 8px; background: #fff; }
+.ctCopyLatencySummary { border-color: #c8daf7; border-radius: 10px; background: linear-gradient(105deg, #edf4ff, #fff); padding: 18px; }
+.ctCopyLatencySummary h3 { color: #10244b; }
+.ctCopyLatencyStats > div + div { border-left: 1px solid #c5d8f5; padding-left: 12px; }
+.ctCopyLatencyStats dt { color: #526680; opacity: 1; }
+.ctCopyLatencyStats dd { color: #10244b; }
+.ctInspector { box-shadow: 0 3px 12px #1b4c910b; }
+.ctInspectorHeader, .ctAdvanced, .ctExecutionSettings, .ctSaveBar, .ctSizing { border-color: #cddcf3; }
+.ctEditorTabs { background: #eaf1fc; border: 1px solid #d3e0f5; border-radius: 8px; }
+.ctEditorTabs button.active { background: #dbeaff; color: #0045cc; box-shadow: inset 0 0 0 1px #bfd4f6; }
+.copyTradePage input:not([type=checkbox]), .copyTradePage select { border-color: #bfd1ec; background-color: #fff; color: #10244b; border-radius: 7px; }
+.copyTradePage input:focus, .copyTradePage select:focus, .ctLatency select:focus-visible { outline: 2px solid #80aeff; outline-offset: 2px; border-color: #0052ed; box-shadow: none; }
+.ctSizingControls { background: #f2f7ff; border-color: #c5d8f5; }
+.ctFeedback { border: 1px solid #c6dcff; background: #eaf3ff; }
+.ctFeedback[data-error=true] { border-color: #f1c4cc; background: #fff0f0; }
+.ctFooter { color: #526680; }
+.ctAuthGate { background: #fff; border: 1px solid var(--ct-line); border-radius: 14px; box-shadow: 0 6px 24px #1b4c9110; }
+@media (max-width: 650px) {
+  .ctNavigation a.active { box-shadow: inset 0 -3px #0052ed; border-color: transparent; }
+  .ctMetrics { padding: 16px; }
+  .ctMetrics > div:last-child { background: #eaf2ff; border-color: #c8daf7; }
+  .ctAccountsSection, .ctActivitySection { padding: 16px; }
+  .ctMasterMeta { border-color: #c5d9f7; }
+  .ctCopyLatencySummary { padding: 14px; }
+  .ctCopyLatencyStats { gap: 8px; }
+  .ctCopyLatencyStats > div + div { padding-left: 8px; }
+  .ctLatency .ctSectionHead { flex-wrap: wrap; }
+  .ctLatency .ctSectionHead label { width: 100%; }
+  .ctLatency .ctSectionHead select { width: 100%; }
+  .ctAuthGate { margin: 28px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+}
