@@ -210,16 +210,28 @@ class GroupRunner:
             inbox.cancel_join_thread(); inbox.close()
 
 
+def presence_loop(token, stop, worker_count):
+    """Status reporting never runs ahead of lease renewals on the control thread."""
+    while not stop.is_set():
+        try:
+            request(token, {'action':'agent-presence','worker_count':worker_count(),'version':VERSION})
+        except Exception as exc:
+            LOG.warning('Presencia remota pendiente: %s', type(exc).__name__)
+        stop.wait(3)
+
+
 def control_loop(stop):
     """All Supabase work is here, separate from MT5 execution processes."""
     local = local_config(); token = local['agent_token']
     ctx = mp.get_context('spawn')
     runners, retry = {}, {}
+    presence_stop = threading.Event()
+    presence = threading.Thread(target=presence_loop, args=(token,presence_stop,lambda:len(runners)),daemon=True,name='olfx-presence')
     with WindowsChildJob() as job:
+        presence.start()
         try:
             while not stop.is_set():
                 try:
-                    request(token, {'action':'agent-presence', 'worker_count':len(runners),'version':VERSION})
                     roster = request(token, {'action':'agent-roster'})['groups']
                     admitted=[]; used=0
                     for item in roster:
@@ -276,6 +288,8 @@ def control_loop(stop):
                             runner.enabled.clear()
                 stop.wait(3)
         finally:
+            presence_stop.set()
+            presence.join(timeout=1)
             for runner in runners.values():
                 runner.close()
 

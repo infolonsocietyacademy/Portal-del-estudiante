@@ -129,6 +129,7 @@
   const label=ms===null?(online?'Medición pendiente':'Sin conexión'):(quality==='excellent'?'Excelente':quality==='good'?'Buena':'Mala')+' · '+ms+' ms';
   badge.dataset.quality=quality;
   if(badge.textContent!==label)badge.textContent=label;
+  badge.setAttribute('aria-label','Conexión VPS a portal: '+label);
   badge.title='Latencia HTTPS de ida y vuelta entre el servicio de copia y el servidor. Actualización cada 5 s.';
  }
  setInterval(renderConnection,1000);

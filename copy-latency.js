@@ -1,21 +1,22 @@
 /* Data-only extension to the existing Copy Engine activity card. */
 (() => {
  'use strict';
- const labels={master_detection:'Master Detection (estimada)',detection_window:'Ventana de detección local',engine:'Engine Latency',broker:'Broker Execution',copy:'Copy Execution',paper_execution:'Ejecución simulada',supabase:'Supabase Latency'};
+ const labels={master_detection:'Master Detection (estimada)',detection_window:'Ventana de detección local',engine:'Engine Latency',broker:'Broker Execution',copy:'Copy Execution',paper_execution:'Ejecución simulada',supabase:'Informes VPS ↔ portal'};
  let latest=null,selected=null,section=null,polling=false;
  const el=(tag,value)=>{const node=document.createElement(tag);if(value!==undefined)node.textContent=value;return node;};
  const ms=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v.toFixed(2)+' ms':'—';
  function render(){
   const activity=document.getElementById('ctActivity');if(!activity)return;
   if(!section){
-   section=el('section');section.className='ctActivitySection ctLatency';section.setAttribute('aria-label','Monitor de latencia V3');
-   const head=el('div');head.className='ctSectionHead';head.append(el('h2','Monitor de latencia V3'));
+   section=el('section');section.className='ctActivitySection ctLatency';section.setAttribute('aria-label','Ejecución Forex y CFDs · motor local');
+   const head=el('div');head.className='ctSectionHead';head.append(el('h2','Ejecución Forex y CFDs · motor local'));
    const label=el('label','Cuenta receptora '),select=el('select');select.setAttribute('aria-label','Receptora del monitor de latencia');select.id='ctLatencyReceiver';label.append(select);head.append(label);
    select.addEventListener('change',()=>{selected=select.value;render();});section.append(head);
    section.append(Object.assign(el('p'),{id:'ctLatencyStatus'}));
    const wrap=el('div');wrap.className='ctTableWrap';const table=el('table'),thead=el('thead'),tr=el('tr');
    for(const name of ['Medición','Última','Promedio','Máxima','Jitter','Muestras'])tr.append(el('th',name));thead.append(tr);table.append(thead,Object.assign(el('tbody'),{id:'ctLatencyRows'}));wrap.append(table);section.append(wrap);
    section.append(el('p','Ventana: últimas 256 muestras por medición y receptora. Jitter: media de las diferencias absolutas entre muestras consecutivas. Se incluyen intentos de envío fallidos y valores altos.'));
+   section.append(el('p','Forex y CFDs en MT5. El motor envía las órdenes desde la VPS. El permiso remoto mantiene su vencimiento y la pausa de emergencia.'));
    section.append(el('p','Engine: detección local hasta order_send, incluida la cola y las validaciones. Broker: duración de order_send. Copy: detección hasta el resultado. Supabase: ida y vuelta del informe remoto; se ejecuta en segundo plano.'));
    section.append(el('p','Master Detection compara la hora del bróker con la VPS y depende de sus relojes. Un cierre sin marca de tiempo muestra —; la ventana de detección indica el intervalo entre lecturas. La simulación no mide ejecución del bróker.'));
    activity.after(section);

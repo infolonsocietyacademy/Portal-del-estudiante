@@ -68,3 +68,14 @@ El objetivo local de menos de 100 ms es un objetivo a comprobar, no una garantí
 ## Reversión
 
 Pausa y detén V3; confirma que no quedan procesos del copiador. Conserva todas las bases V3 y su backup. Restaura el XML de la tarea anterior desde `%LOCALAPPDATA%\OLFXCopy\backups` solo si no hubo ejecución V3 posterior. Si hubo operaciones demo, NO arranques el motor anterior con un JSON viejo: primero reconcilia todas las posiciones y journals, pues ese JSON no contiene las órdenes nuevas. La reversión no necesita borrar cuentas, emparejamientos, membresías ni la columna/tabla aditiva de Supabase.
+
+
+## Forex y CFDs: separación de servicios
+
+El motor trabaja en la VPS con un proceso y una conexión MT5 persistente por cuenta. La detección y las colas entre maestra y receptoras son locales. SQLite conserva el diario; el historial cerrado sale en segundo plano. El aviso de presencia se envía en un hilo independiente, para que una respuesta lenta de ese aviso no se coloque delante de las renovaciones de permiso.
+
+El ping VPS–portal es una medición de control. Engine, Broker Execution y Copy Execution son mediciones diferentes; la simulación no produce una ejecución de bróker. No se añade integración de futuros ni se habilita ejecución real. MT4 requiere un adaptador adicional, no incluido en este instalador.
+
+Se conserva el permiso temporal máximo de 15 segundos, la revocación y los límites de riesgo. Este cambio no hace al motor independiente de la autorización remota y no incorpora Kubernetes ni replica el backend privado de Traders Connect.
+
+Instala únicamente con los grupos pausados. El instalador conserva la vinculación de OLFX Connect, crea una copia de seguridad y permanece pausado. Una publicación del portal no actualiza por sí sola el programa de Windows. Verifica en la VPS las pruebas de simulación y demo antes de habilitar cualquier grupo; no se promete una latencia inferior a 100 ms.
