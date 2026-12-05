@@ -13,6 +13,7 @@
     {id:"adminRebatesBlock",icon:"chart",name:"Volumen y rebates",desc:"Importa y consulta los reportes del bróker",tab:"finance"},
     {route:"academyAdminVipPage",icon:"receipt",name:"Comprobantes VIP",desc:"Revisa los comprobantes de membresía",tab:"finance"},
     {group:"Trading",id:"adminIndicatorBlock",icon:"key",name:"OLFX Indicators",desc:"Catálogo, solicitudes, vencimientos y activaciones",tab:"trading"},
+    {href:"./charts.html#admin",icon:"chart",name:"OLFX Charts",desc:"Publicar niveles y configurar precios",tab:"trading"},
     {id:"adminMt5AccountsBlock",icon:"connect",name:"Cuentas MT5",desc:"Identifica al dueño de cada cuenta y revisa su conexión",tab:"trading"},
     {route:"copyTradePage",icon:"connect",name:"Copy Trade",desc:"Una maestra y tus cuentas receptoras · piloto",tab:"trading"},
     {route:"olonOwnAdminPage",icon:"connect",name:"OLFX CONNECT",desc:"Equipos y sincronización de cuentas MT5",tab:"trading"},
@@ -159,6 +160,7 @@
       button.className="olAdminNavItem";
       button.dataset.adminOpen=item.id||"";
       if(item.route)button.dataset.adminRoute=item.route;
+      if(item.href)button.dataset.adminHref=item.href;
       button.innerHTML='<span class="olAdminNavIcon">'+icon(item.icon)+'</span><span class="olAdminNavName">'+item.name+'</span>';
       button.title=item.desc;
       if(item.counter){
@@ -169,7 +171,7 @@
         button.append(count);
       }
       nav.append(button);
-      menuButtons.set(item.id||item.route,button);
+      menuButtons.set(item.id||item.route||item.href,button);
     }
     const search=finder.querySelector("input");
     function filterNavigation(){
@@ -253,8 +255,9 @@
       return true;
     }
     shell.addEventListener("click",event=>{
-      const button=event.target.closest("[data-admin-open],[data-admin-route]");
+      const button=event.target.closest("[data-admin-open],[data-admin-route],[data-admin-href]");
       if(!button||!isAdmin())return;
+      if(button.dataset.adminHref){window.location.assign(button.dataset.adminHref);return;}
       if(button.dataset.adminOpen){open(button.dataset.adminOpen,{focus:true});return;}
       const route=button.dataset.adminRoute;
       if(!route||!routePages.some(page=>page.id===route))return;
