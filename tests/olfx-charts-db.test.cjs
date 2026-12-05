@@ -6,7 +6,7 @@ create table auth.users(id uuid primary key);insert into auth.users values('${ad
 create table profiles(id uuid,role text,status text,market_data_enabled boolean);insert into profiles values('${admin}','admin','active',false),('${member}','student','active',true),('${blocked}','student','active',false);
 create function private.is_olon_admin() returns boolean language sql stable security definer set search_path='' as $$select exists(select 1 from public.profiles where id=auth.uid() and role='admin' and status='active')$$;
 grant usage on schema auth,private,public to authenticated,anon;grant select on profiles to authenticated;`);
-await db.exec(fs.readFileSync('supabase/migrations/20261205034443_olfx_charts_market_data.sql','utf8').replace(/alter publication[^;]+;/g,''));});
+await db.exec(fs.readFileSync('supabase/migrations/20261205034650_olfx_charts_market_data.sql','utf8').replace(/alter publication[^;]+;/g,''));});
 after(()=>db.close());
 async function as(id,fn){await db.exec('begin');try{await db.exec(`set local role authenticated;set local request.jwt.claim.sub='${id}';`);return await fn();}finally{await db.exec('rollback');}}
 const insert=()=>db.query(`insert into olfx_market_snapshots(symbol,source,observed_at,distribution_confirmed,levels) values('GC','test',now(),true,'[{"label":"GEX Flip","price":3710,"color":"#123abc"}]') returning *`);
