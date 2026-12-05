@@ -193,7 +193,14 @@ const SUPABASE_KEY = "sb_publishable_JQ9TWOn3GvY2nTth0JLHIQ_AtTgwz8B";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let olonLoaderTimeout=null;
-function showPortalLoader(message){
+let olonStartupLoaderShown=false;
+function showPortalLoader(message,{signIn=false}={}){
+  // Only initial document startup or an explicit sign-in may open the splash.
+  // Background recovery, scroll, focus and data refresh must stay unobtrusive.
+  const portal=document.getElementById("portal");
+  if(portal&&!portal.classList.contains("hidden"))return;
+  if(!signIn&&olonStartupLoaderShown)return;
+  olonStartupLoaderShown=true;
   const loader=$("olonLoader");
   if(!loader)return;
   loader.dataset.managed="true";
@@ -2043,7 +2050,6 @@ document.addEventListener("DOMContentLoaded", function(){
     // Keep private VIP content gated during license verification, without a loading overlay.
     if(String(profile.role).toLowerCase()!=="admin")document.body.classList.add("olonLicenseChecking");
     else document.body.classList.remove("olonLicenseChecking","olonLicenseRenewalRequired");
-    showPortalLoader("Preparando tu espacio…");
     await window.enterPortal();
   }
   function setBusy(busy){
@@ -2067,7 +2073,7 @@ document.addEventListener("DOMContentLoaded", function(){
     }
     setBusy(true);
     let serverAuthorized=false;
-    showPortalLoader("Verificando tu acceso…");
+    showPortalLoader("Verificando tu acceso…",{signIn:true});
     if(typeof window.playPortalLoadingSound === "function") window.playPortalLoadingSound();
     try{
       const {data,error} = await supabaseClient.auth.signInWithPassword({email,password});

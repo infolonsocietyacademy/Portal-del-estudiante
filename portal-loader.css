@@ -1,0 +1,78 @@
+/* Azul Premium: isolated startup/sign-in splash, independent of account theme. */
+html { overscroll-behavior-y:none; }
+#olonLoader.portalLoader {
+  position:fixed!important;inset:0!important;width:100%!important;height:100%!important;
+  min-height:0!important;box-sizing:border-box!important;overflow:hidden!important;
+  display:grid!important;place-items:center!important;padding:24px!important;
+  background:radial-gradient(ellipse at 50% 38%,#063576 0%,#031a3b 38%,#020b20 80%)!important;
+  color:#fff!important;font-family:Inter,"Segoe UI",Arial,sans-serif!important;
+}
+#olonLoader.portalLoader[hidden] { display:none!important; }
+#olonLoader.portalLoader::before {
+  content:"";position:absolute!important;inset:auto -20% -32% -20%!important;height:55%;
+  border:1px solid #159bff66;border-radius:50%;transform:rotate(-12deg);
+  background:transparent!important;box-shadow:0 -8px 38px #087dff24!important;pointer-events:none;
+}
+#olonLoader.portalLoader::after { display:none!important; }
+#olonLoader .portalLoaderPanel {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  flex-direction:column!important;gap:0!important;width:min(100%,420px)!important;
+  max-width:420px!important;padding:24px 0!important;border:0!important;
+  background:transparent!important;box-shadow:none!important;text-align:center!important;
+}
+#olonLoader .portalLoaderPanel::before,#olonLoader .portalLoaderPanel::after {display:none!important}
+#olonLoader .portalLoaderIdentity {
+  display:flex!important;align-items:center;gap:12px;width:100%;
+  color:#e3edff!important;font-size:clamp(9px,2.5vw,12px)!important;
+  font-weight:600!important;letter-spacing:.15em!important;white-space:nowrap;
+}
+#olonLoader .portalLoaderIdentityLine {display:block!important;height:1px;flex:1;background:#1688ff!important}
+#olonLoader .portalLoaderEmblem {
+  position:relative;display:grid!important;place-items:center!important;
+  width:220px!important;height:172px!important;margin:40px auto 28px!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;animation:none!important;
+}
+#olonLoader .portalLoaderMonogram {
+  font:italic 900 100px/1 Inter,"Segoe UI",Arial,sans-serif!important;letter-spacing:-.12em;
+  padding-right:15px;color:#fff!important;text-shadow:0 5px 30px #198bff66;
+}
+#olonLoader .portalLoaderOrbit {
+  position:absolute;inset:32px -10px;border:1px solid #057dff;border-top:2px solid #21caff;
+  border-radius:50%;transform:rotate(-32deg);box-shadow:0 -4px 17px #008cff77;
+}
+#olonLoader .portalLoaderOrbit::after {
+  content:"";position:absolute;top:12px;right:24px;width:6px;height:6px;border-radius:50%;
+  background:#b7faff;box-shadow:0 0 14px 5px #00aaff;animation:olonPremiumGlow 2s ease-in-out infinite;
+}
+#olonLoader .portalLoaderBrand {
+  display:block!important;margin:0!important;color:#fff!important;
+  font:800 clamp(32px,8.5vw,49px)/1.12 Inter,"Segoe UI",Arial,sans-serif!important;
+  letter-spacing:-.035em!important;text-shadow:none!important;
+}
+#olonLoader .portalLoaderTrack {
+  width:85%!important;height:5px!important;flex-shrink:0;margin:42px auto 0!important;
+  border:1px solid #4b86c6!important;border-radius:20px!important;
+  background:#092950!important;overflow:hidden;box-shadow:0 0 20px #007aff22!important;
+}
+#olonLoader .portalLoaderTrack span {
+  display:block;width:40%!important;height:100%!important;border-radius:20px!important;
+  background:linear-gradient(90deg,#006aff,#00d9ff)!important;box-shadow:0 0 12px #009eff!important;
+  animation:olonPremiumProgress 1.6s ease-in-out infinite!important;
+}
+#olonLoader #portalLoaderStatus {
+  margin:20px 0 0!important;color:#e4edff!important;font-size:clamp(12px,3.4vw,15px)!important;
+  line-height:1.6!important;letter-spacing:0!important;max-width:100%;
+}
+@keyframes olonPremiumProgress {from{transform:translateX(-110%)}to{transform:translateX(360%)}}
+@keyframes olonPremiumGlow {50%{opacity:.45}}
+@media(max-height:560px){
+  #olonLoader .portalLoaderPanel{padding:0!important}
+  #olonLoader .portalLoaderEmblem{height:108px!important;margin:18px auto!important;transform:scale(.75)}
+  #olonLoader .portalLoaderTrack{margin-top:22px!important}
+  #olonLoader .portalLoaderBrand{font-size:30px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #olonLoader .portalLoaderTrack span,#olonLoader .portalLoaderOrbit::after{animation:none!important}
+  #olonLoader .portalLoaderTrack span{width:60%!important}
+}
