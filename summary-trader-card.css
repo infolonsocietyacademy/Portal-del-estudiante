@@ -1,0 +1,42 @@
+/* Proposal 2: the real MT5 balance presented as an OLFX trader card. */
+@layer portalCopyEngine {
+body.portalCopyEngine #portal.app:not(.admin-mode):has(#dashboard:not(.hidden)) .portalCopyHeadingAction {display:none!important}
+body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #olonSummaryKPIs {
+  & .olfxCreditCard {position:relative!important;isolation:isolate;overflow:hidden!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;gap:12px!important;min-width:0!important;min-height:245px!important;padding:26px!important;margin:0 0 18px!important;border:1px solid #ffffff30!important;border-radius:24px!important;color:#fff!important;background:radial-gradient(ellipse at 95% 0%,#5783ff 0%,transparent 55%),linear-gradient(125deg,#2855ff,#143cc9 72%,#112d9e)!important;box-shadow:0 18px 34px -16px #1742cf80!important}
+  & .olfxCreditCard::before {content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;width:110%!important;height:140%!important;right:-48%!important;top:-18%!important;border:1px solid #ffffff22!important;border-radius:50%!important;transform:rotate(-28deg)!important;box-shadow:0 0 0 30px #ffffff05,0 0 0 65px #ffffff05!important}
+  & .olfxCreditTop {display:flex!important;justify-content:space-between!important;align-items:center!important;gap:16px!important}
+  & .olfxCreditBrand {font-size:1.55rem!important;letter-spacing:-.07em!important;color:#fff!important;line-height:1!important}
+  & .olfxCreditType {font-size:.75rem!important;font-weight:650!important;letter-spacing:.15em!important;color:#edf2ff!important}
+  & .olfxCreditChip {display:block!important;position:absolute!important;right:26px!important;top:80px!important;width:37px!important;height:28px!important;border:1px solid #e7cf8f!important;border-radius:7px!important;background:linear-gradient(125deg,#d8b962,#fff0bd 50%,#bf9c49)!important;box-shadow:inset 0 0 0 3px #ffffff25!important}
+  & .olfxCreditChip::after {content:""!important;position:absolute!important;inset:0!important;border-radius:6px!important;background:linear-gradient(90deg,transparent 31%,#94763890 32%,#94763890 34%,transparent 35%,transparent 65%,#94763890 66%,#94763890 68%,transparent 69%),linear-gradient(transparent 45%,#94763890 46%,#94763890 50%,transparent 51%)!important}
+  & .olSummaryKPI.olfxCreditBalance {display:block!important;min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+  & .olfxCreditBalance .ctMetricIcon {display:none!important}
+  & .olfxCreditBalance .portalCopyMetricValue>span {color:#e5edff!important;font-size:.875rem!important;line-height:1.4!important;min-height:0!important}
+  & .olfxCreditBalance .portalCopyMetricValue>strong {font-size:clamp(2.3rem,5vw,3.3rem)!important;font-weight:650!important;line-height:1.1!important;letter-spacing:-.045em!important;color:#fff!important;margin:7px 0 0!important;font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important}
+  & .olfxCreditAccount {display:block!important;font-size:.75rem!important;letter-spacing:.13em!important;font-weight:500!important;color:#e5edff!important}
+  & .olfxCreditBottom {display:flex!important;justify-content:space-between!important;align-items:center!important;gap:10px!important;flex-wrap:nowrap!important;border-top:1px solid #ffffff30!important;padding-top:16px!important;margin-top:auto!important}
+  & .olfxCreditStatus {font-size:.8125rem!important;font-weight:500!important;color:#fff!important;line-height:1.4!important}
+  & .olfxCreditConnect {min-height:44px!important;padding:10px 12px!important;border:1px solid #ffffff90!important;border-radius:11px!important;background:#fff!important;color:#1843ce!important;font-size:.8125rem!important;font-weight:700!important;line-height:1.4!important;cursor:pointer!important;box-shadow:0 3px 12px #07248922!important}
+  & .olfxCreditConnect:focus-visible {outline:3px solid #ffdf8c!important;outline-offset:4px!important}
+  & .ctMetrics {display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px!important;margin:0 0 14px!important}
+  & .ctMetrics .olSummaryKPI {display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:12px!important;min-width:0!important;min-height:120px!important;padding:18px!important;border:1px solid var(--ct-line)!important;border-radius:16px!important;background:var(--ct-surface)!important;box-shadow:0 5px 18px #17376408!important;grid-column:auto!important}
+  & .ctMetrics .ctMetricIcon {display:grid!important;width:28px!important;height:28px!important;padding:0!important;background:transparent!important;color:var(--ct-blue)!important}
+  & .ctMetrics .portalCopyMetricValue {width:100%!important}
+  & .ctMetrics .portalCopyMetricValue>span {font-size:.875rem!important;line-height:1.4!important;min-height:2.8em!important;color:var(--ct-muted)!important}
+  & .ctMetrics .portalCopyMetricValue>strong {font-size:clamp(1.3rem,2.4vw,1.8rem)!important;line-height:1.2!important;margin:8px 0 0!important;color:var(--ct-ink)!important;font-variant-numeric:tabular-nums!important}
+  & .ctMetrics .negative strong {color:#bd3647!important}
+}
+body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #portalWelcomeCard {padding:14px 0!important;margin:0 0 20px!important;border:0!important;background:transparent!important;border-radius:0!important;box-shadow:none!important}
+body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #portalWelcomeCard::after {display:none!important}
+body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #portalWelcomeCard :is(.ctMasterLabel,.welcomeSub) {display:none!important}
+body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #portalWelcomeCard #portalWelcomeText {font-size:1.25rem!important;line-height:1.4!important;margin:0!important}
+@media(max-width:600px) {
+  body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #olonSummaryKPIs {
+    & .olfxCreditCard {padding:22px!important;border-radius:21px!important;gap:12px!important}
+    & .ctMetrics {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+    & .ctMetrics .olSummaryKPI {padding:16px!important;min-height:124px!important}
+    & .ctMetrics .olSummaryKPI:last-child {grid-column:1 / -1!important;flex-direction:row!important;align-items:center!important;min-height:80px!important}
+    & .ctMetrics .olSummaryKPI:last-child .portalCopyMetricValue>span {min-height:0!important}
+  }
+}
+}

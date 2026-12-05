@@ -57,7 +57,29 @@
       metric.append(icon, copy);
     }
     const note = $('olonSummaryConnectionNotice');
-    metrics.replaceChildren(grid);
+    // Move the existing balance node so its live-data observers stay attached.
+    const card = make('section', 'olfxCreditCard');
+    card.setAttribute('aria-label', 'Tarjeta de tu cuenta de trading');
+    const cardTop = make('div', 'olfxCreditTop');
+    cardTop.append(make('strong', 'olfxCreditBrand', 'OLFX'), make('span', 'olfxCreditType', 'TRADER CARD'));
+    const chip = make('span', 'olfxCreditChip');
+    chip.setAttribute('aria-hidden', 'true');
+    const balance = grid.firstElementChild;
+    balance.classList.add('olfxCreditBalance');
+    const cardBottom = make('div', 'olfxCreditBottom');
+    const status = make('span', 'olfxCreditStatus', 'Comprobando conexión…');
+    const connect = routeButton('Conectar cuenta', 'metaapiAccountsPage', 'olfxCreditConnect');
+    cardBottom.append(status, connect);
+    card.append(cardTop, chip, balance, make('span', 'olfxCreditAccount', 'MI CUENTA · METATRADER 5'), cardBottom);
+    metrics.replaceChildren(card, grid);
+    const syncCard = () => {
+      const linked = Boolean(window.olonMtRecords?.linked?.());
+      status.textContent = linked ? 'Cuenta vinculada' : 'Sin cuenta conectada';
+      connect.textContent = linked ? 'Ver cuenta' : 'Conectar cuenta';
+    };
+    if (note) new MutationObserver(syncCard).observe(note, {childList:true, characterData:true, subtree:true});
+    window.addEventListener('olon:mt5-updated', syncCard);
+    syncCard();
     if (note) metrics.append(note);
     workspace.append(metrics);
 
