@@ -1,3 +1,4 @@
+from contextlib import closing
 """Integration test with real OS processes and a fake MT5 demo exchange."""
 import copy
 import json
@@ -31,7 +32,7 @@ class ProcessesTests(unittest.TestCase):
     def test_slow_demo_receiver_does_not_delay_other_receiver_and_connections_persist(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);exchange=root/'exchange.sqlite'
-            with sqlite3.connect(exchange) as db:
+            with closing(sqlite3.connect(exchange)) as db, db:
                 db.executescript('PRAGMA journal_mode=WAL; CREATE TABLE positions(login INTEGER,body TEXT); CREATE TABLE sends(login INTEGER,action INTEGER,started REAL,ended REAL); CREATE TABLE initializations(login INTEGER);')
             cfg=example_config()
             f2=copy.deepcopy(cfg['followers'][0]);f2.update(id='SECOND',login=f2['login']+1)
@@ -52,13 +53,13 @@ class ProcessesTests(unittest.TestCase):
                         runner.grant({'lease':{'revision':1,'ttl_seconds':15}},time.monotonic())
                         self.wait_until(lambda:all(health.value==1 for _,health in runner.followers.values()))
                         p=source()
-                        with sqlite3.connect(exchange) as db:db.execute('INSERT INTO positions VALUES(?,?)',(cfg['master']['login'],json.dumps(p)))
+                        with closing(sqlite3.connect(exchange)) as db, db:db.execute('INSERT INTO positions VALUES(?,?)',(cfg['master']['login'],json.dumps(p)))
                         def send_count():
-                            with sqlite3.connect(exchange) as db:return db.execute('SELECT count(*) FROM sends').fetchone()[0]
+                            with closing(sqlite3.connect(exchange)) as db, db:return db.execute('SELECT count(*) FROM sends').fetchone()[0]
                         self.wait_until(lambda:send_count()==2)
                         time.sleep(.3)
                         self.assertEqual(send_count(),2)
-                        with sqlite3.connect(exchange) as db:
+                        with closing(sqlite3.connect(exchange)) as db, db:
                             sends={login:(start,end) for login,start,end in db.execute('SELECT login,started,ended FROM sends')}
                             inits=db.execute('SELECT count(*) FROM initializations').fetchone()[0]
                         slow=sends[cfg['followers'][0]['login']];fast=sends[f2['login']]

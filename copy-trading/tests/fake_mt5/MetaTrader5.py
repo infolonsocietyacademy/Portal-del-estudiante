@@ -1,4 +1,5 @@
 """TEST DOUBLE ONLY. SQLite exchange for multiprocessing tests; never contacts MT5."""
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -30,7 +31,7 @@ def connection():
 def initialize(path,**options):
     global LOGIN,SERVER,PATH
     LOGIN=options['login'];SERVER=options['server'];PATH=str(Path(path).parent)
-    with connection() as db:db.execute('INSERT INTO initializations VALUES(?)',(LOGIN,))
+    with closing(connection()) as db, db:db.execute('INSERT INTO initializations VALUES(?)',(LOGIN,))
     return True
 
 
@@ -45,7 +46,7 @@ def order_check(_):return Info(retcode=0)
 
 
 def positions_get():
-    with connection() as db:rows=db.execute('SELECT body FROM positions WHERE login=?',(LOGIN,)).fetchall()
+    with closing(connection()) as db, db:rows=db.execute('SELECT body FROM positions WHERE login=?',(LOGIN,)).fetchall()
     return [Info(**json.loads(row[0])) for row in rows]
 
 
@@ -53,7 +54,7 @@ def order_send(request):
     started=time.perf_counter()
     if str(LOGIN)==os.environ.get('OLFX_TEST_SLOW_LOGIN'):
         time.sleep(.35)
-    with connection() as db:
+    with closing(connection()) as db, db:
         rows=[json.loads(r[0]) for r in db.execute('SELECT body FROM positions WHERE login=?',(LOGIN,))]
         if request['action']==TRADE_ACTION_SLTP:
             p=next(p for p in rows if p['ticket']==request['position']);p.update(sl=request['sl'],tp=request['tp'])

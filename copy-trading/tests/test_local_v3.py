@@ -1,3 +1,4 @@
+from contextlib import closing
 import copy
 import json
 from pathlib import Path
@@ -129,7 +130,7 @@ class LocalTests(unittest.TestCase):
 
     def test_sqlite_backup_contains_wal_pending_and_state_identity(self):
         self.sync(source());target=self.root/'backup.sqlite';backup_sqlite(self.path,target)
-        with sqlite3.connect(target) as db:
+        with closing(sqlite3.connect(target)) as db, db:
             self.assertEqual(db.execute('PRAGMA integrity_check').fetchone()[0],'ok')
             self.assertEqual(db.execute('SELECT count(*) FROM journal').fetchone()[0],1)
         cfg=copy.deepcopy(self.cfg);cfg['master']['login']+=1

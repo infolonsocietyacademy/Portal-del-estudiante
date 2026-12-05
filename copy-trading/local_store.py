@@ -1,5 +1,6 @@
 """V3 durable per-receiver state. No credentials or authorization are stored here."""
 from __future__ import annotations
+from contextlib import closing
 import hashlib
 import json
 import math
@@ -154,5 +155,5 @@ def flush_closed(path, token, group_id, account_id, mode, request):
 
 def backup_sqlite(source, target):
     # SQLite backup includes committed WAL pages, unlike copying only the .sqlite file.
-    with sqlite3.connect(source) as incoming, sqlite3.connect(target) as outgoing:
+    with closing(sqlite3.connect(source)) as incoming, closing(sqlite3.connect(target)) as outgoing:
         incoming.backup(outgoing)
