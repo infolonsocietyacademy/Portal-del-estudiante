@@ -16,7 +16,7 @@
   };
   let payload=null,busy=false,selected='cpi',months=12,request=0,controller=null,nextRetry=0;
   let activeTab="panorama",asset="XAUUSD",eventFilter="upcoming",compareA="cpi",compareB="fed",heroSeries="real",heroCursor=0;
-  const visible=()=>!page.classList.contains('hidden')&&!portal.classList.contains('hidden');
+  const visible=()=>!document.hidden&&!page.classList.contains('hidden')&&!portal.classList.contains('hidden');
   const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const number=(n,d=2)=>n===null||n===undefined||!Number.isFinite(n)?'—':new Intl.NumberFormat('es-PR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
   const date=(s,monthly=false)=>s?new Intl.DateTimeFormat('es-PR',{timeZone:'America/Puerto_Rico',year:'numeric',month:'short',...(monthly?{}:{day:'numeric'})}).format(new Date(s.slice(0,10)+'T12:00:00Z')):'Sin dato';
@@ -367,6 +367,7 @@
     const button=root.querySelector('[data-refresh]');button.disabled=true;
     try{
       const {data,error}=await supabaseClient.auth.getSession();
+      if(generation!==request||!visible())return;
       if(error||!data?.session?.access_token)throw new Error('Inicia sesión para consultar Macro Intelligence.');
       controller=new AbortController();const timeout=setTimeout(()=>controller?.abort(),45000);
       let response;
@@ -384,6 +385,7 @@
       root.getElementById('macroContent').setAttribute('aria-busy','false');
     }finally{if(generation===request){busy=false;button.disabled=false;}}
   }
+  function suspend(){request++;controller?.abort();controller=null;busy=false;const button=root.querySelector('[data-refresh]');if(button)button.disabled=false;}
   function reset(){request++;controller?.abort();controller=null;busy=false;payload=null;nextRetry=0;shell();}
   shell();
   root.addEventListener('click',e=>{
@@ -400,10 +402,10 @@
   root.addEventListener('change',e=>{if(e.target.id==='macroPeriod'){months=Number(e.target.value);renderChart();renderComparison();const label=root.querySelector('.comparison .historyHeading>span');if(label)label.textContent='Período compartido: '+months+' meses';}if(e.target.id==='macroCompareA'){compareA=e.target.value;renderComparison();}if(e.target.id==='macroCompareB'){compareB=e.target.value;renderComparison();}});
   root.addEventListener('pointermove',e=>{const svg=e.target.closest('[data-hero-plot]');if(!svg)return;const rect=svg.getBoundingClientRect();if(!rect.width)return;const data=root.getElementById('macroHeroChart')._hero;const x=(e.clientX-rect.left)/rect.width*600;let best=0;for(let i=1;i<data.coords.length;i++)if(Math.abs(data.coords[i][0]-x)<Math.abs(data.coords[best][0]-x))best=i;heroPoint(best);});
   root.addEventListener('keydown',e=>{if(e.target.closest('[data-hero-plot]')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();heroPoint(heroCursor+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1));return;}const tab=e.target.closest('[data-tab]');if(!tab||!['ArrowRight','ArrowLeft','ArrowDown','ArrowUp','Home','End'].includes(e.key))return;e.preventDefault();const tabs=[...root.querySelectorAll('[data-tab]')];let i=tabs.indexOf(tab);i=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1)+tabs.length)%tabs.length;activeTab=tabs[i].dataset.tab;applyTab();tabs[i].focus();});
-  window.addEventListener('olon:pagechange',e=>{if(e.detail?.id===page.id){if(payload)tick();else void load();}});
+  window.addEventListener('olon:pagechange',e=>{if(e.detail?.id===page.id){if(payload)tick();else void load();}else suspend();});
   new MutationObserver(()=>{if(visible())tick();else{request++;controller?.abort();busy=false;const b=root.querySelector('[data-refresh]');if(b)b.disabled=false;}}).observe(portal,{attributes:true,attributeFilter:['class']});
   if(typeof supabaseClient!=='undefined')supabaseClient.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'||event==='SIGNED_IN'){reset();if(visible())queueMicrotask(()=>void load());}});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&visible())tick();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else if(visible())tick();});
   setInterval(tick,1000);
   if(visible())void load();
 })();

@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id),core=window.OLFXChartsCore;
 const client=window.supabase?.createClient('https://xanhhfashgkyrvphprts.supabase.co','sb_publishable_JQ9TWOn3GvY2nTth0JLHIQ_AtTgwz8B');
 let profile=null,chart=null,series=null,snapshot=null,settings=null,channel=null,socket=null,heartbeat=null,reconnect=null,tf='1m',generation=0,authGeneration=0,checking=false,revision=0,lines=[],lastTick=0,lastReceived=0,retries=0,closed=true,lastBar=null,liveBars=[],pendingPing=null;
-const disabled=new Set();let drawFrame=0;
+const disabled=new Set();let drawFrame=0,chartDark=null;
 const stamp=v=>v?new Intl.DateTimeFormat('es-PR',{timeZone:'America/Puerto_Rico',dateStyle:'short',timeStyle:'medium'}).format(new Date(v)):'—';
 const format=n=>typeof n==='number'?n.toLocaleString('en-US',{maximumFractionDigits:['EURUSD'].includes($('asset').value)?5:3}):'—';
 const active=()=>profile&&!document.hidden;
@@ -11,10 +11,11 @@ const state=(type,message)=>{$('connection').dataset.state=type;$('connection').
 for(const id of ['asset','adminAsset'])for(const asset of core.assets){const option=document.createElement('option');option.value=asset;option.textContent=asset;$(id).append(option);}
 function theme(){
  let stored;try{stored=localStorage.getItem('olfx-charts-theme');}catch{}
- const dark=stored?stored==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
- document.body.classList.toggle('dark',dark);$('theme').textContent=dark?'Modo claro':'Modo oscuro';
- if(window.parent!==window){try{document.body.classList.toggle('dark',window.parent.document.body.classList.contains('atlas-dark'));}catch{}}
- if(chart){const style=getComputedStyle(document.body);chart.applyOptions({layout:{background:{type:'solid',color:style.getPropertyValue('--panel').trim()},textColor:style.getPropertyValue('--muted').trim()},grid:{vertLines:{visible:false},horzLines:{color:style.getPropertyValue('--grid').trim()}}});}
+ let dark=stored?stored==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+ if(window.parent!==window){try{dark=window.parent.document.body.classList.contains('atlas-dark');}catch{}}
+ if(document.body.classList.contains('dark')!==dark)document.body.classList.toggle('dark',dark);
+ $('theme').textContent=dark?'Modo claro':'Modo oscuro';
+ if(chart&&chartDark!==dark){chartDark=dark;const style=getComputedStyle(document.body);chart.applyOptions({layout:{background:{type:'solid',color:style.getPropertyValue('--panel').trim()},textColor:style.getPropertyValue('--muted').trim()},grid:{vertLines:{visible:false},horzLines:{color:style.getPropertyValue('--grid').trim()}}});}
 }
 $('theme').onclick=()=>{try{localStorage.setItem('olfx-charts-theme',document.body.classList.contains('dark')?'light':'dark');}catch{}theme();};theme();
 function createChart(){

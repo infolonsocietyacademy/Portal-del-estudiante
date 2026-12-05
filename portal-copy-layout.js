@@ -350,12 +350,12 @@
       }
       lastPhone = mobile;
       if (entryLayout && entryHero && entryLogin) {
-        if (compactEntry.matches) entryLayout.replaceChildren(entryLogin, entryHero);
-        else entryLayout.replaceChildren(entryHero, entryLogin);
+        const first = compactEntry.matches ? entryLogin : entryHero;
+        if (entryLayout.firstElementChild !== first) entryLayout.replaceChildren(first, compactEntry.matches ? entryHero : entryLogin);
       }
       if (entrySidebar && entryTopbar && entryActions) {
-        if (compactHeader.matches) entrySidebar.insertBefore(entryActions, entrySidebar.querySelector('.ctNavigation'));
-        else entryTopbar.append(entryActions);
+        if (compactHeader.matches && entryActions.parentElement !== entrySidebar) entrySidebar.insertBefore(entryActions, entrySidebar.querySelector('.ctNavigation'));
+        else if (!compactHeader.matches && entryActions.parentElement !== entryTopbar) entryTopbar.append(entryActions);
       }
     }
     for (const media of [phone, compactEntry, compactHeader]) media.addEventListener('change', arrange);

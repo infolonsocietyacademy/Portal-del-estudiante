@@ -66,7 +66,7 @@ test('leaving while loading cancels the request and prevents late data from appe
 });
 test('a changed or unavailable provider shows a retry message without loading the full analyzer', async()=>{
   const s=setup(async()=>({ok:true,json:async()=>({content:{rendered:'<h1>Provider unavailable</h1>'}})}));
-  try {s.enter();await tick();assert.match(s.w.document.getElementById('ptzStatus').textContent,/Recargar/);assert.equal(s.view.childNodes.length,0);assert.equal(s.page.querySelector('iframe'),null);}
+  try {s.enter();await tick();assert.match(s.w.document.getElementById('ptzStatus').textContent,/Recargar/);assert.equal(s.view.childNodes.length,0);assert.equal(s.view.querySelector('iframe'),null);assert.equal(s.page.querySelector('#olfxChartsFrame').hasAttribute('src'),false);}
   finally {s.dom.window.close();}
 });
 

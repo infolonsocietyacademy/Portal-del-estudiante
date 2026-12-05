@@ -30,7 +30,7 @@ function fixture(){
 }
 function setup(response,{session=true,hidden=false}={}){
   const section=fs.readFileSync('index.html','utf8').match(/<section id="macroIntelligencePage"[\s\S]*?<\/section>/)[0];
-  const dom=new JSDOM(`<main id="portal" class="${hidden?'hidden':''}">${section}</main>`,{runScripts:'outside-only',url:'https://portal.example'}),w=dom.window;
+  const dom=new JSDOM(`<main id="portal" class="${hidden?'hidden':''}">${section}</main>`,{runScripts:'outside-only',url:'https://portal.example',pretendToBeVisual:true}),w=dom.window;
   w.document.getElementById('macroIntelligencePage').classList.remove('hidden');
   let calls=0,authChange;
   w.supabaseClient={auth:{getSession:async()=>({data:{session:session?{access_token:'test-session'}:null}}),onAuthStateChange:fn=>authChange=fn}};
@@ -98,7 +98,7 @@ test('terminal switches four views and assets, compares indicators and filters t
   s.root.querySelector('[data-asset="NAS100"]').click();assert.match(s.root.querySelector('.assetHero h2').textContent,/NAS100/);
   s.root.querySelector('[data-tab="mercados"]').click();assert.equal(s.root.getElementById('macro-panel-mercados').hidden,false);assert.equal(s.root.getElementById('macro-panel-panorama').hidden,true);assert.equal(s.root.querySelectorAll('.pressure tbody tr').length,3);assert.equal(s.root.querySelectorAll('.scenarioGrid article').length,3);
   s.root.querySelector('[data-tab="historico"]').click();const select=s.root.getElementById('macroCompareB');select.value='real';select.dispatchEvent(new s.w.Event('change',{bubbles:true}));assert.match(s.root.querySelector('.compareLegend').textContent,/Rendimiento real/);
-  s.root.querySelector('[data-tab="calendario"]').click();s.root.querySelector('[data-event-filter="today"]').click();assert.equal(s.root.querySelectorAll('.event').length,1);assert.match(s.root.querySelector('.eventTime').textContent,/Hora por confirmar/);assert.ok(s.root.querySelector('.event a').href.startsWith('https://www.bls.gov/'));assert.match(s.root.querySelector('.event details').textContent,/no al evento futuro/);assert.match(s.root.querySelector('.event .eventBias').textContent,/Sin consenso conectado/);assert.equal(s.root.querySelectorAll('.event .eventBiasScenario').length,2);assert.equal(s.root.querySelectorAll('.event .eventBiasChip').length,12);assert.match(s.root.querySelector('.event .eventBiasScenario').textContent,/Posible SHORT/);
+  s.root.querySelector('[data-tab="calendario"]').click();s.root.querySelector('[data-event-filter="today"]').click();assert.equal(s.root.querySelectorAll('.event').length,1);assert.match(s.root.querySelector('.eventTime').textContent,/Hora por confirmar/);assert.ok(s.root.querySelector('.event a').href.startsWith('https://www.bls.gov/'));assert.match(s.root.querySelector('.event details').textContent,/Contexto de la serie \(no resultado del evento\)/);assert.match(s.root.querySelector('.event .eventBias').textContent,/Sin consenso conectado/);assert.equal(s.root.querySelectorAll('.event .eventBiasScenario').length,2);assert.equal(s.root.querySelectorAll('.event .eventBiasChip').length,12);assert.match(s.root.querySelector('.event .eventBiasScenario').textContent,/Posible SHORT/);
   s.root.querySelector('[data-event-filter="tomorrow"]').click();assert.equal(s.root.querySelectorAll('.event').length,0);
  }finally{s.dom.window.close();}
 });
@@ -151,5 +151,16 @@ test('calendar and next-event ribbon hide low and unknown impact and order mediu
   s.root.querySelector('[data-tab="calendario"]').click();assert.equal(s.root.querySelectorAll('.event').length,2);assert.equal(s.root.querySelectorAll('.event.impactHigh').length,1);assert.equal(s.root.querySelectorAll('.event.impactMedium').length,1);
   assert.doesNotMatch(s.root.textContent,/No mostrar/);assert.match(s.root.querySelector('.agendaOverview').textContent,/2/);
   s.root.querySelector('[data-event-filter="today"]').click();assert.equal(s.root.querySelectorAll('.event').length,1);assert.ok(s.root.querySelector('.event.impactMedium'));
+ }finally{s.dom.window.close();}
+});
+test('leaving during session lookup prevents a late macro request',async()=>{
+ const s=setup(fixture(),{hidden:true});try{
+  let resolve;s.w.supabaseClient.auth.getSession=()=>new Promise(r=>{resolve=r;});
+  s.w.document.getElementById('portal').classList.remove('hidden');
+  s.w.dispatchEvent(new s.w.CustomEvent('olon:pagechange',{detail:{id:'macroIntelligencePage'}}));await turn();
+  s.w.document.getElementById('macroIntelligencePage').classList.add('hidden');
+  s.w.dispatchEvent(new s.w.CustomEvent('olon:pagechange',{detail:{id:'dashboard'}}));
+  resolve({data:{session:{access_token:'test-session'}}});await turn();
+  assert.equal(s.calls(),0);
  }finally{s.dom.window.close();}
 });

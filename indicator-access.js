@@ -21,7 +21,8 @@
   const label = r => expired(r) ? 'Vencido' : ({pending:'Solicitud pendiente',approved:'Aprobado · activación pendiente',active:'Activo · verificado',rejected:'Solicitud rechazada',revoked:'Acceso revocado'}[r.status]);
   let revision = 0, rows = [], busy = false, owner = null, authIdentity=null, recovering=false, lastRecovery=0;
   const syncStates=new Map(),removeConfirmations=new Set();
-  const currentConnector=info=>Number(info?.version?.split('.')[0])>1 || (Number(info?.version?.split('.')[0])===1&&Number(info?.version?.split('.')[1])>=2);
+  const connectorAtLeast=(info,minor)=>info?.ok!==false&&(Number(info?.version?.split('.')[0])>1||(Number(info?.version?.split('.')[0])===1&&Number(info?.version?.split('.')[1])>=minor));
+  const currentConnector=info=>connectorAtLeast(info,2);
   const phases={connecting:'Validando conexión',opening:'Abriendo TradingView',locating:'Buscando usuario',saving:'Guardando vencimiento',removing:'Eliminando acceso en TradingView',verifying:'Verificando permiso guardado',confirming:'Confirmando en el portal'};
   const isAdmin = () => typeof currentUser !== 'undefined' && currentUser?.status === 'active' && typeof isAdminUser === 'function' && isAdminUser(currentUser);
   const visible = el => !!el && !el.hidden && !el.closest('.hidden,[hidden]');
@@ -204,7 +205,7 @@
     try{
       if(!window.olfxTradingViewBridge)throw new Error('Instala OLFX TradingView Connect y recarga el portal para activar desde este botón.');
       const connector=await window.olfxTradingViewBridge.ping();
-      if(r.script_id!=='eREVvTkW'&&Number(connector.version?.split('.')[1])<3)throw Error('Actualiza el conector a 1.3 para este indicador.');
+      if(r.script_id!=='eREVvTkW'&&!connectorAtLeast(connector,3))throw Error('Actualiza el conector a 1.3 para este indicador.');
       if(!currentConnector(connector))throw new Error('Actualiza la extensión a 1.2 para sincronizar los accesos. Reemplaza sus archivos y pulsa Reload.');
       const actor=await identity();
       const {data:session,error:sessionError}=await supabaseClient.auth.getSession();
@@ -239,8 +240,9 @@
     removeConfirmations.delete(r.id);setSync(r.id,'connecting');
     try{
       const bridge=window.olfxTradingViewBridge;
-      if(!bridge?.remove||!currentConnector(await bridge.ping()))throw new Error('Actualiza OLFX TradingView Connect a 1.2, pulsa Reload en la extensión y recarga el portal.');
-      if(r.script_id!=='eREVvTkW'&&Number((await bridge.ping()).version?.split('.')[1])<3)throw Error('Actualiza el conector a 1.3 para este indicador.');
+      const connector=bridge?.remove?await bridge.ping():null;
+      if(!bridge?.remove||!currentConnector(connector))throw new Error('Actualiza OLFX TradingView Connect a 1.2, pulsa Reload en la extensión y recarga el portal.');
+      if(r.script_id!=='eREVvTkW'&&!connectorAtLeast(connector,3))throw Error('Actualiza el conector a 1.3 para este indicador.');
       const actor=await identity();
       const {data,error:sessionError}=await supabaseClient.auth.getSession();
       if(sessionError||!data?.session?.access_token)throw new Error('Inicia sesión nuevamente.');

@@ -6,12 +6,13 @@ const tick=()=>new Promise(r=>setImmediate(r));
 function setup(initial=[],isAdmin=false,bridge=null){
  const dom=new JSDOM(fs.readFileSync('index.html','utf8'),{runScripts:'outside-only',url:'https://portal.example'}),w=dom.window;
  const $=id=>w.document.getElementById(id);
- $('portal').classList.remove('hidden');$(isAdmin?'admin':'propTraderzPage').classList.remove('hidden');
+ $('portal').classList.remove('hidden');$(isAdmin?'admin':'olfxIndicatorsPage').classList.remove('hidden');
  w.currentUser={status:'active'};w.isAdminUser=()=>isAdmin;if(bridge)w.olfxTradingViewBridge=bridge;
- let records=initial,authCallback,inserted,updated,revocations=0;
- w.supabaseClient={rpc:async(name,args)=>{assert.equal(name,'olon_finalize_indicator_revocation');const row=records.find(r=>r.id===args.p_request_id);assert.ok(row);revocations++;for(const r of records)if(r.tradingview_username.toLowerCase()===row.tradingview_username.toLowerCase())r.status='revoked';return {data:[row.id],error:null};},auth:{getSession:async()=>({data:{session:{access_token:'synthetic-token'}}}),getUser:async()=>({data:{user:{id:'student'}}}),onAuthStateChange:cb=>{authCallback=cb;}},from:()=>{
+ const catalog=[{script_id:'eREVvTkW',name:'OLFX MARKET ANALYZER',enabled:true,script_url:'https://www.tradingview.com/script/eREVvTkW-OLFX-MARKET-ANALYZER-V1-7/',description:'Market Data'}];
+ let records=initial.map(r=>{if(!r.script_id)r.script_id='eREVvTkW';return r;}),authCallback,inserted,updated,revocations=0;
+ w.supabaseClient={rpc:async(name,args)=>{assert.equal(name,'olon_finalize_indicator_revocation');const row=records.find(r=>r.id===args.p_request_id);assert.ok(row);revocations++;for(const r of records)if(r.tradingview_username.toLowerCase()===row.tradingview_username.toLowerCase())r.status='revoked';return {data:[row.id],error:null};},auth:{getSession:async()=>({data:{session:{access_token:'synthetic-token'}}}),getUser:async()=>({data:{user:{id:'student'}}}),onAuthStateChange:cb=>{authCallback=cb;}},from:table=>{
   let mode='read',patch,record;
-  const result=()=>({data:mode==='update'?[{id:record.id}]:records,error:null});
+  const result=()=>({data:mode==='update'?[{id:record.id}]:table==='olon_indicator_catalog'?catalog:records,error:null});
   const chain={select:()=>chain,eq:(key,value)=>{if(mode==='update'&&key==='id')record=records.find(r=>r.id===value);return chain;},order:()=>chain,limit:()=>chain,then:(resolve,reject)=>Promise.resolve().then(()=>{
    if(mode==='update'){Object.assign(record,patch);updated=patch;}
    return result();
@@ -26,7 +27,7 @@ test('member submits exact TradingView username and sees pending confirmation',a
  const s=setup();try{
   await s.ready;await tick();assert.equal(s.$('indicatorRequestForm').hidden,false);
   s.$('indicatorUsername').value='@Nolo_PR10';s.$('indicatorRequestForm').dispatchEvent(new s.w.Event('submit',{cancelable:true}));await tick();
-  assert.deepEqual({...s.inserted()},{user_id:'student',tradingview_username:'Nolo_PR10'});
+  assert.deepEqual({...s.inserted()},{user_id:'student',tradingview_username:'Nolo_PR10',script_id:'eREVvTkW'});
   assert.match(s.$('indicatorRequestStatus').textContent,/pendiente/);assert.equal(s.$('indicatorRequestForm').hidden,true);
  }finally{s.dom.window.close();}
 });
@@ -234,4 +235,11 @@ test('signing out before removal finishes cannot update the portal',async()=>{
   await s.ready;await tick();s.$('indicatorAdminList').querySelector('[data-action="remove"]').click();s.$('indicatorAdminList').querySelector('[data-action="remove-confirm"]').click();await tick();
   s.signout();finish({verified:true,removed:true,action:'revoke',requestId:row.id,username:row.tradingview_username});await tick();assert.equal(s.revocations(),0);assert.equal(row.status,'active');
  }finally{s.dom.window.close();}
+});
+test('major connector upgrades can manage additional catalog scripts',async()=>{
+ const row={id:'request',script_id:'ABCDEFGH',user_id:'student',tradingview_username:'Nolo_PR10',status:'pending'};
+ let granted=0;
+ const s=setup([row],true,{ping:async()=>({ok:true,version:'2.0.0'}),grant:async id=>{granted++;return {verified:true,requestId:id,username:row.tradingview_username,expiresOn:row.expires_on};}});
+ try{await s.ready;await tick();s.$('indicatorAdminList').querySelector('[data-action="grant"]').click();await tick();assert.equal(granted,1);assert.equal(row.status,'active');}
+ finally{s.dom.window.close();}
 });
