@@ -1,8 +1,8 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require('jsdom');
 const tick=()=>new Promise(r=>setImmediate(r));
-async function setup(){
+async function setup(options={}){
  const dom=new JSDOM(fs.readFileSync('charts.html','utf8'),{url:'https://portal.example/charts.html',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
- const mock=fs.readFileSync('tests/charts-browser.py','utf8').match(/MOCK=r'''([\s\S]*?)'''/)[1];w.eval(mock);
+ const mock=fs.readFileSync('tests/charts-browser.py','utf8').match(/MOCK=r'''([\s\S]*?)'''/)[1];w.eval(mock);if(options.profile)Object.assign(w.fixtureProfile,options.profile);if(options.settings)w.fixtureSettings=options.settings;
  w.fixtureReads={};const from=w.fixtureClient.from;w.fixtureClient.from=table=>{w.fixtureReads[table]=(w.fixtureReads[table]||0)+1;return from(table);};
  w.matchMedia=()=>({matches:false});w.ResizeObserver=class{observe(){}};
  w.HTMLCanvasElement.prototype.getContext=()=>({setTransform(){},clearRect(){},scale(){},save(){},beginPath(){},rect(){},clip(){},fillRect(){},restore(){}});
@@ -52,4 +52,17 @@ test('initial subscription does not duplicate data loads and inactive heatmap fr
   q.d.dispatchEvent(new q.w.KeyboardEvent('keydown',{key:'Escape'}));
   assert.equal(q.d.getElementById('exitFullscreen').hidden,true);
  }finally{q.close();}
+});
+
+
+test('private MT5 preview connects only active admins to the configured VPS while students remain gated',async()=>{
+ const settings={id:true,ws_url:'wss://precios.olonsocietyacademy.com',provider:'AXI FIXTURE',distribution_verified:false};
+ for(const [profile,expected] of [[{role:'admin',status:'active'},true],[{role:'student',status:'active',market_data_enabled:true},false]]){
+  const q=await setup({profile,settings});try{
+   await new Promise(resolve=>setTimeout(resolve,40));
+   assert.equal(!!q.w.fixtureSocket,expected);
+   if(!expected)assert.match(q.d.getElementById('feedMessage').textContent,/verificar/);
+  }finally{q.close();}
+ }
+ const q=await setup({settings:{...settings,ws_url:'wss://other.example'}});try{await new Promise(resolve=>setTimeout(resolve,40));assert.equal(!!q.w.fixtureSocket,false);}finally{q.close();}
 });

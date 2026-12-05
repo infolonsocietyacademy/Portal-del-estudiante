@@ -75,7 +75,9 @@ function startFeed(){
  stopFeed();resetPrice();$('provider').textContent=settings?.provider||'Sin configurar';
  $('feedDetail').textContent='No hay precios simulados. La disponibilidad depende del proveedor conectado.';
  if(!active())return;
- if(!settings?.ws_url||!settings?.distribution_verified){$('feedMessage').textContent='Pendiente de conectar y verificar el proveedor de precios en administración.';return;}
+ const privatePreview=profile?.role==='admin'&&profile.status==='active'&&['wss://precios.olonsocietyacademy.com','wss://precios.olonsocietyacademy.com/'].includes(settings?.ws_url);
+ if(!settings?.ws_url||(!settings?.distribution_verified&&!privatePreview)){$('feedMessage').textContent='Pendiente de conectar y verificar el proveedor de precios en administración.';return;}
+ if(privatePreview&&!settings?.distribution_verified)$('feedMessage').textContent='Vista privada de administrador · esperando el servicio MT5 de la VPS.';
  closed=false;retries=0;void connectFeed();
 }
 async function connectFeed(){
@@ -91,7 +93,7 @@ async function connectFeed(){
    try{
     const msg=JSON.parse(event.data);
     if(msg.type==='error'){$('feedMessage').textContent=String(msg.message||'El proveedor no tiene precios disponibles.');state('disconnected','Desconectado');return;}
-    if(msg.type==='ready'){$('provider').textContent=String(msg.provider||settings.provider);$('feedDetail').textContent=`${msg.provider||settings.provider} · ${msg.broker_symbol||$('asset').value} · ${msg.price_basis==='bid'?'Velas Bid del bróker':'Última negociación'} · Sin retraso añadido`;return;}
+    if(msg.type==='ready'){$('provider').textContent=String(msg.provider||settings.provider);$('feedDetail').textContent=`${msg.provider||settings.provider} · ${msg.broker_symbol||$('asset').value} · ${msg.price_basis==='bid'?'Velas Bid del bróker':'Última negociación'} · ${msg.private_only?'Vista privada de administrador · ':''}Sin retraso añadido`;return;}
     if(msg.type==='history'&&msg.symbol===$('asset').value&&msg.timeframe===tf){liveBars=core.bars(msg.bars);lastBar=liveBars.at(-1)||null;series.setData(liveBars);if(liveBars.length){$('emptyChart').hidden=true;chart.timeScale().fitContent();$('feedMessage').textContent='Historial del proveedor cargado; esperando cotización reciente.';}scheduleHeat();return;}
     if(msg.type==='bar'&&msg.symbol===$('asset').value&&msg.timeframe===tf&&core.candle(msg.bar)&&Number.isFinite(msg.tick_time)){
      if(msg.tick_time> Date.now()+5000||Date.now()-msg.tick_time>15000){state('disconnected','Sin precio reciente');$('feedDetail').textContent='El último precio del proveedor no es reciente. Mercado cerrado o feed sin actualizar.';return;}

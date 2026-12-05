@@ -75,3 +75,28 @@ class WebSocketTests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(ConnectionClosedError):await ws.recv()
                 self.assertEqual(ws.close_code,4401)
         await g.http.aclose();g.executor.shutdown()
+
+
+class PrivatePreviewTests(unittest.IsolatedAsyncioTestCase):
+    async def test_server_profile_enforces_admin_only_even_for_enabled_students(self):
+        g=gateway.Gateway({'private_only':True},None)
+        await g.http.aclose()
+        profile={'role':'student','status':'active','market_data_enabled':True}
+        async def get(url,**kwargs):
+            return Mock(status_code=200,json=lambda:{'id':'synthetic-user'} if '/auth/' in url else [profile])
+        g.http=Mock();g.http.get=get
+        try:
+            self.assertFalse(await g.authorized('SYNTHETIC-TEST'))
+            profile.update(role='admin');self.assertTrue(await g.authorized('SYNTHETIC-TEST'))
+            profile.update(status='blocked');self.assertFalse(await g.authorized('SYNTHETIC-TEST'))
+        finally:g.executor.shutdown()
+
+    async def test_private_config_requires_identity_and_cannot_enable_public_distribution(self):
+        base={'dedicated_terminal':True,'mt5_path':'separate','provider':'AXI FIXTURE','origins':['https://portal.test'],'symbols':{'XAUUSD':{'broker_symbol':'XAUUSD','price_basis':'bid'}}}
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'settings.json'
+            for cfg,allowed in [(base,False),({**base,'private_only':True},False),({**base,'private_only':True,'account_login':'123','account_server':'AXI TEST'},True)]:
+                path.write_text(json.dumps(cfg))
+                if allowed:self.assertTrue(gateway.read_config(path)['private_only'])
+                else:
+                    with self.assertRaises(ValueError):gateway.read_config(path)

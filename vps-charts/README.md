@@ -66,3 +66,19 @@ paste JSON: `{"levels":[{"label":"GEX Flip","price":3710.36}],
 "heatmap":[{"price":3710,"net_gex":125000}]}`. Color is assigned by level type.
 Net GEX scalar exposure is not a price; do not paste it as a chart level. Use
 Resistance (Net GEX)/Support (Net GEX) price levels or heatmap net_gex per strike.
+
+## Private administrator preview
+
+`private_only: true` permits the detected CFD mappings to be tested by active
+administrators without asserting provider distribution permission. The gateway
+checks the current server-side profile and rejects all student JWTs in this mode,
+even when the student has Market Data access. The configuration must identify the
+exact dedicated MT5 account and server. No accounts, passwords or trade actions
+are published. The public distribution validation path is unchanged.
+
+The portal may start this private preview only for an active administrator at the
+configured OLFX VPS WSS hostname. The VPS must be updated with the private gateway
+and mappings before this works. `GET /health` verifies the expected connected MT5
+account and exposes only service status and enabled-symbol count. Historical bars
+and stale ticks never imply current live quotes. The separate Windows helper
+backs up both files and stops/restarts only the verified Chart task action.
