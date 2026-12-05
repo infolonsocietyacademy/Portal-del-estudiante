@@ -132,3 +132,37 @@ test('quick navigator keeps routes and logout, filters accents and resets on clo
   assert.equal(sidebar.querySelector('.quickSearchEmpty').hidden,true);
  }finally{q.w.close();}
 });
+test('profile greeting replaces the dashboard heading and stays above account panels on resize',()=>{
+ const q=harness(390);try{
+  const greeting=q.d.getElementById('portalWelcomeCard');
+  assert.equal(greeting.closest('.portalPageInfo'),q.d.querySelector('.portalPageInfo'));
+  assert.equal(greeting.querySelector('.ctTextButton'),null);
+  assert.ok(greeting.querySelector('[data-profile-photo="avatar"]'));
+  q.resize(1280);q.resize(390);
+  assert.equal(greeting.closest('.portalPageInfo'),q.d.querySelector('.portalPageInfo'));
+  assert.equal(q.d.querySelector('#dashboard #olonSummaryMT5'),q.d.getElementById('olonSummaryMT5'));
+  q.d.getElementById('dashboard').classList.add('hidden');
+  q.w.dispatchEvent(new q.w.CustomEvent('olon:pagechange',{detail:{id:'historial'}}));
+  assert.equal(greeting.hidden,true);
+  q.d.getElementById('dashboard').classList.remove('hidden');
+  q.w.dispatchEvent(new q.w.CustomEvent('olon:pagechange',{detail:{id:'dashboard'}}));
+  assert.equal(greeting.hidden,false);
+ }finally{q.w.close();}
+});
+test('menu cover uses saved profile media, opens the existing editor and clears on logout',async()=>{
+ const q=harness(390);try{
+  const {w,d}=q;
+  w.currentUser={id:'cover-owner',full_name:'Nolo'};w.isAdminUser=()=>false;
+  w.supabaseClient={from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{display_name:'NoLo PR10',cover_path:'cover-owner/cover/photo.jpg',revision:1}})})})}),storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:'https://media.example/own-cover.jpg'}})})}};
+  const dialog=d.getElementById('profileDialog');dialog.showModal=()=>dialog.setAttribute('open','');dialog.close=()=>dialog.removeAttribute('open');
+  w.eval(fs.readFileSync('profile-settings.js','utf8'));w.olonProfile.start();
+  await new Promise(resolve=>setImmediate(resolve));
+  const cover=d.querySelector('#sidebar [data-profile-photo="cover"]');
+  assert.equal(cover.hidden,false);assert.equal(cover.src,'https://media.example/own-cover.jpg');
+  assert.equal(d.getElementById('portalWelcomeText').textContent,'Hola, NoLo PR10');
+  d.querySelector('.olfxMenuCoverEdit').click();await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(dialog.open,true);
+  assert.equal(d.activeElement,d.querySelector('#profileForm input[name="cover"]'));
+  w.olonProfile.clear();assert.equal(cover.hidden,true);assert.equal(cover.hasAttribute('src'),false);
+ }finally{q.w.close();}
+});

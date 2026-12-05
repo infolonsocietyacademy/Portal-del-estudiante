@@ -90,9 +90,10 @@
     if (avatar) { avatar.classList.add('ctMasterAvatar'); welcome.prepend(avatar); }
     const identity = welcome.querySelector('.welcomeHeroContent');
     identity?.classList.add('ctMasterIdentity');
-    if (identity) identity.prepend(make('span', 'ctMasterLabel', 'Tu espacio personal'));
-    welcome.append(routeButton('Ver cuentas', 'metaapiAccountsPage', 'ctTextButton'));
-    workspace.append(welcome);
+    if (identity) identity.prepend(make('span', 'ctMasterLabel', 'PORTAL DEL TRADER'));
+    // Keep the actual profile nodes: saved names and avatar updates stay live.
+    welcome.classList.add('olfxProfileGreeting');
+    document.querySelector('#portal .portalPageInfo').prepend(welcome);
 
     account.classList.add('portalCopyAccount');
     inspector.prepend(account);
@@ -141,7 +142,27 @@
     if (!nav || sidebar.dataset.quickNavigation) return;
     sidebar.dataset.quickNavigation = 'ready';
     const top = sidebar.querySelector('.portalSidebarTop');
-    top.append(make('strong', 'quickGreeting', 'Tu espacio de trading'));
+    top.classList.add('olfxMenuCover');
+    const cover = make('img', 'olfxMenuCoverImage');
+    cover.dataset.profilePhoto = 'cover';
+    cover.alt = '';
+    cover.hidden = true;
+    const savedCover = document.querySelector('.terminalHeaderCover[data-profile-photo="cover"]');
+    if (savedCover?.getAttribute('src') && !savedCover.hidden) {
+      cover.src = savedCover.getAttribute('src'); cover.hidden = false;
+    }
+    cover.addEventListener('error', () => { cover.hidden = true; });
+    const waves = make('span', 'olfxMenuWaves');
+    waves.setAttribute('aria-hidden', 'true');
+    const editCover = make('button', 'olfxMenuCoverEdit');
+    editCover.type = 'button';
+    editCover.dataset.editProfile = '';
+    editCover.dataset.profileFocus = 'cover';
+    editCover.setAttribute('aria-label', 'Cambiar portada del menú en Ajustes');
+    editCover.title = 'Cambiar portada';
+    editCover.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4v13H4Z"/><circle cx="12" cy="13" r="3"/></svg>';
+    top.prepend(cover, waves);
+    top.append(editCover);
     const searchLabel = make('label', 'quickSearch');
     searchLabel.append(make('span', 'quickSearchLabel', 'Buscar sección'));
     const search = make('input', 'quickSearchInput');
@@ -267,7 +288,9 @@
     const portal = $('portal');
     const dashboard = $('dashboard');
     const title = $('pageTitle');
-    if (title && !portal?.classList.contains('admin-mode') && !dashboard?.classList.contains('hidden')) title.textContent = 'Tu centro de trading.';
+    const summaryVisible = !portal?.classList.contains('admin-mode') && !dashboard?.classList.contains('hidden');
+    if (title && summaryVisible) title.textContent = 'Resumen de rendimiento';
+    $('portalWelcomeCard')?.toggleAttribute('hidden', !summaryVisible);
     document.querySelector('.portalCopyHeadingAction')?.toggleAttribute('hidden', !!dashboard?.classList.contains('hidden') || portal?.classList.contains('admin-mode'));
   }
   function mobileLayout() {
@@ -317,7 +340,7 @@
       if (workspace && inspector && welcome && account && license && goals && mobile !== lastPhone) {
         for (const panel of [account, license, goals]) panel.classList.toggle('portalCopyMobilePanel', mobile);
         if (mobile) {
-          welcome.after(account, license);
+          $('olonSummaryKPIs')?.after(account, license);
           $('olonSummaryGrowth')?.after(goals);
         } else {
           inspector.append(account, license, goals);
