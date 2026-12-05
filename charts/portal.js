@@ -3,10 +3,10 @@
  'use strict';
  const page=document.getElementById('propTraderzPage'),portal=document.getElementById('portal'),panel=document.getElementById('olfxChartsPanel'),frame=document.getElementById('olfxChartsFrame');
  if(!page||!portal||!panel||!frame)return;
- let selected=false,opened=false;
+ let selected=false,opened=false,lastHeight=0;
  const requested=new URLSearchParams(location.search).get('market')==='charts';
  const allowed=()=>window.olfxMarketAccess?.allowed()===true;
- function stop(){frame.removeAttribute('src');panel.classList.remove('chartsExpanded');document.body.classList.remove('chartsPortalFullscreen');}
+ function stop(){if(frame.hasAttribute('src'))frame.removeAttribute('src');lastHeight=0;frame.style.removeProperty('height');panel.classList.remove('chartsExpanded');document.body.classList.remove('chartsPortalFullscreen');}
  function sync(){
   const visible=selected&&allowed()&&!portal.classList.contains('hidden')&&!page.classList.contains('hidden');
   panel.hidden=!visible;
@@ -24,7 +24,10 @@
  new MutationObserver(()=>{sync();openRequested();}).observe(portal,{attributes:true,attributeFilter:['class']});
  window.addEventListener('message',e=>{
   if(e.origin!==location.origin||e.source!==frame.contentWindow||panel.hidden)return;
-  if(e.data?.type==='olfx:charts-size'&&Number.isFinite(e.data.height))frame.style.height=Math.min(12000,Math.max(600,e.data.height))+'px';
+  if(e.data?.type==='olfx:charts-size'&&Number.isFinite(e.data.height)&&!panel.classList.contains('chartsExpanded')){
+   const height=Math.min(12000,Math.max(600,Math.ceil(e.data.height)));
+   if(Math.abs(height-lastHeight)>2){lastHeight=height;frame.style.height=height+'px';}
+  }
   if(e.data?.type==='olfx:charts-fullscreen'&&typeof e.data.active==='boolean'){
    panel.classList.toggle('chartsExpanded',e.data.active);document.body.classList.toggle('chartsPortalFullscreen',e.data.active);
   }

@@ -3,8 +3,9 @@ const tick=()=>new Promise(r=>setImmediate(r));
 async function setup(){
  const dom=new JSDOM(fs.readFileSync('charts.html','utf8'),{url:'https://portal.example/charts.html',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
  const mock=fs.readFileSync('tests/charts-browser.py','utf8').match(/MOCK=r'''([\s\S]*?)'''/)[1];w.eval(mock);
+ w.fixtureReads={};const from=w.fixtureClient.from;w.fixtureClient.from=table=>{w.fixtureReads[table]=(w.fixtureReads[table]||0)+1;return from(table);};
  w.matchMedia=()=>({matches:false});w.ResizeObserver=class{observe(){}};
- w.HTMLCanvasElement.prototype.getContext=()=>({scale(){},save(){},beginPath(){},rect(){},clip(){},fillRect(){},restore(){}});
+ w.HTMLCanvasElement.prototype.getContext=()=>({setTransform(){},clearRect(){},scale(){},save(){},beginPath(){},rect(){},clip(){},fillRect(){},restore(){}});
  w.HTMLElement.prototype.scrollIntoView=()=>{};
  const owner={setData(){},update(){},applyOptions(){},createPriceLine:x=>x,removePriceLine(){},priceToCoordinate:()=>10};
  w.LightweightCharts={createChart:()=>({addCandlestickSeries:()=>owner,timeScale:()=>({subscribeVisibleLogicalRangeChange(){},fitContent(){}}),subscribeCrosshairMove(){},applyOptions(){},priceScale:()=>({width:()=>75,applyOptions(){}}),paneSize:()=>({height:500})})};
@@ -38,5 +39,17 @@ test('admin paste publishes full replacement for exact selected asset; disabled 
   assert.equal(q.d.querySelectorAll('.level').length,2);
   q.w.authHandler('SIGNED_OUT',null);q.w.fixtureProfile={id:'fixture-admin',role:'student',status:'active',market_data_enabled:false};q.d.getElementById('retry').click();for(let i=0;i<5;i++)await tick();
   assert.equal(q.d.getElementById('workspace').hidden,true);
+ }finally{q.close();}
+});
+
+test('initial subscription does not duplicate data loads and inactive heatmap frees its canvas',async()=>{
+ const q=await setup();try{
+  assert.equal(q.w.fixtureReads.olfx_chart_settings,1);
+  assert.equal(q.w.fixtureReads.olfx_market_snapshots,1);
+  await new Promise(r=>setTimeout(r,30));
+  assert.equal(q.d.getElementById('heatmap').width,0);
+  q.d.getElementById('fullscreen').click();
+  q.d.dispatchEvent(new q.w.KeyboardEvent('keydown',{key:'Escape'}));
+  assert.equal(q.d.getElementById('exitFullscreen').hidden,true);
  }finally{q.close();}
 });

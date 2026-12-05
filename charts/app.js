@@ -27,9 +27,13 @@ function createChart(){
 }
 function scheduleHeat(){if(!drawFrame)drawFrame=requestAnimationFrame(()=>{drawFrame=0;drawHeat();});}
 function drawHeat(){
- const canvas=$('heatmap'),box=$('chart'),ratio=devicePixelRatio||1;canvas.width=box.clientWidth*ratio;canvas.height=box.clientHeight*ratio;canvas.style.width=box.clientWidth+'px';canvas.style.height=box.clientHeight+'px';
- const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);
- const rows=snapshot?.heatmap||[];if(!chart||!$('showHeatmap').checked||!rows.length||!liveBars.length)return;
+ const canvas=$('heatmap'),box=$('chart'),rows=snapshot?.heatmap||[];
+ if(!chart||!$('showHeatmap').checked||!rows.length||!liveBars.length){
+  if(canvas.width){canvas.width=0;canvas.height=0;}return;
+ }
+ const ratio=devicePixelRatio||1,widthPx=Math.round(box.clientWidth*ratio),heightPx=Math.round(box.clientHeight*ratio);
+ if(canvas.width!==widthPx||canvas.height!==heightPx){canvas.width=widthPx;canvas.height=heightPx;canvas.style.width=box.clientWidth+'px';canvas.style.height=box.clientHeight+'px';}
+ const ctx=canvas.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,box.clientWidth,box.clientHeight);
  const maximum=Math.max(1,...rows.map(r=>Math.abs(r.net_gex))),width=box.clientWidth-chart.priceScale('right').width(),height=chart.paneSize().height;
  ctx.save();ctx.beginPath();ctx.rect(0,0,width,height);ctx.clip();
  for(const row of rows){const y=series.priceToCoordinate(row.price);if(y===null)continue;ctx.fillStyle=`rgba(${row.net_gex>=0?'16,163,127':'223,69,101'},${.05+.35*Math.abs(row.net_gex)/maximum})`;ctx.fillRect(0,y-4,width,8);}ctx.restore();
@@ -109,7 +113,7 @@ async function connectFeed(){
  }catch{$('feedMessage').textContent='La dirección WSS no es válida.';state('disconnected','Desconectado');}
 }
 function cleanup(){stopFeed();if(channel){void client.removeChannel(channel);channel=null;}revision++;snapshot=null;settings=null;disabled.clear();resetPrice();if(series)renderLevels();$('history').replaceChildren();$('paste').value='';$('previewList').replaceChildren();}
-function deny(message){profile=null;cleanup();$('workspace').hidden=true;$('gate').hidden=false;$('admin').hidden=true;$('gateMessage').textContent=message;document.body.classList.remove('chartFullscreen');$('chartPanel').classList.remove('immersive');}
+function deny(message){if(window.parent!==window)window.parent.postMessage({type:'olfx:charts-fullscreen',active:false},location.origin);profile=null;cleanup();$('workspace').hidden=true;$('gate').hidden=false;$('admin').hidden=true;$('gateMessage').textContent=message;document.body.classList.remove('chartFullscreen');$('chartPanel').classList.remove('immersive');}
 async function verify(){
  if(checking||document.hidden)return;checking=true;const version=authGeneration;
  try{
@@ -124,9 +128,10 @@ async function verify(){
   const first=!profile||profile.id!==p.id;if(first)cleanup();profile=p;$('gate').hidden=true;$('workspace').hidden=false;$('admin').hidden=!admin;createChart();
   if(first){
    if(location.hash==='#admin'&&admin)$('admin').scrollIntoView({block:'start'});
+   let subscribedOnce=false;
    channel=client.channel('olfx-charts-'+crypto.randomUUID()).on('postgres_changes',{event:'INSERT',schema:'public',table:'olfx_market_snapshots'},payload=>{if(profile)applySnapshot(payload.new);}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'olfx_chart_settings'},()=>{if(profile)void loadSettings();}).subscribe(status=>{
     if(!profile)return;$('syncStatus').textContent=status==='SUBSCRIBED'?'Sincronización de niveles conectada':'Reconectando sincronización de niveles…';
-    if(status==='SUBSCRIBED'){void loadLatest();void loadSettings();}
+    if(status==='SUBSCRIBED'){if(subscribedOnce){void loadLatest();void loadSettings();}subscribedOnce=true;}
    });
    await Promise.all([loadLatest(),loadSettings()]);
   }
@@ -144,14 +149,27 @@ function preview(){const data=core.parse($('paste').value,$('adminAsset').value)
 $('preview').onclick=()=>{try{const data=preview();$('adminMessage').textContent=`${data.levels.length} niveles válidos. ${data.heatmap.length} strikes con exposición.`;}catch(e){$('adminMessage').textContent=e.message;}};
 $('dataForm').onsubmit=async e=>{e.preventDefault();if(profile?.role!=='admin')return;$('publish').disabled=true;try{const data=preview(),observed=new Date($('observed').value);if(!Number.isFinite(observed.getTime())||observed.getTime()>Date.now()+300000)throw Error('Revisa la fecha de observación.');const {data:row,error}=await client.from('olfx_market_snapshots').insert({symbol:$('adminAsset').value,source:$('source').value.trim(),observed_at:observed.toISOString(),levels:data.levels,heatmap:data.heatmap,distribution_confirmed:$('dataRights').checked}).select().single();if(error)throw Error('No se pudo guardar. Comprueba permisos, fecha y formato.');applySnapshot(row);$('adminMessage').textContent='Actualización #'+row.id+' guardada y enviada a las gráficas conectadas.';}catch(e){$('adminMessage').textContent=e.message;}finally{$('publish').disabled=false;}};
 $('feedForm').onsubmit=async e=>{e.preventDefault();try{const raw=$('wsUrl').value.trim();if(raw){const url=new URL(raw);if(url.protocol!=='wss:'||url.search||url.hash||url.username||url.password)throw Error('Usa una dirección wss:// sin claves ni parámetros.');}if($('feedRights').checked&&(!$('rightsReference').value.trim()||!raw||!$('feedProvider').value.trim()))throw Error('Incluye WSS, proveedor y referencia de distribución.');const {error}=await client.from('olfx_chart_settings').update({ws_url:raw||null,provider:$('feedProvider').value.trim(),rights_reference:$('rightsReference').value.trim(),distribution_verified:$('feedRights').checked}).eq('id',true);if(error)throw Error('No se pudo guardar la conexión.');$('feedSaveMessage').textContent='Conexión guardada.';await loadSettings();}catch(e){$('feedSaveMessage').textContent=e.message;}};
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&document.body.classList.contains('chartFullscreen'))fullscreen();});
 $('retry').onclick=()=>void verify();
 client?.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'||(profile&&session?.user?.id!==profile.id)){authGeneration++;deny('Tu sesión cambió. Vuelve a iniciar sesión.');}if(event==='TOKEN_REFRESHED'&&profile)startFeed();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopFeed();if(channel){void client.removeChannel(channel);channel=null;}profile=null;}else void verify();});
 window.addEventListener('pagehide',()=>{authGeneration++;profile=null;cleanup();});window.addEventListener('pageshow',()=>void verify());
 setInterval(()=>{if(!document.hidden)void verify();},30000);
 if(window.parent!==window){
- const notifySize=()=>window.parent.postMessage({type:'olfx:charts-size',height:Math.ceil(document.body.getBoundingClientRect().height)},location.origin);
- new ResizeObserver(notifySize).observe(document.body);
+ // Measure content, never the iframe viewport: avoid parent/child resize feedback.
+ let sizeFrame=0,lastHeight=0;
+ const notifySize=()=>{
+  if(sizeFrame)return;
+  sizeFrame=requestAnimationFrame(()=>{
+   sizeFrame=0;
+   if(document.hidden||document.body.classList.contains('chartFullscreen')||$('workspace').hidden)return;
+   const height=Math.ceil(document.querySelector('main').getBoundingClientRect().height);
+   if(height>0&&Math.abs(height-lastHeight)>2){lastHeight=height;window.parent.postMessage({type:'olfx:charts-size',height},location.origin);}
+  });
+ };
+ const sizeObserver=new ResizeObserver(notifySize);sizeObserver.observe(document.querySelector('main'));
+ new MutationObserver(notifySize).observe(document.body,{attributes:true,attributeFilter:['class']});
+ window.addEventListener('pagehide',()=>{sizeObserver.disconnect();cancelAnimationFrame(sizeFrame);},{once:true});
  try{new MutationObserver(theme).observe(window.parent.document.body,{attributes:true,attributeFilter:['class']});}catch{}
 }
 void verify();

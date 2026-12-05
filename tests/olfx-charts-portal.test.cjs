@@ -18,3 +18,19 @@ test('Charts has no separate sidebar entry and administration targets the integr
  const html=fs.readFileSync('index.html','utf8');assert.match(html,/data-gex-view="charts"/);assert.doesNotMatch(html,/<a class="portalNavLink" href="\.\/charts.html"/);
  assert.match(fs.readFileSync('admin-shell.js','utf8'),/href:"\.\/index.html\?market=charts#charts-admin"/);
 });
+test('iframe height changes are bounded, deduplicated, authenticated and ignored in fullscreen',()=>{
+ const q=setup();try{
+  q.w.dispatchEvent(new q.w.CustomEvent('olfx:market-view',{detail:{view:'charts'}}));
+  const send=(height,origin='https://portal.example',source=q.frame.contentWindow)=>q.w.dispatchEvent(new q.w.MessageEvent('message',{origin,source,data:{type:'olfx:charts-size',height}}));
+  send(1500,'https://foreign.example');assert.equal(q.frame.style.height,'');
+  send(1500);assert.equal(q.frame.style.height,'1500px');
+  send(1501);assert.equal(q.frame.style.height,'1500px');
+  q.w.dispatchEvent(new q.w.MessageEvent('message',{origin:'https://portal.example',source:q.frame.contentWindow,data:{type:'olfx:charts-fullscreen',active:true}}));
+  send(600);assert.equal(q.frame.style.height,'1500px');
+  q.w.dispatchEvent(new q.w.MessageEvent('message',{origin:'https://portal.example',source:q.frame.contentWindow,data:{type:'olfx:charts-fullscreen',active:false}}));
+  send(20000);assert.equal(q.frame.style.height,'12000px');
+  send(NaN);assert.equal(q.frame.style.height,'12000px');
+  q.w.dispatchEvent(new q.w.CustomEvent('olfx:market-view',{detail:{view:'levels'}}));
+  assert.equal(q.frame.style.height,'');assert.equal(q.w.document.body.classList.contains('chartsPortalFullscreen'),false);
+ }finally{q.dom.window.close();}
+});
