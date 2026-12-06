@@ -42,3 +42,20 @@ test('date range updates analytics and history together without hiding older dat
  assert.match(d.querySelector('#analyticsSample').textContent,/^3 operaciones/);assert.equal(d.querySelector('#historyTotal').textContent,'4');
  w.close();
 });
+test('history quick periods use Puerto Rico dates, synchronize views and clear selection on manual changes',()=>{
+ const {w,d}=setup();const range=w.olonHistoryRange;let renders=0;w.renderRecordViews=()=>renders++;
+ const click=period=>d.querySelector('[data-range-quick="'+period+'"]').click();
+ click('today');assert.equal(range.bounds().start,range.today());
+ click('week');const date=new Date(range.today()+'T12:00:00Z');date.setUTCDate(date.getUTCDate()-6);
+ assert.equal(range.bounds().start,date.toISOString().slice(0,10));
+ assert.equal(range.includes({date:date.toISOString().slice(0,10)}),true);
+ date.setUTCDate(date.getUTCDate()-1);assert.equal(range.includes({date:date.toISOString().slice(0,10)}),false);
+ click('month');assert.equal(range.bounds().start,range.today().slice(0,7)+'-01');
+ for(const input of d.querySelectorAll('.olHistoryRange input'))assert.equal(input.value,range.bounds().start);
+ assert.equal(d.querySelectorAll('[data-range-quick][aria-pressed=true]').length,1);assert.equal(renders,3);
+ range.apply('2026-01-01');assert.equal(d.querySelectorAll('[data-range-quick][aria-pressed=true]').length,0);
+ click('today');d.querySelector('#historial [data-range-all]').click();assert.equal(range.bounds().start,'');
+ assert.equal(d.querySelectorAll('[data-range-quick][aria-pressed=true]').length,0);
+ click('month');range.resetForUser('another-student');assert.equal(range.bounds(),null);
+ assert.equal(d.querySelectorAll('[data-range-quick][aria-pressed=true]').length,0);w.close();
+});

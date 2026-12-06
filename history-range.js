@@ -2,7 +2,14 @@
 (() => {
   'use strict';
   const core=window.olonAnalyticsCore;
-  let start=null,owner=null;
+  let start=null,owner=null,quick=null;
+  function quickStart(period){
+    const value=today();
+    if(period==='today')return value;
+    if(period==='month')return value.slice(0,7)+'-01';
+    const date=new Date(value+'T12:00:00Z');date.setUTCDate(date.getUTCDate()-6);
+    return date.toISOString().slice(0,10);
+  }
   function today(){
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Puerto_Rico',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
     return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
@@ -12,14 +19,15 @@
   function sync(){
     for(const bar of document.querySelectorAll('.olHistoryRange')){
       const input=bar.querySelector('input');input.max=today();input.value=start||'';
+      for(const button of bar.querySelectorAll('[data-range-quick]'))button.setAttribute('aria-pressed',String(button.dataset.rangeQuick===quick));
       bar.querySelector('time').textContent=today();
       bar.querySelector('time').dateTime=today();
       bar.querySelector('[role=status]').textContent=start===null?'Elige una fecha para consultar tus resultados hasta hoy.':(start?'Desde '+start:'Todo el historial')+' hasta '+today()+'. Balance y equity muestran la última lectura de la cuenta.';
     }
   }
-  function apply(value){
+  function apply(value,period=null){
     if(value!==''&&(!core.validDate(value)||value>today()))return false;
-    start=value;sync();
+    start=value;quick=period;sync();
     window.dispatchEvent(new CustomEvent('olon:history-range'));
     window.renderRecordViews?.();
     return true;
@@ -29,13 +37,22 @@
       const page=document.getElementById(id);if(!page||page.querySelector('.olHistoryRange'))continue;
       const form=document.createElement('form');form.className='olHistoryRange';form.setAttribute('aria-label','Historial desde una fecha hasta hoy');
       form.innerHTML='<label>Desde<input type="date" aria-label="Fecha inicial del historial" required></label><div class="olRangeEnd"><span>Hasta hoy</span><time></time></div><button type="submit" class="btn secondary">Aplicar</button><button type="button" class="btn secondary" data-range-all>Todo el historial</button><p role="status" aria-live="polite"></p>';
+      if(id==='historial'){
+        const presets=document.createElement('div');presets.className='historyQuickPeriods';presets.setAttribute('role','group');presets.setAttribute('aria-label','Períodos rápidos');
+        for(const [period,label] of [['today','Hoy'],['week','7 días'],['month','Este mes']]){
+          const button=document.createElement('button');button.type='button';button.dataset.rangeQuick=period;button.textContent=label;button.setAttribute('aria-pressed','false');
+          button.addEventListener('click',()=>apply(quickStart(period),period));presets.append(button);
+        }
+        form.prepend(presets);
+        form.querySelector('[type=submit]').classList.remove('secondary');
+      }
       form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())apply(form.querySelector('input').value);});
       form.querySelector('[data-range-all]').addEventListener('click',()=>apply(''));
       page.prepend(form);
     }
     sync();
   }
-  window.olonHistoryRange={today,bounds,includes,apply,mount,resetForUser(id){if(owner!==id){owner=id;start=null;sync();}}};
+  window.olonHistoryRange={today,bounds,includes,apply,mount,resetForUser(id){if(owner!==id){owner=id;start=null;quick=null;sync();}}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(mount),{once:true});else mount();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync();if(bounds())window.renderRecordViews?.();}});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(quick)start=quickStart(quick);sync();if(bounds())window.renderRecordViews?.();}});
 })();

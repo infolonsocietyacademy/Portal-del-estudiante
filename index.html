@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<link rel="stylesheet" href="./history-compact.css?v=20261205-panel-3">
 <link rel="stylesheet" href="./portal-copy-engine.css?v=20261204-admin-exit-1">
 <link rel="stylesheet" href="./portal-fintech.css?v=20261203-olfx-1">
 <link rel="stylesheet" href="./summary-professional.css?v=20261130-range-1">
@@ -1148,10 +1149,6 @@ window.addEventListener("load", () => {
       </div>
     </section>
     <section id="historial" class="page hidden" aria-labelledby="historyTitle">
-      <header class="card traderHistoryHero">
-        <div><span class="traderKicker">HISTORIAL MT4/MT5</span><h3 id="historyTitle">Historial de trading</h3><p>Consulta tus operaciones reales y movimientos de capital de MT4/MT5 por período.</p></div>
-        <button type="button" class="btn" data-record-open="trading">Registrar resultado</button>
-      </header>
       <dl class="historyMetrics" aria-label="Totales de los registros filtrados">
         <div><dt>Resultado neto</dt><dd id="historyNet">—</dd></div>
         <div><dt>Depósitos</dt><dd id="historyDeposits">—</dd></div>
@@ -1161,6 +1158,10 @@ window.addEventListener("load", () => {
         <div><dt>Ajustes de balance</dt><dd id="historyAdjustments">—</dd></div>
         <div><dt>Registros</dt><dd id="historyTotal">—</dd></div>
       </dl>
+      <header class="card traderHistoryHero">
+        <div><span class="traderKicker">HISTORIAL MT4/MT5</span><h3 id="historyTitle">Historial de trading</h3><p>Consulta tus operaciones reales y movimientos de capital de MT4/MT5 por período.</p></div>
+        <button type="button" class="btn" data-record-open="trading">Registrar resultado</button>
+      </header>
       <section class="card historyDirectory" aria-labelledby="historyMovements">
         <div class="historyDirectoryHead">
           <div><h4 id="historyMovements">Movimientos</h4><p id="historyRange" role="status">Cargando historial…</p></div>
@@ -1944,7 +1945,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./maintenance.js?v=20261114-maintenance-startup-12" defer></script>
 <script src="./trading-calendar-model.js?v=20261128-v2-calendar-1" defer></script>
 <script src="./trading-calendar.js?v=20261128-v2-calendar-1" defer></script>
-<script src="./history-range.js?v=20261130-range-1" defer></script>
+<script src="./history-range.js?v=20261205-quick-periods-1" defer></script>
 <script src="./script.js?v=20261205-loader-blue-1" defer></script>
 <script src="./olfx-games-lobby.js?v=4.5" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
