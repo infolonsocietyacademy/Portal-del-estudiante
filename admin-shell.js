@@ -9,6 +9,7 @@
     {id:"adminRequestsBlock",icon:"requests",name:"Solicitudes",desc:"Revisa los nuevos registros",counter:"adminRequestsNavCount",tab:"people"},
     {id:"olonLicenseAdminBlock",icon:"key",name:"Licencias VIP",desc:"Códigos, renovaciones y vencimientos",tab:"people"},
     {route:"academyAdminClassesPage",icon:"calendar",name:"Clases",desc:"Programa sesiones y administra grabaciones",tab:"overview"},
+    {group:"Competencias",route:"olfxChallengeAdminPage",icon:"star",name:"Challenges",desc:"Nombre, fechas, portada, premios y ajustes",tab:"challenges"},
     {group:"Finanzas",id:"adminBillingBlock",icon:"invoice",name:"Facturación",desc:"Facturas, pagos y cuentas por cobrar",tab:"finance"},
     {id:"adminRebatesBlock",icon:"chart",name:"Volumen y rebates",desc:"Importa y consulta los reportes del bróker",tab:"finance"},
     {route:"academyAdminVipPage",icon:"receipt",name:"Comprobantes VIP",desc:"Revisa los comprobantes de membresía",tab:"finance"},
@@ -64,6 +65,7 @@
       {name:"Estudiantes",id:"adminStudentsBlock",icon:"people",key:"people"},
       {name:"Finanzas",id:"adminBillingBlock",icon:"invoice",key:"finance"},
       {name:"Trading",route:"olonOwnAdminPage",icon:"pulse",key:"trading"},
+      {name:"Challenges",route:"olfxChallengeAdminPage",icon:"star",key:"challenges"},
       {name:"Sistema",id:"olonMaintenanceAdminBlock",icon:"settings",key:"settings"}
     ];
     for(const tab of tabs){

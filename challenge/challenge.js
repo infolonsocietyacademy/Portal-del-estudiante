@@ -5,29 +5,52 @@ const pct=v=>Number(v||0).toLocaleString('es-PR',{maximumFractionDigits:4})+'%',
 const date=v=>v?new Date(v).toLocaleString('es-PR',{timeZone:'America/Puerto_Rico',dateStyle:'medium',timeStyle:'short'}):'Pendiente';
 const observerPanel=document.createElement('article');observerPanel.id='ch-observer';observerPanel.className='ch-card ch-observer';observerPanel.hidden=true;
 $('ch-empty').insertAdjacentElement('beforebegin',observerPanel);
+let coverObjectUrl=null,preparingCover=false;
+const calendar=window.OLFXChallengeCalendar;
 let owner=null,epoch=0,selected=null,data=null,channel=null,loading=false,adminView=false,formId=null,pending=null,busy=false;
 const pages=()=>!$('olfxChallengePage').classList.contains('hidden')||!$('olfxChallengeAdminPage').classList.contains('hidden');
 const user=()=>typeof currentUser!=='undefined'?currentUser:null;
 const isAdmin=()=>!!user()&&typeof isAdminUser==='function'&&isAdminUser(user());
 function msg(text,error=false){const n=$(adminView?'ch-admin-message':'ch-message');n.textContent=text;n.classList.toggle('ch-error',error);}
 async function api(body){const {data:{session}}=await supabaseClient.auth.getSession();if(!session)throw Error('Inicia sesión para continuar.');const {data,error}=await supabaseClient.functions.invoke('olfx-challenge',{body});if(error){let reason;try{reason=(await error.context.json()).error;}catch{}throw Error(reason||error.message);}if(data?.error)throw Error(data.error);return data;}
-function clear(){observerPanel.hidden=true;observerPanel.replaceChildren();epoch++;owner=null;data=null;selected=null;pending=null;formId=null;loading=false;busy=false;if(channel){void supabaseClient.removeChannel(channel);channel=null;}for(const id of ['ch-ranking','ch-history','ch-accounts','ch-admin-accounts','ch-admin-participants','ch-admin-imports','ch-link-student','ch-admin-ledger','ch-admin-totals','ch-connector','ch-chart','ch-select','ch-admin-select'])$(id).replaceChildren();$('ch-content').hidden=true;$('ch-empty').hidden=false;$('ch-name').textContent='';$('ch-account').textContent='';$('ch-percent').textContent='—';$('ch-import-preview').hidden=true;$('ch-import-confirm').hidden=true;$('ch-import').reset();$('ch-config').reset();}
+function clear(){coverPreview('');$('olfxChallengePage').querySelector('.ch-hero').style.backgroundImage='';if(coverObjectUrl){URL.revokeObjectURL(coverObjectUrl);coverObjectUrl=null;}$('ch-delete').hidden=true;$('ch-restore').hidden=true;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=false);observerPanel.hidden=true;observerPanel.replaceChildren();epoch++;owner=null;data=null;selected=null;pending=null;formId=null;loading=false;busy=false;if(channel){void supabaseClient.removeChannel(channel);channel=null;}for(const id of ['ch-ranking','ch-history','ch-accounts','ch-admin-accounts','ch-admin-participants','ch-admin-imports','ch-link-student','ch-admin-ledger','ch-admin-totals','ch-connector','ch-chart','ch-select','ch-admin-select'])$(id).replaceChildren();$('ch-content').hidden=true;$('ch-empty').hidden=false;$('ch-name').textContent='';$('ch-account').textContent='';$('ch-percent').textContent='—';$('ch-import-preview').hidden=true;$('ch-import-confirm').hidden=true;$('ch-import').reset();$('ch-config').reset();}
 async function load(){
- if(!user()||!pages()||loading)return;
+ if(!user()||!pages()||loading||busy)return;
  const requestedAdmin=!$('olfxChallengeAdminPage').classList.contains('hidden');
  if(requestedAdmin&&!isAdmin()){msg('Acceso exclusivo de administración.',true);return;}
  if(owner!==user().id||requestedAdmin!==adminView){clear();owner=user().id;adminView=requestedAdmin;}
  const ticket=epoch;loading=true;
  try{
-  const result=await api({action:adminView?'admin':'dashboard',challenge_id:selected});
+  const result=await api({action:adminView?'admin':'dashboard',challenge_id:selected,include_deleted:adminView&&$('ch-show-deleted').checked});
   if(ticket!==epoch||owner!==user()?.id)return;
   data=result;selected=result.selected||null;render();msg('Datos confirmados actualizados.');
   if(!channel){channel=supabaseClient.channel('olfx-challenge-'+owner).on('postgres_changes',{event:'UPDATE',schema:'public',table:'olfx_challenge_updates'},()=>{void load();}).subscribe();}
  }catch(e){if(ticket===epoch)msg(e.message,true);}finally{if(ticket===epoch)loading=false;}
 }
 function table(head,rows){return '<table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length?'':'<p>Sin registros confirmados.</p>');}
-function select(id){$(id).innerHTML=data.competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+(c.active?'':' · Borrador')+'</option>').join('');$(id).value=selected||'';}
-function config(c){const f=$('ch-config');f.reset();formId=c?.id||'new';const fields=c||{name:'',starts_at:'',ends_at:'',tiers:[{percent:250,prize:85},{percent:500,prize:150},{percent:1000,prize:300}],prize_mode:'highest',gold:'#d6b66d',emerald:'#20b88a'};for(const key of ['name','cover_url','gold','emerald','prize_mode','rules','approval_reference'])f.elements[key].value=fields[key]||'';for(const key of ['starts_at','ends_at'])f.elements[key].value=fields[key]?new Date(Date.parse(fields[key])-4*3600000).toISOString().slice(0,16):'';f.elements.active.checked=!!fields.active;f.elements.tiers.value=fields.tiers.map(t=>t.percent+', '+t.prize).join('\n');}
+function select(id){$(id).innerHTML=data.competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+(c.deleted_at?' · Eliminado':c.active?'':' · Borrador')+'</option>').join('');$(id).value=selected||'';}
+function coverPreview(url){$('ch-cover-preview').hidden=!url;$('ch-cover-placeholder').hidden=!!url;if(url)$('ch-cover-preview').src=url;else $('ch-cover-preview').removeAttribute('src');}
+function config(c){
+ const f=$('ch-config');f.reset();if(coverObjectUrl){URL.revokeObjectURL(coverObjectUrl);coverObjectUrl=null;}
+ formId=c?.id||'new';const fields=c||{name:'',tiers:[{percent:250,prize:85},{percent:500,prize:150},{percent:1000,prize:300}],prize_mode:'highest',gold:'#d6b66d',emerald:'#20b88a'};
+ for(const key of ['name','cover_url','cover_path','gold','emerald','prize_mode','rules','approval_reference'])f.elements[key].value=fields[key]||'';
+ const range=c?calendar.displayRange(c):{from:'',to:''};f.elements.from_date.value=range.from;f.elements.to_date.value=range.to;
+ f.elements.active.checked=!!fields.active;f.elements.tiers.value=fields.tiers.map(t=>t.percent+', '+t.prize).join('\n');
+ const removed=!!c?.deleted_at;for(const element of f.elements)element.disabled=removed;
+ $('ch-save').hidden=removed;$('ch-delete').hidden=!c||removed;$('ch-restore').hidden=!removed;
+ $('ch-editor-title').textContent=removed?'Challenge eliminado':c?'Editar Challenge':'Crear Challenge';
+ coverPreview(fields.cover_display_url||fields.cover_url||'');
+}
+async function uploadCover(file){
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>20*1024*1024)throw Error('Escoge una imagen JPG, PNG o WebP de hasta 20 MB.');
+ const url=URL.createObjectURL(file),img=new Image();
+ try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('No se pudo leer la imagen.'));img.src=url;});
+  const scale=Math.min(1,2400/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',.9));if(!blob||blob.size>5*1024*1024)throw Error('La foto optimizada supera 5 MB; escoge una más pequeña.');
+  const path=user().id+'/'+crypto.randomUUID()+'.webp';const {error}=await supabaseClient.storage.from('olfx-challenge-covers').upload(path,blob,{contentType:'image/webp',upsert:false});if(error)throw error;return path;
+ }finally{URL.revokeObjectURL(url);}
+}
 function render(){
  select(adminView?'ch-admin-select':'ch-select');
  const c=data.competitions.find(x=>x.id===selected);
@@ -38,10 +61,12 @@ function render(){
  $('ch-name').textContent=data.profile.full_name||'Trader';
  $('ch-accounts').innerHTML=data.accounts.map(a=>'<p>'+esc(a.platform)+' · '+esc(a.account_number)+' · '+(a.verified_at?'Verificada':'Verificación pendiente')+'</p>').join('')||'<p>Sin cuentas vinculadas.</p>';
  $('ch-sync').textContent='Última importación confirmada: '+date(data.connector.last_success);
+ if(c){$('olfxChallengePage').style.setProperty('--ch-gold',c.gold||'#d6b66d');$('olfxChallengePage').style.setProperty('--ch-emerald',c.emerald||'#20b88a');const hero=$('olfxChallengePage').querySelector('.ch-hero');const photo=c.cover_display_url||c.cover_url;hero.style.backgroundImage=photo?'linear-gradient(90deg,rgba(6,22,42,.97),rgba(6,22,42,.78)),url('+JSON.stringify(photo)+')':'';}
+ if(!c)$('olfxChallengePage').querySelector('.ch-hero').style.backgroundImage='';
  if(data.observer_access){renderObserver(c);return;}
  if(!c)return;
  const page=$('olfxChallengePage');page.querySelector('.ch-hero p').textContent=/Christmas/i.test(c.name)?'Cuatro semanas. Nuevas metas. Una comunidad que avanza contigo.':'Nuevas metas. Una comunidad que avanza contigo.';page.querySelector('.ch-trophy span').textContent=/Christmas/i.test(c.name)?'EDICIÓN NAVIDAD 2026':'OLFX CHALLENGE';page.style.setProperty('--ch-gold',c.gold);page.style.setProperty('--ch-emerald',c.emerald);
- const hero=page.querySelector('.ch-hero');hero.style.backgroundImage=c.cover_url?'linear-gradient(90deg,rgba(6,22,42,.97),rgba(6,22,42,.78)),url('+JSON.stringify(c.cover_url)+')':'';
+ const hero=page.querySelector('.ch-hero');
  const m=data.me||{percent:0,daily:0,prize:0,chart:[]},next=c.tiers.find(t=>t.percent>Number(m.percent));
  $('ch-percent').textContent=pct(m.percent);$('ch-daily').textContent=pct(m.daily);$('ch-prize').textContent=money(m.prize);
  $('ch-account').textContent=data.accounts.filter(a=>a.verified_at).map(a=>a.platform+' · '+a.account_number).join(' / ')||'Cuenta pendiente de verificación';
@@ -73,7 +98,7 @@ function renderObserver(c){
  countdown();
 }
 function renderAdmin(c){
- if(formId!==selected)config(c);
+ if(formId===null||(formId!=='new'&&formId!==selected))config(c);
  const conn=data.connector;
  const statuses={observing_posts:'Monitor de respuestas POST activo',captured_pending_timezone:'Capturas recibidas; zona horaria pendiente',waiting_browser:'Esperando el navegador de la VPS',waiting_source_timezone:'Falta confirmar la zona horaria de Axi',axi_session_expired:'Sesión de Axi vencida',axi_report_schema_changed:'El formato del reporte requiere revisión',axi_pagination_repeated:'Axi repitió una página; consulta detenida',axi_pagination_limit:'El reporte excede el límite de consulta',axi_invalid_report_value:'Dato o moneda del reporte no compatible',axi_axi_rate_limited:'Axi limitó las consultas; esperando',synchronized:'Sincronización completada',waiting_excel:'Importación Excel disponible',waiting_competition:'Esperando una competencia configurada'};
  $('ch-connector').innerHTML='<p><a href="./downloads/OLFX_Rebates_Connect.zip" download>Descargar instalador para la VPS</a></p><p><b>'+esc(conn.mode==='excel'?'Excel disponible':conn.mode==='browser_observed'?'Monitor de POST del navegador':'Acceso automatizado autorizado')+'</b></p><p>Estado: '+esc(statuses[conn.status]||conn.status)+'</p><p>Último contacto VPS: '+date(conn.last_contact)+'</p><p>Última importación: '+date(conn.last_success)+'</p>'+(conn.last_error?'<p class="ch-error">'+esc(conn.last_error)+'</p>':'')+'<p class="ch-caption">Actualización por liquidaciones confirmadas; no es trading en tiempo real.</p>'+(conn.mode==='browser_observed'?'<p>Deja F12 abierto en Axi. Se capturan las páginas que Axi consulte; no se envían consultas nuevas.</p><p>Capturas recientes: '+(data.captures||[]).length+' · Filas pendientes de zona: '+(data.captures||[]).filter(c=>!c.imported_at).reduce((n,c)=>n+Number(c.row_count),0)+'</p>':'');
@@ -88,11 +113,33 @@ function renderAdmin(c){
  $('ch-admin-imports').innerHTML=table(['Archivo','Fecha PR','Nuevos','Repetidos','No Paid'],(data.imports||[]).map(i=>[esc(i.file_name),date(i.created_at),esc(i.inserted),esc(i.duplicates),esc(i.ignored)]));
 }
 function countdown(){if(!data||adminView)return;const c=data.competitions.find(c=>c.id===selected);if(!c)return;if(data.observer_access&&!c.active){$('ch-countdown').textContent='Vista previa · Competencia desactivada';return;}const now=Date.now(),start=Date.parse(c.starts_at),end=Date.parse(c.ends_at),diff=Math.max(0,(now<start?start:end)-now),sec=Math.floor(diff/1000);$('ch-countdown').textContent=now>=end?'Semana cerrada · Pendiente de liquidaciones tardías':(now<start?'Comienza en ':'Cierra en ')+Math.floor(sec/86400)+'d '+Math.floor(sec%86400/3600)+'h '+Math.floor(sec%3600/60)+'m '+sec%60+'s · PR';}
-async function mutate(body){if(busy)return;const ticket=epoch;busy=true;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=true);try{const r=await api(body);if(ticket!==epoch)return;msg('Cambios guardados.');await load();return r;}catch(e){if(ticket===epoch)msg(e.message,true);}finally{if(ticket===epoch){busy=false;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=false);}}}
+async function mutate(body){
+ if(busy)return;const ticket=++epoch;loading=false;busy=true;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=true);
+ try{const r=await api(body);if(ticket!==epoch)return;
+  if(body.action==='save'){selected=r.challenge_id;formId=null;$('ch-show-deleted').checked=false;}
+  if(body.action==='delete'){selected=null;formId=null;}
+  if(body.action==='restore'){selected=r.challenge_id;formId=null;$('ch-show-deleted').checked=false;}
+  msg('Cambios guardados.');busy=false;await load();return r;
+ }catch(e){if(ticket===epoch)msg(e.message,true);}finally{if(ticket===epoch){busy=false;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=false);}}
+}
 for(const id of ['ch-select','ch-admin-select'])$(id).addEventListener('change',e=>{selected=e.target.value;formId=null;void load();});
 for(const id of ['ch-refresh','ch-admin-refresh'])$(id).addEventListener('click',()=>void load());
-$('ch-new').addEventListener('click',()=>config(null));
-$('ch-config').addEventListener('submit',e=>{e.preventDefault();const f=e.target;try{const c=Object.fromEntries(new FormData(f));c.id=formId==='new'?undefined:formId;c.active=f.elements.active.checked;c.starts_at=new Date(c.starts_at+'-04:00').toISOString();c.ends_at=new Date(c.ends_at+'-04:00').toISOString();c.tiers=c.tiers.split('\n').filter(x=>x.trim()).map(x=>{const [percent,prize]=x.split(',').map(Number);return {percent,prize};});void mutate({action:'save',competition:c});}catch(err){msg(err.message,true);}});
+$('ch-new').addEventListener('click',()=>{$('ch-show-deleted').checked=false;$('ch-admin-select').value='';config(null);});
+$('ch-show-deleted').addEventListener('change',()=>{selected=null;formId=null;void load();});
+$('ch-delete').addEventListener('click',()=>{if(formId==='new'||!formId)return;const c=data.competitions.find(x=>x.id===formId);if(confirm('¿Eliminar "'+(c?.name||'este Challenge')+'" del portal? Podrás restaurarlo desde Eliminados; el historial y los pagos se conservarán.'))void mutate({action:'delete',challenge_id:formId});});
+$('ch-restore').addEventListener('click',()=>void mutate({action:'restore',challenge_id:formId}));
+$('ch-cover-file').addEventListener('change',e=>{const file=e.target.files[0];if(coverObjectUrl)URL.revokeObjectURL(coverObjectUrl);coverObjectUrl=file?URL.createObjectURL(file):null;if(coverObjectUrl)coverPreview(coverObjectUrl);else {const c=data?.competitions.find(x=>x.id===formId);coverPreview(c?.cover_display_url||c?.cover_url||'');}});
+$('ch-cover-remove').addEventListener('click',()=>{if(coverObjectUrl){URL.revokeObjectURL(coverObjectUrl);coverObjectUrl=null;}$('ch-cover-file').value='';$('ch-config').elements.cover_path.value='';$('ch-config').elements.cover_url.value='';coverPreview('');});
+$('ch-config').elements.cover_url.addEventListener('change',e=>{if(e.target.value){$('ch-config').elements.cover_path.value='';$('ch-cover-file').value='';coverPreview(e.target.value);}});
+$('ch-config').addEventListener('submit',async e=>{
+ e.preventDefault();if(preparingCover||busy)return;const f=e.target,ticket=epoch,editing=formId;preparingCover=true;$('ch-save').disabled=true;
+ try{const c=Object.fromEntries(new FormData(f));c.id=editing==='new'?undefined:editing;c.active=f.elements.active.checked;
+  Object.assign(c,calendar.buildRange(c.from_date,c.to_date,data?.competitions.find(x=>x.id===editing)));delete c.from_date;delete c.to_date;
+  c.tiers=c.tiers.split('\n').filter(x=>x.trim()).map(x=>{const [percent,prize]=x.split(',').map(Number);return {percent,prize};});
+  const file=$('ch-cover-file').files[0];if(file){msg('Subiendo foto…');c.cover_path=await uploadCover(file);c.cover_url='';}
+  if(ticket!==epoch||editing!==formId)return;preparingCover=false;await mutate({action:'save',competition:c});
+ }catch(err){if(ticket===epoch)msg(err.message,true);}finally{preparingCover=false;$('ch-save').disabled=false;}
+});
 $('ch-admin-link').addEventListener('submit',e=>{e.preventDefault();void mutate({action:'link',...Object.fromEntries(new FormData(e.target))});});
 $('ch-link').addEventListener('submit',e=>{e.preventDefault();void mutate({action:'link',...Object.fromEntries(new FormData(e.target))});});
 $('ch-join').addEventListener('submit',e=>{e.preventDefault();const f=e.target;void mutate({action:'join',challenge_id:selected,alias:f.elements.alias.value,ranking_consent:f.elements.ranking_consent.checked,accept_rules:f.elements.accept_rules.checked});});
@@ -106,4 +153,5 @@ $('ch-import-confirm').addEventListener('click',async()=>{if(!pending)return;con
 new MutationObserver(()=>{if(!user()||$('portal').classList.contains('hidden')){if(owner)clear();return;}void load();}).observe($('portal'),{attributes:true,attributeFilter:['class']});
 for(const id of ['olfxChallengePage','olfxChallengeAdminPage'])new MutationObserver(()=>{if(pages())void load();}).observe($(id),{attributes:true,attributeFilter:['class']});
 setInterval(()=>{if(owner&&owner!==user()?.id)clear();countdown();},1000);
+if(user()&&pages())void load();
 })();

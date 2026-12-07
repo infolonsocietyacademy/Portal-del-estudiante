@@ -21,14 +21,17 @@ Deno.serve(async req=>{
   const profile=await checked(db.from('profiles').select('id,role,status,full_name').eq('id',user.id).single());
   if(profile.status!=='active')return reply({error:'Acceso inactivo'},403);
   const admin=profile.role==='admin';
-  const body=await req.json(), action=body.action;
-  const adminActions=['admin','save','verify','exclude','import','payment','sync','connector','heartbeat','connector_state','capture','process_captures','capture_status'];
+  const body=await req.json(), action=body.action;let savedChallengeId:string|undefined;
+  const adminActions=['admin','save','verify','exclude','import','payment','sync','connector','heartbeat','connector_state','capture','process_captures','capture_status','delete','restore'];
   if(adminActions.includes(action)&&!admin)return reply({error:'Solo administración'},403);
   if(action==='capture_status'){const captures=await checked(table('captures').select('row_count,imported_at').is('imported_at',null));return reply({pending_rows:captures.reduce((n:number,c:any)=>n+c.row_count,0)});}
-  if(action==='connector_state')return reply({connector:await checked(table('connector').select('*').eq('id',1).single()),windows:await checked(db.from('olfx_challenges').select('starts_at,ends_at').order('starts_at',{ascending:true}).limit(100))});
+  if(action==='connector_state')return reply({connector:await checked(table('connector').select('*').eq('id',1).single()),windows:await checked(db.from('olfx_challenges').select('starts_at,ends_at').is('deleted_at',null).order('starts_at',{ascending:true}).limit(100))});
   if(['dashboard','admin'].includes(action)){
    const observer=!admin&&action==='dashboard'&&!!await checked(table('observers').select('user_id').eq('user_id',user.id).eq('enabled',true).maybeSingle());
    let comps=await checked(db.from('olfx_challenges').select('*').order('starts_at',{ascending:false}));
+   comps=comps.filter((c:any)=>admin&&action==='admin'&&body.include_deleted?!!c.deleted_at:!c.deleted_at);
+   const coverPaths=[...new Set(comps.map((c:any)=>c.cover_path).filter(Boolean))] as string[];
+   if(coverPaths.length){const {data:links}=await db.storage.from('olfx-challenge-covers').createSignedUrls(coverPaths,3600);const lookup=new Map((links||[]).map((l:any)=>[l.path,l.signedUrl]));comps=comps.map((c:any)=>({...c,cover_display_url:lookup.get(c.cover_path)||c.cover_url||''}));}
    if(!admin)comps=comps.filter((c:any)=>c.active||observer).map(({approval_reference,...c}:any)=>c);
    const chosen=comps.find((c:any)=>c.id===body.challenge_id)||comps.find((c:any)=>new Date(c.starts_at)<=new Date()&&new Date(c.ends_at)>new Date())||[...comps].reverse().find((c:any)=>new Date(c.starts_at)>new Date())||comps[0];
    const accounts=await checked(table('accounts').select('*').match(admin?{}:{user_id:user.id}));
@@ -85,13 +88,20 @@ Deno.serve(async req=>{
    if(c.cover_url&&(!String(c.cover_url).startsWith('https://')||String(c.cover_url).length>2048))throw Error('La portada requiere una URL HTTPS');
    if(!c.name?.trim()||c.name.length>120||!Number.isFinite(Date.parse(c.starts_at))||!Number.isFinite(Date.parse(c.ends_at))||Date.parse(c.ends_at)<=Date.parse(c.starts_at))throw Error('Nombre o fechas inválidas');
    if(c.active&&String(c.approval_reference||'').trim().length<10)throw Error('Registra la referencia a la aprobación escrita de Axi antes de activar');
-   const fields={name:c.name.trim(),starts_at:c.starts_at,ends_at:c.ends_at,active:!!c.active,approval_reference:String(c.approval_reference||'').slice(0,1000),tiers:c.tiers,prize_mode:c.prize_mode,cover_url:c.cover_url||'',gold:c.gold,emerald:c.emerald,rules:String(c.rules||'').slice(0,10000)};
+   const coverPath=String(c.cover_path||'');
+   if(coverPath){if(!/^[a-f0-9-]{36}\/[a-f0-9-]{36}\.(webp|png|jpg|jpeg)$/.test(coverPath))throw Error('Foto no válida');const [folder,file]=coverPath.split('/');const objects=await checked(db.storage.from('olfx-challenge-covers').list(folder,{search:file,limit:2}));if(!objects.some((o:any)=>o.name===file))throw Error('La foto no se ha subido correctamente.');}
+   const fields={cover_path:coverPath,name:c.name.trim(),starts_at:c.starts_at,ends_at:c.ends_at,active:!!c.active,approval_reference:String(c.approval_reference||'').slice(0,1000),tiers:c.tiers,prize_mode:c.prize_mode,cover_url:c.cover_url||'',gold:c.gold,emerald:c.emerald,rules:String(c.rules||'').slice(0,10000)};
    if(c.id){
+    if(!uuid(c.id))throw Error('Challenge inválido');
     const pays=await checked(table('payments').select('user_id').eq('challenge_id',c.id));
     const old=await checked(db.from('olfx_challenges').select('*').eq('id',c.id).single());
+    if(old.deleted_at)throw Error('Restaura el Challenge antes de editarlo.');
     if(pays.length&&(Date.parse(old.starts_at)!==Date.parse(c.starts_at)||Date.parse(old.ends_at)!==Date.parse(c.ends_at)||old.prize_mode!==c.prize_mode||JSON.stringify(old.tiers.map((t:any)=>[t.percent,t.prize]))!==JSON.stringify(c.tiers.map((t:any)=>[t.percent,t.prize]))))throw Error('Existen premios aprobados: fechas y metas quedan bloqueadas');
-    await checked(db.from('olfx_challenges').update(fields).eq('id',c.id));
-   }else await checked(db.from('olfx_challenges').insert(fields));
+    const saved=await checked(db.from('olfx_challenges').update(fields).eq('id',c.id).select('id').single());savedChallengeId=saved.id;
+   }else {const saved=await checked(db.from('olfx_challenges').insert(fields).select('id').single());savedChallengeId=saved.id;}
+  }else if(action==='delete'||action==='restore'){
+   if(!uuid(body.challenge_id))throw Error('Challenge inválido');
+   await checked(db.from('olfx_challenges').update({deleted_at:action==='delete'?new Date().toISOString():null,active:false}).eq('id',body.challenge_id).select('id').single());savedChallengeId=body.challenge_id;
   }else if(action==='verify'){
    if(!uuid(body.account_id)||String(body.evidence||'').trim().length<10)throw Error('Añade evidencia de titularidad: referencia de revisión del estado de cuenta y del cliente IB');
    await checked(table('accounts').update({verified_at:new Date().toISOString(),verified_by:user.id,evidence:String(body.evidence).slice(0,1000)}).eq('id',body.account_id));
@@ -133,7 +143,7 @@ Deno.serve(async req=>{
   }else if(action==='heartbeat'){
    await checked(table('connector').update({last_contact:new Date().toISOString(),status:String(body.status||'waiting').slice(0,80),last_error:body.error?String(body.error).slice(0,300):null}).eq('id',1));
   }else return reply({error:'Acción desconocida'},400);
-  if(admin&&action!=='heartbeat')await checked(table('audit').insert({actor:user.id,action,details:{challenge_id:body.challenge_id||body.competition?.id||null,account_id:body.account_id||null,user_id:body.user_id||null}}));
-  await signal();return reply({ok:true});
+  if(admin&&action!=='heartbeat')await checked(table('audit').insert({actor:user.id,action,details:{challenge_id:body.challenge_id||body.competition?.id||savedChallengeId||null,account_id:body.account_id||null,user_id:body.user_id||null}}));
+  await signal();return reply({ok:true,challenge_id:savedChallengeId});
  }catch(e){return reply({error:e instanceof Error?e.message:'No se pudo completar'},400);}
 });
