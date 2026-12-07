@@ -42,6 +42,18 @@ Deno.serve(async(req:Request)=>{
    await rpc("olfx_leadership_save_group",{p_actor:user.id,p_leader:action==="create"?body.leader_id:null,p_name:action==="create"?body.name.trim():null,p_parent:parent,p_group:action==="assign"?body.group_id:null});
    return send({ok:true});
   }
+  if(action==="calendar"||action==="link_customer"){
+   if(!admin)return send({error:"Solo administración."},403);
+   if(action==="calendar"){
+    if(!id(body.group_id)||!Array.isArray(body.periods)||body.periods.length!==3||body.periods.some((x:any)=>!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.from)||!/^\d{4}-\d{2}-\d{2}$/.test(x.to)))return send({error:"Selecciona las tres fechas desde/hasta."},400);
+    for(let i=0;i<3;i++){const x=body.periods[i];if(x.from>x.to||(i>0&&x.from<=body.periods[i-1].to))return send({error:"Los períodos no pueden superponerse."},400);}
+    await rpc("olfx_leadership_set_calendar",{p_actor:user.id,p_group:body.group_id,p_periods:body.periods});
+   }else{
+    if(typeof body.platform!=="string"||body.platform.length>30||typeof body.customer_id!=="string"||body.customer_id.length>100||(body.student_id!==null&&!id(body.student_id)))return send({error:"Cliente o estudiante inválido."},400);
+    await rpc("olfx_leadership_link_customer",{p_actor:user.id,p_platform:body.platform,p_customer:body.customer_id,p_student:body.student_id});
+   }
+   return send({ok:true});
+  }
   if(action==="customize"){
    if(admin||!id(body.group_id))return send({error:"Solo el líder del grupo."},403);
    const own=await db("olfx_leadership_groups?id=eq."+body.group_id+"&leader_id=eq."+user.id+"&select=id");
@@ -68,8 +80,8 @@ Deno.serve(async(req:Request)=>{
    const own=roots.includes(g.id);
    const members=await rpc("olfx_leadership_member_progress",{p_group:g.id});
    const cover=(!admin&&own)?(await db("olfx_leadership_groups?id=eq."+g.id+"&select=cover_data"))[0]?.cover_data:null;
-   groups.push({id:g.id,...(admin?{leader_id:m.leader_id}:{}),name:g.name,leader:g.full_name,own,parent_id:admin||allowed.has(m.parent_group_id)?m.parent_group_id:null,code:admin||own?g.code:null,cover,starts_at:g.starts_at,leader_active:g.leader_active,direct_active:g.direct_active,network_active:g.network_active,rising_leaders:g.rising_leaders,elite_leaders:g.elite_leaders,stage:g.master_ready?"MASTER":g.elite_ready?"ELITE":g.rising_ready?"RISING":"EN FORMACIÓN",periods:[{rank:"RISING",percent:g.rising_volume,target:500,end:g.rising_end,eligible:g.rising_ready},{rank:"ELITE",percent:g.elite_volume,target:1000,end:g.elite_end,eligible:g.elite_ready},{rank:"MASTER",percent:g.master_volume,target:2000,end:g.master_end,eligible:g.master_ready}],members});
+   groups.push({id:g.id,...(admin?{leader_id:m.leader_id}:{}),name:g.name,leader:g.full_name,own,parent_id:admin||allowed.has(m.parent_group_id)?m.parent_group_id:null,code:admin||own?g.code:null,cover,starts_at:g.starts_at,leader_active:g.leader_active,direct_active:g.direct_active,network_active:g.network_active,rising_leaders:g.rising_leaders,elite_leaders:g.elite_leaders,stage:g.master_ready?"MASTER":g.elite_ready?"ELITE":g.rising_ready?"RISING":"EN FORMACIÓN",periods:[{rank:"RISING",percent:g.rising_volume,target:500,start:g.rising_start,end:g.rising_end,eligible:g.rising_ready},{rank:"ELITE",percent:g.elite_volume,target:1000,start:g.elite_start,end:g.elite_end,eligible:g.elite_ready},{rank:"MASTER",percent:g.master_volume,target:2000,start:g.master_start,end:g.master_end,eligible:g.master_ready}],members});
   }
-  return send({groups,students:admin?snapshot.students:undefined,last_sync:snapshot.last_sync,as_of:snapshot.as_of});
- }catch(e){console.error("leadership",String((e as any)?.code||"error"));return send({error:"No se pudo completar. Comprueba nombre único, líder disponible y jerarquía sin ciclos."},409);}
+  return send({groups,students:admin?snapshot.students:undefined,customers:admin?await rpc("olfx_leadership_rebate_customers"):undefined,last_sync:snapshot.last_sync,as_of:snapshot.as_of});
+ }catch(e){console.error("leadership",String((e as any)?.code||"error"));return send({error:"No se pudo completar. Comprueba nombre único, líder disponible, fechas sin solapamiento y jerarquía sin ciclos."},409);}
 });
