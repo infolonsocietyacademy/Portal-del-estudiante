@@ -1,12 +1,36 @@
 {
   "manifest_version": 3,
   "name": "OLFX Rebates Connect · VPS",
-  "version": "1.0.0",
-  "description": "Consulta Settled Rebates desde tu sesión de Axi y los entrega al servicio local OLFX.",
-  "permissions": ["alarms"],
-  "host_permissions": ["https://partner.axi.com/*", "http://127.0.0.1:18865/*"],
-  "background": {"service_worker": "background.js"},
-  "content_scripts": [{"matches": ["https://partner.axi.com/*"], "js": ["report-parser.js", "content.js"], "run_at": "document_idle"}],
-  "action": {"default_title": "OLFX Rebates Connect"},
-  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'"}
+  "version": "1.1.0",
+  "description": "Detecta respuestas POST de Settled Rebates y sincroniza Paid con el servicio local OLFX.",
+  "permissions": [
+    "alarms",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://partner.axi.com/*",
+    "http://127.0.0.1:18865/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://partner.axi.com/*"
+      ],
+      "js": [
+        "report-parser.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "OLFX Rebates Connect"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  },
+  "devtools_page": "devtools.html"
 }

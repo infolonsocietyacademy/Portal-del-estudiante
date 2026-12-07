@@ -42,3 +42,7 @@ Migración: `supabase/migrations/20261207001250_olfx_challenge.sql`. Función Ed
 Validación local: `npm test`, `python -m unittest discover -s tests -p rebates_connect_test.py`. Las pruebas de base de datos usan PGlite aislado; las de API usan transporte simulado y no crean datos en producción. Se revisó el diseño con estados vacíos en escritorio y marcos de 390/820 px. Windows CI verifica DPAPI y la sintaxis del instalador; la instalación real y el reinicio de la VPS requieren acceso a esa máquina. No se ha realizado una importación con un Excel real del usuario en esta implementación.
 
 La revisión de Supabase informa tablas con RLS sin políticas para las tablas exclusivamente de servidor: es intencional, su acceso directo está revocado y la función Edge usa service_role. Referencia: https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy
+
+## Monitor POST 1.1
+
+El modo browser_observed captura respuestas POST reales mediante una extensión DevTools (F12 abierto), sin emitir solicitudes nuevas. La tabla olfx_challenge_captures conserva etiquetas de cierre sin zona y no expone datos directamente a estudiantes. Las capturas esperan una zona de origen confirmada antes de pasar al cálculo de porcentajes. El modo axi_authorized conserva su autorización separada para consultas programadas; los premios siguen condicionados a la aprobación promocional. Ver rebates-connect/MONITOR_POST.md.

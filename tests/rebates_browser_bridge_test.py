@@ -30,6 +30,15 @@ class BridgeTests(unittest.TestCase):
         key=bridge.poll(self.tmp.name)['job']['id']
         with self.assertRaises(ValueError):bridge.finish(self.tmp.name,{'job_id':key,'rows':[]})
         with self.assertRaises(ValueError):bridge.finish(self.tmp.name,{'job_id':key,'complete':True,'rows':[{'email':'private'}]})
+    def test_passive_capture_is_durable_and_rejects_personal_data(self):
+        row={'account_number':'123','order_id':'1','platform':'MT5','symbol':'XAUUSD','volume':'0.1','closed_at_raw':'2026-12-04T01:37:00.000','settlement_status':'Paid','amount':'0.18','currency':'USD'}
+        result=bridge.capture(self.tmp.name,{'rows':[row]})
+        bridge.capture(self.tmp.name,{'rows':[row]})
+        self.assertEqual(len(bridge.capture_pending(self.tmp.name)),1)
+        bridge.capture_ack(self.tmp.name,result['capture_id'])
+        self.assertEqual(bridge.capture_pending(self.tmp.name),[])
+        with self.assertRaises(ValueError):bridge.capture(self.tmp.name,{'rows':[{**row,'email':'private'}]})
+
     def test_loopback_auth_rejects_site_origins_and_missing_secret(self):
         server=bridge.start(self.tmp.name,'test-only-secret',port=0)
         url=f'http://127.0.0.1:{server.server_port}/poll'

@@ -22,8 +22,9 @@ Deno.serve(async req=>{
   if(profile.status!=='active')return reply({error:'Acceso inactivo'},403);
   const admin=profile.role==='admin';
   const body=await req.json(), action=body.action;
-  const adminActions=['admin','save','verify','exclude','import','payment','sync','connector','heartbeat','connector_state'];
+  const adminActions=['admin','save','verify','exclude','import','payment','sync','connector','heartbeat','connector_state','capture','process_captures','capture_status'];
   if(adminActions.includes(action)&&!admin)return reply({error:'Solo administración'},403);
+  if(action==='capture_status'){const captures=await checked(table('captures').select('row_count,imported_at').is('imported_at',null));return reply({pending_rows:captures.reduce((n:number,c:any)=>n+c.row_count,0)});}
   if(action==='connector_state')return reply({connector:await checked(table('connector').select('*').eq('id',1).single()),windows:await checked(db.from('olfx_challenges').select('starts_at,ends_at').order('starts_at',{ascending:true}).limit(100))});
   if(['dashboard','admin'].includes(action)){
    let comps=await checked(db.from('olfx_challenges').select('*').order('starts_at',{ascending:false}));
@@ -46,6 +47,7 @@ Deno.serve(async req=>{
    const payload:any={competitions:comps,selected:chosen.id,accounts:admin?accounts:accounts.map((a:any)=>({id:a.id,account_number:a.account_number,platform:a.platform,verified_at:a.verified_at})),me,ranking,history,profile,participation:participants.find((p:any)=>p.user_id===user.id)||null,connector:admin?connector:{last_success:connector.last_success,status:connector.status}};
    if(admin){
     payload.ledger=await checked(db.rpc('olfx_challenge_ledger',{p_challenge:chosen.id}));
+    payload.captures=await checked(table('captures').select('created_at,row_count,imported_at,source_timezone').order('created_at',{ascending:false}).limit(100));
     payload.scores=scores;payload.participants=participants;payload.payments=payments;
     payload.users=await checked(db.from('profiles').select('id,full_name').eq('role','student'));
     payload.imports=await checked(table('imports').select('*').order('created_at',{ascending:false}).limit(30));
@@ -91,6 +93,15 @@ Deno.serve(async req=>{
    const pay=await checked(table('payments').select('status').match({challenge_id:body.challenge_id,user_id:body.user_id}).maybeSingle());
    if(pay)throw Error('Resuelve el premio aprobado antes de cambiar elegibilidad');
    await checked(table('participants').update({excluded:!!body.excluded,exclusion_reason:String(body.reason).slice(0,1000)}).match({challenge_id:body.challenge_id,user_id:body.user_id}));
+  }else if(action==='capture'||action==='process_captures'){
+   const cfg=await checked(table('connector').select('mode').eq('id',1).single());
+   if(cfg.mode!=='browser_observed')throw Error('El monitor POST esta pausado.');
+   if(action==='capture'){
+    if(!/^[a-f0-9]{64}$/.test(body.file_hash))throw Error('Captura invalida');
+    return reply(await checked(db.rpc('olfx_challenge_record_capture',{p_hash:body.file_hash,p_actor:user.id,p_rows:body.rows})));
+   }
+   if(!/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(body.source_timezone||''))throw Error('Falta confirmar la zona de origen.');
+   return reply(await checked(db.rpc('olfx_challenge_process_captures',{p_timezone:body.source_timezone,p_actor:user.id})));
   }else if(action==='import'){
    if(!/^[a-f0-9]{64}$/.test(body.file_hash)||body.confirm_settled!==true||body.confirm_usd!==true)throw Error('Confirma el origen Settled Rebates y la moneda USD');
    const source=body.source==='axi_authorized'?'axi_authorized':'excel';
@@ -106,10 +117,11 @@ Deno.serve(async req=>{
    await checked(table('audit').insert({actor:user.id,action:'payment_'+body.payment_action,details:{challenge_id:body.challenge_id,user_id:body.user_id,reference:body.reference||null,...result}}));await signal();return reply(result);
   }else if(action==='sync'){
    const cfg=await checked(table('connector').select('*').eq('id',1).single());
+   if(cfg.mode==='browser_observed')return reply({ok:true,message:'Monitor activo: abre F12 y consulta Settled Rebates en Axi para recibir un POST real.'});
    if(cfg.mode!=='axi_authorized')throw Error('Sincronización automática pendiente de autorización. Importa un Excel de Settled Rebates.');
    await checked(table('connector').update({sync_requested_at:new Date().toISOString()}).eq('id',1));
   }else if(action==='connector'){
-   if(!['excel','axi_authorized'].includes(body.mode))throw Error('Modo inválido');
+   if(!['excel','axi_authorized','browser_observed'].includes(body.mode))throw Error('Modo inválido');
    await checked(table('connector').update({mode:body.mode,authorization_reference:String(body.authorization_reference||'').slice(0,1000)}).eq('id',1));
   }else if(action==='heartbeat'){
    await checked(table('connector').update({last_contact:new Date().toISOString(),status:String(body.status||'waiting').slice(0,80),last_error:body.error?String(body.error).slice(0,300):null}).eq('id',1));

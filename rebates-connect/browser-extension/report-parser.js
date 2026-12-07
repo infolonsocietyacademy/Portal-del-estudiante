@@ -42,7 +42,7 @@
    if(!/^USD\s*\d/i.test(get('amount')))fail('invalid_report_value');
    const account=get('account_number'),order=get('order_id'),platform=get('platform').toUpperCase();
    if(!/^\d{1,40}$/.test(account)||!/^\d{1,40}$/.test(order)||!['MT4','MT5','AXI'].includes(platform)||!get('symbol')||get('symbol').length>40)fail('invalid_report_value');
-   rows.push({account_number:account,order_id:order,platform,symbol:get('symbol'),volume:decimal(get('volume')),closed_at:time(get('closed_at'),offset),settlement_status:'Paid',amount:decimal(get('amount')),currency:'USD'});
+   rows.push({account_number:account,order_id:order,platform,symbol:get('symbol'),volume:decimal(get('volume')),...(offset===null?{closed_at_raw:time(get('closed_at'),'+00:00').slice(0,-1)}:{closed_at:time(get('closed_at'),offset)}),settlement_status:'Paid',amount:decimal(get('amount')),currency:'USD'});
   }
   return {rows,count,fingerprint:JSON.stringify(fingerprint)};
  }

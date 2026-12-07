@@ -1,4 +1,12 @@
-# OLFX Rebates Connect · navegador de la VPS
+# OLFX Rebates Connect · Monitor POST 1.1
+
+La modalidad principal actual detecta las respuestas POST que Axi ya entrega en tu navegador y las sincroniza al portal. Requiere mantener **F12 abierto**. No crea consultas de Axi. Ver **MONITOR_POST.md** para actualizar y usar el monitor. La sesión cifrada existente se reutiliza al actualizar.
+
+Las capturas pueden llegar al portal con la zona horaria pendiente; en ese caso se retienen sin incrementar resultados del Challenge. La detección es automática por eventos y no envía información a una IA externa.
+
+---
+
+# Modalidad anterior: consultas programadas autorizadas
 
 El servicio consulta el endpoint observado en el navegador: `POST https://partner.axi.com/Report/GetIBCustomerSettledRebateReportIB`. No requiere una API pública. La extensión ejecuta esa consulta **dentro de tu sesión de Axi**. No exporta cookies, contraseñas o tokens de Axi. El puente local entrega únicamente cuenta, orden, plataforma, símbolo, volumen, cierre, Paid, importe y moneda al servicio Windows. Este conserva su sesión del portal cifrada con DPAPI y envía los registros a Supabase.
 

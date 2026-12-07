@@ -15,6 +15,8 @@ WAKE = threading.Event()
 def database(root):
     db = sqlite3.connect(Path(root) / 'browser-bridge.sqlite', timeout=20)
     db.execute('create table if not exists jobs(id text primary key, created real not null, status text not null, config text not null, result text, lease_until real, error text)')
+    db.execute('create table if not exists captures(id text primary key, created real not null, rows text not null, queued integer not null default 1)')
+    db.execute('create table if not exists bridge_meta(id integer primary key, mode text not null)')
     return db
 
 def schedule(root, config):
@@ -109,6 +111,55 @@ def finish(root, body):
     WAKE.set()
     return {'ok':True}
 
+def capture(root,body):
+    rows=body.get('rows')
+    required={'account_number','order_id','platform','symbol','volume','closed_at_raw','settlement_status','amount','currency'}
+    if not isinstance(rows,list) or len(rows)>5000 or any(not isinstance(r,dict) or set(r)!=required or r['settlement_status']!='Paid' or r['currency']!='USD' for r in rows):
+        raise ValueError('Invalid capture')
+    raw=json.dumps(rows,sort_keys=True,separators=(',',':'))
+    key=hashlib.sha256(raw.encode()).hexdigest()
+    db=database(root)
+    try:
+        db.execute('insert or ignore into captures(id,created,rows) values(?,?,?)',(key,time.time(),raw))
+        db.commit()
+    finally:
+        db.close()
+    WAKE.set()
+    return {'ok':True,'capture_id':key}
+
+def capture_pending(root):
+    db=database(root)
+    try:
+        return [(key,json.loads(raw)) for key,raw in db.execute('select id,rows from captures where queued=1 order by created')]
+    finally:
+        db.close()
+
+def capture_ack(root,key):
+    db=database(root)
+    try:
+        db.execute('update captures set queued=0 where id=?',(key,))
+        db.commit()
+    finally:
+        db.close()
+
+def set_mode(root,mode):
+    db=database(root)
+    try:
+        db.execute('insert into bridge_meta(id,mode) values(1,?) on conflict(id) do update set mode=excluded.mode',(mode,))
+        db.commit()
+    finally:
+        db.close()
+
+def capture_status(root):
+    db=database(root)
+    try:
+        queued=db.execute('select count(*) from captures where queued=1').fetchone()[0]
+        row=db.execute('select mode from bridge_meta where id=1').fetchone()
+        return {'queued':queued,'mode':row[0] if row else 'waiting_service'}
+    finally:
+        db.close()
+
+
 def start(root,token,port=PORT):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):
@@ -143,7 +194,11 @@ def start(root,token,port=PORT):
                 body=json.loads(self.rfile.read(size))
                 if not isinstance(body,dict):
                     raise ValueError('Invalid body')
-                if self.path=='/poll':
+                if self.path=='/capture':
+                    result=capture(root,body)
+                elif self.path=='/capture-status':
+                    result=capture_status(root)
+                elif self.path=='/poll':
                     result=poll(root)
                 elif self.path=='/continue':
                     result=active(root,body.get('job_id',''))

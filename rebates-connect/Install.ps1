@@ -51,8 +51,15 @@ New-Item -ItemType Directory -Force -Path $extensionTarget | Out-Null
 Copy-Item (Join-Path $PSScriptRoot 'browser-extension/*') $extensionTarget -Force
 & $python -c 'import browser_bridge'
 if ($LASTEXITCODE -ne 0) { throw 'No se pudo cargar el puente local; revisar la copia de archivos.' }
-& $python $agentPath --setup
-if ($LASTEXITCODE -ne 0) { throw 'La configuración no se completó; no se instaló la tarea.' }
+$reuseSession = (Test-Path (Join-Path $target 'session.dpapi')) -and (Test-Path (Join-Path $target 'local-bridge.dpapi'))
+if ($reuseSession) {
+    & $python $agentPath --verify-setup
+    $reuseSession = $LASTEXITCODE -eq 0
+}
+if (-not $reuseSession) {
+    & $python $agentPath --setup
+    if ($LASTEXITCODE -ne 0) { throw 'La configuracion no se completo; no se instalo la tarea.' }
+}
 $pythonw = Join-Path (Split-Path $python) 'pythonw.exe'
 if (-not (Test-Path $pythonw)) { throw 'No se encontró pythonw.exe.' }
 $action = New-ScheduledTaskAction -Execute $pythonw -Argument ('"' + $agentPath + '"') -WorkingDirectory $target

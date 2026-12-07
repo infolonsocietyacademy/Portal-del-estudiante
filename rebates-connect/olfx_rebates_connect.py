@@ -89,11 +89,13 @@ class Agent:
             raise RuntimeError('El portal rechazó la operación; revisar configuración desde administración')
         return result
 
-    def drain(self):
+    def drain(self, observed_only=False):
         for digest, payload in self.store.execute('select hash,payload from outbox order by rowid').fetchall():
             try:
                 body = json.loads(payload)
                 action = body.pop('action')
+                if observed_only and action != 'capture':
+                    continue
                 self.call(action, **body)
             except Exception:
                 self.store.execute('update outbox set attempts=attempts+1 where hash=?', (digest,))
@@ -103,10 +105,29 @@ class Agent:
                 self.store.execute('delete from outbox where hash=?', (digest,))
                 self.store.commit()
 
+    def observed_cycle(self):
+        browser_bridge.cancel(ROOT)
+        local=json.loads(protect((ROOT / 'local-bridge.dpapi').read_bytes(),True))
+        for key, rows in browser_bridge.capture_pending(ROOT):
+            batch={'action':'capture','file_hash':key,'rows':rows}
+            self.store.execute('insert or ignore into outbox(hash,payload) values(?,?)',(key,json.dumps(batch)))
+            self.store.commit()
+            browser_bridge.capture_ack(ROOT,key)
+        self.drain(observed_only=True)
+        if local.get('source_timezone'):
+            self.call('process_captures',source_timezone=local['source_timezone'])
+        status=self.call('capture_status')
+        pending=int(status.get('pending_rows',0))
+        self.call('heartbeat',status='captured_pending_timezone' if pending else 'observing_posts',error='Hay filas capturadas pendientes de confirmar zona horaria; aun no suman al Challenge.' if pending and not local.get('source_timezone') else None)
+
     def cycle(self):
         # Admin response is read transiently; only the connector settings are needed.
         connector_state = self.call('connector_state')
         settings = connector_state['connector']
+        browser_bridge.set_mode(ROOT,settings['mode'])
+        if settings['mode']=='browser_observed':
+            self.observed_cycle()
+            return
         self.call('heartbeat', status='waiting_excel' if settings['mode']=='excel' else 'checking_authorized_adapter')
         if settings['mode'] != 'axi_authorized' or len(settings['authorization_reference'].strip()) < 10:
             browser_bridge.cancel(ROOT)
@@ -174,6 +195,12 @@ def configure_timezone():
 
 
 def main():
+    if '--verify-setup' in sys.argv:
+        instance=Agent()
+        instance.call('connector_state')
+        json.loads(protect((ROOT / 'local-bridge.dpapi').read_bytes(),True))
+        print('Sesion del conector existente verificada.')
+        return
     if '--timezone' in sys.argv:
         configure_timezone()
         return

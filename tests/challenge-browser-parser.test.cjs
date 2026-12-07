@@ -16,3 +16,17 @@ async function extract(responses){
 }
 test('browser queries successive pages and delivers only after full traversal',{timeout:5000},async()=>{const first=Array.from({length:10},(_,i)=>{const r=row();r[4]=String(100+i);return r;});const last=row();last[4]='200';const {result,pages}=await extract([table(first),table([last])]);assert.deepEqual(pages,[1,2]);assert.equal(result.complete,true);assert.equal(result.rows.length,11);assert.equal(result.error,undefined);});
 test('repeated pagination reports error and never delivers a partial financial result',{timeout:5000},async()=>{const html=table(Array.from({length:10},(_,i)=>{const r=row();r[4]=String(100+i);return r;}));const {result}=await extract([html,html]);assert.equal(result.error,'pagination_repeated');assert.equal(result.rows,undefined);});
+
+test('passive capture preserves wall time without inventing a UTC instant',()=>run(p=>{const data=p.parse(table([row()]),null);assert.equal(data.rows[0].closed_at_raw,'2026-12-04T17:37:00.000');assert.equal(data.rows[0].closed_at,undefined);}));
+test('POST observer reads only the exact successful report and emits no Axi requests',()=>{
+ const dom=new JSDOM('',{runScripts:'outside-only'});let listener;const sent=[];
+ try{
+  dom.window.chrome={devtools:{panels:{create(){}},network:{onRequestFinished:{addListener:fn=>listener=fn}}},runtime:{sendMessage:message=>{sent.push(message);return Promise.resolve({ok:true});}}};
+  dom.window.eval(fs.readFileSync('rebates-connect/browser-extension/report-parser.js','utf8'));
+  dom.window.eval(fs.readFileSync('rebates-connect/browser-extension/observed-post.js','utf8'));
+  const url='https://partner.axi.com/Report/GetIBCustomerSettledRebateReportIB';let reads=0;
+  const event=(url,method='POST',status=200)=>({request:{url,method},response:{status},getContent:cb=>{reads++;cb(table([row()]),'');}});
+  listener(event(url,'GET'));listener(event(url,'POST',403));listener(event('https://evil.example/Report/GetIBCustomerSettledRebateReportIB'));listener(event(url+'/other'));
+  assert.equal(reads,0);listener(event(url));assert.equal(reads,1);assert.equal(sent[0].kind,'capture');assert.equal(sent[0].body.rows[0].closed_at,undefined);assert.equal(sent[0].body.rows[0].closed_at_raw,'2026-12-04T17:37:00.000');assert.doesNotMatch(JSON.stringify(sent),/private@example|PRIVATE NAME/);
+ }finally{dom.window.close();}
+});
