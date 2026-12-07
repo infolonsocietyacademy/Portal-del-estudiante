@@ -5,6 +5,9 @@ const user=()=>typeof currentUser==="undefined"?null:currentUser;
 const admin=()=>user()?.role==="admin";
 const fmt=n=>Number(n||0).toLocaleString("es-PR",{maximumFractionDigits:2})+"%";
 const date=n=>n?new Date(n).toLocaleDateString("es-PR",{timeZone:"America/Puerto_Rico"}):"Sin sincronizar";
+const dateInput=n=>n?new Intl.DateTimeFormat("en-CA",{timeZone:"America/Puerto_Rico",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(n)).filter(x=>["year","month","day"].includes(x.type)).reduce((a,x)=>(a[x.type]=x.value,a),{}):null;
+function iso(n){const d=dateInput(n);return d?d.year+"-"+d.month+"-"+d.day:"";}
+const inclusiveEnd=n=>n?new Date(Date.parse(n)-1):null;
 async function api(action,body={}){
  const {data:s,error}=await supabaseClient.auth.getSession();if(error||!s?.session?.access_token)throw Error("Inicia sesión nuevamente.");
  const res=await fetch(SUPABASE_URL+"/functions/v1/olfx-leadership",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+s.session.access_token},body:JSON.stringify({action,...body})});
@@ -30,7 +33,7 @@ function card(g,isAdmin,groups){
  body.append(el("p",g.network_active+" miembros activos en red · "+g.direct_active+" directos"));
  if(!g.leader_active)body.append(el("p","Licencia del líder no vigente."));
  for(const [i,p] of g.periods.entries()){
-  const box=el("section",null,"olLeadPeriod");const row=el("div",null,"olLeadRow");row.append(el("b",p.rank),el("span",fmt(p.percent)+" / "+fmt(p.target)));const bar=el("progress");bar.max=p.target;bar.value=Math.min(p.target,Math.max(0,Number(p.percent)||0));box.append(row,bar,el("small",(p.eligible?"Requisitos alcanzados · ":"Fecha de evaluación: ")+date(p.end)));
+  const box=el("section",null,"olLeadPeriod");const row=el("div",null,"olLeadRow");row.append(el("b",p.rank),el("span",fmt(p.percent)+" / "+fmt(p.target)));const bar=el("progress");bar.max=p.target;bar.value=Math.min(p.target,Math.max(0,Number(p.percent)||0));box.append(row,bar,el("small",date(p.start)+" — "+date(inclusiveEnd(p.end))+(p.eligible?" · Requisitos alcanzados":"")));
   metric(box,"Directos activos",g.direct_active,[3,3,5][i]);metric(box,"Red activa",g.network_active,[3,8,21][i]);
   if(i===1)metric(box,"Líderes Rising directos",g.rising_leaders,1);if(i===2)metric(box,"Líderes Elite directos",g.elite_leaders,2);
   body.append(box);
@@ -40,6 +43,11 @@ function card(g,isAdmin,groups){
  for(const m of g.members||[]){const row=el("div",null,"olLeadRow");row.append(el("span",m.name+(m.depth===0?" (líder)":m.depth===1?" · Directo":" · Red")),el("strong",fmt(m.percent?.[idx])));members.append(row);}
  if(!g.members?.length)members.append(el("p","No hay miembros activos."));
  body.append(members);
+ if(isAdmin){
+  const dates=el("details",null,"olLeadCalendar");dates.append(el("summary","Calendario de clasificación · Desde / Hasta"));
+  const fields=g.periods.map(p=>{const row=el("div",null,"olLeadForm"),a=el("label",p.rank+" · Desde"),b=el("label","Hasta (inclusive)"),from=el("input"),to=el("input");from.type=to.type="date";from.required=to.required=true;from.value=iso(p.start);to.value=iso(inclusiveEnd(p.end));a.append(from);b.append(to);row.append(a,b);dates.append(row);return {from,to};});
+  const save=el("button","Guardar calendario y recalcular","btn secondary");save.type="button";save.onclick=()=>{const periods=fields.map(x=>({from:x.from.value,to:x.to.value}));if(periods.some((x,i)=>!x.from||!x.to||x.from>x.to||(i>0&&x.from<=periods[i-1].to))){status("Selecciona fechas válidas sin períodos superpuestos.");return;}void change("calendar",{group_id:g.id,periods});};dates.append(save);body.append(dates);
+ }
  if(isAdmin){const label=el("label","Asignar grupo superior"),select=el("select");selectGroups(select,groups,g.id,g.parent_id);label.append(select);const button=el("button","Guardar asignación","adminSmallButton");button.type="button";button.onclick=()=>change("assign",{group_id:g.id,parent_id:select.value||null});body.append(label,button);}
  if(g.own&&!isAdmin){
   const label=el("label","Nombre de mi grupo"),input=el("input");input.value=g.name;input.maxLength=80;label.append(input);const save=el("button","Guardar nombre","btn secondary");save.type="button";save.onclick=()=>change("customize",{group_id:g.id,name:input.value});
@@ -48,25 +56,26 @@ function card(g,isAdmin,groups){
  }
  root.append(body);return root;
 }
-function clear(){data=null;owner=null;last=0;epoch++;for(const id of ["olLeadershipCards","olLeadershipAdminCards","olLeadershipWelcome"])$(id)?.replaceChildren();if($("olLeadershipNav"))$("olLeadershipNav").style.display="none";if($("olLeadershipWelcome"))$("olLeadershipWelcome").hidden=true;status("");}
+function renderCustomerLinks(){const target=$("olLeadershipRebateLinks");if(!target)return;target.replaceChildren();const title=el("h4","Vincular clientes de Volumen y Rebates");const clients=data.customers||[],students=data.students||[];target.append(title,el("p","Vincula cada cliente Axi con su estudiante una sola vez. Los reportes nuevos se suman automáticamente por fecha. Los clientes sin vincular no se contabilizan."),el("p",clients.filter(x=>x.student_id).length+" / "+clients.length+" clientes vinculados"));const client=el("select"),student=el("select"),button=el("button","Guardar vinculación","btn secondary");client.append(option("","Selecciona cliente Axi"));for(const [i,x] of clients.entries())client.append(option(String(i),x.customer_name+" · "+x.platform+" · "+x.customer_id+(x.student_id?" · Vinculado":"")));student.append(option("","Sin vincular / quitar vínculo"));for(const s of students)student.append(option(s.id,s.name));client.onchange=()=>{student.value=client.value===""?"":clients[Number(client.value)].student_id||"";};button.type="button";button.onclick=()=>{if(client.value===""){status("Selecciona un cliente.");return;}const x=clients[Number(client.value)];void change("link_customer",{platform:x.platform,customer_id:x.customer_id,student_id:student.value||null});};const a=el("label","Cliente del reporte"),b=el("label","Estudiante del portal");a.append(client);b.append(student);const form=el("div",null,"olLeadForm");form.append(a,b,button);target.append(form);}
+function clear(){data=null;owner=null;last=0;epoch++;for(const id of ["olLeadershipCards","olLeadershipAdminCards","olLeadershipWelcome","olLeadershipRebateLinks"])$(id)?.replaceChildren();if($("olLeadershipNav"))$("olLeadershipNav").style.display="none";if($("olLeadershipWelcome"))$("olLeadershipWelcome").hidden=true;status("");}
 function render(){
  if(!data||owner!==user()?.id)return;
  const groups=data.groups||[],isAdmin=admin(),target=$(isAdmin?"olLeadershipAdminCards":"olLeadershipCards");
  if(!target)return;
  target.replaceChildren();for(const g of groups)target.append(card(g,isAdmin,groups));
  if(!groups.length)target.append(el("p",isAdmin?"No hay grupos. Crea el primero.":"Todavía no tienes un grupo asignado."));
- if(isAdmin){const leader=$("olLeadershipLeader"),parent=$("olLeadershipParent"),old=leader.value,p=parent.value;leader.replaceChildren(option("","Selecciona un estudiante"));const used=new Set(groups.map(g=>g.leader_id));for(const s of data.students||[])if(s.active&&!used.has(s.id))leader.append(option(s.id,s.name));leader.value=old;selectGroups(parent,groups,null,p);}
+ if(isAdmin){renderCustomerLinks();const leader=$("olLeadershipLeader"),parent=$("olLeadershipParent"),old=leader.value,p=parent.value;leader.replaceChildren(option("","Selecciona un estudiante"));const used=new Set(groups.map(g=>g.leader_id));for(const s of data.students||[])if(s.active&&!used.has(s.id))leader.append(option(s.id,s.name));leader.value=old;selectGroups(parent,groups,null,p);}
  else{
  const own=groups.find(g=>g.own),nav=$("olLeadershipNav"),welcome=$("olLeadershipWelcome");
  nav.style.display=own?"":"none";welcome.hidden=!own;welcome.replaceChildren();
  if(own){const button=el("button",own.name+" · "+own.stage+" — Ver mi grupo","btn secondary");button.type="button";button.onclick=()=>window.showPage("olLeadershipPage",nav);welcome.append(button);}
  }
- status("Última sincronización de datos: "+date(data.last_sync)+". Métrica interna; no es rentabilidad.");
+ status("Última importación o actualización de Volumen y Rebates: "+date(data.last_sync)+". Métrica interna; no es rentabilidad.");
 }
 async function refresh(force=false){
  const u=user();if(!u||$("portal")?.classList.contains("hidden")){if(owner)clear();return;}
  if(owner!==u.id){clear();owner=u.id;}
- if(busy||(!force&&Date.now()-last<60000))return;
+ if(busy||(!force&&(Date.now()-last<60000||document.activeElement?.closest(".olLeadPage")||document.querySelector(".olLeadCalendar[open]"))))return;
  busy=true;const generation=epoch;last=Date.now();try{const d=await api("list");if(generation!==epoch||user()?.id!==u.id)return;data=d;render();}catch(e){if(generation===epoch){status(e.message);}}finally{busy=false;}
 }
 function init(){
