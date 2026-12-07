@@ -112,7 +112,6 @@
     catch{ownCode.select();ownStatus.textContent="Copia el código seleccionado.";}
   });
   function start(){
-    void loadOwnReferral();
     if(!currentUser) return;
     if(currentUser.id === account?.owner){
       render(account);
@@ -172,6 +171,7 @@
     photos.forEach(photo => renderDraftPhoto(editing,photo));
     note("Cargando tu perfil…");
     dialog.showModal();
+    void loadOwnReferral();
     try{
       await reload(state);
       if(draft !== editing || account !== state || !dialog.open) return;
