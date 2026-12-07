@@ -70,6 +70,25 @@ Deno.serve(async(req:Request)=>{
    if(body?.website)return respond({ok:true,message:"Solicitud recibida."});
    const remote=(req.headers.get("x-forwarded-for")||"").split(",")[0].trim();
    const ipHash=await hex(remote+"|"+SERVICE.slice(0,32));
+   const referralCode=String(body?.referral_code||"").trim().toLowerCase();
+   let referral={referral_code:null as string|null,referrer_id:null as string|null,referrer_name:null as string|null};
+   if(referralCode){
+    if(!/^[a-z][a-z0-9]{1,34}@olfx$/.test(referralCode))return respond({error:"Código de invitación inválido."},400);
+    const codes=await db("olfx_referral_codes?code=eq."+encodeURIComponent(referralCode)+"&select=student_id&limit=1");
+    const owner=codes?.[0]?.student_id;
+    const people=owner?await db("profiles?id=eq."+encodeURIComponent(owner)+"&role=eq.student&status=eq.active&select=id,full_name,email"):[];
+    const person=people?.[0];
+    if(!person||String(person.email).toLowerCase()===email)return respond({error:"Código de invitación no disponible."},400);
+    referral={referral_code:referralCode,referrer_id:person.id,referrer_name:person.full_name};
+   }
+   const emailConfig=await db("rpc/olfx_email_config",{method:"POST",body:"{}"});
+   if(emailConfig?.enabled&&emailConfig?.pin_enabled&&!await whoIsAdmin(req)){
+    const proof=String(body.email_proof||"");
+    if(proof.length<64||proof.length>128)return respond({error:"Verifica tu correo con el PIN de 6 dígitos."},400);
+    const verified=await db("rpc/olfx_submit_verified_referral_request",{method:"POST",body:JSON.stringify({p_email:email,p_name:full_name,p_ip_hash:ipHash,p_proof_hash:await hex(proof),p_referral_code:referral.referral_code,p_referrer_id:referral.referrer_id,p_referrer_name:referral.referrer_name})});
+    if(!verified?.ok)return respond({error:verified?.error||"Verifica tu correo."},400);
+    return respond({ok:true,message:"Correo verificado. Solicitud recibida; administración revisará tu acceso."});
+   }
    const fifteen=new Date(Date.now()-15*60_000).toISOString();
    const recent=await db("access_requests?ip_hash=eq."+ipHash+"&created_at=gte."+encodeURIComponent(fifteen)+"&select=id&limit=6");
    if(recent.length>=5)return respond({error:"Demasiadas solicitudes recientes. Intenta más tarde."},429);
@@ -78,7 +97,7 @@ Deno.serve(async(req:Request)=>{
    const exists=await db("profiles?email=eq."+encodeURIComponent(email)+"&select=id&limit=1");
    if(exists.length)return respond({ok:true,message:"Si tu correo ya tiene una cuenta, inicia sesión o recupera tu contraseña."});
    try{
-    await db("access_requests",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify([{full_name,email,ip_hash:ipHash}])});
+    await db("access_requests",{method:"POST",headers:{Prefer:"return=minimal"},body:JSON.stringify([{full_name,email,ip_hash:ipHash,...referral}])});
    }catch(e){if((e as any).code==="23505")return respond({ok:true,message:"La solicitud ya fue recibida."});throw e}
    return respond({ok:true,message:"Solicitud enviada. Un administrador debe revisar tu acceso. Aún no se ha creado tu cuenta de inicio de sesión."});
   }
@@ -135,8 +154,14 @@ Deno.serve(async(req:Request)=>{
     return pending();
    }
   }
+  if(action==="referrals"){
+   const offset=Number(body.offset??0);
+   if(!Number.isSafeInteger(offset)||offset<0)return respond({error:"Página inválida."},400);
+   const requests=await db("access_requests?referral_code=not.is.null&select=id,full_name,status,created_at,processed_at,referral_code,referrer_name&order=created_at.desc,id.desc&limit=200&offset="+offset);
+   return respond({requests,next:requests.length===200?offset+200:null});
+  }
   if(action==="list"){
-   const requests=await db("access_requests?select=id,full_name,email,status,created_at,processed_at&order=created_at.desc&limit=300");
+   const requests=await db("access_requests?select=id,full_name,email,status,created_at,processed_at,referral_code,referrer_name&order=created_at.desc&limit=300");
    return respond({requests});
   }
   if(action==="reject"){
