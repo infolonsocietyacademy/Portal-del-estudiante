@@ -12,6 +12,17 @@ import browser_bridge as bridge
 import olfx_rebates_connect as service
 
 class V4Tests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform=='win32','PowerShell syntax requires Windows')
+    def test_v4_installer_powershell_syntax_without_installing(self):
+        import ast,os,subprocess
+        source=(Path(__file__).resolve().parents[1]/'rebates-connect'/'bridge_v4_installer.py').read_text(encoding='utf-8')
+        scripts=[n.value for n in ast.walk(ast.parse(source)) if isinstance(n,ast.Constant) and isinstance(n.value,str) and ('$ErrorActionPreference' in n.value or n.value.startswith('Start-ScheduledTask') or n.value.startswith('Stop-ScheduledTask'))]
+        for script in scripts:
+            with tempfile.TemporaryDirectory() as root:
+                path=Path(root)/'syntax.ps1';path.write_text(script,encoding='utf-8')
+                env={**os.environ,'OLFX_PS_TEST_FILE':str(path)}
+                subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-Command',"$t=$null;$e=$null;[System.Management.Automation.Language.Parser]::ParseFile($env:OLFX_PS_TEST_FILE,[ref]$t,[ref]$e)|Out-Null;if($e.Count){$e|Write-Error;exit 1}"],env=env,check=True)
+
     def test_runtime_has_no_portal_tokens_and_expires_when_service_stops(self):
         with tempfile.TemporaryDirectory() as root:
             bridge.put_runtime(root,'service',{'mode':'browser_observed','accounts':[]})
@@ -44,14 +55,13 @@ class V4Tests(unittest.TestCase):
     def test_standalone_installer_contains_current_sources_without_credentials(self):
         import base64,zlib,ast
         base=Path(__file__).resolve().parents[1]
-        tree=ast.parse((base/'downloads'/'OLFX_Rebates_Bridge_V4.py').read_text())
+        tree=ast.parse((base/'downloads'/'OLFX_Rebates_Bridge_V4.py').read_text(encoding='utf-8'))
         payload=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='PAYLOAD' for t in n.targets))
         files=json.loads(zlib.decompress(base64.b64decode(payload)))
-        for name,content in files.items():self.assertEqual(content,(base/'rebates-connect'/name).read_text())
+        for name,content in files.items():self.assertEqual(content,(base/'rebates-connect'/name).read_text(encoding='utf-8'))
         self.assertNotIn('input(',files['browser_v4.py'])
         self.assertNotIn('refresh_token',files['browser_v4.py'])
 
-if __name__=='__main__':unittest.main()
 
 class V4AxiTests(unittest.IsolatedAsyncioTestCase):
     async def test_pagination_never_delivers_partial_after_repeated_page(self):
@@ -78,3 +88,5 @@ class V4AxiTests(unittest.IsolatedAsyncioTestCase):
         with patch.object(browser_v4,'local',side_effect=local):
             await browser_v4.authorized_job('local-only',{'id':'a'*64,'source_timezone':'+02:00'},page,None,'')
         page.evaluate.assert_not_awaited()
+
+if __name__=='__main__':unittest.main()

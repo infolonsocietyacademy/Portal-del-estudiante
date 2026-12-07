@@ -163,8 +163,12 @@ def capture_status(root):
 
 
 def put_runtime(root,name,value):
-    with database(root) as db:
+    db=database(root)
+    try:
         db.execute('insert into runtime_meta(name,updated,value) values(?,?,?) on conflict(name) do update set updated=excluded.updated,value=excluded.value',(name,time.time(),json.dumps(value)))
+        db.commit()
+    finally:
+        db.close()
 
 def get_runtime(root,name,max_age=60):
     db=database(root)
