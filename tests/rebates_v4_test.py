@@ -89,4 +89,19 @@ class V4AxiTests(unittest.IsolatedAsyncioTestCase):
             await browser_v4.authorized_job('local-only',{'id':'a'*64,'source_timezone':'+02:00'},page,None,'')
         page.evaluate.assert_not_awaited()
 
+class V4SessionTests(unittest.TestCase):
+    def test_report_page_does_not_invalidate_dashboard_login(self):
+        from browser_v4 import axi_session_state
+        for url in ['https://partner.axi.com/IB/DashboardNew','https://partner.axi.com/Report/IBCustomerSettledRebateReportIB']:
+            self.assertEqual(axi_session_state(url,False),'connected')
+        self.assertEqual(axi_session_state('https://partner.axi.com/Customer/List',False),'unknown')
+        self.assertEqual(axi_session_state('https://partner.axi.com/Customer/List',False,10),'connected')
+        self.assertEqual(axi_session_state('https://partner.axi.com/Customer/List',False,61),'unknown')
+
+    def test_login_evidence_overrides_recent_report_and_other_hosts_are_unknown(self):
+        from browser_v4 import axi_session_state
+        self.assertEqual(axi_session_state('https://partner.axi.com/Account/Login',False,10),'session_expired')
+        self.assertEqual(axi_session_state('https://partner.axi.com/Report/Settled',True,10),'session_expired')
+        self.assertEqual(axi_session_state('https://partner.axi.com.evil.example/IB/DashboardNew',False,10),'unknown')
+
 if __name__=='__main__':unittest.main()

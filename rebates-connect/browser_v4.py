@@ -23,6 +23,18 @@ ENDPOINT=AXI+'/Report/GetIBCustomerSettledRebateReportIB'
 ERRORS={'session_expired','report_schema_changed','pagination_repeated','pagination_limit','invalid_report_value','axi_http_error','axi_rate_limited','network_error'}
 
 
+def axi_session_state(url,has_password,report_age=None):
+    """A report route is authenticated too; unknown routes are not expired sessions."""
+    location=urlsplit(url)
+    if location.scheme!='https' or location.netloc!='partner.axi.com':return 'unknown'
+    path=location.path.lower()
+    if has_password or path.rstrip('/').endswith(('/login','/logon','/signin')):
+        return 'session_expired'
+    if path.startswith(('/ib/','/report/')) or (report_age is not None and 0<=report_age<=60):
+        return 'connected'
+    return 'unknown'
+
+
 def local_sync(token,route,body=None):
     req=urllib.request.Request('http://127.0.0.1:18865/'+route,data=json.dumps(body or {}).encode(),headers={'Content-Type':'application/json','X-OLFX-Bridge':token},method='POST')
     with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=20) as response:
@@ -90,13 +102,13 @@ async def run(token,login=False):
             if login:
                 await page.goto(START,wait_until='domcontentloaded',timeout=60000)
                 logging.info('Entra a Axi en Edge. No se solicita correo ni contraseña del Portal del Trader.')
-            last_status=None;last_log=None;last_navigation=0
+            last_status=None;last_log=None;last_navigation=0;last_report=None
             while not page.is_closed():
                 try:
                     state=await local(token,'service-state')
                     mode=state.get('mode') if state.get('available') else None
-                    connected=urlsplit(page.url).netloc=='partner.axi.com' and '/IB/' in urlsplit(page.url).path and not await page.locator('input[type=password]').count()
-                    axi='connected' if connected else ('session_expired' if urlsplit(page.url).netloc=='partner.axi.com' else 'unknown')
+                    axi=axi_session_state(page.url,await page.locator('input[type=password]:visible').count()>0,None if last_report is None else time.monotonic()-last_report)
+                    connected=axi=='connected'
                     await local(token,'telemetry',{'axi_status':axi})
                     status=(mode,axi,json.dumps(state.get('metrics',{}),sort_keys=True))
                     if status!=last_status:
@@ -118,6 +130,8 @@ async def run(token,login=False):
                         response=pending.get_nowait()
                         result=await parse(parser_page,source,await response.text(),None)
                         await local(token,'capture',{'rows':result['rows']})
+                        last_report=time.monotonic()
+                        await local(token,'telemetry',{'axi_status':'connected'})
                         logging.info('Captura manual: %d Paid recibidas; validación de estudiantes en el servicio.',len(result['rows']))
                 except Exception as exc:
                     logging.warning('Estado requiere revisión: %s. Reintento en 10 s.',type(exc).__name__)
