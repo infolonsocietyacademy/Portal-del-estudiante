@@ -48,6 +48,12 @@ Deno.serve(async(req:Request)=>{
    await rpc("olfx_leadership_save_group",{p_actor:user.id,p_leader:action==="create"?body.leader_id:null,p_name:action==="create"?body.name.trim():null,p_parent:parent,p_group:action==="assign"?body.group_id:null});
    return send({ok:true});
   }
+  if(action==="launch_calendar"){
+   if(!admin)return send({error:"Solo administración."},403);
+   if(typeof body.from!=="string"||typeof body.to!=="string"||!/^2026-\d{2}-\d{2}$/.test(body.from)||!/^2026-\d{2}-\d{2}$/.test(body.to)||body.from>body.to)return send({error:"Selecciona fechas válidas de 2026."},400);
+   await rpc("olfx_leadership_set_launch_calendar",{p_actor:user.id,p_from:body.from,p_to:body.to});
+   return send({ok:true});
+  }
   if(action==="calendar"||action==="link_customer"){
    if(!admin)return send({error:"Solo administración."},403);
    if(action==="calendar"){
@@ -87,8 +93,8 @@ Deno.serve(async(req:Request)=>{
    const own=roots.includes(g.id);
    const members=await rpc("olfx_leadership_member_progress",{p_group:g.id});
    const cover=(!admin&&own)?(await db("olfx_leadership_groups?id=eq."+g.id+"&select=cover_data"))[0]?.cover_data:null;
-   groups.push({id:g.id,...(admin?{leader_id:m.leader_id}:{}),name:g.name,leader:g.full_name,own,parent_id:admin||allowed.has(m.parent_group_id)?m.parent_group_id:null,code:admin||own?g.code:null,cover,starts_at:g.starts_at,leader_active:g.leader_active,direct_active:g.direct_active,network_active:g.network_active,rising_leaders:g.rising_leaders,elite_leaders:g.elite_leaders,stage:g.master_ready?"MASTER":g.elite_ready?"ELITE":g.rising_ready?"RISING":"EN FORMACIÓN",periods:[{rank:"RISING",percent:g.rising_volume,target:500,start:g.rising_start,end:g.rising_end,eligible:g.rising_ready},{rank:"ELITE",percent:g.elite_volume,target:1000,start:g.elite_start,end:g.elite_end,eligible:g.elite_ready},{rank:"MASTER",percent:g.master_volume,target:2000,start:g.master_start,end:g.master_end,eligible:g.master_ready}],members});
+   groups.push({id:g.id,...(admin?{leader_id:m.leader_id}:{}),name:g.name,leader:g.full_name,own,parent_id:admin||allowed.has(m.parent_group_id)?m.parent_group_id:null,code:admin||own?g.code:null,cover,starts_at:g.starts_at,launch:{percent:g.launch_volume,start:g.launch_start,end:g.launch_end},leader_active:g.leader_active,direct_active:g.direct_active,network_active:g.network_active,rising_leaders:g.rising_leaders,elite_leaders:g.elite_leaders,stage:g.master_ready?"MASTER":g.elite_ready?"ELITE":g.rising_ready?"RISING":"EN FORMACIÓN",periods:[{rank:"RISING",percent:g.rising_volume,target:500,start:g.rising_start,end:g.rising_end,eligible:g.rising_ready},{rank:"ELITE",percent:g.elite_volume,target:1000,start:g.elite_start,end:g.elite_end,eligible:g.elite_ready},{rank:"MASTER",percent:g.master_volume,target:2000,start:g.master_start,end:g.master_end,eligible:g.master_ready}],members});
   }
-  return send({groups,membership,can_join:!admin&&!membership,students:admin?snapshot.students:undefined,customers:admin?await rpc("olfx_leadership_rebate_customers"):undefined,last_sync:snapshot.last_sync,as_of:snapshot.as_of});
+  return send({groups,launch_calendar:snapshot.launch_calendar,membership,can_join:!admin&&!membership,students:admin?snapshot.students:undefined,customers:admin?await rpc("olfx_leadership_rebate_customers"):undefined,last_sync:snapshot.last_sync,as_of:snapshot.as_of});
  }catch(e){console.error("leadership",String((e as any)?.code||"error"));return send({error:"No se pudo completar. Comprueba nombre único, líder disponible, fechas sin solapamiento y jerarquía sin ciclos."},409);}
 });
