@@ -27,12 +27,18 @@ Deno.serve(async(req:Request)=>{
   if(!admin&&profile.role!=="student")return send({error:"Acceso no autorizado."},403);
   if(!admin){
    const terms=await db("olon_license_terms?student_id=eq."+user.id+"&select=expires_at");
-   if(!terms.some((t:any)=>Date.parse(t.expires_at)>Date.now()))return send({groups:[],last_sync:null});
+   if(!terms.some((t:any)=>Date.parse(t.expires_at)>Date.now()))return send({groups:[],can_join:false,license_required:true,last_sync:null});
   }
   const raw=await req.text();
   if(raw.length>215000)return send({error:"Solicitud demasiado grande."},413);
   let body:any;try{body=JSON.parse(raw)}catch{return send({error:"Solicitud incorrecta."},400)}
   const action=body?.action;
+  if(action==="join"){
+   if(admin||typeof body.code!=="string"||!/^[a-z0-9]{1,60}@olfx$/i.test(body.code.trim()))return send({error:"Código de invitación inválido."},400);
+   const result=await rpc("olfx_leadership_join",{p_student:user.id,p_code:body.code.trim().toLowerCase()});
+   if(result?.error)return send(result,409);
+   return send(result);
+  }
   if(action==="create"||action==="assign"){
    if(!admin)return send({error:"Solo administración."},403);
    const parent=body.parent_id||null;
@@ -68,7 +74,8 @@ Deno.serve(async(req:Request)=>{
   if(action!=="list")return send({error:"Acción desconocida."},400);
   const meta:any[]=[];for(let offset=0;;offset+=200){const rows=await db("olfx_leadership_groups?select=id,leader_id,parent_group_id&order=id.asc&limit=200&offset="+offset);meta.push(...rows);if(rows.length<200)break;}
   const roots=meta.filter(g=>g.leader_id===user.id).map(g=>g.id);
-  if(!admin&&!roots.length)return send({groups:[],last_sync:null});
+  const membership=admin?null:await rpc("olfx_leadership_my_membership",{p_student:user.id});
+  if(!admin&&!roots.length)return send({groups:[],membership,can_join:!membership,last_sync:null});
   const allowed=new Set(roots);
   if(!admin){let changed=true;while(changed){changed=false;for(const g of meta)if(g.parent_group_id&&allowed.has(g.parent_group_id)&&!allowed.has(g.id)){allowed.add(g.id);changed=true;}}}
   const snapshot=await rpc("olfx_leadership_snapshot");
@@ -82,6 +89,6 @@ Deno.serve(async(req:Request)=>{
    const cover=(!admin&&own)?(await db("olfx_leadership_groups?id=eq."+g.id+"&select=cover_data"))[0]?.cover_data:null;
    groups.push({id:g.id,...(admin?{leader_id:m.leader_id}:{}),name:g.name,leader:g.full_name,own,parent_id:admin||allowed.has(m.parent_group_id)?m.parent_group_id:null,code:admin||own?g.code:null,cover,starts_at:g.starts_at,leader_active:g.leader_active,direct_active:g.direct_active,network_active:g.network_active,rising_leaders:g.rising_leaders,elite_leaders:g.elite_leaders,stage:g.master_ready?"MASTER":g.elite_ready?"ELITE":g.rising_ready?"RISING":"EN FORMACIÓN",periods:[{rank:"RISING",percent:g.rising_volume,target:500,start:g.rising_start,end:g.rising_end,eligible:g.rising_ready},{rank:"ELITE",percent:g.elite_volume,target:1000,start:g.elite_start,end:g.elite_end,eligible:g.elite_ready},{rank:"MASTER",percent:g.master_volume,target:2000,start:g.master_start,end:g.master_end,eligible:g.master_ready}],members});
   }
-  return send({groups,students:admin?snapshot.students:undefined,customers:admin?await rpc("olfx_leadership_rebate_customers"):undefined,last_sync:snapshot.last_sync,as_of:snapshot.as_of});
+  return send({groups,membership,can_join:!admin&&!membership,students:admin?snapshot.students:undefined,customers:admin?await rpc("olfx_leadership_rebate_customers"):undefined,last_sync:snapshot.last_sync,as_of:snapshot.as_of});
  }catch(e){console.error("leadership",String((e as any)?.code||"error"));return send({error:"No se pudo completar. Comprueba nombre único, líder disponible, fechas sin solapamiento y jerarquía sin ciclos."},409);}
 });
