@@ -190,7 +190,7 @@ async function refresh(){
   const result=await call("list");
   last=Array.isArray(result.requests)?result.requests:[];
   render();
-  if(!$("olfxReferralReport")?.childNodes.length)void loadReferrals();
+
  }catch(e){status("No fue posible consultar las solicitudes: "+String(e.message||e),true);}
  finally{loading=false;}
 }
@@ -259,29 +259,72 @@ function go(){
  if(!window.olonAdminSections?.open?.("adminRequestsBlock"))target.scrollIntoView({behavior:"smooth",block:"start"});
  void refresh();
 }
-let referralOffset=0,referralBusy=false;
-async function loadReferrals(reset=true){
+let referralBusy=false,referralGroups=[],referralOwner=null,referralLoadedAt=0;
+function renderReferrals(){
+ const report=$("olfxReferralReport");
+ if(!report||!isAdmin()||referralOwner!==currentUser.id)return;
+ const term=String($("olfxReferralSearch")?.value||"").trim().toLocaleLowerCase("es");
+ report.replaceChildren();
+ for(const group of referralGroups){
+  const searchable=[group.full_name,group.code,...group.invites.map(x=>x.full_name)].join(" ").toLocaleLowerCase("es");
+  if(term&&!searchable.includes(term))continue;
+  const card=document.createElement("article");card.className="adminRequestNotice";
+  const heading=document.createElement("h4");heading.textContent=group.full_name||"Sin nombre";
+  const info=document.createElement("p");info.textContent=(group.code||"Sin código")+" · "+(group.historical?"Estudiante ya no registrado":({active:"Activo",suspended:"Suspendido",pending:"Pendiente"}[group.status]||group.status||"—"));
+  const stats=document.createElement("p");stats.textContent=group.invites.length+" solicitudes · "+group.invites.filter(x=>x.status==="processed").length+" aprobadas · "+group.invites.filter(x=>x.status==="pending").length+" pendientes · "+group.invites.filter(x=>x.status==="rejected").length+" rechazadas";
+  card.append(heading,info,stats);
+  if(group.invites.length){
+   const list=document.createElement("ul");
+   for(const invite of group.invites){
+    const row=document.createElement("li");
+    row.textContent=(invite.full_name||"Sin nombre")+" · "+({pending:"Pendiente",processed:"Aprobado",rejected:"Rechazado"}[invite.status]||invite.status)+" · "+date(invite.created_at);
+    list.append(row);
+   }
+   card.append(list);
+  }else{const empty=document.createElement("p");empty.textContent="Todavía no tiene invitados.";card.append(empty);}
+  report.append(card);
+ }
+ if(!report.childNodes.length)report.textContent=term?"No se encontraron coincidencias.":"No hay estudiantes registrados.";
+}
+async function allReferralPages(action,key,owner){
+ let offset=0;const rows=[];
+ for(;;){
+  if(!isAdmin()||currentUser.id!==owner)throw Error("La sesión cambió.");
+  const data=await call(action,{offset});
+  if(!Array.isArray(data[key]))throw Error("Respuesta incompleta.");
+  rows.push(...data[key]);
+  if(data.next==null)return rows;
+  if(!Number.isSafeInteger(data.next)||data.next<=offset)throw Error("Paginación inválida.");
+  offset=data.next;
+ }
+}
+async function loadReferrals(){
  if(!isAdmin()||referralBusy)return;
- const report=$("olfxReferralReport"),more=$("olfxReferralMore");
- if(!report||!more)return;
- referralBusy=true;more.disabled=true;
- if(reset){referralOffset=0;report.replaceChildren();}
+ const report=$("olfxReferralReport"),summary=$("olfxReferralSummary"),button=$("olfxReferralRefresh");
+ if(!report||!summary||!button)return;
+ const owner=currentUser.id;
+ referralBusy=true;button.disabled=true;summary.textContent="Consultando estudiantes y referidos…";
+ report.replaceChildren();
  try{
-  const data=await call("referrals",{offset:referralOffset});
-  if(!isAdmin())return;
-  for(const r of data.requests||[]){
-   const row=document.createElement("p");
-   row.textContent=(r.referrer_name||"—")+" ("+r.referral_code+") → "+r.full_name+" · "+({pending:"Pendiente",processed:"Aprobado",rejected:"Rechazado"}[r.status]||r.status)+" · "+date(r.created_at);
-   report.append(row);
+  const [students,requests]=await Promise.all([allReferralPages("referral_students","students",owner),allReferralPages("referrals","requests",owner)]);
+  if(!isAdmin()||currentUser.id!==owner)return;
+  const groups=new Map(students.map(s=>[s.id,{...s,invites:[]}]));
+  const seen=new Set();
+  for(const item of requests){
+   if(seen.has(item.id))continue;seen.add(item.id);
+   if(!groups.has(item.referrer_id))groups.set(item.referrer_id,{full_name:item.referrer_name,code:item.referral_code,historical:true,invites:[]});
+   groups.get(item.referrer_id).invites.push(item);
   }
-  if(!report.childNodes.length)report.textContent="No hay referidos registrados.";
-  more.hidden=data.next==null;referralOffset=data.next??0;
- }catch(e){report.textContent="No se pudo consultar los referidos: "+e.message;more.hidden=true;}
- finally{referralBusy=false;more.disabled=false;}
+  referralGroups=[...groups.values()].sort((a,b)=>Number(!!a.historical)-Number(!!b.historical)||b.invites.filter(x=>x.status==="processed").length-a.invites.filter(x=>x.status==="processed").length||String(a.full_name).localeCompare(String(b.full_name),"es"));
+  referralOwner=owner;referralLoadedAt=Date.now();
+  summary.textContent=students.length+" estudiantes registrados · "+seen.size+" solicitudes referidas · "+requests.filter(x=>x.status==="processed").length+" aprobadas";
+  renderReferrals();
+ }catch(e){if(isAdmin()&&currentUser.id===owner){summary.textContent="No se pudo consultar el directorio: "+e.message;report.replaceChildren();}}
+ finally{referralBusy=false;button.disabled=false;}
 }
 function install(){
  $("olfxReferralRefresh")?.addEventListener("click",()=>void loadReferrals());
- $("olfxReferralMore")?.addEventListener("click",()=>void loadReferrals(false));
+ $("olfxReferralSearch")?.addEventListener("input",renderReferrals);
  const section=$("admin");
  if(!section)return;
  const observer=new MutationObserver(()=>{if(!section.classList.contains("hidden")&&isAdmin())void refresh();});
@@ -289,8 +332,8 @@ function install(){
  if(!section.classList.contains("hidden"))void refresh();
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!section.classList.contains("hidden"))void refresh();});
  // Keep new access requests visible without requiring an admin page reload.
- setInterval(()=>{if(!document.hidden&&!section.classList.contains("hidden")&&isAdmin())void refresh();},6000);
+ setInterval(()=>{if(!isAdmin()||referralOwner!==currentUser.id){referralGroups=[];referralOwner=null;$("olfxReferralReport")?.replaceChildren();if($("olfxReferralSummary"))$("olfxReferralSummary").textContent="";}if(!document.hidden&&!section.classList.contains("hidden")&&isAdmin()){void refresh();if(window.olonAdminSections?.current?.()==="olfxReferralAdminBlock"&&Date.now()-referralLoadedAt>30000)void loadReferrals();}},6000);
 }
-window.olonRequests={refresh,go,manageAccount,createStudent};
+window.olonRequests={refresh,go,manageAccount,createStudent,loadReferrals};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);else install();
 })();
