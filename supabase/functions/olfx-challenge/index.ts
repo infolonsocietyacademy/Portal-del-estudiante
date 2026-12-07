@@ -113,7 +113,7 @@ Deno.serve(async req=>{
    await checked(table('participants').update({excluded:!!body.excluded,exclusion_reason:String(body.reason).slice(0,1000)}).match({challenge_id:body.challenge_id,user_id:body.user_id}));
   }else if(action==='capture'||action==='process_captures'){
    const cfg=await checked(table('connector').select('mode').eq('id',1).single());
-   if(cfg.mode!=='browser_observed')throw Error('El monitor POST esta pausado.');
+   if(!['browser_observed','axi_authorized'].includes(cfg.mode))throw Error('La lectura del navegador está pausada.');
    if(action==='capture'){
     if(!/^[a-f0-9]{64}$/.test(body.file_hash))throw Error('Captura invalida');
     await checked(db.rpc('olfx_challenge_reuse_accounts',{p_rows:body.rows}));
@@ -127,7 +127,7 @@ Deno.serve(async req=>{
    const source=body.source==='axi_authorized'?'axi_authorized':'excel';
    if(source==='axi_authorized'){
     const cfg=await checked(table('connector').select('*').eq('id',1).single());
-    if(cfg.mode!=='axi_authorized'||cfg.authorization_reference.trim().length<10)throw Error('Axi no ha autorizado la automatización');
+    if(cfg.mode!=='axi_authorized')throw Error('La lectura automática está desactivada.');
    }
    const result=await checked(db.rpc('olfx_challenge_import_students',{p_hash:body.file_hash,p_name:String(body.file_name||'Export').slice(0,200),p_actor:user.id,p_source:source,p_timezone:String(body.source_timezone||'').slice(0,80),p_rows:body.rows}));
    await checked(table('audit').insert({actor:user.id,action:'import',details:result}));return reply(result);
@@ -137,9 +137,9 @@ Deno.serve(async req=>{
    await checked(table('audit').insert({actor:user.id,action:'payment_'+body.payment_action,details:{challenge_id:body.challenge_id,user_id:body.user_id,reference:body.reference||null,...result}}));await signal();return reply(result);
   }else if(action==='sync'){
    const cfg=await checked(table('connector').select('*').eq('id',1).single());
-   if(cfg.mode==='browser_observed')return reply({ok:true,message:'Monitor V4: consulta Settled Rebates en la ventana Axi del Bridge. Las consultas remotas requieren autorización de Axi.'});
-   if(cfg.mode!=='axi_authorized'||cfg.authorization_reference.trim().length<10)throw Error('Falta autorización de Axi para realizar consultas remotas.');
-   if(!cfg.from_date||!cfg.to_date||!cfg.source_timezone)throw Error('Configura fechas y confirma la zona horaria con evidencia.');
+   if(cfg.mode==='browser_observed')throw Error('Selecciona lectura automática con tu sesión para consultar desde Admin.');
+   if(cfg.mode!=='axi_authorized')throw Error('Activa la lectura automática con tu sesión.');
+   if(!cfg.from_date||!cfg.to_date)throw Error('Configura las fechas del Challenge.');
    await checked(table('connector').update({sync_requested_at:new Date().toISOString()}).eq('id',1));
   }else if(action==='connector'){
    if(!['excel','axi_authorized','browser_observed'].includes(body.mode))throw Error('Modo inválido');
@@ -148,7 +148,7 @@ Deno.serve(async req=>{
    fields.frequency_seconds=Number(body.frequency_seconds||300);if(!Number.isInteger(fields.frequency_seconds)||fields.frequency_seconds<300||fields.frequency_seconds>86400)throw Error('Frecuencia mínima: 5 minutos');
    fields.source_timezone=body.source_timezone||null;fields.timezone_evidence=String(body.timezone_evidence||'').trim().slice(0,1000);
    if(fields.source_timezone&&(!/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(fields.source_timezone)||fields.timezone_evidence.length<10))throw Error('Confirma la zona UTC del reporte con evidencia de Axi');
-   if(fields.auto_sync&&(fields.mode!=='axi_authorized'||fields.authorization_reference.length<10||!fields.from_date||!fields.source_timezone))throw Error('Faltan autorización de Axi, fechas o zona horaria');
+   if(fields.auto_sync&&(fields.mode!=='axi_authorized'||!fields.from_date))throw Error('Selecciona lectura automática y las fechas del Challenge');
    await checked(table('connector').update(fields).eq('id',1));
   }else if(action==='heartbeat'){
    await checked(table('connector').update({last_contact:new Date().toISOString(),status:String(body.status||'waiting').slice(0,80),...(body.browser_contact?{browser_contact:body.browser_contact}:{}),...(body.axi_status?{axi_status:String(body.axi_status).slice(0,80)}:{}),...(body.sync_acknowledged_at?{sync_acknowledged_at:body.sync_acknowledged_at}:{}),last_error:body.error?String(body.error).slice(0,300):null}).eq('id',1));

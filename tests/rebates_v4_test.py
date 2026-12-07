@@ -136,4 +136,24 @@ class V4StartupTests(unittest.IsolatedAsyncioTestCase):
             result=bridge.request_startup_sync(root)
             self.assertEqual(result['request_id'],bridge.get_runtime(root,'startup-request')['request_id'])
 
+class V4RawAutomationTests(unittest.TestCase):
+    def test_automatic_session_reads_and_delivers_raw_rows_without_letter_or_timezone(self):
+        with tempfile.TemporaryDirectory() as root,patch.object(service,'ROOT',Path(root)):
+            agent=service.Agent.__new__(service.Agent)
+            agent.store=sqlite3.connect(':memory:');agent.store.execute('create table outbox(hash text primary key,payload text,attempts integer default 0)')
+            config={'mode':'axi_authorized','authorization_reference':'','source_timezone':None,'from_date':'2026-12-07','to_date':'2026-12-11','auto_sync':True,'frequency_seconds':300}
+            calls=[]
+            def call(action,**fields):
+                calls.append((action,fields))
+                if action=='connector_state':return {'connector':config}
+                return {'received':len(fields.get('rows',[]))}
+            agent.call=call
+            agent.cycle();job=bridge.poll(root)['job'];self.assertIsNotNone(job);self.assertIsNone(job['source_timezone'])
+            row={'account_number':'123456','order_id':'1','platform':'MT5','symbol':'XAUUSD','volume':'1','closed_at_raw':'2026-12-07T12:00:00','settlement_status':'Paid','amount':'45','currency':'USD'}
+            bridge.finish(root,{'job_id':job['id'],'complete':True,'rows':[row]})
+            agent.cycle()
+            captured=[fields for action,fields in calls if action=='capture'];self.assertEqual(len(captured),1);self.assertEqual(captured[0]['rows'],[row])
+            self.assertFalse(any(action=='import' for action,_ in calls))
+            agent.store.close()
+
 if __name__=='__main__':unittest.main()

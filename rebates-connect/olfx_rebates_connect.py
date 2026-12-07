@@ -137,26 +137,22 @@ class Agent:
         if settings['mode']=='browser_observed':
             self.observed_cycle(settings)
             return
-        if settings['mode']!='axi_authorized' or len(settings['authorization_reference'].strip())<10:
+        if settings['mode']!='axi_authorized':
             browser_bridge.cancel(ROOT)
             self.heartbeat('waiting_excel')
             return
         startup=browser_bridge.get_runtime(ROOT,'startup-request',max_age=300)
         acknowledged=browser_bridge.get_runtime(ROOT,'startup-ack',max_age=86400)
         if startup.get('request_id') and startup.get('request_id')!=acknowledged.get('request_id'):
-            # The server validates authorization, date range and confirmed timezone.
+            # The server validates the authenticated administrator and date range.
             self.call('sync')
             browser_bridge.put_runtime(ROOT,'startup-ack',{'request_id':startup['request_id']})
             settings=self.call('connector_state')['connector']
             logging.info('Inicio V4: solicitud de lectura completa registrada en Portal Admin.')
         self.drain()
-        if not settings.get('source_timezone'):
-            browser_bridge.cancel(ROOT)
-            self.heartbeat('waiting_source_timezone','Confirma en Admin la zona del reporte con evidencia de Axi.')
-            return
         for job_id,rows in browser_bridge.completed(ROOT):
             for offset in range(0,len(rows),5000):
-                batch={'action':'import','source':'axi_authorized','confirm_settled':True,'confirm_usd':True,'file_name':'Axi Settled · Bridge V4','source_timezone':settings['source_timezone'],'rows':rows[offset:offset+5000]}
+                batch={'action':'capture','rows':rows[offset:offset+5000]} if 'closed_at_raw' in rows[0] else {'action':'import','source':'axi_authorized','confirm_settled':True,'confirm_usd':True,'file_name':'Axi Settled · Bridge V4','source_timezone':settings.get('source_timezone'),'rows':rows[offset:offset+5000]}
                 digest=hashlib.sha256(json.dumps(batch,sort_keys=True,separators=(',',':')).encode()).hexdigest()
                 batch['file_hash']=digest
                 self.store.execute('insert or ignore into outbox(hash,payload) values(?,?)',(digest,json.dumps(batch)))
@@ -165,6 +161,8 @@ class Agent:
             if not rows:
                 self.heartbeat('synchronized_empty')
         self.drain()
+        if settings.get('source_timezone'):
+            self.call('process_captures',source_timezone=settings['source_timezone'])
         requested=settings.get('sync_requested_at')
         manual=bool(requested and (not settings.get('sync_acknowledged_at') or requested>settings['sync_acknowledged_at']))
         if not manual and not settings.get('auto_sync'):
@@ -185,11 +183,11 @@ class Agent:
         finally: db.close()
         due=manual or not previous or time.time()-previous[0]>=settings.get('frequency_seconds',300)
         if due:
-            config={'manual':manual,'from_date':datetime.strptime(settings['from_date'],'%Y-%m-%d').strftime('%d/%m/%Y'),'to_date':datetime.strptime(settings['to_date'],'%Y-%m-%d').strftime('%d/%m/%Y'),'source_timezone':settings['source_timezone']}
+            config={'manual':manual,'from_date':datetime.strptime(settings['from_date'],'%Y-%m-%d').strftime('%d/%m/%Y'),'to_date':datetime.strptime(settings['to_date'],'%Y-%m-%d').strftime('%d/%m/%Y'),'source_timezone':settings.get('source_timezone')}
             if browser_bridge.schedule(ROOT,config,force=manual) and manual:
                 self.heartbeat('sync_requested',sync_acknowledged_at=requested)
         state,error=browser_bridge.state(ROOT)
-        self.heartbeat('axi_'+error if error else ('waiting_browser' if state in ('pending','running') else ('synchronized' if state=='imported' else 'ready')),error='La consulta Axi requiere revisión: '+error if error else None)
+        self.heartbeat('axi_'+error if error else ('waiting_browser' if state in ('pending','running') else ('read_complete_pending_timezone' if state=='imported' and not settings.get('source_timezone') else ('synchronized' if state=='imported' else 'ready'))),error='La consulta Axi requiere revisión: '+error if error else None)
 
 
 def setup():

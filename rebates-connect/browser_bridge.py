@@ -100,7 +100,8 @@ def finish(root, body):
         if body.get('complete') is not True or not isinstance(rows,list) or len(rows)>20000:
             raise ValueError('Incomplete report')
         required={'account_number','order_id','platform','symbol','volume','closed_at','settlement_status','amount','currency'}
-        if any(not isinstance(r,dict) or set(r)!=required or r['settlement_status']!='Paid' or r['currency']!='USD' for r in rows):
+        raw_required=(required-{'closed_at'})|{'closed_at_raw'}
+        if any(not isinstance(r,dict) or set(r) not in (required,raw_required) or r['settlement_status']!='Paid' or r['currency']!='USD' for r in rows) or len({frozenset(r) for r in rows})>1:
             raise ValueError('Unexpected report fields')
     db=database(root)
     try:
@@ -184,7 +185,7 @@ def get_runtime(root,name,max_age=60):
 def request_startup_sync(root):
     state=get_runtime(root,'service')
     if not state.get('available') or state.get('mode')!='axi_authorized':
-        raise ValueError('Axi authorization required')
+        raise ValueError('Automatic session mode required')
     key=hashlib.sha256(str(time.time_ns()).encode()).hexdigest()
     put_runtime(root,'startup-request',{'request_id':key})
     WAKE.set()
