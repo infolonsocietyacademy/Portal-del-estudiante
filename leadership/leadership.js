@@ -55,7 +55,7 @@ function render(){
  if(!target)return;
  target.replaceChildren();for(const g of groups)target.append(card(g,isAdmin,groups));
  if(!groups.length)target.append(el("p",isAdmin?"No hay grupos. Crea el primero.":"Todavía no tienes un grupo asignado."));
- if(isAdmin){const leader=$("olLeadershipLeader"),parent=$("olLeadershipParent"),old=leader.value,p=parent.value;leader.replaceChildren(option("","Selecciona un estudiante"));const used=new Set(groups.map(g=>g.leader));for(const s of data.students||[])if(s.active&&!used.has(s.name))leader.append(option(s.id,s.name));leader.value=old;selectGroups(parent,groups,null,p);}
+ if(isAdmin){const leader=$("olLeadershipLeader"),parent=$("olLeadershipParent"),old=leader.value,p=parent.value;leader.replaceChildren(option("","Selecciona un estudiante"));const used=new Set(groups.map(g=>g.leader_id));for(const s of data.students||[])if(s.active&&!used.has(s.id))leader.append(option(s.id,s.name));leader.value=old;selectGroups(parent,groups,null,p);}
  else{
  const own=groups.find(g=>g.own),nav=$("olLeadershipNav"),welcome=$("olLeadershipWelcome");
  nav.style.display=own?"":"none";welcome.hidden=!own;welcome.replaceChildren();
