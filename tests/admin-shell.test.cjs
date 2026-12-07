@@ -164,3 +164,14 @@ test('admin navigation excludes student tools and the retired Myfxbook pilot',as
     assert.ok(q.d.getElementById('copyTradePage'));
   } finally {q.close();}
 });
+
+test('referral directory has its own admin section and refresh handler',async()=>{
+ const q=await workspace();try{
+  let calls=0;q.w.olonRequests.loadReferrals=()=>{calls++;};
+  const item=q.d.querySelector('.olAdminRepoNav [data-admin-open="olfxReferralAdminBlock"]');
+  assert.ok(item);item.click();await tick();
+  assert.equal(q.w.olonAdminSections.current(),'olfxReferralAdminBlock');
+  assert.ok(q.d.getElementById('olfxReferralSearch'));
+  assert.equal(calls,1);
+ }finally{q.close();}
+});

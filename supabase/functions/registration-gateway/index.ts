@@ -154,10 +154,19 @@ Deno.serve(async(req:Request)=>{
     return pending();
    }
   }
+  if(action==="referral_students"){
+   const offset=Number(body.offset??0);
+   if(!Number.isSafeInteger(offset)||offset<0)return respond({error:"Página inválida."},400);
+   const students=await db("profiles?role=eq.student&select=id,full_name,status&order=id.asc&limit=200&offset="+offset);
+   const ids=students.map((s:any)=>s.id);
+   const codes=ids.length?await db("olfx_referral_codes?student_id=in.("+ids.join(",")+")&select=student_id,code&limit=200"):[];
+   const byId=new Map(codes.map((c:any)=>[c.student_id,c.code]));
+   return respond({students:students.map((s:any)=>({...s,code:byId.get(s.id)||null})),next:students.length===200?offset+200:null});
+  }
   if(action==="referrals"){
    const offset=Number(body.offset??0);
    if(!Number.isSafeInteger(offset)||offset<0)return respond({error:"Página inválida."},400);
-   const requests=await db("access_requests?referral_code=not.is.null&select=id,full_name,status,created_at,processed_at,referral_code,referrer_name&order=created_at.desc,id.desc&limit=200&offset="+offset);
+   const requests=await db("access_requests?referral_code=not.is.null&select=id,full_name,status,created_at,processed_at,referral_code,referrer_name,referrer_id&order=created_at.desc,id.desc&limit=200&offset="+offset);
    return respond({requests,next:requests.length===200?offset+200:null});
   }
   if(action==="list"){
