@@ -1686,8 +1686,14 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
         <div id="adminRequestsList" class="adminRequestsList" aria-live="polite" aria-relevant="additions text">
           <p class="adminRequestEmpty">Consultando solicitudes de inscripción…</p>
         </div>
-        <div class="adminRequestNotice"><h4>OLFX Referral Network · Referidos</h4><p>Consulta quién invitó a cada solicitante y su estado. Aprobado no significa pago confirmado.</p><button type="button" class="adminSmallButton" id="olfxReferralRefresh">Actualizar referidos</button><div id="olfxReferralReport" aria-live="polite"></div><button type="button" class="adminSmallButton" id="olfxReferralMore" hidden>Ver más</button></div>
+        
         <p id="adminRequestsFeedback" class="adminActionFeedback" role="status" aria-live="polite" hidden></p>
+      </section>
+      <section class="adminWorkspaceCard" id="olfxReferralAdminBlock" aria-labelledby="olfxReferralAdminTitle">
+        <div class="adminWorkspaceCardHead"><div><span class="adminSectionEyebrow">OLFX / RED DE INVITACIONES</span><h4 id="olfxReferralAdminTitle">Directorio de referidos</h4><p>Todos los estudiantes, sus códigos y los nombres de las personas que invitaron. Una solicitud aprobada no confirma un pago.</p></div><button type="button" class="adminSmallButton" id="olfxReferralRefresh">Actualizar</button></div>
+        <p id="olfxReferralSummary" role="status" aria-live="polite"></p>
+        <label class="field">Buscar estudiante, código o invitado<input id="olfxReferralSearch" type="search" placeholder="Nombre o código @olfx" autocomplete="off"></label>
+        <div id="olfxReferralReport" class="adminRequestsList"></div>
       </section>
       <section id="olonRankingAdmin" class="adminWorkspaceCard olonRankingAdmin" aria-labelledby="olonRankingAdminTitle">
         <span class="adminSectionEyebrow">RECONOCIMIENTO AUTOMÁTICO / OLON SOCIETY</span>
@@ -1968,12 +1974,12 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./academy-tools.js?v=20261115-student-menu-cleanup-1" defer></script>
 <script src="./admin-workspace.js?v=20261203-copy-access-1-20261204-gex-matrix-1" defer></script>
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
-<script src="./admin-shell.js?v=20261207-student-tools" defer></script>
+<script src="./admin-shell.js?v=20261207-referral-directory" defer></script>
 <script src="./admin-billing.js?v=20261110-student-billing-nav-1" defer></script>
 <script src="./admin-rebates.js?v=20261111-axi-exact-precision-4" defer></script>
 <script src="./leaderboard.js?v=20261118-positive-period-top3-1" defer></script>
 <script src="./admin-performance.js?v=20261115-real-trader-ranking-2" defer></script>
-<script src="./admin-registration.js?v=20261207-referral-1" defer></script><script src="./license-ui.js?v=20261118-vip-active-2" defer></script>
+<script src="./admin-registration.js?v=20261207-referral-directory" defer></script><script src="./license-ui.js?v=20261118-vip-active-2" defer></script>
 <script src="./password-settings.js?v=20261107-security-hardening" defer></script>
 
 <script>
