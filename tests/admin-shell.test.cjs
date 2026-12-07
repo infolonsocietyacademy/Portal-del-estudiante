@@ -57,7 +57,7 @@ test('each internal module shows one view and activates its existing handler',as
     assert.equal(q.calls.billing,1);assert.equal(q.calls.rebates,1);assert.equal(q.calls.requests,1);
   } finally {q.close();}
 });
-test('classes, receipts, connections and messages share navigation and return to billing',async()=>{
+test('classes, connections and messages share navigation and return to billing',async()=>{
   const q=await workspace();
   try {
     const sidebar=q.d.getElementById('olAdminSidebar');
@@ -148,5 +148,19 @@ test('reloading the shell script does not duplicate navigation or move forms aga
     assert.equal(q.d.querySelectorAll('#olAdminMenuSearch').length,1);
     assert.ok(q.originalForm);
     assert.equal(q.d.getElementById('academyClassForm'),q.originalForm);
+  } finally {q.close();}
+});
+
+test('admin navigation excludes student tools and the retired Myfxbook pilot',async()=>{
+  const q=await workspace();
+  try {
+    const names=[...q.d.querySelectorAll('.olAdminNavName')].map(x=>x.textContent.trim());
+    for(const name of ['Myfxbook','Comprobantes VIP','OLFX Charts','Copy Trade']) assert.ok(!names.some(n=>n.includes(name)));
+    assert.equal(q.d.getElementById('olonMyfxbookAdminBlock'),null);
+    assert.equal(q.d.querySelector('[data-page="academyAdminVipPage"]'),null);
+    assert.equal(q.d.querySelector('[data-dock-page="academyAdminVipPage"]'),null);
+    assert.ok(q.d.querySelector('.studentNav[data-page="copyTradePage"]'));
+    assert.ok(q.d.querySelector('.studentOnly[data-gex-view="charts"]'));
+    assert.ok(q.d.getElementById('copyTradePage'));
   } finally {q.close();}
 });
