@@ -2,11 +2,12 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const VIEW_IDS = ["adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olonMaintenanceAdminBlock"];
+  const VIEW_IDS = ["adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olonMaintenanceAdminBlock"];
   const MENU = [
     {group:"General",id:"adminOverviewBlock",icon:"overview",name:"Resumen",desc:"Actividad y prioridades de la academia",tab:"overview"},
     {group:"Academia",id:"adminStudentsBlock",icon:"people",name:"Estudiantes",desc:"Directorio, membresías y acceso",tab:"people"},
     {id:"adminRequestsBlock",icon:"requests",name:"Solicitudes",desc:"Revisa los nuevos registros",counter:"adminRequestsNavCount",tab:"people"},
+    {id:"olLeadershipAdminBlock",icon:"star",name:"Leadership Management",desc:"Crear grupos, líderes y subgrupos",tab:"people"},
     {id:"olfxReferralAdminBlock",icon:"people",name:"Referidos",desc:"Estudiantes, códigos y sus invitados",tab:"people"},
     {id:"olonLicenseAdminBlock",icon:"key",name:"Licencias VIP",desc:"Códigos, renovaciones y vencimientos",tab:"people"},
     {route:"academyAdminClassesPage",icon:"calendar",name:"Clases",desc:"Programa sesiones y administra grabaciones",tab:"overview"},
@@ -249,6 +250,7 @@
       if(id==="adminBillingBlock")window.olonBilling?.activate?.();
       if(id==="adminRebatesBlock")window.olonRebates?.activate?.();
       if(id==="adminRequestsBlock")void window.olonRequests?.refresh?.();
+      if(id==="olLeadershipAdminBlock")void window.olfxLeadership?.refresh?.();
       if(id==="olfxReferralAdminBlock")void window.olonRequests?.loadReferrals?.();
       if(id==="olonRankingAdmin")$("olonRankReload")?.click();
       if(id==="olonPerformanceBlock")$("olonPerformanceReload")?.click();

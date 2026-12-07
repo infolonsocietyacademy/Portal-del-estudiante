@@ -557,6 +557,7 @@ window.addEventListener("load", () => {
       <div class="portalNavGroup studentNav portalNavGroupSecondary">ACADEMIA</div>
       <button type="button" class="portalNavLink studentNav" data-page="newsProPage" onclick="showPage('newsProPage',this)" aria-label="Noticias"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h10M7 11h4M13 11h4M7 15h10M7 18h7"/></svg></span><span class="portalNavText">Noticias</span></button>
       <button type="button" class="portalNavLink" data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notificaciones"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span class="portalNavText">Notificaciones</span></button>
+      <button id="olLeadershipNav" style="display:none" type="button" class="portalNavLink studentNav" data-page="olLeadershipPage" onclick="showPage('olLeadershipPage',this)"><span class="portalNavIcon">♛</span><span class="portalNavText">Mi Grupo</span></button>
       <button type="button" class="portalNavLink studentNav" data-page="olfxChallengePage" onclick="showPage('olfxChallengePage',this)"><span class="portalNavIcon">♛</span><span class="portalNavText">OLFX Challenge</span></button>
       <button type="button" class="portalNavLink adminNav hidden" data-page="olfxChallengeAdminPage" onclick="showPage('olfxChallengeAdminPage',this)"><span class="portalNavIcon">♛</span><span class="portalNavText">Gestionar Challenge</span></button>
       <div class="portalNavGroup adminNav hidden">ADMINISTRACIÓN</div>
@@ -671,7 +672,12 @@ window.addEventListener("load", () => {
  <article class="ch-card"><h3>Historial de importaciones</h3><div id="ch-admin-imports" class="ch-table-wrap"></div></article>
 </section>
 
+    <section id="olLeadershipPage" class="page hidden olLeadPage" aria-label="Mi grupo">
+      <header class="card"><h2>OLFX Leadership Program</h2><p>Tu grupo, tu identidad, tu liderazgo.</p><button id="olLeadershipRefresh" class="btn secondary" type="button">Actualizar progreso</button><p id="olLeadershipStatus" role="status"></p></header>
+      <div id="olLeadershipCards" class="olLeadCards"></div>
+    </section>
     <section id="dashboard" class="page">
+      <div id="olLeadershipWelcome" class="studentOnly" hidden></div>
       <div id="portalWelcomeCard" class="card welcomeHeroCard profileHero">
         <div class="cyberWelcomeIdentity" aria-hidden="true"><img src="./assets/favicon.png" alt=""><strong>OLON SOCIETY<span>ACADEMY</span></strong></div>
         <img class="profileHeroCover" data-profile-photo="cover" alt="" hidden>
@@ -1689,6 +1695,17 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
         
         <p id="adminRequestsFeedback" class="adminActionFeedback" role="status" aria-live="polite" hidden></p>
       </section>
+      <section class="adminWorkspaceCard olLeadPage" id="olLeadershipAdminBlock" aria-labelledby="olLeadershipAdminTitle">
+        <header><h3 id="olLeadershipAdminTitle">OLFX Leadership Management</h3><p>Crea un grupo y selecciona su líder. Los referidos aprobados, licencias y porcentajes de registros pagados se calculan automáticamente. La asignación de subgrupos concede acceso de mentoría; no altera el origen de los referidos.</p></header>
+        <form id="olLeadershipForm" class="olLeadForm">
+          <label>Nombre del grupo<input id="olLeadershipName" required minlength="3" maxlength="80" placeholder="Ej. Titanes Trading"></label>
+          <label>Líder<select id="olLeadershipLeader" required><option value="">Selecciona estudiante</option></select></label>
+          <label>Grupo superior (opcional)<select id="olLeadershipParent"><option value="">Sin grupo superior</option></select></label>
+          <button type="submit" class="btn">Crear grupo</button>
+        </form>
+        <button id="olLeadershipAdminRefresh" class="btn secondary" type="button">Actualizar</button>
+        <p id="olLeadershipAdminStatus" role="status"></p><div id="olLeadershipAdminCards" class="olLeadCards"></div>
+      </section>
       <section class="adminWorkspaceCard" id="olfxReferralAdminBlock" aria-labelledby="olfxReferralAdminTitle">
         <div class="adminWorkspaceCardHead"><div><span class="adminSectionEyebrow">OLFX / RED DE INVITACIONES</span><h4 id="olfxReferralAdminTitle">Directorio de referidos</h4><p>Todos los estudiantes, sus códigos y los nombres de las personas que invitaron. Una solicitud aprobada no confirma un pago.</p></div><button type="button" class="adminSmallButton" id="olfxReferralRefresh">Actualizar</button></div>
         <p id="olfxReferralSummary" role="status" aria-live="polite"></p>
@@ -1974,7 +1991,9 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./academy-tools.js?v=20261115-student-menu-cleanup-1" defer></script>
 <script src="./admin-workspace.js?v=20261203-copy-access-1-20261204-gex-matrix-1" defer></script>
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
-<script src="./admin-shell.js?v=20261207-referral-directory" defer></script>
+<script src="./admin-shell.js?v=20261207-leadership-1" defer></script>
+<link rel="stylesheet" href="./leadership/leadership.css?v=1">
+<script src="./leadership/leadership.js?v=1" defer></script>
 <script src="./admin-billing.js?v=20261110-student-billing-nav-1" defer></script>
 <script src="./admin-rebates.js?v=20261111-axi-exact-precision-4" defer></script>
 <script src="./leaderboard.js?v=20261118-positive-period-top3-1" defer></script>

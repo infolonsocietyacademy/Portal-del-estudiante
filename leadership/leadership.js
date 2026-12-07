@@ -1,0 +1,82 @@
+(()=>{"use strict";
+const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
+let owner=null,data=null,busy=false,last=0,epoch=0;
+const user=()=>typeof currentUser==="undefined"?null:currentUser;
+const admin=()=>user()?.role==="admin";
+const fmt=n=>Number(n||0).toLocaleString("es-PR",{maximumFractionDigits:2})+"%";
+const date=n=>n?new Date(n).toLocaleDateString("es-PR",{timeZone:"America/Puerto_Rico"}):"Sin sincronizar";
+async function api(action,body={}){
+ const {data:s,error}=await supabaseClient.auth.getSession();if(error||!s?.session?.access_token)throw Error("Inicia sesión nuevamente.");
+ const res=await fetch(SUPABASE_URL+"/functions/v1/olfx-leadership",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+s.session.access_token},body:JSON.stringify({action,...body})});
+ const d=await res.json();if(!res.ok)throw Error(d.error||"No se pudo consultar.");return d;
+}
+function status(s){for(const id of ["olLeadershipStatus","olLeadershipAdminStatus"])if($(id))$(id).textContent=s;}
+function option(value,label){const n=el("option",label);n.value=value;return n;}
+function selectGroups(select,groups,exclude=null,value=""){select.replaceChildren(option("","Sin grupo superior"));for(const g of groups)if(g.id!==exclude)select.append(option(g.id,g.name));select.value=value||"";}
+function metric(parent,label,value,target){
+ const box=el("div",null,"olLeadMetric"),row=el("div",null,"olLeadRow");
+ row.append(el("span",label),el("strong",value+" / "+target));const bar=el("progress");bar.max=target;bar.value=Math.min(target,Math.max(0,Number(value)||0));box.append(row,bar);parent.append(box);
+}
+function stage(g){return g.stage==="MASTER"?2:g.stage==="ELITE"?2:g.stage==="RISING"?1:0;}
+async function change(action,payload){if(busy)return;busy=true;const identity=user()?.id;try{await api(action,payload);if(user()?.id!==identity)return;status("Cambios guardados.");}catch(e){status(e.message);return;}finally{busy=false;}await refresh(true);}
+function card(g,isAdmin,groups){
+ const root=el("article",null,"olLeadCard"),head=el("header",null,"olLeadCover");
+ if(g.cover&&/^data:image\/jpeg;base64,/.test(g.cover)){const image=el("img");image.src=g.cover;image.alt="";head.append(image);}
+ const title=el("div",null,"olLeadTitle");title.append(el("small","OLFX LEADERSHIP"),el("h3",g.name),el("b",g.stage),el("span","Líder: "+(g.leader||"—")));head.append(title);root.append(head);
+ const body=el("div",null,"olLeadBody");
+ const parent=groups.find(x=>x.id===g.parent_id);if(parent)body.append(el("p","Grupo superior: "+parent.name));
+ const kids=groups.filter(x=>x.parent_id===g.id);if(kids.length)body.append(el("p","Subgrupos: "+kids.map(x=>x.name).join(" · ")));
+ if(g.code)body.append(el("p","Código: "+g.code));
+ body.append(el("p",g.network_active+" miembros activos en red · "+g.direct_active+" directos"));
+ if(!g.leader_active)body.append(el("p","Licencia del líder no vigente."));
+ for(const [i,p] of g.periods.entries()){
+  const box=el("section",null,"olLeadPeriod");const row=el("div",null,"olLeadRow");row.append(el("b",p.rank),el("span",fmt(p.percent)+" / "+fmt(p.target)));const bar=el("progress");bar.max=p.target;bar.value=Math.min(p.target,Math.max(0,Number(p.percent)||0));box.append(row,bar,el("small",(p.eligible?"Requisitos alcanzados · ":"Fecha de evaluación: ")+date(p.end)));
+  metric(box,"Directos activos",g.direct_active,[3,3,5][i]);metric(box,"Red activa",g.network_active,[3,8,21][i]);
+  if(i===1)metric(box,"Líderes Rising directos",g.rising_leaders,1);if(i===2)metric(box,"Líderes Elite directos",g.elite_leaders,2);
+  body.append(box);
+ }
+ const members=el("details");members.open=g.own||isAdmin;members.append(el("summary","Miembros activos · porcentaje individual"));
+ const idx=stage(g)+1;
+ for(const m of g.members||[]){const row=el("div",null,"olLeadRow");row.append(el("span",m.name+(m.depth===0?" (líder)":m.depth===1?" · Directo":" · Red")),el("strong",fmt(m.percent?.[idx])));members.append(row);}
+ if(!g.members?.length)members.append(el("p","No hay miembros activos."));
+ body.append(members);
+ if(isAdmin){const label=el("label","Asignar grupo superior"),select=el("select");selectGroups(select,groups,g.id,g.parent_id);label.append(select);const button=el("button","Guardar asignación","adminSmallButton");button.type="button";button.onclick=()=>change("assign",{group_id:g.id,parent_id:select.value||null});body.append(label,button);}
+ if(g.own&&!isAdmin){
+  const label=el("label","Nombre de mi grupo"),input=el("input");input.value=g.name;input.maxLength=80;label.append(input);const save=el("button","Guardar nombre","btn secondary");save.type="button";save.onclick=()=>change("customize",{group_id:g.id,name:input.value});
+  const cover=el("label","Cambiar foto de portada"),file=el("input");file.type="file";file.accept="image/jpeg,image/png,image/webp";cover.append(file);file.onchange=async()=>{try{const f=file.files?.[0];if(!f||f.size>12000000)throw Error("Selecciona una imagen de hasta 12 MB.");const bitmap=await createImageBitmap(f);const canvas=document.createElement("canvas");const scale=Math.min(1,1000/bitmap.width,500/bitmap.height);canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();let jpg=canvas.toDataURL("image/jpeg",.72);if(jpg.length>200000)jpg=canvas.toDataURL("image/jpeg",.4);if(jpg.length>200000)throw Error("La portada es demasiado grande.");await change("customize",{group_id:g.id,cover:jpg});}catch(e){status(e.message);}finally{file.value="";}};
+  const remove=el("button","Quitar portada","btn secondary");remove.type="button";remove.onclick=()=>change("customize",{group_id:g.id,cover:null});body.append(label,save,cover,remove);
+ }
+ root.append(body);return root;
+}
+function clear(){data=null;owner=null;last=0;epoch++;for(const id of ["olLeadershipCards","olLeadershipAdminCards","olLeadershipWelcome"])$(id)?.replaceChildren();if($("olLeadershipNav"))$("olLeadershipNav").style.display="none";if($("olLeadershipWelcome"))$("olLeadershipWelcome").hidden=true;status("");}
+function render(){
+ if(!data||owner!==user()?.id)return;
+ const groups=data.groups||[],isAdmin=admin(),target=$(isAdmin?"olLeadershipAdminCards":"olLeadershipCards");
+ if(!target)return;
+ target.replaceChildren();for(const g of groups)target.append(card(g,isAdmin,groups));
+ if(!groups.length)target.append(el("p",isAdmin?"No hay grupos. Crea el primero.":"Todavía no tienes un grupo asignado."));
+ if(isAdmin){const leader=$("olLeadershipLeader"),parent=$("olLeadershipParent"),old=leader.value,p=parent.value;leader.replaceChildren(option("","Selecciona un estudiante"));const used=new Set(groups.map(g=>g.leader_id));for(const s of data.students||[])if(s.active&&!used.has(s.id))leader.append(option(s.id,s.name));leader.value=old;selectGroups(parent,groups,null,p);}
+ else{
+ const own=groups.find(g=>g.own),nav=$("olLeadershipNav"),welcome=$("olLeadershipWelcome");
+ nav.style.display=own?"":"none";welcome.hidden=!own;welcome.replaceChildren();
+ if(own){const button=el("button",own.name+" · "+own.stage+" — Ver mi grupo","btn secondary");button.type="button";button.onclick=()=>window.showPage("olLeadershipPage",nav);welcome.append(button);}
+ }
+ status("Última sincronización de datos: "+date(data.last_sync)+". Métrica interna; no es rentabilidad.");
+}
+async function refresh(force=false){
+ const u=user();if(!u||$("portal")?.classList.contains("hidden")){if(owner)clear();return;}
+ if(owner!==u.id){clear();owner=u.id;}
+ if(busy||(!force&&Date.now()-last<60000))return;
+ busy=true;const generation=epoch;last=Date.now();try{const d=await api("list");if(generation!==epoch||user()?.id!==u.id)return;data=d;render();}catch(e){if(generation===epoch){status(e.message);}}finally{busy=false;}
+}
+function init(){
+ $("olLeadershipForm")?.addEventListener("submit",e=>{e.preventDefault();if(!admin())return;const form=e.currentTarget;void change("create",{name:$("olLeadershipName").value,leader_id:$("olLeadershipLeader").value,parent_id:$("olLeadershipParent").value||null});});
+ for(const id of ["olLeadershipRefresh","olLeadershipAdminRefresh"])$(id)?.addEventListener("click",()=>refresh(true));
+ window.olfxLeadership={refresh:()=>refresh(true)};
+ window.addEventListener("olon:pagechange",e=>{if(e.detail?.id==="olLeadershipPage")void refresh(true);});
+ const portal=$("portal");if(portal)new MutationObserver(()=>{if(portal.classList.contains("hidden"))clear();else if(!admin())void refresh();}).observe(portal,{attributes:true,attributeFilter:["class"]});
+ setInterval(()=>{if(!user()||portal?.classList.contains("hidden")){if(owner)clear();return;}if(!admin()||window.olonAdminSections?.current?.()==="olLeadershipAdminBlock")void refresh();},15000);
+ if(!admin())void refresh();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+})();
