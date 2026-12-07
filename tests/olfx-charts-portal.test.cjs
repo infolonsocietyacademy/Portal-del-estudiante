@@ -14,9 +14,9 @@ test('Charts is an internal Market Data tab with lazy frame; view switch and acc
  q.w.dispatchEvent(new q.w.CustomEvent('olfx:market-view',{detail:{view:'charts'}}));q.allow(false);q.w.dispatchEvent(new q.w.Event('olfx:market-access'));assert.equal(q.frame.hasAttribute('src'),false);
  }finally{q.dom.window.close();}
 });
-test('Charts has no separate sidebar entry and administration targets the integrated view',()=>{
+test('Charts has no separate sidebar entry and is excluded from admin navigation',()=>{
  const html=fs.readFileSync('index.html','utf8');assert.match(html,/data-gex-view="charts"/);assert.doesNotMatch(html,/<a class="portalNavLink" href="\.\/charts.html"/);
- assert.match(fs.readFileSync('admin-shell.js','utf8'),/href:"\.\/index.html\?market=charts#charts-admin"/);
+ assert.doesNotMatch(fs.readFileSync('admin-shell.js','utf8'),/market=charts#charts-admin/);
 });
 test('iframe height changes are bounded, deduplicated, authenticated and ignored in fullscreen',()=>{
  const q=setup();try{
@@ -32,5 +32,14 @@ test('iframe height changes are bounded, deduplicated, authenticated and ignored
   send(NaN);assert.equal(q.frame.style.height,'12000px');
   q.w.dispatchEvent(new q.w.CustomEvent('olfx:market-view',{detail:{view:'levels'}}));
   assert.equal(q.frame.style.height,'');assert.equal(q.w.document.body.classList.contains('chartsPortalFullscreen'),false);
+ }finally{q.dom.window.close();}
+});
+
+test('admin mode does not load the student charts frame even on a direct view event',()=>{
+ const q=setup();try{
+  q.w.document.getElementById('portal').classList.add('admin-mode');
+  q.w.dispatchEvent(new q.w.CustomEvent('olfx:market-view',{detail:{view:'charts'}}));
+  assert.equal(q.panel.hidden,true);
+  assert.equal(q.frame.hasAttribute('src'),false);
  }finally{q.dom.window.close();}
 });
