@@ -3,13 +3,15 @@
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pct=v=>Number(v||0).toLocaleString('es-PR',{maximumFractionDigits:4})+'%', money=v=>Number(v||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
 const date=v=>v?new Date(v).toLocaleString('es-PR',{timeZone:'America/Puerto_Rico',dateStyle:'medium',timeStyle:'short'}):'Pendiente';
+const observerPanel=document.createElement('article');observerPanel.id='ch-observer';observerPanel.className='ch-card ch-observer';observerPanel.hidden=true;
+$('ch-empty').insertAdjacentElement('beforebegin',observerPanel);
 let owner=null,epoch=0,selected=null,data=null,channel=null,loading=false,adminView=false,formId=null,pending=null,busy=false;
 const pages=()=>!$('olfxChallengePage').classList.contains('hidden')||!$('olfxChallengeAdminPage').classList.contains('hidden');
 const user=()=>typeof currentUser!=='undefined'?currentUser:null;
 const isAdmin=()=>!!user()&&typeof isAdminUser==='function'&&isAdminUser(user());
 function msg(text,error=false){const n=$(adminView?'ch-admin-message':'ch-message');n.textContent=text;n.classList.toggle('ch-error',error);}
 async function api(body){const {data:{session}}=await supabaseClient.auth.getSession();if(!session)throw Error('Inicia sesión para continuar.');const {data,error}=await supabaseClient.functions.invoke('olfx-challenge',{body});if(error){let reason;try{reason=(await error.context.json()).error;}catch{}throw Error(reason||error.message);}if(data?.error)throw Error(data.error);return data;}
-function clear(){epoch++;owner=null;data=null;selected=null;pending=null;formId=null;loading=false;busy=false;if(channel){void supabaseClient.removeChannel(channel);channel=null;}for(const id of ['ch-ranking','ch-history','ch-accounts','ch-admin-accounts','ch-admin-participants','ch-admin-imports','ch-link-student','ch-admin-ledger','ch-admin-totals','ch-connector','ch-chart','ch-select','ch-admin-select'])$(id).replaceChildren();$('ch-content').hidden=true;$('ch-empty').hidden=false;$('ch-name').textContent='';$('ch-account').textContent='';$('ch-percent').textContent='—';$('ch-import-preview').hidden=true;$('ch-import-confirm').hidden=true;$('ch-import').reset();$('ch-config').reset();}
+function clear(){observerPanel.hidden=true;observerPanel.replaceChildren();epoch++;owner=null;data=null;selected=null;pending=null;formId=null;loading=false;busy=false;if(channel){void supabaseClient.removeChannel(channel);channel=null;}for(const id of ['ch-ranking','ch-history','ch-accounts','ch-admin-accounts','ch-admin-participants','ch-admin-imports','ch-link-student','ch-admin-ledger','ch-admin-totals','ch-connector','ch-chart','ch-select','ch-admin-select'])$(id).replaceChildren();$('ch-content').hidden=true;$('ch-empty').hidden=false;$('ch-name').textContent='';$('ch-account').textContent='';$('ch-percent').textContent='—';$('ch-import-preview').hidden=true;$('ch-import-confirm').hidden=true;$('ch-import').reset();$('ch-config').reset();}
 async function load(){
  if(!user()||!pages()||loading)return;
  const requestedAdmin=!$('olfxChallengeAdminPage').classList.contains('hidden');
@@ -30,11 +32,13 @@ function render(){
  select(adminView?'ch-admin-select':'ch-select');
  const c=data.competitions.find(x=>x.id===selected);
  if(adminView){renderAdmin(c);return;}
- $('ch-content').hidden=!c;$('ch-empty').hidden=!!c;
+ $('ch-content').hidden=!c||!!data.observer_access;$('ch-empty').hidden=!!c;observerPanel.hidden=!data.observer_access;$('ch-link').closest('article').hidden=!!data.observer_access;
+ if(!data.observer_access)observerPanel.replaceChildren();
  $('ch-title').textContent=c?.name||'OLFX Christmas Challenge';
  $('ch-name').textContent=data.profile.full_name||'Trader';
  $('ch-accounts').innerHTML=data.accounts.map(a=>'<p>'+esc(a.platform)+' · '+esc(a.account_number)+' · '+(a.verified_at?'Verificada':'Verificación pendiente')+'</p>').join('')||'<p>Sin cuentas vinculadas.</p>';
  $('ch-sync').textContent='Última importación confirmada: '+date(data.connector.last_success);
+ if(data.observer_access){renderObserver(c);return;}
  if(!c)return;
  const page=$('olfxChallengePage');page.querySelector('.ch-hero p').textContent=/Christmas/i.test(c.name)?'Cuatro semanas. Nuevas metas. Una comunidad que avanza contigo.':'Nuevas metas. Una comunidad que avanza contigo.';page.querySelector('.ch-trophy span').textContent=/Christmas/i.test(c.name)?'EDICIÓN NAVIDAD 2026':'OLFX CHALLENGE';page.style.setProperty('--ch-gold',c.gold);page.style.setProperty('--ch-emerald',c.emerald);
  const hero=page.querySelector('.ch-hero');hero.style.backgroundImage=c.cover_url?'linear-gradient(90deg,rgba(6,22,42,.97),rgba(6,22,42,.78)),url('+JSON.stringify(c.cover_url)+')':'';
@@ -56,6 +60,18 @@ function render(){
  if(prior!==null&&level>Number(prior)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const confetti=document.createElement('div');confetti.className='ch-confetti';confetti.setAttribute('aria-hidden','true');confetti.innerHTML=Array.from({length:32},(_,i)=>'<i style="--i:'+i+'"></i>').join('');page.append(confetti);setTimeout(()=>confetti.remove(),2500);}
  countdown();
 }
+function renderObserver(c){
+ const f=data.followup||{participant_count:0,public_alias_count:0,pending_rows:0,milestones:[],rows:[]};
+ $('ch-empty').hidden=true;$('ch-content').hidden=true;
+ observerPanel.innerHTML='<span class="ch-eyebrow">VISTA DE SEGUIMIENTO</span><h3>Quiénes van llegando a las metas</h3><p>Puedes seguir el Challenge sin vincular una cuenta Axi propia.</p>'+
+ (!c||f.preview?'<p class="ch-observer-note">Vista previa: la competencia y los premios todavía están desactivados.</p>':'')+
+ '<div class="ch-mini-grid"><div><small>Participantes inscritos</small><b>'+Number(f.participant_count)+'</b></div><div><small>Alias autorizados</small><b>'+Number(f.public_alias_count)+'</b></div><div><small>Filas pendientes de zona horaria</small><b>'+Number(f.pending_rows)+'</b></div></div>'+
+ '<div class="ch-observer-milestones">'+f.milestones.map(t=>'<span><b>'+Number(t.reached)+'</b> llegaron a '+pct(t.percent)+'</span>').join('')+'</div>'+
+ (f.rows.length?'<div class="ch-follow-list">'+f.rows.map(r=>{const target=r.next_percent||c?.tiers?.at(-1)?.percent||1000,width=Math.min(100,Number(r.percent)/target*100);return '<article class="ch-follow-row"><div><strong>'+esc(r.alias)+'</strong><small>'+ (r.next_percent?'En camino a '+pct(r.next_percent):'Todas las metas alcanzadas')+'</small></div><div><small>Progreso confirmado</small><b>'+pct(r.percent)+'</b><div class="ch-meter" role="progressbar" aria-label="Progreso de '+esc(r.alias)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(width)+'"><i style="width:'+width+'%"></i></div></div><div><small>Falta para la siguiente meta</small><b>'+pct(r.remaining_percent)+'</b></div><div><small>Premio potencial</small><b>'+money(r.prize)+'</b></div></article>';}).join('')+'</div>':'<p class="ch-observer-empty">Todavía no hay participantes con alias autorizados ni progreso para mostrar. La lista aparecerá aquí al inscribirse y llegar datos confirmados.</p>')+
+ '<p class="ch-caption">Solo se muestran alias autorizados. Los importes de comisión y las cuentas de otros estudiantes permanecen privados. Las capturas con fecha pendiente no suman al progreso.</p>';
+ $('ch-sync').textContent='Última importación confirmada: '+date(data.connector.last_success);
+ countdown();
+}
 function renderAdmin(c){
  if(formId!==selected)config(c);
  const conn=data.connector;
@@ -71,7 +87,7 @@ function renderAdmin(c){
  $('ch-admin-participants').innerHTML=table(['Participante','Progreso','Premio','Estado','Acciones'],(data.participants||[]).map(p=>{const s=data.scores.find(s=>s.user_id===p.user_id),pay=data.payments.find(x=>x.user_id===p.user_id);return [esc(p.alias),pct(s?.percent),money(s?.prize),esc(p.excluded?'Excluido':pay?.status||'Participando'),'<button data-ch-exclude="'+p.user_id+'" data-excluded="'+p.excluded+'">'+(p.excluded?'Reincluir':'Excluir')+'</button> <button data-ch-approve="'+p.user_id+'">Aprobar premio</button> <button data-ch-paid="'+p.user_id+'">Registrar pago</button>'];}));
  $('ch-admin-imports').innerHTML=table(['Archivo','Fecha PR','Nuevos','Repetidos','No Paid'],(data.imports||[]).map(i=>[esc(i.file_name),date(i.created_at),esc(i.inserted),esc(i.duplicates),esc(i.ignored)]));
 }
-function countdown(){if(!data||adminView)return;const c=data.competitions.find(c=>c.id===selected);if(!c)return;const now=Date.now(),start=Date.parse(c.starts_at),end=Date.parse(c.ends_at),diff=Math.max(0,(now<start?start:end)-now),sec=Math.floor(diff/1000);$('ch-countdown').textContent=now>=end?'Semana cerrada · Pendiente de liquidaciones tardías':(now<start?'Comienza en ':'Cierra en ')+Math.floor(sec/86400)+'d '+Math.floor(sec%86400/3600)+'h '+Math.floor(sec%3600/60)+'m '+sec%60+'s · PR';}
+function countdown(){if(!data||adminView)return;const c=data.competitions.find(c=>c.id===selected);if(!c)return;if(data.observer_access&&!c.active){$('ch-countdown').textContent='Vista previa · Competencia desactivada';return;}const now=Date.now(),start=Date.parse(c.starts_at),end=Date.parse(c.ends_at),diff=Math.max(0,(now<start?start:end)-now),sec=Math.floor(diff/1000);$('ch-countdown').textContent=now>=end?'Semana cerrada · Pendiente de liquidaciones tardías':(now<start?'Comienza en ':'Cierra en ')+Math.floor(sec/86400)+'d '+Math.floor(sec%86400/3600)+'h '+Math.floor(sec%3600/60)+'m '+sec%60+'s · PR';}
 async function mutate(body){if(busy)return;const ticket=epoch;busy=true;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=true);try{const r=await api(body);if(ticket!==epoch)return;msg('Cambios guardados.');await load();return r;}catch(e){if(ticket===epoch)msg(e.message,true);}finally{if(ticket===epoch){busy=false;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=false);}}}
 for(const id of ['ch-select','ch-admin-select'])$(id).addEventListener('change',e=>{selected=e.target.value;formId=null;void load();});
 for(const id of ['ch-refresh','ch-admin-refresh'])$(id).addEventListener('click',()=>void load());

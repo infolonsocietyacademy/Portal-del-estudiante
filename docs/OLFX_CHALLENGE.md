@@ -46,3 +46,7 @@ La revisión de Supabase informa tablas con RLS sin políticas para las tablas e
 ## Monitor POST 1.1
 
 El modo browser_observed captura respuestas POST reales mediante una extensión DevTools (F12 abierto), sin emitir solicitudes nuevas. La tabla olfx_challenge_captures conserva etiquetas de cierre sin zona y no expone datos directamente a estudiantes. Las capturas esperan una zona de origen confirmada antes de pasar al cálculo de porcentajes. El modo axi_authorized conserva su autorización separada para consultas programadas; los premios siguen condicionados a la aprobación promocional. Ver rebates-connect/MONITOR_POST.md.
+
+## Vista de seguimiento sin cuenta Axi propia
+
+La tabla olfx_challenge_observers permite conceder acceso de lectura a una cuenta activa concreta sin convertirla en administradora del portal. El endpoint comprueba este permiso en servidor. La vista permite revisar competencias en borrador, ver los alias que consintieron aparecer, porcentajes confirmados, metas restantes y premios potenciales. No permite pagos, configuración, importación, lectura de comisiones, cuentas ajenas o identidades sin consentimiento. No exige que el observador vincule una cuenta Axi ni se inscriba. Las competencias y premios en borrador permanecen desactivados. La lista vacía informa la falta de participantes y no fabrica resultados.

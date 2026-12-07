@@ -27,24 +27,31 @@ Deno.serve(async req=>{
   if(action==='capture_status'){const captures=await checked(table('captures').select('row_count,imported_at').is('imported_at',null));return reply({pending_rows:captures.reduce((n:number,c:any)=>n+c.row_count,0)});}
   if(action==='connector_state')return reply({connector:await checked(table('connector').select('*').eq('id',1).single()),windows:await checked(db.from('olfx_challenges').select('starts_at,ends_at').order('starts_at',{ascending:true}).limit(100))});
   if(['dashboard','admin'].includes(action)){
+   const observer=!admin&&action==='dashboard'&&!!await checked(table('observers').select('user_id').eq('user_id',user.id).eq('enabled',true).maybeSingle());
    let comps=await checked(db.from('olfx_challenges').select('*').order('starts_at',{ascending:false}));
-   if(!admin)comps=comps.filter((c:any)=>c.active).map(({approval_reference,...c}:any)=>c);
+   if(!admin)comps=comps.filter((c:any)=>c.active||observer).map(({approval_reference,...c}:any)=>c);
    const chosen=comps.find((c:any)=>c.id===body.challenge_id)||comps.find((c:any)=>new Date(c.starts_at)<=new Date()&&new Date(c.ends_at)>new Date())||[...comps].reverse().find((c:any)=>new Date(c.starts_at)>new Date())||comps[0];
    const accounts=await checked(table('accounts').select('*').match(admin?{}:{user_id:user.id}));
    const connector=await checked(table('connector').select('*').eq('id',1).single());
-   if(!chosen)return reply({competitions:[],accounts:admin?accounts:accounts.map((a:any)=>({id:a.id,account_number:a.account_number,platform:a.platform,verified_at:a.verified_at})),connector:admin?connector:{last_success:connector.last_success,status:'pending'},me:null,ranking:[],history:[],profile});
+   if(!chosen)return reply({observer_access:observer,competitions:[],accounts:admin?accounts:accounts.map((a:any)=>({id:a.id,account_number:a.account_number,platform:a.platform,verified_at:a.verified_at})),connector:admin?connector:{last_success:connector.last_success,status:'pending'},me:null,ranking:[],history:[],profile});
    const scores=await checked(db.rpc('olfx_challenge_scores',{p_challenge:chosen.id}));
    const participants=await checked(table('participants').select('*').eq('challenge_id',chosen.id));
    const payments=await checked(table('payments').select('*').eq('challenge_id',chosen.id));
    const me=scores.find((s:any)=>s.user_id===user.id)||null;
    const ranking=scores.filter((s:any)=>s.ranking_consent).sort((a:any,b:any)=>Number(b.percent)-Number(a.percent)||a.alias.localeCompare(b.alias)).map((s:any)=>({alias:s.alias,percent:s.percent,prize:s.prize}));
    const history=[];
-   for(const c of comps.slice(0,52)){
+   for(const c of (observer?[]:comps.slice(0,52))){
     const result=c.id===chosen.id?scores:await checked(db.rpc('olfx_challenge_scores',{p_challenge:c.id}));
     const score=result.find((s:any)=>s.user_id===user.id);
     if(score)history.push({id:c.id,name:c.name,percent:score.percent,prize:score.prize,ends_at:c.ends_at});
    }
-   const payload:any={competitions:comps,selected:chosen.id,accounts:admin?accounts:accounts.map((a:any)=>({id:a.id,account_number:a.account_number,platform:a.platform,verified_at:a.verified_at})),me,ranking,history,profile,participation:participants.find((p:any)=>p.user_id===user.id)||null,connector:admin?connector:{last_success:connector.last_success,status:connector.status}};
+   const payload:any={observer_access:observer,competitions:comps,selected:chosen.id,accounts:admin?accounts:accounts.map((a:any)=>({id:a.id,account_number:a.account_number,platform:a.platform,verified_at:a.verified_at})),me,ranking,history,profile,participation:participants.find((p:any)=>p.user_id===user.id)||null,connector:admin?connector:{last_success:connector.last_success,status:connector.status}};
+   if(observer){
+    const captures=await checked(table('captures').select('row_count').is('imported_at',null));
+    payload.followup={participant_count:participants.filter((p:any)=>!p.excluded).length,public_alias_count:ranking.length,pending_rows:captures.reduce((n:number,c:any)=>n+c.row_count,0),preview:!chosen.active,
+     milestones:chosen.tiers.map((t:any)=>({percent:t.percent,reached:scores.filter((r:any)=>Number(r.percent)>=t.percent).length})),
+     rows:ranking.map((r:any)=>{const next=chosen.tiers.find((t:any)=>t.percent>Number(r.percent));return {...r,next_percent:next?.percent??null,remaining_percent:next?Math.max(0,next.percent-Number(r.percent)):0};})};
+   }
    if(admin){
     payload.ledger=await checked(db.rpc('olfx_challenge_ledger',{p_challenge:chosen.id}));
     payload.captures=await checked(table('captures').select('created_at,row_count,imported_at,source_timezone').order('created_at',{ascending:false}).limit(100));
