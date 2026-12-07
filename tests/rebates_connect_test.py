@@ -4,8 +4,10 @@ import os
 from pathlib import Path
 import sqlite3
 import unittest
+import sys
 from unittest.mock import patch
 
+sys.path.insert(0,str(Path(__file__).resolve().parents[1] / 'rebates-connect'))
 spec = importlib.util.spec_from_file_location('rebates_agent', Path(__file__).resolve().parents[1] / 'rebates-connect' / 'olfx_rebates_connect.py')
 agent = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(agent)

@@ -6,7 +6,7 @@ Módulo permanente del Portal del Trader. Navegación del estudiante: **OLFX Cha
 
 Cuatro semanas de diciembre de 2026, en `America/Puerto_Rico`, creadas como borradores. No hay operaciones ni participantes de ejemplo. La interfaz de estudiantes muestra un estado de preparación hasta activar una competencia. No se crean participantes automáticamente.
 
-Para habilitar la promoción, el administrador debe revisar las condiciones de su entidad contractual de Axi y registrar una referencia a su aprobación escrita. La autorización de acceso automatizado se configura por separado; no equivale a aprobación de la promoción. No se ha verificado un endpoint autorizado para esta cuenta. Ver `rebates-connect/README.md`.
+Para habilitar la promoción, el administrador debe revisar las condiciones de su entidad contractual de Axi y registrar una referencia a su aprobación escrita. La autorización de acceso automatizado se configura por separado; no equivale a aprobación de la promoción. Se identificó el endpoint POST y el formato real mediante DevTools. Se añadió un puente que consulta desde la sesión del navegador de la VPS, con extensión local y servicio Windows. La autorización de automatización de Axi, la instalación y la primera prueba real siguen pendientes. Ver `rebates-connect/README.md`.
 
 ## Operación de Excel
 
@@ -31,7 +31,7 @@ La aprobación y registro del pago se permiten después del cierre y con referen
 
 La función Edge verifica la sesión contra Supabase Auth y consulta el rol/status real en profiles. Ningún rol enviado por el cliente concede permisos. Las tablas financieras tienen RLS y permisos directos revocados a anon/authenticated. Las funciones financieras son SECURITY INVOKER y solo ejecutables por service_role. El estudiante recibe únicamente su progreso, cuentas propias y el ranking reducido a alias consentido, porcentaje y premio. Las referencias internas de aprobación no se entregan a estudiantes.
 
-Realtime publica únicamente una señal de actualización sin datos financieros; los clientes vuelven a consultar el endpoint autenticado. Las credenciales de Axi no aparecen en el navegador ni en Supabase. Los informes contienen datos personales y financieros; mantener el archivo original en el almacenamiento seguro de la academia. No se publica el contenido del Excel en GitHub.
+Realtime publica únicamente una señal de actualización sin datos financieros; los clientes vuelven a consultar el endpoint autenticado. Las credenciales de Axi permanecen en su sesión del navegador dentro de la VPS; no se exportan al conector ni a Supabase. Los informes contienen datos personales y financieros; mantener el archivo original en el almacenamiento seguro de la academia. No se publica el contenido del Excel en GitHub.
 
 La equivalencia $1 = 1% permite inferir comisiones, aunque no se presenten importes de comisión al estudiante; esto debe figurar en el consentimiento/reglas.
 

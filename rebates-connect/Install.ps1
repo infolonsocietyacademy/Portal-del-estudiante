@@ -11,6 +11,11 @@ if ($python -match '\\Users\\') { throw 'La tarea SYSTEM requiere Python instala
 Get-ScheduledTask -TaskName 'OLFX Rebates Connect' -ErrorAction SilentlyContinue | Stop-ScheduledTask
 $agentPath = Join-Path $target 'olfx_rebates_connect.py'
 Copy-Item (Join-Path $PSScriptRoot 'olfx_rebates_connect.py') $agentPath -Force
+Copy-Item (Join-Path $PSScriptRoot 'browser_bridge.py') (Join-Path $target 'browser_bridge.py') -Force
+Copy-Item (Join-Path $PSScriptRoot 'portal-public.json') (Join-Path $target 'portal-public.json') -Force
+$extensionTarget = Join-Path $target 'browser-extension'
+New-Item -ItemType Directory -Force -Path $extensionTarget | Out-Null
+Copy-Item (Join-Path $PSScriptRoot 'browser-extension/*') $extensionTarget -Force
 & $python $agentPath --setup
 if ($LASTEXITCODE -ne 0) { throw 'La configuración no se completó; no se instaló la tarea.' }
 $pythonw = Join-Path (Split-Path $python) 'pythonw.exe'
@@ -20,4 +25,7 @@ $trigger = New-ScheduledTaskTrigger -AtStartup
 $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew -StartWhenAvailable
 Register-ScheduledTask -TaskName 'OLFX Rebates Connect' -Action $action -Trigger $trigger -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null
 Start-ScheduledTask -TaskName 'OLFX Rebates Connect'
-Write-Host 'OLFX Rebates Connect instalado. Revisa el último contacto en Gestionar Challenge.'
+Write-Host 'Servicio instalado. Carga la extensión en Edge o Chrome desde esta carpeta:'
+Write-Host $extensionTarget
+Start-Process explorer.exe $extensionTarget
+Write-Host 'En edge://extensions activa Modo desarrollador > Cargar desempaquetada > selecciona esa carpeta. Luego recarga Axi en la VPS.'

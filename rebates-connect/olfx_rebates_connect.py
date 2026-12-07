@@ -1,10 +1,12 @@
-"""Independent Windows agent. No Axi scraping, MT5 access or trading execution."""
+"""Independent Windows agent. Browser retains Axi session; no trading execution."""
 from __future__ import annotations
 import ctypes
 from ctypes import wintypes
 import getpass
+from datetime import datetime, timedelta, timezone
+import secrets
+import browser_bridge
 import hashlib
-import importlib.util
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -103,37 +105,40 @@ class Agent:
 
     def cycle(self):
         # Admin response is read transiently; only the connector settings are needed.
-        settings = self.call('connector_state')['connector']
+        connector_state = self.call('connector_state')
+        settings = connector_state['connector']
         self.call('heartbeat', status='waiting_excel' if settings['mode']=='excel' else 'checking_authorized_adapter')
         if settings['mode'] != 'axi_authorized' or len(settings['authorization_reference'].strip()) < 10:
+            browser_bridge.cancel(ROOT)
             return
         self.drain()
-        adapter_path = ROOT / 'axi_authorized_adapter.py'
-        if not adapter_path.is_file():
-            self.call('heartbeat', status='adapter_pending', error='Falta implementar el adaptador del método oficialmente autorizado por Axi.')
+        local = json.loads(protect((ROOT / 'local-bridge.dpapi').read_bytes(), True))
+        if not local.get('source_timezone'):
+            self.call('heartbeat',status='waiting_source_timezone',error='Confirma la zona UTC de Closed Time con Axi y ejecuta CONFIGURAR_ZONA.cmd.')
             return
-        spec = importlib.util.spec_from_file_location('axi_authorized_adapter', adapter_path)
-        adapter = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(adapter)
-        # The adapter must retrieve ALL pages and backfill closed trades settled later.
-        # No guessed endpoints, copied sessions, CAPTCHA bypass or passwords in the portal.
-        batches = adapter.fetch_settled_batches()
-        for batch in batches:
-            if batch.get('source') != 'axi_authorized' or batch.get('confirm_settled') is not True or batch.get('confirm_usd') is not True:
-                raise RuntimeError('El adaptador no confirmó origen Settled y moneda USD')
-            batch['action'] = 'import'
-            canonical = json.dumps(batch, sort_keys=True, separators=(',', ':'))
-            digest = hashlib.sha256(canonical.encode()).hexdigest()
-            batch['file_hash'] = digest
-            self.store.execute('insert or ignore into outbox(hash,payload) values(?,?)', (digest, json.dumps(batch)))
+        for job_id, rows in browser_bridge.completed(ROOT):
+            for offset in range(0, len(rows), 5000):
+                batch = {'action':'import','source':'axi_authorized','confirm_settled':True,'confirm_usd':True,'file_name':'Axi Settled · browser sync','source_timezone':local['source_timezone'],'rows':rows[offset:offset+5000]}
+                digest = hashlib.sha256(json.dumps(batch,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+                batch['file_hash'] = digest
+                self.store.execute('insert or ignore into outbox(hash,payload) values(?,?)',(digest,json.dumps(batch)))
             self.store.commit()
+            browser_bridge.acknowledge(ROOT, job_id)
         self.drain()
-        self.call('heartbeat', status='synchronized')
+        today = datetime.now(timezone(timedelta(hours=-4))).date()
+        starts = [datetime.fromisoformat(w['starts_at'].replace('Z','+00:00')).date() for w in connector_state.get('windows',[])]
+        if not starts:
+            self.call('heartbeat',status='waiting_competition')
+            return
+        begin = min(min(starts),today)-timedelta(days=1)
+        browser_bridge.schedule(ROOT,{'from_date':begin.strftime('%d/%m/%Y'),'to_date':(today+timedelta(days=1)).strftime('%d/%m/%Y'),'source_timezone':local['source_timezone']})
+        state, error = browser_bridge.state(ROOT)
+        self.call('heartbeat',status='axi_'+error if error else ('waiting_browser' if state in ('pending','running') else 'synchronized'),error='La sesión de Axi requiere atención en el navegador de la VPS.' if error=='session_expired' else ('La consulta Axi requiere revisión: '+error if error else None))
 
 
 def setup():
     ROOT.mkdir(parents=True, exist_ok=True)
-    public_key = input('Clave pública anon/publishable del proyecto (NO service_role): ').strip()
+    public_key = json.loads((ROOT / 'portal-public.json').read_text(encoding='utf-8'))['public_key']
     email = input('Email de una cuenta administrativa dedicada del portal: ').strip()
     password = getpass.getpass('Contraseña (no se guardará): ')
     result = request('/auth/v1/token?grant_type=password', {'email':email,'password':password}, public_key)
@@ -141,10 +146,37 @@ def setup():
     request('/functions/v1/olfx-challenge', {'action':'heartbeat','status':'installed'}, public_key, result['access_token'])
     vault = {'public_key':public_key,'refresh_token':result['refresh_token']}
     (ROOT / 'session.dpapi').write_bytes(protect(json.dumps(vault).encode()))
-    print('Credencial protegida. La contraseña no se guardó.')
+    source_timezone = input('Zona UTC confirmada de Closed Time (ej. +02:00; Enter si aún no la sabes): ').strip()
+    import re
+    if source_timezone and not re.fullmatch(r'[+-](?:0[0-9]|1[0-4]):[0-5][0-9]',source_timezone):
+        raise ValueError('Debes confirmar la zona de Closed Time con Axi.')
+    if input('¿Confirmaste que RebateAmount es USD? Escribe USD: ').strip().upper() != 'USD':
+        raise ValueError('Solo se admite USD confirmado')
+    local = {'token':secrets.token_urlsafe(32),'source_timezone':source_timezone}
+    (ROOT / 'local-bridge.dpapi').write_bytes(protect(json.dumps(local).encode()))
+    extension = ROOT / 'browser-extension'
+    extension.mkdir(exist_ok=True)
+    (extension / 'bridge-config.js').write_text('const OLFX_BRIDGE_TOKEN = '+json.dumps(local['token'])+';\n',encoding='utf-8')
+    print('Sesión del portal cifrada. La contraseña no se guardó. Configuración local del navegador preparada.')
+
+
+def configure_timezone():
+    import re
+    path=ROOT / 'local-bridge.dpapi'
+    local=json.loads(protect(path.read_bytes(),True))
+    value=input('Zona UTC confirmada de Closed Time (ej. +02:00): ').strip()
+    if not re.fullmatch(r'[+-](?:0[0-9]|1[0-4]):[0-5][0-9]',value):
+        raise ValueError('Zona inválida')
+    browser_bridge.cancel(ROOT)
+    local['source_timezone']=value
+    path.write_bytes(protect(json.dumps(local).encode()))
+    print('Zona guardada. No se han modificado operaciones ya importadas.')
 
 
 def main():
+    if '--timezone' in sys.argv:
+        configure_timezone()
+        return
     if '--setup' in sys.argv:
         setup()
         return
@@ -157,8 +189,12 @@ def main():
     kernel.CreateMutexW.restype = wintypes.HANDLE
     kernel.CloseHandle.argtypes = [wintypes.HANDLE]
     mutex = kernel.CreateMutexW(None, False, 'Global\\OLFXRebatesConnect')
+    if not mutex:
+        raise ctypes.WinError(ctypes.get_last_error())
     if ctypes.get_last_error() == 183:
         return
+    local = json.loads(protect((ROOT / 'local-bridge.dpapi').read_bytes(), True))
+    bridge_server = browser_bridge.start(ROOT, local['token'])
     agent = None
     failures = 0
     try:
@@ -179,8 +215,10 @@ def main():
                         pass
             # Five-minute polling; failures retry with bounded exponential backoff.
             delay = min(300, 15 * 2 ** min(failures, 5)) if failures else INTERVAL
-            time.sleep(max(5, delay - (time.monotonic()-started)))
+            browser_bridge.WAKE.wait(max(5, delay - (time.monotonic()-started)))
+            browser_bridge.WAKE.clear()
     finally:
+        bridge_server.shutdown()
         kernel.CloseHandle(mutex)
 
 if __name__ == '__main__':

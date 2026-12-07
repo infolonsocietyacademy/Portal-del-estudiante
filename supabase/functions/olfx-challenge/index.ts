@@ -24,7 +24,7 @@ Deno.serve(async req=>{
   const body=await req.json(), action=body.action;
   const adminActions=['admin','save','verify','exclude','import','payment','sync','connector','heartbeat','connector_state'];
   if(adminActions.includes(action)&&!admin)return reply({error:'Solo administración'},403);
-  if(action==='connector_state')return reply({connector:await checked(table('connector').select('*').eq('id',1).single())});
+  if(action==='connector_state')return reply({connector:await checked(table('connector').select('*').eq('id',1).single()),windows:await checked(db.from('olfx_challenges').select('starts_at,ends_at').order('starts_at',{ascending:true}).limit(100))});
   if(['dashboard','admin'].includes(action)){
    let comps=await checked(db.from('olfx_challenges').select('*').order('starts_at',{ascending:false}));
    if(!admin)comps=comps.filter((c:any)=>c.active).map(({approval_reference,...c}:any)=>c);
