@@ -1,24 +1,27 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { webcrypto } from "node:crypto";
 import { normalizeInvitationCode, createInvitationCode, readInvitationCode, buildInvitationLink } from "../referrals/referral-core.mjs";
 
-test("normalizes a valid code and rejects ambiguous or malformed codes", () => {
-  assert.equal(normalizeInvitationCode(" olfx-n7k4p2 "), "OLFX-N7K4P2");
-  for (const value of [null, 42, "", "OLFX-I7K4P2", "OLFX-O7K4P2", "OLFX-N7K4P2!", "OLFX-123456"])
+test("normalizes a valid name code and rejects malformed codes", () => {
+  assert.equal(normalizeInvitationCode(" nolo "), "NOLO");
+  for (const value of [null, 42, "", "A", "123456", "NOLO!", "ANA--MARIA", "-NOLO", "NOLO-"])
     assert.equal(normalizeInvitationCode(value), null);
 });
-test("secure generator produces canonical codes", () => {
-  for (let i = 0; i < 100; i++) {
-    const code = createInvitationCode(webcrypto);
-    assert.equal(normalizeInvitationCode(code), code);
-  }
+test("generates memorable name codes and collision candidates", () => {
+  assert.equal(createInvitationCode("Nolo"), "NOLO");
+  assert.equal(createInvitationCode("María José"), "MARIA-JOSE");
+  assert.equal(createInvitationCode("Erick Delgado"), "ERICK-DELGADO");
+  assert.equal(createInvitationCode("Nolo", 2), "NOLO-2");
+  assert.equal(createInvitationCode("Nolo", 3), "NOLO-3");
+  assert.equal(normalizeInvitationCode(createInvitationCode("A".repeat(100), 22)), "A".repeat(37) + "-22");
+  assert.throws(() => createInvitationCode("!!!"));
+  assert.throws(() => createInvitationCode("Nolo", 0));
 });
 test("share links preserve portal parameters and replace an existing ref", () => {
-  const link = buildInvitationLink("https://portal.example/?lang=es&ref=old", "olfx-n7k4p2");
-  assert.equal(readInvitationCode(link), "OLFX-N7K4P2");
+  const link = buildInvitationLink("https://portal.example/?lang=es&ref=old", "nolo");
+  assert.equal(readInvitationCode(link), "NOLO");
   assert.equal(new URL(link).searchParams.get("lang"), "es");
-  assert.equal(readInvitationCode("https://portal.example/?ref=OLFX-N7K4P2&ref=OLFX-AAAAAA"), null);
-  assert.throws(() => buildInvitationLink("http://portal.example", "OLFX-N7K4P2"));
-  assert.throws(() => buildInvitationLink("https://portal.example", "bad"));
+  assert.equal(readInvitationCode("https://portal.example/?ref=NOLO&ref=MARIA"), null);
+  assert.throws(() => buildInvitationLink("http://portal.example", "NOLO"));
+  assert.throws(() => buildInvitationLink("https://portal.example", "bad!"));
 });
