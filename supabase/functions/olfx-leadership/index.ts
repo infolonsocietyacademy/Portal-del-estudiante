@@ -48,6 +48,12 @@ Deno.serve(async(req:Request)=>{
    await rpc("olfx_leadership_save_group",{p_actor:user.id,p_leader:action==="create"?body.leader_id:null,p_name:action==="create"?body.name.trim():null,p_parent:parent,p_group:action==="assign"?body.group_id:null});
    return send({ok:true});
   }
+  if(action==="get_launch_calendar"){
+   if(!admin)return send({error:"Solo administración."},403);
+   const calendar=(await db("olfx_leadership_launch_calendar?id=eq.1&select=from_date,to_date"))[0];
+   if(!calendar)return send({error:"Calendario no configurado."},404);
+   return send({launch_calendar:{from:calendar.from_date,to:calendar.to_date}});
+  }
   if(action==="launch_calendar"){
    if(!admin)return send({error:"Solo administración."},403);
    if(typeof body.from!=="string"||typeof body.to!=="string"||!/^2026-\d{2}-\d{2}$/.test(body.from)||!/^2026-\d{2}-\d{2}$/.test(body.to)||body.from>body.to)return send({error:"Selecciona fechas válidas de 2026."},400);
