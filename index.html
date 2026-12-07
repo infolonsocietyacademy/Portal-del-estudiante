@@ -469,6 +469,7 @@ window.addEventListener("load", () => {
           <div class="field"><label for="signupName">Nombre completo</label><input id="signupName" type="text" placeholder="Tu nombre y apellido" autocomplete="name"></div>
           <div class="field"><label for="signupEmail">Correo electrónico</label><input id="signupEmail" type="email" placeholder="correo@ejemplo.com" autocomplete="email"></div>
           <div class="field"><label for="signupEmailConfirm">Confirma tu correo</label><input id="signupEmailConfirm" type="email" placeholder="Repite tu correo" autocomplete="email"><div id="emailVerifyStatus" class="emailStatus neutral">Verifica que tu correo esté escrito correctamente.</div><button type="button" class="btn secondary full verifyBtn" onclick="verifySignupEmail()">Comprobar correo</button></div>
+          <div class="field"><label for="signupReferralCode">Código de invitación (opcional)</label><input id="signupReferralCode" type="text" placeholder="carlos@olfx" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false"><small>Si alguien te invitó, introduce su código personal.</small></div>
           <div class="signupHoney" aria-hidden="true"><label for="signupWebsite">Sitio web</label><input type="text" id="signupWebsite" tabindex="-1" autocomplete="off"></div>
           <section class="olfxSignupLicense" aria-labelledby="olfxSignupLicenseTitle">
   <div class="olfxLicenseTop"><span class="olfxLicenseIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><small>OLFX MEMBERSHIP</small><h3 id="olfxSignupLicenseTitle">Licencia VIP</h3></div><span class="olfxLicenseState">Pendiente</span></div>
@@ -1714,6 +1715,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
         <div id="adminRequestsList" class="adminRequestsList" aria-live="polite" aria-relevant="additions text">
           <p class="adminRequestEmpty">Consultando solicitudes de inscripción…</p>
         </div>
+        <div class="adminRequestNotice"><h4>OLFX Referral Network · Referidos</h4><p>Consulta quién invitó a cada solicitante y su estado. Aprobado no significa pago confirmado.</p><button type="button" class="adminSmallButton" id="olfxReferralRefresh">Actualizar referidos</button><div id="olfxReferralReport" aria-live="polite"></div><button type="button" class="adminSmallButton" id="olfxReferralMore" hidden>Ver más</button></div>
         <p id="adminRequestsFeedback" class="adminActionFeedback" role="status" aria-live="polite" hidden></p>
       </section>
       <section id="olonRankingAdmin" class="adminWorkspaceCard olonRankingAdmin" aria-labelledby="olonRankingAdminTitle">
@@ -1885,6 +1887,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
   </header>
   <form id="profileForm">
     <label class="field">Nombre visible<input name="display_name" type="text" maxlength="120" autocomplete="nickname" aria-describedby="profileNameHint"></label>
+    <div class="field"><label for="olfxOwnReferral">Mi código de invitación</label><input id="olfxOwnReferral" readonly placeholder="Consultando…"><button type="button" class="btn secondary" id="olfxCopyReferral">Copiar código</button><small id="olfxOwnReferralStatus" role="status"></small></div>
     <small id="profileNameHint">Aparece en tu perfil del Portal del Trader.</small>
     <div class="profilePhotoFields">
       <div class="profilePhotoField">
@@ -1978,14 +1981,14 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./trading-calendar-model.js?v=20261128-v2-calendar-1" defer></script>
 <script src="./trading-calendar.js?v=20261128-v2-calendar-1" defer></script>
 <script src="./history-range.js?v=20261205-quick-periods-1" defer></script>
-<script src="./script.js?v=20261205-loader-blue-1" defer></script>
+<script src="./script.js?v=20261207-referral-1" defer></script>
 <script src="./olfx-games-lobby.js?v=4.5" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
 <script src="./appearance.js?v=20261203-olfx-1" defer></script>
 <script src="./trade-history.js?v=20261130-range-1" defer></script>
 
 
-<script src="./profile-settings.js?v=20261109-billboard-cover-1" defer></script>
+<script src="./profile-settings.js?v=20261207-referral-1" defer></script>
 <script src="./student-records.js?v=20261108-auto-ranking-2" defer></script>
 <script src="./trader-analytics.js?v=20261130-range-1" defer></script>
 <script src="./market-tape.js?v=20261205-visible-1" defer></script>
@@ -2001,7 +2004,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <link rel="stylesheet" href="./olon-myfxbook.css?v=20261111-1">
 <script src="./olon-myfxbook.js?v=20261111-1" defer></script>
 <script src="./admin-performance.js?v=20261115-real-trader-ranking-2" defer></script>
-<script src="./admin-registration.js?v=20261118-vip-active-2" defer></script><script src="./license-ui.js?v=20261118-vip-active-2" defer></script>
+<script src="./admin-registration.js?v=20261207-referral-1" defer></script><script src="./license-ui.js?v=20261118-vip-active-2" defer></script>
 <script src="./password-settings.js?v=20261107-security-hardening" defer></script>
 
 <script>

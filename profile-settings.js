@@ -90,6 +90,27 @@
     return state.loading;
   }
 
+  const ownCode=byId("olfxOwnReferral"), ownStatus=byId("olfxOwnReferralStatus");
+  let codeRequest=0;
+  async function loadOwnReferral(){
+    const seq=++codeRequest;
+    if(!ownCode)return;
+    ownCode.value="";ownStatus.textContent="";
+    const owner=currentUser?.id;
+    if(!owner||currentUser.role!=="student"){ownCode.placeholder="Solo estudiantes";return;}
+    try{
+      const {data,error}=await supabaseClient.from("olfx_referral_codes").select("code").eq("student_id",owner).maybeSingle();
+      if(seq!==codeRequest||currentUser?.id!==owner)return;
+      if(error)throw error;
+      ownCode.value=data?.code||"";
+      ownCode.placeholder=data?.code?"":"No disponible";
+    }catch{if(seq===codeRequest)ownStatus.textContent="No se pudo consultar el código.";}
+  }
+  byId("olfxCopyReferral")?.addEventListener("click",async()=>{
+    if(!ownCode?.value)return;
+    try{await navigator.clipboard.writeText(ownCode.value);ownStatus.textContent="Código copiado.";}
+    catch{ownCode.select();ownStatus.textContent="Copia el código seleccionado.";}
+  });
   function start(){
     if(!currentUser) return;
     if(currentUser.id === account?.owner){
@@ -120,6 +141,7 @@
   }
 
   function clear(){
+    ++codeRequest;if(ownCode)ownCode.value="";if(ownStatus)ownStatus.textContent="";
     if(dialog.open) dialog.close();
     resetDraft();
     account = null;
@@ -149,6 +171,7 @@
     photos.forEach(photo => renderDraftPhoto(editing,photo));
     note("Cargando tu perfil…");
     dialog.showModal();
+    void loadOwnReferral();
     try{
       await reload(state);
       if(draft !== editing || account !== state || !dialog.open) return;

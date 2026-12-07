@@ -190,6 +190,7 @@ async function refresh(){
   const result=await call("list");
   last=Array.isArray(result.requests)?result.requests:[];
   render();
+  if(!$("olfxReferralReport")?.childNodes.length)void loadReferrals();
  }catch(e){status("No fue posible consultar las solicitudes: "+String(e.message||e),true);}
  finally{loading=false;}
 }
@@ -258,7 +259,29 @@ function go(){
  if(!window.olonAdminSections?.open?.("adminRequestsBlock"))target.scrollIntoView({behavior:"smooth",block:"start"});
  void refresh();
 }
+let referralOffset=0,referralBusy=false;
+async function loadReferrals(reset=true){
+ if(!isAdmin()||referralBusy)return;
+ const report=$("olfxReferralReport"),more=$("olfxReferralMore");
+ if(!report||!more)return;
+ referralBusy=true;more.disabled=true;
+ if(reset){referralOffset=0;report.replaceChildren();}
+ try{
+  const data=await call("referrals",{offset:referralOffset});
+  if(!isAdmin())return;
+  for(const r of data.requests||[]){
+   const row=document.createElement("p");
+   row.textContent=(r.referrer_name||"—")+" ("+r.referral_code+") → "+r.full_name+" · "+({pending:"Pendiente",processed:"Aprobado",rejected:"Rechazado"}[r.status]||r.status)+" · "+date(r.created_at);
+   report.append(row);
+  }
+  if(!report.childNodes.length)report.textContent="No hay referidos registrados.";
+  more.hidden=data.next==null;referralOffset=data.next??0;
+ }catch(e){report.textContent="No se pudo consultar los referidos: "+e.message;more.hidden=true;}
+ finally{referralBusy=false;more.disabled=false;}
+}
 function install(){
+ $("olfxReferralRefresh")?.addEventListener("click",()=>void loadReferrals());
+ $("olfxReferralMore")?.addEventListener("click",()=>void loadReferrals(false));
  const section=$("admin");
  if(!section)return;
  const observer=new MutationObserver(()=>{if(!section.classList.contains("hidden")&&isAdmin())void refresh();});

@@ -2135,7 +2135,7 @@ document.addEventListener("DOMContentLoaded", function(){
       const response=await fetch(SUPABASE_URL+"/functions/v1/registration-gateway",{
         method:"POST",
         headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY},
-        body:JSON.stringify({action:"apply",name,email,website})
+        body:JSON.stringify({action:"apply",name,email,website,referral_code:String($auth("signupReferralCode")?.value||"").trim().toLowerCase()})
       });
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.error||"No se pudo enviar la solicitud.");
