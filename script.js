@@ -811,7 +811,7 @@ function logout(){
   document.getElementById("auth").classList.remove("hidden");
 }
 function showPage(id,btn){
-  if(id === 'copyTradePage'){window.location.assign('./copy-trade.html');return;}
+  if(id === 'copyTradePage'){if(!currentUser||isAdminUser(currentUser))return;window.location.assign('./copy-trade.html');return;}
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   const targetPage = document.getElementById(id);
   if(targetPage) targetPage.classList.remove("hidden");
@@ -1447,7 +1447,7 @@ function showWelcome(user){
   }
   function statusOf(u){ return clean(u?.status).toLowerCase() || 'active'; }
   function activatePage(id){
-    if(id === 'copyTradePage'){window.location.assign('./copy-trade.html');return;}
+    if(id === 'copyTradePage'){if(!currentUser||isAdminUser(currentUser))return;window.location.assign('./copy-trade.html');return;}
     document.querySelectorAll('.page').forEach(p=>{p.classList.add('hidden'); p.classList.remove('forceActive'); p.style.display='none';});
     const page = el(id);
     if(page){ page.classList.remove('hidden'); page.classList.add('forceActive'); page.style.display='block'; }
@@ -1577,7 +1577,7 @@ function showWelcome(user){
   };
 
   window.showPage = function(id, btn){
-    if(id === 'copyTradePage'){window.location.assign('./copy-trade.html');return;}
+    if(id === 'copyTradePage'){if(!currentUser||isAdminUser(currentUser))return;window.location.assign('./copy-trade.html');return;}
     try{
       const page = $(id);
       if(!page){
