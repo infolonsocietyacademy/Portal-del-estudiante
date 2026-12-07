@@ -5,16 +5,18 @@
  if(!page||!portal||!panel||!frame)return;
  let selected=false,opened=false,lastHeight=0;
  const requested=new URLSearchParams(location.search).get('market')==='charts';
- const allowed=()=>window.olfxMarketAccess?.allowed()===true;
+ const isAdmin=()=>portal.classList.contains('admin-mode');
+ const allowed=()=>!isAdmin()&&window.olfxMarketAccess?.allowed()===true;
  function stop(){if(frame.hasAttribute('src'))frame.removeAttribute('src');lastHeight=0;frame.style.removeProperty('height');panel.classList.remove('chartsExpanded');document.body.classList.remove('chartsPortalFullscreen');}
  function sync(){
+  if(isAdmin()&&selected){selected=false;document.querySelector('[data-gex-view="levels"]')?.click();}
   const visible=selected&&allowed()&&!portal.classList.contains('hidden')&&!page.classList.contains('hidden');
   panel.hidden=!visible;
   if(!visible){stop();return;}
-  if(!frame.hasAttribute('src'))frame.src='./charts.html?embedded=1'+(location.hash==='#charts-admin'?'#admin':'');
+  if(!frame.hasAttribute('src'))frame.src='./charts.html?embedded=1';
  }
  function openRequested(){
-  if(!requested||opened||portal.classList.contains('hidden')||typeof window.showPage!=='function')return;
+  if(!requested||opened||isAdmin()||portal.classList.contains('hidden')||typeof window.showPage!=='function')return;
   opened=true;window.showPage(page.id,document.querySelector('[data-page="propTraderzPage"]'));
   document.querySelector('[data-gex-view="charts"]')?.click();
  }
