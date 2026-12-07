@@ -674,7 +674,7 @@ window.addEventListener("load", () => {
 
     <section id="olLeadershipPage" class="page hidden olLeadPage" aria-label="Mi grupo">
       <header class="card"><h2>OLFX Leadership Program</h2><p>Tu grupo, tu identidad, tu liderazgo.</p><button id="olLeadershipRefresh" class="btn secondary" type="button">Actualizar progreso</button><p id="olLeadershipStatus" role="status"></p></header>
-      <div id="olLeadershipCards" class="olLeadCards"></div>
+      <section class="card"><div id="olLeadershipMembership"></div><form id="olLeadershipJoin" class="olLeadForm" hidden aria-label="Unirme a un grupo"><label>Código de invitación del líder<input id="olLeadershipJoinCode" required maxlength="65" placeholder="nombre@olfx" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button type="submit" class="btn">Unirme al grupo</button></form></section><div id="olLeadershipCards" class="olLeadCards"></div>
     </section>
     <section id="dashboard" class="page">
       <div id="olLeadershipWelcome" class="studentOnly" hidden></div>
@@ -1992,8 +1992,8 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./admin-workspace.js?v=20261203-copy-access-1-20261204-gex-matrix-1" defer></script>
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./admin-shell.js?v=20261207-leadership-1" defer></script>
-<link rel="stylesheet" href="./leadership/leadership.css?v=1">
-<script src="./leadership/leadership.js?v=2" defer></script>
+<link rel="stylesheet" href="./leadership/leadership.css?v=2">
+<script src="./leadership/leadership.js?v=3" defer></script>
 <script src="./admin-billing.js?v=20261110-student-billing-nav-1" defer></script>
 <script src="./admin-rebates.js?v=20261111-axi-exact-precision-4" defer></script>
 <script src="./leaderboard.js?v=20261118-positive-period-top3-1" defer></script>
