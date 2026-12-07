@@ -1697,6 +1697,18 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
       </section>
       <section class="adminWorkspaceCard olLeadPage" id="olLeadershipAdminBlock" aria-labelledby="olLeadershipAdminTitle">
         <header><h3 id="olLeadershipAdminTitle">OLFX Leadership Management</h3><p>Crea un grupo y selecciona su líder. Los referidos aprobados, licencias y porcentajes de Volumen y Rebates se calculan automáticamente según el calendario. La asignación de subgrupos concede acceso de mentoría; no altera el origen de los referidos.</p></header>
+        <section id="olLeadershipLaunchCalendar" class="card" aria-labelledby="olLeadershipCalendarTitle">
+          <h3 id="olLeadershipCalendarTitle">Calendario general · Inicio 2026</h3>
+          <p>Período inicial para todos los grupos, separado de la clasificación de 2027.</p>
+          <form id="olLeadershipLaunchForm" class="olLeadForm">
+            <label>Desde<input id="olLeadershipLaunchFrom" type="date" min="2026-01-01" max="2026-12-31" value="2026-12-07" required disabled></label>
+            <label>Hasta (inclusive)<input id="olLeadershipLaunchTo" type="date" min="2026-01-01" max="2026-12-31" value="2026-12-31" required disabled></label>
+            <button id="olLeadershipLaunchSave" class="btn" type="submit" disabled>Guardar calendario general</button>
+          </form>
+          <button id="olLeadershipLaunchReload" class="btn secondary" type="button">Consultar calendario guardado</button>
+          <p id="olLeadershipLaunchFeedback" role="status">Fechas iniciales. Consultando configuración guardada…</p>
+          <p>2027: Rising 1 ene–31 mar · Elite 1 abr–30 jun · Master 1 jul–30 sep.</p>
+        </section>
         <form id="olLeadershipForm" class="olLeadForm">
           <label>Nombre del grupo<input id="olLeadershipName" required minlength="3" maxlength="80" placeholder="Ej. Titanes Trading"></label>
           <label>Líder<select id="olLeadershipLeader" required><option value="">Selecciona estudiante</option></select></label>
@@ -1704,7 +1716,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
           <button type="submit" class="btn">Crear grupo</button>
         </form>
         <button id="olLeadershipAdminRefresh" class="btn secondary" type="button">Actualizar</button>
-        <p id="olLeadershipAdminStatus" role="status"></p><section id="olLeadershipLaunchCalendar" class="card"></section><section id="olLeadershipRebateLinks" class="card"></section><div id="olLeadershipAdminCards" class="olLeadCards"></div>
+        <p id="olLeadershipAdminStatus" role="status"></p><section id="olLeadershipRebateLinks" class="card"></section><div id="olLeadershipAdminCards" class="olLeadCards"></div>
       </section>
       <section class="adminWorkspaceCard" id="olfxReferralAdminBlock" aria-labelledby="olfxReferralAdminTitle">
         <div class="adminWorkspaceCardHead"><div><span class="adminSectionEyebrow">OLFX / RED DE INVITACIONES</span><h4 id="olfxReferralAdminTitle">Directorio de referidos</h4><p>Todos los estudiantes, sus códigos y los nombres de las personas que invitaron. Una solicitud aprobada no confirma un pago.</p></div><button type="button" class="adminSmallButton" id="olfxReferralRefresh">Actualizar</button></div>
@@ -1993,7 +2005,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./admin-shell.js?v=20261207-leadership-1" defer></script>
 <link rel="stylesheet" href="./leadership/leadership.css?v=2">
-<script src="./leadership/leadership.js?v=4" defer></script>
+<script src="./leadership/leadership.js?v=5" defer></script>
 <script src="./admin-billing.js?v=20261110-student-billing-nav-1" defer></script>
 <script src="./admin-rebates.js?v=20261111-axi-exact-precision-4" defer></script>
 <script src="./leaderboard.js?v=20261118-positive-period-top3-1" defer></script>
