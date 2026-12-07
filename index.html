@@ -563,7 +563,6 @@ window.addEventListener("load", () => {
       <button type="button" class="portalNavLink terminalPrimaryLink adminNav hidden" data-page="olonOwnAdminPage" onclick="showPage('olonOwnAdminPage',this)" aria-label="OLFX CONNECT"><span class="portalNavText">OLFX CONNECT · MT5</span></button>
       <button type="button" class="portalNavLink terminalPrimaryLink adminNav hidden" data-page="admin" onclick="showPage('admin',this)" aria-label="Centro administrativo"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M9 15h6M12 15v3"/></svg></span><span class="portalNavText">Centro administrativo</span></button>
       <button type="button" class="portalNavLink terminalPrimaryLink adminNav hidden" data-page="academyAdminClassesPage" onclick="showPage('academyAdminClassesPage',this)" aria-label="Gestionar clases"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h8"/></svg></span><span class="portalNavText">Gestionar clases</span></button>
-      <button type="button" class="portalNavLink terminalPrimaryLink adminNav hidden" data-page="academyAdminVipPage" onclick="showPage('academyAdminVipPage',this)" aria-label="Comprobantes VIP"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></span><span class="portalNavText">Comprobantes VIP</span></button>
       <button type="button" class="portalNavLink terminalPrimaryLink adminNav hidden" data-page="adminChat" onclick="showPage('adminChat',this)" aria-label="Mensajes"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-5-1.5L3 21l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 12h8M8 15h5"/></svg></span><span class="portalNavText">Mensajes</span><span id="adminChatBadge" class="adminUnread portalNavUnread" style="display:none">0</span></button>
 
 
@@ -618,7 +617,6 @@ window.addEventListener("load", () => {
       <button type="button" class="portalDockLink studentNav" data-dock-page="comparacion"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-6h4v6M10 20V9h4v11M16 20V4h4v16"/></svg></span><span class="portalDockLabel">Resultados</span></button>
       <button type="button" class="portalDockLink adminNav hidden" data-dock-page="admin"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="portalDockLabel">Centro</span></button>
       <button type="button" class="portalDockLink adminNav hidden" data-dock-page="academyAdminClassesPage"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span><span class="portalDockLabel">Clases</span></button>
-      <button type="button" class="portalDockLink adminNav hidden" data-dock-page="academyAdminVipPage"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></span><span class="portalDockLabel">VIP</span></button>
       <button type="button" class="portalDockLink adminNav hidden" data-dock-page="adminChat"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-5-1.5L3 21l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 10h8M8 14h5"/></svg></span><span class="portalDockLabel">Mensajes</span><span class="portalDockBadge" data-dock-badge="messages" aria-hidden="true" hidden></span></button>
       <button id="portalMoreToggle" type="button" class="portalDockLink" aria-label="Herramientas" aria-controls="sidebar" aria-haspopup="dialog" aria-expanded="false"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span class="portalDockLabel">Herramientas</span><svg class="terminalToolsChevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
       <div class="terminalNavActions">
@@ -1391,7 +1389,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
         <div class="gexViewNav" role="group" aria-label="Vista de Market Data">
           <button type="button" data-gex-view="levels" aria-pressed="true">Radar de niveles</button>
           <button type="button" data-gex-view="terminal" aria-pressed="false">GEX Terminal</button>
-          <button type="button" data-gex-view="charts" aria-pressed="false">OLFX Charts</button>
+          <button type="button" data-gex-view="charts" class="studentOnly" aria-pressed="false">OLFX Charts</button>
         </div>
         <div class="ptzControls">
           <button type="button" class="btn secondary" id="ptzReload">Actualizar datos</button>
@@ -1554,7 +1552,6 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
           <button type="button" onclick="olonAdmin.go('adminStudentsBlock')" class="adminCommandAction"><span>👥</span><strong>Estudiantes</strong><small>Accesos y pagos</small></button>
           <button type="button" onclick="olonRequests.go()" class="adminCommandAction"><span>✓</span><strong>Solicitudes</strong><small>Revisar pendientes</small></button>
           <button type="button" data-academy-page="academyAdminClassesPage" class="adminCommandAction"><span>▣</span><strong>Clases</strong><small>Programar y publicar</small></button>
-          <button type="button" data-academy-page="academyAdminVipPage" class="adminCommandAction"><span>◈</span><strong>Pagos VIP</strong><small>Comprobantes</small></button>
           <button type="button" onclick="olonAdmin.go('adminBillingBlock')" class="adminCommandAction"><span>▤</span><strong>Facturación</strong><small>Facturas y cuentas por cobrar</small></button>
           <button type="button" onclick="olonAdmin.go('adminRebatesBlock')" class="adminCommandAction"><span>⇧</span><strong>Rebates</strong><small>Subir Excel y acumular</small></button>
           <button type="button" onclick="olonAdmin.openChat()" class="adminCommandAction"><span>✉</span><strong>Mensajes</strong><small>Atender estudiantes</small></button>
@@ -1566,38 +1563,12 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
         <button type="button" onclick="olonRequests.go()">Solicitudes <span id="adminRequestsNavCount">0</span></button>
         <button type="button" onclick="olonAdmin.go('adminStudentsBlock')">Estudiantes</button>
         <button type="button" id="olonRankNav">🏆 TOP 3</button>
-        <button type="button" id="olonMyfxbookNav" onclick="document.getElementById('olonMyfxbookAdminBlock')?.scrollIntoView({behavior:'smooth',block:'start'})">Myfxbook (prueba)</button>
         <button type="button" data-academy-page="academyAdminClassesPage">Clases</button>
-        <button type="button" data-academy-page="academyAdminVipPage">Comprobantes VIP</button>
         <button type="button" onclick="olonAdmin.go('adminBillingBlock')">Facturación</button>
         <button type="button" onclick="olonAdmin.go('adminRebatesBlock')">Rebates / Excel</button>
         <button type="button" onclick="olonAdmin.openChat()">Mensajes <span id="adminNavUnread">0</span></button>
         <button type="button" onclick="document.getElementById('adminReminderBlock')?.scrollIntoView({behavior:'smooth',block:'start'})">Recordatorios</button>
       </nav>
-      <section class="adminWorkspaceCard olfx-myfxbook-panel" id="olonMyfxbookAdminBlock" aria-labelledby="olonMyfxbookTitle" hidden>
-        <div class="adminWorkspaceCardHead">
-          <div>
-            <span class="adminSectionEyebrow">OLFX / MYFXBOOK / PRUEBA PRIVADA</span>
-            <h3 id="olonMyfxbookTitle">Conexión Myfxbook — cuenta de prueba</h3>
-            <p>Consulta agregados de una cuenta autorizada sin instalar EA. Este módulo no publica resultados en TOP TRADER ni sustituye MetaApi todavía.</p>
-          </div>
-        </div>
-        <p class="olmy-note">Configura primero MYFXBOOK_EMAIL y MYFXBOOK_PASSWORD como Secrets de Supabase. No escribas contraseñas aquí. Solo enlaza cuentas pertenecientes a estudiantes que hayan autorizado esta prueba.</p>
-        <div class="olmy-actions">
-          <button id="olmyDiscover" class="btn secondary" type="button">Detectar cuentas Myfxbook</button>
-          <button id="olmyRefresh" class="btn secondary" type="button">Actualizar estado</button>
-        </div>
-        <p id="olmyStatus" role="status" aria-live="polite">Preparando la conexión de prueba…</p>
-        <div class="olmy-form">
-          <label for="olmyStudent">Estudiante autorizado</label>
-          <select id="olmyStudent"><option value="">Selecciona el estudiante</option></select>
-          <label for="olmyAccount">Cuenta del Myfxbook de la academia</label>
-          <select id="olmyAccount"><option value="">Primero detecta cuentas disponibles</option></select>
-          <label class="olmy-consent"><input id="olmyConsent" type="checkbox"> Confirmo que el estudiante autorizó enlazar su cuenta y usar sus métricas solo en esta prueba privada.</label>
-          <button id="olmyLink" type="button" class="btn secondary">Vincular cuenta de prueba</button>
-        </div>
-        <div id="olmyLinks" class="olmy-links"></div>
-      </section>
       <section class="adminWorkspaceCard olonRemindersAdmin" id="adminReminderBlock" aria-labelledby="olonReminderAdminTitle">
         <header class="olonReminderAdminHeader">
           <div><span>OLON / COMUNICACIONES</span><h4 id="olonReminderAdminTitle">Recordatorios para estudiantes</h4><p>Escribe un aviso y aparecerá en el portal de los estudiantes con membresía activa.</p></div>
@@ -1981,7 +1952,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./trading-calendar-model.js?v=20261128-v2-calendar-1" defer></script>
 <script src="./trading-calendar.js?v=20261128-v2-calendar-1" defer></script>
 <script src="./history-range.js?v=20261205-quick-periods-1" defer></script>
-<script src="./script.js?v=20261207-referral-1" defer></script>
+<script src="./script.js?v=20261207-student-tools" defer></script>
 <script src="./olfx-games-lobby.js?v=4.5" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
 <script src="./appearance.js?v=20261203-olfx-1" defer></script>
@@ -1997,12 +1968,10 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./academy-tools.js?v=20261115-student-menu-cleanup-1" defer></script>
 <script src="./admin-workspace.js?v=20261203-copy-access-1-20261204-gex-matrix-1" defer></script>
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
-<script src="./admin-shell.js?v=20261207-challenges" defer></script>
+<script src="./admin-shell.js?v=20261207-student-tools" defer></script>
 <script src="./admin-billing.js?v=20261110-student-billing-nav-1" defer></script>
 <script src="./admin-rebates.js?v=20261111-axi-exact-precision-4" defer></script>
 <script src="./leaderboard.js?v=20261118-positive-period-top3-1" defer></script>
-<link rel="stylesheet" href="./olon-myfxbook.css?v=20261111-1">
-<script src="./olon-myfxbook.js?v=20261111-1" defer></script>
 <script src="./admin-performance.js?v=20261115-real-trader-ranking-2" defer></script>
 <script src="./admin-registration.js?v=20261207-referral-1" defer></script><script src="./license-ui.js?v=20261118-vip-active-2" defer></script>
 <script src="./password-settings.js?v=20261107-security-hardening" defer></script>
@@ -2076,7 +2045,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./proptraderz.js?v=20261130-radar-1" defer></script>
 <script src="./olfx-gex-core.js?v=20261204-gex-matrix-1" defer></script>
 <script src="./olfx-gex-terminal.js?v=20261205-charts-tab-1" defer></script>
-<script src="./charts/portal.js?v=20261205-stable-1" defer></script>
+<script src="./charts/portal.js?v=20261207-student-tools" defer></script>
 <script src="./olon-own-connect.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./mt5-live.js?v=20261114-live-calendar-1" defer></script>
 <script src="./student-dashboard.js?v=20261130-range-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261205-portal-review-1" defer></script><script src="./portal-copy-layout.js?v=20261205-portal-review-1" defer></script><script id="olfx-institutional-motion-init">
