@@ -4,8 +4,8 @@ El servicio consulta el endpoint observado en el navegador: `POST https://partne
 
 ## Instalar una vez
 
-1. Descargar y extraer `OLFX_Rebates_Connect.zip` en la VPS. Tener Python 3.12 instalado para todos los usuarios.
-2. Ejecutar `INSTALAR.cmd` y aceptar la elevación de administrador. Si Windows bloquea el script por su política de ejecución, no cambies la política de toda la máquina: contacta al administrador para ejecutar o firmar `Install.ps1` conforme a su política.
+1. Descargar y extraer `OLFX_Rebates_Connect.zip` en la VPS. El instalador descarga Python privado desde python.org y verifica el SHA256 oficial; no requiere instalar Python para todos los usuarios ni altera el Python existente.
+2. Ejecutar `INSTALAR.cmd` y aceptar la elevación de administrador. El runtime queda en `C:\ProgramData\OLFXRebatesConnect\runtime\python-3.13.17`. Si Windows bloquea el script por su política de ejecución, no cambies la política de toda la máquina: contacta al administrador para ejecutar o firmar `Install.ps1` conforme a su política.
 3. Introducir **correo y contraseña de una cuenta administrativa dedicada de tu Portal del Trader**, no los de Axi. La contraseña se usa una vez, no se guarda. La clave pública del portal viene incluida; no necesitas buscarla.
 4. Escribir la zona UTC de **Closed Time** confirmada con Axi. Si no la conoces, dejarla vacía: la instalación termina, pero la extracción espera. Luego ejecutar `CONFIGURAR_ZONA.cmd` como administrador. No asumir la zona de Puerto Rico para el reporte.
 5. Confirmar moneda USD. El lector también exige que cada importe indique USD.
@@ -40,3 +40,7 @@ El puente escucha exclusivamente en `127.0.0.1:18865`. No abrir puertos en el fi
 - Reanudar: `Start-ScheduledTask -TaskName 'OLFX Rebates Connect'` y abrir Axi en el navegador.
 
 No lee MT5, no opera y no modifica OLFX Connect, Copy Trade ni Charts. La extensión tiene permisos únicamente sobre partner.axi.com y el puente de loopback. No contiene analítica ni servicios externos adicionales.
+
+## Corrección de instalación con Python de usuario
+
+La versión anterior detenía la instalación al encontrar Python dentro de `C:\Users`. La versión actual usa su propio runtime oficial (Python 3.13.17, 64 bits), sin modificar PATH, el launcher, paquetes o tareas de otros productos. El paquete embebido y su SHA256 se verificaron contra el manifiesto oficial: https://www.python.org/ftp/python/3.13.17/windows-3.13.17.json . No es necesario reinstalar ni eliminar el Python que usa OLFX Connect.

@@ -32,3 +32,23 @@ jobs:
           $parseErrors = $null
           [System.Management.Automation.Language.Parser]::ParseFile("$pwd/rebates-connect/Install.ps1", [ref]$tokens, [ref]$parseErrors) | Out-Null
           if ($parseErrors.Count -gt 0) { $parseErrors | Write-Error; exit 1 }
+      - name: Verify private Python bootstrap without touching user Python
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          $ast = [System.Management.Automation.Language.Parser]::ParseFile("$pwd/rebates-connect/Install.ps1", [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors.Count -gt 0) { $parseErrors | Write-Error; exit 1 }
+          $bootstrap = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-OLFXPrivatePython' }, $true)
+          Invoke-Expression $bootstrap.Extent.Text
+          $before = (& py -3 -c 'import sys; print(sys.executable)').Trim()
+          $target = Join-Path $env:RUNNER_TEMP 'olfx-private-python-smoke'
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+          Copy-Item rebates-connect/browser_bridge.py $target
+          $privatePython = Get-OLFXPrivatePython -Target $target
+          & $privatePython -c 'import sys, browser_bridge, ctypes, sqlite3, ssl; assert sys.version_info[:3] == (3,13,17); print("private runtime imports OK")'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $again = Get-OLFXPrivatePython -Target $target
+          if ($again -ne $privatePython) { throw 'Runtime reuse failed' }
+          $after = (& py -3 -c 'import sys; print(sys.executable)').Trim()
+          if ($before -ne $after) { throw 'The user Python changed' }
