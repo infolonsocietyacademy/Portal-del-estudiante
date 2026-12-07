@@ -96,7 +96,8 @@ class Agent:
                 action = body.pop('action')
                 if observed_only and action != 'capture':
                     continue
-                self.call(action, **body)
+                result=self.call(action, **body)
+                logging.info('Entrega: recibidas=%s aceptadas=%s excluidas=%s duplicadas=%s pendientes=%s',result.get('received','—'),result.get('accepted','—'),result.get('excluded','—'),result.get('duplicates','—'),result.get('pending_accounts','—'))
             except Exception:
                 self.store.execute('update outbox set attempts=attempts+1 where hash=?', (digest,))
                 self.store.commit()
@@ -105,7 +106,15 @@ class Agent:
                 self.store.execute('delete from outbox where hash=?', (digest,))
                 self.store.commit()
 
-    def observed_cycle(self):
+    def heartbeat(self,status,error=None,**fields):
+        browser=browser_bridge.get_runtime(ROOT,'browser',max_age=60)
+        state={'axi_status':browser.get('axi_status','unknown')}
+        if browser.get('browser_contact'):
+            state['browser_contact']=datetime.fromtimestamp(browser['browser_contact'],timezone.utc).isoformat()
+        self.call('heartbeat',status=status,error=error,**state,**fields)
+        logging.info('V4 | Supabase: conectado | Axi: %s | Estado: %s',state['axi_status'],status)
+
+    def observed_cycle(self,settings=None):
         browser_bridge.cancel(ROOT)
         local=json.loads(protect((ROOT / 'local-bridge.dpapi').read_bytes(),True))
         for key, rows in browser_bridge.capture_pending(ROOT):
@@ -114,47 +123,65 @@ class Agent:
             self.store.commit()
             browser_bridge.capture_ack(ROOT,key)
         self.drain(observed_only=True)
-        if local.get('source_timezone'):
-            self.call('process_captures',source_timezone=local['source_timezone'])
+        if settings and settings.get('source_timezone'):
+            self.call('process_captures',source_timezone=settings['source_timezone'])
         status=self.call('capture_status')
         pending=int(status.get('pending_rows',0))
-        self.call('heartbeat',status='captured_pending_timezone' if pending else 'observing_posts',error='Hay filas capturadas pendientes de confirmar zona horaria; aun no suman al Challenge.' if pending and not local.get('source_timezone') else None)
+        self.heartbeat('captured_pending_timezone' if pending and not (settings or {}).get('source_timezone') else ('waiting_verified_accounts' if pending else 'observing_posts'),error='Confirma la zona del reporte con evidencia en Admin.' if pending and not (settings or {}).get('source_timezone') else None)
 
     def cycle(self):
-        # Admin response is read transiently; only the connector settings are needed.
-        connector_state = self.call('connector_state')
-        settings = connector_state['connector']
+        connector_state=self.call('connector_state')
+        settings=connector_state['connector']
         browser_bridge.set_mode(ROOT,settings['mode'])
+        browser_bridge.put_runtime(ROOT,'service',{'mode':settings['mode'],'last_success':settings.get('last_success'),'metrics':settings.get('last_metrics',{}),'accounts':connector_state.get('accounts',[])})
         if settings['mode']=='browser_observed':
-            self.observed_cycle()
+            self.observed_cycle(settings)
             return
-        self.call('heartbeat', status='waiting_excel' if settings['mode']=='excel' else 'checking_authorized_adapter')
-        if settings['mode'] != 'axi_authorized' or len(settings['authorization_reference'].strip()) < 10:
+        if settings['mode']!='axi_authorized' or len(settings['authorization_reference'].strip())<10:
             browser_bridge.cancel(ROOT)
+            self.heartbeat('waiting_excel')
             return
         self.drain()
-        local = json.loads(protect((ROOT / 'local-bridge.dpapi').read_bytes(), True))
-        if not local.get('source_timezone'):
-            self.call('heartbeat',status='waiting_source_timezone',error='Confirma la zona UTC de Closed Time con Axi y ejecuta CONFIGURAR_ZONA.cmd.')
+        if not settings.get('source_timezone'):
+            browser_bridge.cancel(ROOT)
+            self.heartbeat('waiting_source_timezone','Confirma en Admin la zona del reporte con evidencia de Axi.')
             return
-        for job_id, rows in browser_bridge.completed(ROOT):
-            for offset in range(0, len(rows), 5000):
-                batch = {'action':'import','source':'axi_authorized','confirm_settled':True,'confirm_usd':True,'file_name':'Axi Settled · browser sync','source_timezone':local['source_timezone'],'rows':rows[offset:offset+5000]}
-                digest = hashlib.sha256(json.dumps(batch,sort_keys=True,separators=(',',':')).encode()).hexdigest()
-                batch['file_hash'] = digest
+        for job_id,rows in browser_bridge.completed(ROOT):
+            for offset in range(0,len(rows),5000):
+                batch={'action':'import','source':'axi_authorized','confirm_settled':True,'confirm_usd':True,'file_name':'Axi Settled · Bridge V4','source_timezone':settings['source_timezone'],'rows':rows[offset:offset+5000]}
+                digest=hashlib.sha256(json.dumps(batch,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+                batch['file_hash']=digest
                 self.store.execute('insert or ignore into outbox(hash,payload) values(?,?)',(digest,json.dumps(batch)))
             self.store.commit()
-            browser_bridge.acknowledge(ROOT, job_id)
+            browser_bridge.acknowledge(ROOT,job_id)
+            if not rows:
+                self.heartbeat('synchronized_empty')
         self.drain()
-        today = datetime.now(timezone(timedelta(hours=-4))).date()
-        starts = [datetime.fromisoformat(w['starts_at'].replace('Z','+00:00')).date() for w in connector_state.get('windows',[])]
-        if not starts:
-            self.call('heartbeat',status='waiting_competition')
+        requested=settings.get('sync_requested_at')
+        manual=bool(requested and (not settings.get('sync_acknowledged_at') or requested>settings['sync_acknowledged_at']))
+        if not manual and not settings.get('auto_sync'):
+            db=browser_bridge.database(ROOT)
+            try: active=db.execute("select config from jobs where status in ('pending','running') order by created desc limit 1").fetchone()
+            finally: db.close()
+            if not active or not json.loads(active[0]).get('manual'):
+                browser_bridge.cancel(ROOT)
+                self.heartbeat('automatic_paused')
+                return
+        if not settings.get('from_date') or not settings.get('to_date'):
+            self.heartbeat('waiting_dates')
             return
-        begin = min(min(starts),today)-timedelta(days=1)
-        browser_bridge.schedule(ROOT,{'from_date':begin.strftime('%d/%m/%Y'),'to_date':(today+timedelta(days=1)).strftime('%d/%m/%Y'),'source_timezone':local['source_timezone']})
-        state, error = browser_bridge.state(ROOT)
-        self.call('heartbeat',status='axi_'+error if error else ('waiting_browser' if state in ('pending','running') else 'synchronized'),error='La sesión de Axi requiere atención en el navegador de la VPS.' if error=='session_expired' else ('La consulta Axi requiere revisión: '+error if error else None))
+        latest=browser_bridge.state(ROOT)
+        # Failed queries respect frequency and never retry aggressively.
+        db=browser_bridge.database(ROOT)
+        try: previous=db.execute('select created,config from jobs order by created desc limit 1').fetchone()
+        finally: db.close()
+        due=manual or not previous or time.time()-previous[0]>=settings.get('frequency_seconds',300)
+        if due:
+            config={'manual':manual,'from_date':datetime.strptime(settings['from_date'],'%Y-%m-%d').strftime('%d/%m/%Y'),'to_date':datetime.strptime(settings['to_date'],'%Y-%m-%d').strftime('%d/%m/%Y'),'source_timezone':settings['source_timezone']}
+            if browser_bridge.schedule(ROOT,config,force=manual) and manual:
+                self.heartbeat('sync_requested',sync_acknowledged_at=requested)
+        state,error=browser_bridge.state(ROOT)
+        self.heartbeat('axi_'+error if error else ('waiting_browser' if state in ('pending','running') else ('synchronized' if state=='imported' else 'ready')),error='La consulta Axi requiere revisión: '+error if error else None)
 
 
 def setup():
@@ -209,7 +236,7 @@ def main():
         return
     ROOT.mkdir(parents=True, exist_ok=True)
     handler = RotatingFileHandler(ROOT / 'agent.log', maxBytes=1_000_000, backupCount=3, encoding='utf-8')
-    logging.basicConfig(level=logging.INFO, handlers=[handler], format='%(asctime)s %(levelname)s %(message)s')
+    logging.basicConfig(level=logging.INFO, handlers=[handler,logging.StreamHandler()], format='%(asctime)s %(levelname)s %(message)s')
     # Windows named mutex prevents a manual launch duplicating the scheduled task.
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
     kernel.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
@@ -241,7 +268,7 @@ def main():
                     except Exception:
                         pass
             # Five-minute polling; failures retry with bounded exponential backoff.
-            delay = min(300, 15 * 2 ** min(failures, 5)) if failures else INTERVAL
+            delay = min(300, 15 * 2 ** min(failures, 5)) if failures else 15
             browser_bridge.WAKE.wait(max(5, delay - (time.monotonic()-started)))
             browser_bridge.WAKE.clear()
     finally:

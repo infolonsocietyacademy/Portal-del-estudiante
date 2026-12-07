@@ -1,0 +1,80 @@
+import importlib.util
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'rebates-connect'))
+import browser_bridge as bridge
+import olfx_rebates_connect as service
+
+class V4Tests(unittest.TestCase):
+    def test_runtime_has_no_portal_tokens_and_expires_when_service_stops(self):
+        with tempfile.TemporaryDirectory() as root:
+            bridge.put_runtime(root,'service',{'mode':'browser_observed','accounts':[]})
+            self.assertTrue(bridge.get_runtime(root,'service')['available'])
+            self.assertFalse(bridge.get_runtime(root,'service',max_age=-1)['available'])
+
+    def test_manual_job_survives_automatic_toggle_off_and_is_not_rescheduled(self):
+        with tempfile.TemporaryDirectory() as root,patch.object(service,'ROOT',Path(root)):
+            agent=service.Agent.__new__(service.Agent)
+            agent.store=sqlite3.connect(':memory:');agent.store.execute('create table outbox(hash text,payload text,attempts int)')
+            config={'mode':'axi_authorized','authorization_reference':'AXI-WRITTEN-REFERENCE','source_timezone':'+02:00','from_date':'2026-12-01','to_date':'2026-12-07','auto_sync':False,'frequency_seconds':300,'sync_requested_at':'2026-12-07T10:00:00Z','sync_acknowledged_at':None}
+            def call(action,**fields):
+                if action=='connector_state':return {'connector':config,'accounts':[]}
+                if action=='heartbeat' and fields.get('sync_acknowledged_at'):config['sync_acknowledged_at']=fields['sync_acknowledged_at']
+                return {}
+            agent.call=call
+            agent.cycle();job=bridge.poll(root)['job'];self.assertIsNotNone(job)
+            agent.cycle();self.assertTrue(bridge.active(root,job['id'])['active'])
+            bridge.finish(root,{'job_id':job['id'],'complete':True,'rows':[]})
+            agent.cycle();self.assertIsNone(bridge.poll(root)['job'])
+            agent.store.close()
+
+    def test_permission_revocation_cancels_running_job(self):
+        with tempfile.TemporaryDirectory() as root,patch.object(service,'ROOT',Path(root)):
+            bridge.schedule(root,{});job=bridge.poll(root)['job']
+            agent=service.Agent.__new__(service.Agent)
+            agent.call=lambda action,**kw: {'connector':{'mode':'excel','authorization_reference':''}} if action=='connector_state' else {}
+            agent.cycle();self.assertFalse(bridge.active(root,job['id'])['active'])
+
+    def test_standalone_installer_contains_current_sources_without_credentials(self):
+        import base64,zlib,ast
+        base=Path(__file__).resolve().parents[1]
+        tree=ast.parse((base/'downloads'/'OLFX_Rebates_Bridge_V4.py').read_text())
+        payload=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='PAYLOAD' for t in n.targets))
+        files=json.loads(zlib.decompress(base64.b64decode(payload)))
+        for name,content in files.items():self.assertEqual(content,(base/'rebates-connect'/name).read_text())
+        self.assertNotIn('input(',files['browser_v4.py'])
+        self.assertNotIn('refresh_token',files['browser_v4.py'])
+
+if __name__=='__main__':unittest.main()
+
+class V4AxiTests(unittest.IsolatedAsyncioTestCase):
+    async def test_pagination_never_delivers_partial_after_repeated_page(self):
+        import browser_v4
+        from unittest.mock import AsyncMock
+        calls=[]
+        async def local(token,route,body=None):
+            calls.append((route,body))
+            if route=='service-state':return {'available':True,'mode':'axi_authorized'}
+            if route=='continue':return {'active':True}
+            return {'ok':True}
+        page=type('Page',(),{'evaluate':AsyncMock(return_value='<report>')})()
+        parsed={'count':10,'fingerprint':'same','rows':[{'example':'not-delivered'}]}
+        with patch.object(browser_v4,'local',side_effect=local),patch.object(browser_v4,'parse',new=AsyncMock(return_value=parsed)),patch.object(browser_v4.asyncio,'sleep',new=AsyncMock()):
+            await browser_v4.authorized_job('local-only',{'id':'a'*64,'source_timezone':'+02:00'},page,None,'')
+        results=[body for route,body in calls if route=='result']
+        self.assertEqual(results,[{'job_id':'a'*64,'error':'pagination_repeated'}])
+
+    async def test_stale_service_prevents_any_axi_query(self):
+        import browser_v4
+        from unittest.mock import AsyncMock
+        async def local(token,route,body=None):return {'available':False} if route=='service-state' else {'ok':True}
+        page=type('Page',(),{'evaluate':AsyncMock()})()
+        with patch.object(browser_v4,'local',side_effect=local):
+            await browser_v4.authorized_job('local-only',{'id':'a'*64,'source_timezone':'+02:00'},page,None,'')
+        page.evaluate.assert_not_awaited()

@@ -22,10 +22,11 @@ Deno.serve(async req=>{
   if(profile.status!=='active')return reply({error:'Acceso inactivo'},403);
   const admin=profile.role==='admin';
   const body=await req.json(), action=body.action;let savedChallengeId:string|undefined;
-  const adminActions=['admin','save','verify','exclude','import','payment','sync','connector','heartbeat','connector_state','capture','process_captures','capture_status','delete','restore'];
+  const adminActions=['admin','save','verify','exclude','import','payment','sync','connector','heartbeat','connector_state','capture','process_captures','capture_status','delete','restore','reuse_accounts'];
   if(adminActions.includes(action)&&!admin)return reply({error:'Solo administración'},403);
+  if(action==='reuse_accounts'){const captures=await checked(table('captures').select('rows').order('created_at',{ascending:false}).limit(100));let linked=0;for(const c of captures){const r=await checked(db.rpc('olfx_challenge_reuse_accounts',{p_rows:c.rows}));linked+=r.linked;}await signal();return reply({ok:true,linked});}
   if(action==='capture_status'){const captures=await checked(table('captures').select('row_count,imported_at').is('imported_at',null));return reply({pending_rows:captures.reduce((n:number,c:any)=>n+c.row_count,0)});}
-  if(action==='connector_state')return reply({connector:await checked(table('connector').select('*').eq('id',1).single()),windows:await checked(db.from('olfx_challenges').select('starts_at,ends_at').is('deleted_at',null).order('starts_at',{ascending:true}).limit(100))});
+  if(action==='connector_state')return reply({accounts:await checked(table('accounts').select('account_number,platform,verified_at')),connector:await checked(table('connector').select('*').eq('id',1).single()),windows:await checked(db.from('olfx_challenges').select('starts_at,ends_at').is('deleted_at',null).order('starts_at',{ascending:true}).limit(100))});
   if(['dashboard','admin'].includes(action)){
    const observer=!admin&&action==='dashboard'&&!!await checked(table('observers').select('user_id').eq('user_id',user.id).eq('enabled',true).maybeSingle());
    let comps=await checked(db.from('olfx_challenges').select('*').order('starts_at',{ascending:false}));
@@ -115,9 +116,11 @@ Deno.serve(async req=>{
    if(cfg.mode!=='browser_observed')throw Error('El monitor POST esta pausado.');
    if(action==='capture'){
     if(!/^[a-f0-9]{64}$/.test(body.file_hash))throw Error('Captura invalida');
+    await checked(db.rpc('olfx_challenge_reuse_accounts',{p_rows:body.rows}));
     return reply(await checked(db.rpc('olfx_challenge_record_capture',{p_hash:body.file_hash,p_actor:user.id,p_rows:body.rows})));
    }
-   if(!/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(body.source_timezone||''))throw Error('Falta confirmar la zona de origen.');
+   const zone=await checked(table('connector').select('source_timezone').eq('id',1).single());
+   if(!zone.source_timezone||zone.source_timezone!==body.source_timezone)throw Error('Confirma primero en Admin la zona de origen con evidencia de Axi.');
    return reply(await checked(db.rpc('olfx_challenge_process_captures',{p_timezone:body.source_timezone,p_actor:user.id})));
   }else if(action==='import'){
    if(!/^[a-f0-9]{64}$/.test(body.file_hash)||body.confirm_settled!==true||body.confirm_usd!==true)throw Error('Confirma el origen Settled Rebates y la moneda USD');
@@ -126,7 +129,7 @@ Deno.serve(async req=>{
     const cfg=await checked(table('connector').select('*').eq('id',1).single());
     if(cfg.mode!=='axi_authorized'||cfg.authorization_reference.trim().length<10)throw Error('Axi no ha autorizado la automatización');
    }
-   const result=await checked(db.rpc('olfx_challenge_import',{p_hash:body.file_hash,p_name:String(body.file_name||'Export').slice(0,200),p_actor:user.id,p_source:source,p_timezone:String(body.source_timezone||'').slice(0,80),p_rows:body.rows}));
+   const result=await checked(db.rpc('olfx_challenge_import_students',{p_hash:body.file_hash,p_name:String(body.file_name||'Export').slice(0,200),p_actor:user.id,p_source:source,p_timezone:String(body.source_timezone||'').slice(0,80),p_rows:body.rows}));
    await checked(table('audit').insert({actor:user.id,action:'import',details:result}));return reply(result);
   }else if(action==='payment'){
    if(!uuid(body.challenge_id)||!uuid(body.user_id))throw Error('Participante inválido');
@@ -134,14 +137,21 @@ Deno.serve(async req=>{
    await checked(table('audit').insert({actor:user.id,action:'payment_'+body.payment_action,details:{challenge_id:body.challenge_id,user_id:body.user_id,reference:body.reference||null,...result}}));await signal();return reply(result);
   }else if(action==='sync'){
    const cfg=await checked(table('connector').select('*').eq('id',1).single());
-   if(cfg.mode==='browser_observed')return reply({ok:true,message:'Monitor activo: abre F12 y consulta Settled Rebates en Axi para recibir un POST real.'});
-   if(cfg.mode!=='axi_authorized')throw Error('Sincronización automática pendiente de autorización. Importa un Excel de Settled Rebates.');
+   if(cfg.mode==='browser_observed')return reply({ok:true,message:'Monitor V4: consulta Settled Rebates en la ventana Axi del Bridge. Las consultas remotas requieren autorización de Axi.'});
+   if(cfg.mode!=='axi_authorized'||cfg.authorization_reference.trim().length<10)throw Error('Falta autorización de Axi para realizar consultas remotas.');
+   if(!cfg.from_date||!cfg.to_date||!cfg.source_timezone)throw Error('Configura fechas y confirma la zona horaria con evidencia.');
    await checked(table('connector').update({sync_requested_at:new Date().toISOString()}).eq('id',1));
   }else if(action==='connector'){
    if(!['excel','axi_authorized','browser_observed'].includes(body.mode))throw Error('Modo inválido');
-   await checked(table('connector').update({mode:body.mode,authorization_reference:String(body.authorization_reference||'').slice(0,1000)}).eq('id',1));
+   const fields:any={mode:body.mode,authorization_reference:String(body.authorization_reference||'').trim().slice(0,1000),auto_sync:body.auto_sync===true};
+   if(body.from_date||body.to_date){if(!/^\d{4}-\d{2}-\d{2}$/.test(body.from_date||'')||!/^\d{4}-\d{2}-\d{2}$/.test(body.to_date||'')||body.from_date>body.to_date||!Number.isFinite(Date.parse(body.from_date))||!Number.isFinite(Date.parse(body.to_date)))throw Error('Rango de fechas inválido');fields.from_date=body.from_date;fields.to_date=body.to_date;}
+   fields.frequency_seconds=Number(body.frequency_seconds||300);if(!Number.isInteger(fields.frequency_seconds)||fields.frequency_seconds<300||fields.frequency_seconds>86400)throw Error('Frecuencia mínima: 5 minutos');
+   fields.source_timezone=body.source_timezone||null;fields.timezone_evidence=String(body.timezone_evidence||'').trim().slice(0,1000);
+   if(fields.source_timezone&&(!/^[+-](?:0\d|1[0-4]):[0-5]\d$/.test(fields.source_timezone)||fields.timezone_evidence.length<10))throw Error('Confirma la zona UTC del reporte con evidencia de Axi');
+   if(fields.auto_sync&&(fields.mode!=='axi_authorized'||fields.authorization_reference.length<10||!fields.from_date||!fields.source_timezone))throw Error('Faltan autorización de Axi, fechas o zona horaria');
+   await checked(table('connector').update(fields).eq('id',1));
   }else if(action==='heartbeat'){
-   await checked(table('connector').update({last_contact:new Date().toISOString(),status:String(body.status||'waiting').slice(0,80),last_error:body.error?String(body.error).slice(0,300):null}).eq('id',1));
+   await checked(table('connector').update({last_contact:new Date().toISOString(),status:String(body.status||'waiting').slice(0,80),...(body.browser_contact?{browser_contact:body.browser_contact}:{}),...(body.axi_status?{axi_status:String(body.axi_status).slice(0,80)}:{}),...(body.sync_acknowledged_at?{sync_acknowledged_at:body.sync_acknowledged_at}:{}),last_error:body.error?String(body.error).slice(0,300):null}).eq('id',1));
   }else return reply({error:'Acción desconocida'},400);
   if(admin&&action!=='heartbeat')await checked(table('audit').insert({actor:user.id,action,details:{challenge_id:body.challenge_id||body.competition?.id||savedChallengeId||null,account_id:body.account_id||null,user_id:body.user_id||null}}));
   await signal();return reply({ok:true,challenge_id:savedChallengeId});

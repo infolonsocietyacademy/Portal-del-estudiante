@@ -17,18 +17,20 @@ def database(root):
     db.execute('create table if not exists jobs(id text primary key, created real not null, status text not null, config text not null, result text, lease_until real, error text)')
     db.execute('create table if not exists captures(id text primary key, created real not null, rows text not null, queued integer not null default 1)')
     db.execute('create table if not exists bridge_meta(id integer primary key, mode text not null)')
+    db.execute('create table if not exists runtime_meta(name text primary key, updated real not null, value text not null)')
     return db
 
-def schedule(root, config):
+def schedule(root, config, force=False):
     db = database(root)
     try:
         db.execute('begin immediate')
         latest = db.execute('select created,status from jobs order by created desc limit 1').fetchone()
-        if latest and (time.time()-latest[0]<300 or latest[1] in ('pending','running','complete')):
-            return
+        if latest and ((not force and time.time()-latest[0]<300) or latest[1] in ('pending','running','complete')):
+            return False
         key = hashlib.sha256((str(time.time_ns())+json.dumps(config,sort_keys=True)).encode()).hexdigest()
         db.execute('insert into jobs(id,created,status,config) values(?,?,?,?)',(key,time.time(),'pending',json.dumps(config)))
         db.commit()
+        return True
     finally:
         db.close()
 
@@ -160,6 +162,21 @@ def capture_status(root):
         db.close()
 
 
+def put_runtime(root,name,value):
+    with database(root) as db:
+        db.execute('insert into runtime_meta(name,updated,value) values(?,?,?) on conflict(name) do update set updated=excluded.updated,value=excluded.value',(name,time.time(),json.dumps(value)))
+
+def get_runtime(root,name,max_age=60):
+    db=database(root)
+    try:
+        row=db.execute('select updated,value from runtime_meta where name=?',(name,)).fetchone()
+        if not row or time.time()-row[0]>max_age:
+            return {'available':False}
+        return {'available':True,**json.loads(row[1])}
+    finally:
+        db.close()
+
+
 def start(root,token,port=PORT):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):
@@ -194,7 +211,15 @@ def start(root,token,port=PORT):
                 body=json.loads(self.rfile.read(size))
                 if not isinstance(body,dict):
                     raise ValueError('Invalid body')
-                if self.path=='/capture':
+                if self.path=='/service-state':
+                    result=get_runtime(root,'service')
+                elif self.path=='/telemetry':
+                    status=body.get('axi_status')
+                    if status not in ('connected','session_expired','unknown','network_error'):
+                        raise ValueError('Invalid state')
+                    put_runtime(root,'browser',{'axi_status':status,'browser_contact':time.time()})
+                    result={'ok':True}
+                elif self.path=='/capture':
                     result=capture(root,body)
                 elif self.path=='/capture-status':
                     result=capture_status(root)
