@@ -40,7 +40,7 @@ function card(g,isAdmin,groups){
  }
  const members=el("details");members.open=g.own||isAdmin;members.append(el("summary","Miembros activos · porcentaje individual"));
  const idx=stage(g)+1;
- for(const m of g.members||[]){const row=el("div",null,"olLeadRow");row.append(el("span",m.name+(m.depth===0?" (líder)":m.depth===1?" · Directo":" · Red")),el("strong",fmt(m.percent?.[idx])));members.append(row);}
+ for(const m of g.members||[]){const row=el("div",null,"olLeadRow");row.append(el("span",m.name+(m.depth===0?" (líder)":m.depth===1?" · Directo":" · Red")),el("strong",m.linked?fmt(m.percent?.[idx]):"Pendiente de cuenta"));members.append(row);}
  if(!g.members?.length)members.append(el("p","No hay miembros activos."));
  body.append(members);
  if(isAdmin){
@@ -56,19 +56,19 @@ function card(g,isAdmin,groups){
  }
  root.append(body);return root;
 }
-function renderCustomerLinks(){const target=$("olLeadershipRebateLinks");if(!target)return;target.replaceChildren();const title=el("h4","Vincular clientes de Volumen y Rebates");const clients=data.customers||[],students=data.students||[];target.append(title,el("p","Vincula cada cliente Axi con su estudiante una sola vez. Los reportes nuevos se suman automáticamente por fecha. Los clientes sin vincular no se contabilizan."),el("p",clients.filter(x=>x.student_id).length+" / "+clients.length+" clientes vinculados"));const client=el("select"),student=el("select"),button=el("button","Guardar vinculación","btn secondary");client.append(option("","Selecciona cliente Axi"));for(const [i,x] of clients.entries())client.append(option(String(i),x.customer_name+" · "+x.platform+" · "+x.customer_id+(x.student_id?" · Vinculado":"")));student.append(option("","Sin vincular / quitar vínculo"));for(const s of students)student.append(option(s.id,s.name));client.onchange=()=>{student.value=client.value===""?"":clients[Number(client.value)].student_id||"";};button.type="button";button.onclick=()=>{if(client.value===""){status("Selecciona un cliente.");return;}const x=clients[Number(client.value)];void change("link_customer",{platform:x.platform,customer_id:x.customer_id,student_id:student.value||null});};const a=el("label","Cliente del reporte"),b=el("label","Estudiante del portal");a.append(client);b.append(student);const form=el("div",null,"olLeadForm");form.append(a,b,button);target.append(form);}
-function clear(){data=null;owner=null;last=0;epoch++;for(const id of ["olLeadershipCards","olLeadershipAdminCards","olLeadershipWelcome","olLeadershipRebateLinks"])$(id)?.replaceChildren();if($("olLeadershipNav"))$("olLeadershipNav").style.display="none";if($("olLeadershipWelcome"))$("olLeadershipWelcome").hidden=true;status("");}
+function renderCustomerLinks(){const target=$("olLeadershipRebateLinks");if(!target)return;target.replaceChildren();const title=el("h4","Vincular clientes de Volumen y Rebates");const clients=data.customers||[],students=data.students||[];target.append(title,el("p","Las cuentas Axi sincronizadas con coincidencia exacta se detectan automáticamente. Solo utiliza este ajuste para resolver identidades pendientes con evidencia; los clientes no identificados no se contabilizan."),el("p",clients.filter(x=>x.student_id).length+" / "+clients.length+" clientes vinculados"));const client=el("select"),student=el("select"),button=el("button","Guardar vinculación","btn secondary");client.append(option("","Selecciona cliente Axi"));for(const [i,x] of clients.entries())client.append(option(String(i),x.customer_name+" · "+x.platform+" · "+x.customer_id+(x.source==="auto"?" · Automático":x.student_id?" · Confirmado":" · Pendiente")));student.append(option("","Sin vincular / quitar vínculo"));for(const s of students)student.append(option(s.id,s.name));client.onchange=()=>{student.value=client.value===""?"":clients[Number(client.value)].student_id||"";};button.type="button";button.onclick=()=>{if(client.value===""){status("Selecciona un cliente.");return;}const x=clients[Number(client.value)];void change("link_customer",{platform:x.platform,customer_id:x.customer_id,student_id:student.value||null});};const a=el("label","Cliente del reporte"),b=el("label","Estudiante del portal");a.append(client);b.append(student);const form=el("div",null,"olLeadForm");form.append(a,b,button);target.append(form);}
+function clear(){data=null;owner=null;last=0;epoch++;for(const id of ["olLeadershipCards","olLeadershipAdminCards","olLeadershipWelcome","olLeadershipRebateLinks","olLeadershipMembership"])$(id)?.replaceChildren();if($("olLeadershipJoin"))$("olLeadershipJoin").hidden=true;if($("olLeadershipJoinCode"))$("olLeadershipJoinCode").value="";if($("olLeadershipNav"))$("olLeadershipNav").style.display="none";if($("olLeadershipWelcome"))$("olLeadershipWelcome").hidden=true;status("");}
 function render(){
  if(!data||owner!==user()?.id)return;
  const groups=data.groups||[],isAdmin=admin(),target=$(isAdmin?"olLeadershipAdminCards":"olLeadershipCards");
  if(!target)return;
  target.replaceChildren();for(const g of groups)target.append(card(g,isAdmin,groups));
- if(!groups.length)target.append(el("p",isAdmin?"No hay grupos. Crea el primero.":"Todavía no tienes un grupo asignado."));
+ if(!groups.length&&isAdmin)target.append(el("p","No hay grupos. Crea el primero."));
  if(isAdmin){renderCustomerLinks();const leader=$("olLeadershipLeader"),parent=$("olLeadershipParent"),old=leader.value,p=parent.value;leader.replaceChildren(option("","Selecciona un estudiante"));const used=new Set(groups.map(g=>g.leader_id));for(const s of data.students||[])if(s.active&&!used.has(s.id))leader.append(option(s.id,s.name));leader.value=old;selectGroups(parent,groups,null,p);}
  else{
  const own=groups.find(g=>g.own),nav=$("olLeadershipNav"),welcome=$("olLeadershipWelcome");
- nav.style.display=own?"":"none";welcome.hidden=!own;welcome.replaceChildren();
- if(own){const button=el("button",own.name+" · "+own.stage+" — Ver mi grupo","btn secondary");button.type="button";button.onclick=()=>window.showPage("olLeadershipPage",nav);welcome.append(button);}
+ nav.style.display="";welcome.hidden=false;welcome.replaceChildren();const join=$("olLeadershipJoin"),membership=$("olLeadershipMembership");join.hidden=!data.can_join;membership.replaceChildren();if(data.license_required)membership.append(el("p","Necesitas una licencia vigente para participar."));else if(data.membership){membership.append(el("h3","Mi grupo: "+data.membership.name),el("p","Líder: "+data.membership.leader),el("p",data.membership.linked?"Cuenta identificada automáticamente o confirmada.":"Cuenta Axi pendiente de identificación. Sincroniza tu cuenta en el portal."));}else if(!own)membership.append(el("p","Introduce el código de tu líder para unirte."));
+ {const button=el("button",own?own.name+" · "+own.stage+" — Ver mi grupo":data.membership?"Mi grupo: "+data.membership.name:"OLFX Leadership — Unirme a un grupo","btn secondary");button.type="button";button.onclick=()=>window.showPage("olLeadershipPage",nav);welcome.append(button);}
  }
  status("Última importación o actualización de Volumen y Rebates: "+date(data.last_sync)+". Métrica interna; no es rentabilidad.");
 }
@@ -79,6 +79,7 @@ async function refresh(force=false){
  busy=true;const generation=epoch;last=Date.now();try{const d=await api("list");if(generation!==epoch||user()?.id!==u.id)return;data=d;render();}catch(e){if(generation===epoch){status(e.message);}}finally{busy=false;}
 }
 function init(){
+ $("olLeadershipJoin")?.addEventListener("submit",e=>{e.preventDefault();if(admin())return;const code=$("olLeadershipJoinCode").value.trim().toLowerCase();if(!code)return;void change("join",{code});});
  $("olLeadershipForm")?.addEventListener("submit",e=>{e.preventDefault();if(!admin())return;const form=e.currentTarget;void change("create",{name:$("olLeadershipName").value,leader_id:$("olLeadershipLeader").value,parent_id:$("olLeadershipParent").value||null});});
  for(const id of ["olLeadershipRefresh","olLeadershipAdminRefresh"])$(id)?.addEventListener("click",()=>refresh(true));
  window.olfxLeadership={refresh:()=>refresh(true)};
