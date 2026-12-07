@@ -1,24 +1,26 @@
-// OLFX Referral Network: public name-based identifiers, not credentials.
-// Prefer a public display name or alias. Persist once per account with a UNIQUE
+// OLFX Referral Network: public invitation handles, not email or credentials.
+// Prefer a public first name or alias. Persist once per account with a UNIQUE
 // constraint; the server must retry with the next ordinal on a unique conflict.
-const CODE = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/;
+const DOMAIN = "@olfx";
+const CODE = /^[a-z][a-z0-9]{1,34}@olfx$/;
 
 export function normalizeInvitationCode(value) {
   if (typeof value !== "string") return null;
-  const code = value.trim().toUpperCase();
-  return code.length >= 2 && code.length <= 40 && CODE.test(code) ? code : null;
+  const code = value.trim().toLowerCase();
+  return CODE.test(code) ? code : null;
 }
 
 export function createInvitationCode(publicName, ordinal = 1) {
   if (typeof publicName !== "string") throw new TypeError("Nombre inválido");
   if (!Number.isSafeInteger(ordinal) || ordinal < 1)
     throw new TypeError("Número de código inválido");
-  const name = publicName.normalize("NFKD").replace(/\p{M}/gu, "")
-    .toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^[-0-9]+|-+$/g, "");
-  const suffix = ordinal === 1 ? "" : "-" + ordinal;
-  const base = name.slice(0, 40 - suffix.length).replace(/-+$/g, "");
+  const firstName = publicName.trim().split(/\s+/u)[0];
+  const name = firstName.normalize("NFKD").replace(/\p{M}/gu, "")
+    .toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^[0-9]+/g, "");
+  const suffix = ordinal === 1 ? "" : String(ordinal);
+  const base = name.slice(0, 35 - suffix.length);
   if (base.length < 2) throw new TypeError("Escoge un nombre público o apodo válido");
-  return base + suffix;
+  return base + suffix + DOMAIN;
 }
 
 export function readInvitationCode(url) {
