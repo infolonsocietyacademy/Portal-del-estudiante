@@ -35,6 +35,35 @@ def axi_session_state(url,has_password,report_age=None):
     return 'unknown'
 
 
+def settled_report_link(links):
+    for link in links:
+        label=' '.join(str(link.get('label','')).lower().split())
+        target=str(link.get('href',''))
+        parsed=urlsplit(target)
+        if 'settled' in label and 'rebate' in label and parsed.scheme=='https' and parsed.netloc=='partner.axi.com' and parsed.path.lower().startswith('/report/'):
+            return target
+    return None
+
+async def open_settled_report(page):
+    links=await page.locator('a[href]').evaluate_all("nodes=>nodes.map(a=>({label:a.textContent||a.getAttribute('title')||'',href:a.href}))")
+    target=settled_report_link(links)
+    if not target:
+        logging.warning('No se encontró el enlace Settled Rebate Report en el menú de Axi; no se adivinará una dirección.')
+        return False
+    await page.goto(target,wait_until='domcontentloaded',timeout=60000)
+    logging.info('Settled Rebate Report abierto automáticamente.')
+    return True
+
+async def prepare_startup(token,state,page):
+    if not state.get('available') or state.get('mode')!='axi_authorized':
+        return False
+    if not await open_settled_report(page):
+        return False
+    await local(token,'request-sync')
+    logging.info('Lectura al iniciar solicitada: todas las páginas del rango configurado en Admin.')
+    return True
+
+
 def local_sync(token,route,body=None):
     req=urllib.request.Request('http://127.0.0.1:18865/'+route,data=json.dumps(body or {}).encode(),headers={'Content-Type':'application/json','X-OLFX-Bridge':token},method='POST')
     with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=20) as response:
@@ -102,7 +131,7 @@ async def run(token,login=False):
             if login:
                 await page.goto(START,wait_until='domcontentloaded',timeout=60000)
                 logging.info('Entra a Axi en Edge. No se solicita correo ni contraseña del Portal del Trader.')
-            last_status=None;last_log=None;last_navigation=0;last_report=None
+            last_status=None;last_log=None;last_navigation=0;last_report=None;startup_requested=False
             while not page.is_closed():
                 try:
                     state=await local(token,'service-state')
@@ -119,6 +148,8 @@ async def run(token,login=False):
                         logging.info('Sesión Axi conservada. Puedes consultar Settled aquí; cierra Edge para regresar al segundo plano.') if not last_log else None
                         last_log=True
                     if mode=='axi_authorized':
+                        if connected and not startup_requested:
+                            startup_requested=await prepare_startup(token,state,page)
                         if not connected and time.monotonic()-last_navigation>=300:
                             last_navigation=time.monotonic()
                             # Navigation to Axi for a scheduled task only after Axi authorization.

@@ -181,6 +181,16 @@ def get_runtime(root,name,max_age=60):
         db.close()
 
 
+def request_startup_sync(root):
+    state=get_runtime(root,'service')
+    if not state.get('available') or state.get('mode')!='axi_authorized':
+        raise ValueError('Axi authorization required')
+    key=hashlib.sha256(str(time.time_ns()).encode()).hexdigest()
+    put_runtime(root,'startup-request',{'request_id':key})
+    WAKE.set()
+    return {'ok':True,'request_id':key}
+
+
 def start(root,token,port=PORT):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):
@@ -217,6 +227,8 @@ def start(root,token,port=PORT):
                     raise ValueError('Invalid body')
                 if self.path=='/service-state':
                     result=get_runtime(root,'service')
+                elif self.path=='/request-sync':
+                    result=request_startup_sync(root)
                 elif self.path=='/telemetry':
                     status=body.get('axi_status')
                     if status not in ('connected','session_expired','unknown','network_error'):

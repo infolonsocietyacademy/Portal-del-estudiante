@@ -141,6 +141,14 @@ class Agent:
             browser_bridge.cancel(ROOT)
             self.heartbeat('waiting_excel')
             return
+        startup=browser_bridge.get_runtime(ROOT,'startup-request',max_age=300)
+        acknowledged=browser_bridge.get_runtime(ROOT,'startup-ack',max_age=86400)
+        if startup.get('request_id') and startup.get('request_id')!=acknowledged.get('request_id'):
+            # The server validates authorization, date range and confirmed timezone.
+            self.call('sync')
+            browser_bridge.put_runtime(ROOT,'startup-ack',{'request_id':startup['request_id']})
+            settings=self.call('connector_state')['connector']
+            logging.info('Inicio V4: solicitud de lectura completa registrada en Portal Admin.')
         self.drain()
         if not settings.get('source_timezone'):
             browser_bridge.cancel(ROOT)

@@ -104,4 +104,36 @@ class V4SessionTests(unittest.TestCase):
         self.assertEqual(axi_session_state('https://partner.axi.com/Report/Settled',True,10),'session_expired')
         self.assertEqual(axi_session_state('https://partner.axi.com.evil.example/IB/DashboardNew',False,10),'unknown')
 
+class V4StartupTests(unittest.IsolatedAsyncioTestCase):
+    async def test_startup_never_navigates_without_fresh_axi_authorization(self):
+        import browser_v4
+        from unittest.mock import AsyncMock
+        for state in [{'available':False,'mode':'axi_authorized'},{'available':True,'mode':'browser_observed'}]:
+            with patch.object(browser_v4,'open_settled_report',new=AsyncMock()) as opened:
+                self.assertFalse(await browser_v4.prepare_startup('secret',state,None))
+                opened.assert_not_awaited()
+
+    async def test_authorized_startup_opens_report_then_requests_service_sync(self):
+        import browser_v4
+        from unittest.mock import AsyncMock
+        with patch.object(browser_v4,'open_settled_report',new=AsyncMock(return_value=True)) as opened,patch.object(browser_v4,'local',new=AsyncMock(return_value={'ok':True})) as local:
+            self.assertTrue(await browser_v4.prepare_startup('local-secret',{'available':True,'mode':'axi_authorized'},'page'))
+            opened.assert_awaited_once_with('page')
+            local.assert_awaited_once_with('local-secret','request-sync')
+
+    async def test_report_navigation_uses_only_actual_same_origin_menu_links(self):
+        from browser_v4 import settled_report_link
+        links=[{'label':'Settled Rebate Report','href':'https://evil.example/Report/settled'},{'label':'Settled Rebate Report','href':'javascript:alert(1)'},{'label':'Settled Rebate Report','href':'https://partner.axi.com/Report/RealMenuLink'}]
+        self.assertEqual(settled_report_link(links),'https://partner.axi.com/Report/RealMenuLink')
+        self.assertIsNone(settled_report_link(links[:2]))
+
+    async def test_loopback_startup_request_enforces_mode_and_fresh_service(self):
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaises(ValueError):bridge.request_startup_sync(root)
+            bridge.put_runtime(root,'service',{'mode':'browser_observed'})
+            with self.assertRaises(ValueError):bridge.request_startup_sync(root)
+            bridge.put_runtime(root,'service',{'mode':'axi_authorized'})
+            result=bridge.request_startup_sync(root)
+            self.assertEqual(result['request_id'],bridge.get_runtime(root,'startup-request')['request_id'])
+
 if __name__=='__main__':unittest.main()
