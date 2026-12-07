@@ -1,0 +1,91 @@
+(() => {
+'use strict';
+const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct=v=>Number(v||0).toLocaleString('es-PR',{maximumFractionDigits:4})+'%', money=v=>Number(v||0).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const date=v=>v?new Date(v).toLocaleString('es-PR',{timeZone:'America/Puerto_Rico',dateStyle:'medium',timeStyle:'short'}):'Pendiente';
+let owner=null,epoch=0,selected=null,data=null,channel=null,loading=false,adminView=false,formId=null,pending=null,busy=false;
+const pages=()=>!$('olfxChallengePage').classList.contains('hidden')||!$('olfxChallengeAdminPage').classList.contains('hidden');
+const user=()=>typeof currentUser!=='undefined'?currentUser:null;
+const isAdmin=()=>!!user()&&typeof isAdminUser==='function'&&isAdminUser(user());
+function msg(text,error=false){const n=$(adminView?'ch-admin-message':'ch-message');n.textContent=text;n.classList.toggle('ch-error',error);}
+async function api(body){const {data:{session}}=await supabaseClient.auth.getSession();if(!session)throw Error('Inicia sesión para continuar.');const {data,error}=await supabaseClient.functions.invoke('olfx-challenge',{body});if(error){let reason;try{reason=(await error.context.json()).error;}catch{}throw Error(reason||error.message);}if(data?.error)throw Error(data.error);return data;}
+function clear(){epoch++;owner=null;data=null;selected=null;pending=null;formId=null;loading=false;busy=false;if(channel){void supabaseClient.removeChannel(channel);channel=null;}for(const id of ['ch-ranking','ch-history','ch-accounts','ch-admin-accounts','ch-admin-participants','ch-admin-imports','ch-link-student','ch-admin-ledger','ch-admin-totals','ch-connector','ch-chart','ch-select','ch-admin-select'])$(id).replaceChildren();$('ch-content').hidden=true;$('ch-empty').hidden=false;$('ch-name').textContent='';$('ch-account').textContent='';$('ch-percent').textContent='—';$('ch-import-preview').hidden=true;$('ch-import-confirm').hidden=true;$('ch-import').reset();$('ch-config').reset();}
+async function load(){
+ if(!user()||!pages()||loading)return;
+ const requestedAdmin=!$('olfxChallengeAdminPage').classList.contains('hidden');
+ if(requestedAdmin&&!isAdmin()){msg('Acceso exclusivo de administración.',true);return;}
+ if(owner!==user().id||requestedAdmin!==adminView){clear();owner=user().id;adminView=requestedAdmin;}
+ const ticket=epoch;loading=true;
+ try{
+  const result=await api({action:adminView?'admin':'dashboard',challenge_id:selected});
+  if(ticket!==epoch||owner!==user()?.id)return;
+  data=result;selected=result.selected||null;render();msg('Datos confirmados actualizados.');
+  if(!channel){channel=supabaseClient.channel('olfx-challenge-'+owner).on('postgres_changes',{event:'UPDATE',schema:'public',table:'olfx_challenge_updates'},()=>{void load();}).subscribe();}
+ }catch(e){if(ticket===epoch)msg(e.message,true);}finally{if(ticket===epoch)loading=false;}
+}
+function table(head,rows){return '<table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length?'':'<p>Sin registros confirmados.</p>');}
+function select(id){$(id).innerHTML=data.competitions.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+(c.active?'':' · Borrador')+'</option>').join('');$(id).value=selected||'';}
+function config(c){const f=$('ch-config');f.reset();formId=c?.id||'new';const fields=c||{name:'',starts_at:'',ends_at:'',tiers:[{percent:250,prize:85},{percent:500,prize:150},{percent:1000,prize:300}],prize_mode:'highest',gold:'#d6b66d',emerald:'#20b88a'};for(const key of ['name','cover_url','gold','emerald','prize_mode','rules','approval_reference'])f.elements[key].value=fields[key]||'';for(const key of ['starts_at','ends_at'])f.elements[key].value=fields[key]?new Date(Date.parse(fields[key])-4*3600000).toISOString().slice(0,16):'';f.elements.active.checked=!!fields.active;f.elements.tiers.value=fields.tiers.map(t=>t.percent+', '+t.prize).join('\n');}
+function render(){
+ select(adminView?'ch-admin-select':'ch-select');
+ const c=data.competitions.find(x=>x.id===selected);
+ if(adminView){renderAdmin(c);return;}
+ $('ch-content').hidden=!c;$('ch-empty').hidden=!!c;
+ $('ch-title').textContent=c?.name||'OLFX Christmas Challenge';
+ $('ch-name').textContent=data.profile.full_name||'Trader';
+ $('ch-accounts').innerHTML=data.accounts.map(a=>'<p>'+esc(a.platform)+' · '+esc(a.account_number)+' · '+(a.verified_at?'Verificada':'Verificación pendiente')+'</p>').join('')||'<p>Sin cuentas vinculadas.</p>';
+ $('ch-sync').textContent='Última importación confirmada: '+date(data.connector.last_success);
+ if(!c)return;
+ const page=$('olfxChallengePage');page.querySelector('.ch-hero p').textContent=/Christmas/i.test(c.name)?'Cuatro semanas. Nuevas metas. Una comunidad que avanza contigo.':'Nuevas metas. Una comunidad que avanza contigo.';page.querySelector('.ch-trophy span').textContent=/Christmas/i.test(c.name)?'EDICIÓN NAVIDAD 2026':'OLFX CHALLENGE';page.style.setProperty('--ch-gold',c.gold);page.style.setProperty('--ch-emerald',c.emerald);
+ const hero=page.querySelector('.ch-hero');hero.style.backgroundImage=c.cover_url?'linear-gradient(90deg,rgba(6,22,42,.97),rgba(6,22,42,.78)),url('+JSON.stringify(c.cover_url)+')':'';
+ const m=data.me||{percent:0,daily:0,prize:0,chart:[]},next=c.tiers.find(t=>t.percent>Number(m.percent));
+ $('ch-percent').textContent=pct(m.percent);$('ch-daily').textContent=pct(m.daily);$('ch-prize').textContent=money(m.prize);
+ $('ch-account').textContent=data.accounts.filter(a=>a.verified_at).map(a=>a.platform+' · '+a.account_number).join(' / ')||'Cuenta pendiente de verificación';
+ const target=next?.percent||c.tiers.at(-1).percent, progress=Math.min(100,Number(m.percent)/target*100);
+ $('ch-meter').style.width=progress+'%';page.querySelector('[role=progressbar]').setAttribute('aria-valuenow',String(Math.round(progress)));
+ $('ch-next').textContent=next?'Próximo premio: '+money(next.prize)+' · Te faltan '+pct(next.percent-Number(m.percent)):'Alcanzaste todas las metas de esta semana.';
+ $('ch-tiers').innerHTML=c.tiers.map((t,i)=>'<div class="ch-tier '+(Number(m.percent)>=t.percent?'unlocked':'')+'"><span class="ch-gift" aria-hidden="true">'+(i===2?'♛':'◇')+'</span><div><strong>'+pct(t.percent)+'</strong><small>'+ (Number(m.percent)>=t.percent?'Meta desbloqueada':'Tu próximo hito')+'</small></div><b>'+money(t.prize)+'</b></div>').join('');
+ $('ch-rules').textContent=c.rules;
+ const join=$('ch-join');join.elements.alias.value=data.participation?.alias||'';join.elements.ranking_consent.checked=!!data.participation?.ranking_consent;
+ $('ch-ranking').innerHTML=data.ranking.map((r,i)=>'<li class="ch-rank-'+(i+1)+'"><span class="ch-medal">'+(i+1)+'</span><strong>'+esc(r.alias)+'</strong><div><b>'+pct(r.percent)+'</b><small>'+money(r.prize)+'</small></div></li>').join('')||'<p>Todavía no hay participantes con alias autorizados.</p>';
+ $('ch-history').innerHTML=data.history.map(h=>'<div class="ch-history-row"><span>'+esc(h.name)+'</span><b>'+pct(h.percent)+'</b><small>'+money(h.prize)+' potencial</small></div>').join('')||'<p>Tu historial aparecerá al participar.</p>';
+ let cumulative=0;const bars=m.chart.map(d=>({day:d.day,percent:cumulative+=Number(d.percent)}));
+ $('ch-chart').innerHTML=bars.length?'<div class="ch-bars">'+bars.map(d=>'<div><b>'+pct(d.percent)+'</b><i style="height:'+Math.max(3,d.percent/Math.max(cumulative,1)*120)+'px"></i><small>'+esc(d.day.slice(5))+'</small></div>').join('')+'</div>':'<p>Esperando operaciones con rebates Paid confirmados. Las liquidaciones pueden llegar después del cierre de la operación.</p>';
+ const celebrationKey='olfx-challenge-hito:'+owner+':'+c.id, level=c.tiers.filter(t=>Number(m.percent)>=t.percent).length;
+ let prior=null;try{prior=sessionStorage.getItem(celebrationKey);sessionStorage.setItem(celebrationKey,String(level));}catch{}
+ if(prior!==null&&level>Number(prior)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const confetti=document.createElement('div');confetti.className='ch-confetti';confetti.setAttribute('aria-hidden','true');confetti.innerHTML=Array.from({length:32},(_,i)=>'<i style="--i:'+i+'"></i>').join('');page.append(confetti);setTimeout(()=>confetti.remove(),2500);}
+ countdown();
+}
+function renderAdmin(c){
+ if(formId!==selected)config(c);
+ const conn=data.connector;
+ $('ch-connector').innerHTML='<p><b>'+esc(conn.mode==='excel'?'Excel disponible':'Acceso automatizado autorizado')+'</b></p><p>Estado: '+esc(conn.status)+'</p><p>Último contacto VPS: '+date(conn.last_contact)+'</p><p>Última importación: '+date(conn.last_success)+'</p>'+(conn.last_error?'<p class="ch-error">'+esc(conn.last_error)+'</p>':'')+'<p class="ch-caption">Actualización por liquidaciones confirmadas; no es trading en tiempo real.</p>';
+ if(!$('ch-connector-config').contains(document.activeElement)){$('ch-connector-config').elements.mode.value=conn.mode;$('ch-connector-config').elements.authorization_reference.value=conn.authorization_reference;}
+ const totals=data.totals||{confirmed:0,potential_prizes:0,paid:0};
+ $('ch-admin-totals').innerHTML=[['Total Paid de la semana',totals.all_confirmed],['Rebates elegibles',totals.confirmed],['Premios potenciales',totals.potential_prizes],['Pagado',totals.paid],['Después de premios potenciales',totals.all_confirmed-totals.potential_prizes]].map(([l,n])=>'<div><small>'+esc(l)+'</small><b>'+money(n)+'</b></div>').join('');
+ $('ch-admin-ledger').innerHTML=table(['Cuenta','Plataforma','Rebates USD','Operaciones'],(data.ledger||[]).map(r=>[esc(r.account_number),esc(r.platform),money(r.rebate),esc(r.trade_count)]));
+ const studentControl=$('ch-link-student'),savedStudent=studentControl.value;studentControl.innerHTML='<option value="">Seleccionar estudiante…</option>'+(data.users||[]).map(u=>'<option value="'+esc(u.id)+'">'+esc(u.full_name)+'</option>').join('');studentControl.value=savedStudent;
+ const names=new Map((data.users||[]).map(u=>[u.id,u.full_name]));
+ $('ch-admin-accounts').innerHTML=table(['Estudiante','Cuenta','Estado','Verificación'],data.accounts.map(a=>[esc(names.get(a.user_id)||a.user_id),esc(a.platform+' · '+a.account_number),a.verified_at?'Verificada':'Pendiente',a.verified_at?esc(a.evidence):'<button data-ch-verify="'+a.id+'">Verificar titularidad</button>']));
+ $('ch-admin-participants').innerHTML=table(['Participante','Progreso','Premio','Estado','Acciones'],(data.participants||[]).map(p=>{const s=data.scores.find(s=>s.user_id===p.user_id),pay=data.payments.find(x=>x.user_id===p.user_id);return [esc(p.alias),pct(s?.percent),money(s?.prize),esc(p.excluded?'Excluido':pay?.status||'Participando'),'<button data-ch-exclude="'+p.user_id+'" data-excluded="'+p.excluded+'">'+(p.excluded?'Reincluir':'Excluir')+'</button> <button data-ch-approve="'+p.user_id+'">Aprobar premio</button> <button data-ch-paid="'+p.user_id+'">Registrar pago</button>'];}));
+ $('ch-admin-imports').innerHTML=table(['Archivo','Fecha PR','Nuevos','Repetidos','No Paid'],(data.imports||[]).map(i=>[esc(i.file_name),date(i.created_at),esc(i.inserted),esc(i.duplicates),esc(i.ignored)]));
+}
+function countdown(){if(!data||adminView)return;const c=data.competitions.find(c=>c.id===selected);if(!c)return;const now=Date.now(),start=Date.parse(c.starts_at),end=Date.parse(c.ends_at),diff=Math.max(0,(now<start?start:end)-now),sec=Math.floor(diff/1000);$('ch-countdown').textContent=now>=end?'Semana cerrada · Pendiente de liquidaciones tardías':(now<start?'Comienza en ':'Cierra en ')+Math.floor(sec/86400)+'d '+Math.floor(sec%86400/3600)+'h '+Math.floor(sec%3600/60)+'m '+sec%60+'s · PR';}
+async function mutate(body){if(busy)return;const ticket=epoch;busy=true;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=true);try{const r=await api(body);if(ticket!==epoch)return;msg('Cambios guardados.');await load();return r;}catch(e){if(ticket===epoch)msg(e.message,true);}finally{if(ticket===epoch){busy=false;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=false);}}}
+for(const id of ['ch-select','ch-admin-select'])$(id).addEventListener('change',e=>{selected=e.target.value;formId=null;void load();});
+for(const id of ['ch-refresh','ch-admin-refresh'])$(id).addEventListener('click',()=>void load());
+$('ch-new').addEventListener('click',()=>config(null));
+$('ch-config').addEventListener('submit',e=>{e.preventDefault();const f=e.target;try{const c=Object.fromEntries(new FormData(f));c.id=formId==='new'?undefined:formId;c.active=f.elements.active.checked;c.starts_at=new Date(c.starts_at+'-04:00').toISOString();c.ends_at=new Date(c.ends_at+'-04:00').toISOString();c.tiers=c.tiers.split('\n').filter(x=>x.trim()).map(x=>{const [percent,prize]=x.split(',').map(Number);return {percent,prize};});void mutate({action:'save',competition:c});}catch(err){msg(err.message,true);}});
+$('ch-admin-link').addEventListener('submit',e=>{e.preventDefault();void mutate({action:'link',...Object.fromEntries(new FormData(e.target))});});
+$('ch-link').addEventListener('submit',e=>{e.preventDefault();void mutate({action:'link',...Object.fromEntries(new FormData(e.target))});});
+$('ch-join').addEventListener('submit',e=>{e.preventDefault();const f=e.target;void mutate({action:'join',challenge_id:selected,alias:f.elements.alias.value,ranking_consent:f.elements.ranking_consent.checked,accept_rules:f.elements.accept_rules.checked});});
+$('ch-sync-now').addEventListener('click',()=>void mutate({action:'sync'}));
+$('ch-connector-config').addEventListener('submit',e=>{e.preventDefault();void mutate({action:'connector',...Object.fromEntries(new FormData(e.target))});});
+$('olfxChallengeAdminPage').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;if(b.dataset.chVerify){const evidence=prompt('Referencia de la evidencia revisada para titularidad y vinculación al IB (mínimo 10 caracteres):');if(evidence)void mutate({action:'verify',account_id:b.dataset.chVerify,evidence});}if(b.dataset.chExclude){const reason=prompt('Motivo de cambio de elegibilidad:');if(reason)void mutate({action:'exclude',challenge_id:selected,user_id:b.dataset.chExclude,excluded:b.dataset.excluded!=='true',reason});}if(b.dataset.chApprove)void mutate({action:'payment',challenge_id:selected,user_id:b.dataset.chApprove,payment_action:'approve'});if(b.dataset.chPaid){const reference=prompt('Referencia del pago realizado (mínimo 5 caracteres). Esto solo registra el pago:');if(reference)void mutate({action:'payment',challenge_id:selected,user_id:b.dataset.chPaid,payment_action:'paid',reference});}});
+$('ch-import').addEventListener('change',()=>{pending=null;$('ch-import-confirm').hidden=true;$('ch-import-preview').hidden=true;});
+$('ch-import').addEventListener('submit',async e=>{e.preventDefault();const ticket=epoch,f=e.target;pending=null;try{msg('Leyendo Excel…');const parsed=await window.olfxChallengeReader.read(f.elements.file.files[0],f.elements.offset.value);if(ticket!==epoch)return;pending={action:'import',file_hash:parsed.hash,file_name:parsed.name,source:'excel',source_timezone:f.elements.offset.value,confirm_settled:f.elements.settled.checked,confirm_usd:f.elements.usd.checked,rows:parsed.rows};$('ch-import-preview').hidden=false;$('ch-import-preview').innerHTML='<p>'+parsed.rows.length+' registros Paid · '+parsed.ignored+' filas ignoradas. Revisa la zona horaria antes de confirmar.</p>'+table(['Cuenta','Orden','Cierre PR','Rebate USD'],parsed.rows.slice(0,5).map(r=>[esc(r.account_number),esc(r.order_id),date(r.closed_at),esc(r.amount)]));$('ch-import-confirm').hidden=false;msg('Archivo listo para revisar.');}catch(err){if(ticket===epoch)msg(err.message,true);}});
+$('ch-import-confirm').addEventListener('click',async()=>{if(!pending)return;const r=await mutate(pending);if(r){msg(r.already_imported?'Archivo ya importado; no se duplicó.':r.inserted+' nuevos · '+r.duplicates+' repetidos · '+r.ignored+' ignorados');pending=null;$('ch-import-confirm').hidden=true;}});
+new MutationObserver(()=>{if(!user()||$('portal').classList.contains('hidden')){if(owner)clear();return;}void load();}).observe($('portal'),{attributes:true,attributeFilter:['class']});
+for(const id of ['olfxChallengePage','olfxChallengeAdminPage'])new MutationObserver(()=>{if(pages())void load();}).observe($(id),{attributes:true,attributeFilter:['class']});
+setInterval(()=>{if(owner&&owner!==user()?.id)clear();countdown();},1000);
+})();
