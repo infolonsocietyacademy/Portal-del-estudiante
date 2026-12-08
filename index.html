@@ -1695,6 +1695,13 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
         
         <p id="adminRequestsFeedback" class="adminActionFeedback" role="status" aria-live="polite" hidden></p>
       </section>
+      <section class="adminWorkspaceCard" id="olfxTelegramAdminBlock" aria-labelledby="olfxTgTitle">
+        <header><h3 id="olfxTgTitle">OLFX Telegram Manager</h3><p>Conexión segura de OLFX Intelligence y verificación de grupos.</p></header>
+        <section class="card"><h3>Estado de conexión</h3><p id="olfxTgState">Pendiente de verificar.</p><p id="olfxTgWebhook">Webhook pendiente.</p><p>Última verificación: <span id="olfxTgChecked">—</span></p><button id="olfxTgRefresh" type="button" class="btn">Verificar conexión</button></section>
+        <section class="card"><h3>Grupos de Telegram</h3><p>Busca grupos recientes o introduce su ID. Si no aparece, envía /olfx@OLFXIntelligenceBot dentro del grupo y vuelve a buscar.</p><button id="olfxTgDiscover" type="button" class="btn secondary">Detectar grupos</button><div id="olfxTgGroups" style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0"></div><label for="olfxTgId">ID del grupo</label><input id="olfxTgId" type="text" inputmode="text" placeholder="-100…" autocomplete="off"><button id="olfxTgVerify" type="button" class="btn secondary">Verificar permisos</button><p id="olfxTgPermissions">Sin grupo verificado.</p><button id="olfxTgTest" type="button" class="btn secondary" disabled>Enviar mensaje de prueba</button></section>
+        <section class="card"><h3>Automatizaciones de membresía</h3><p>Desactivadas por seguridad. Pendiente de vincular estudiantes, configurar grupos y validar la confirmación de pagos. No se enviarán invitaciones ni se expulsarán miembros automáticamente en esta versión.</p></section>
+        <p id="olfxTgFeedback" role="status" aria-live="polite"></p>
+      </section>
       <section class="adminWorkspaceCard olLeadPage" id="olLeadershipAdminBlock" aria-labelledby="olLeadershipAdminTitle">
         <header><h3 id="olLeadershipAdminTitle">OLFX Leadership Management</h3><p>Crea un grupo y selecciona su líder. Los referidos aprobados, licencias y porcentajes de Volumen y Rebates se calculan automáticamente según el calendario. La asignación de subgrupos concede acceso de mentoría; no altera el origen de los referidos.</p></header>
         <section id="olLeadershipLaunchCalendar" class="card" aria-labelledby="olLeadershipCalendarTitle">
@@ -2003,7 +2010,8 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./academy-tools.js?v=20261115-student-menu-cleanup-1" defer></script>
 <script src="./admin-workspace.js?v=20261203-copy-access-1-20261204-gex-matrix-1" defer></script>
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
-<script src="./admin-shell.js?v=20261207-leadership-1" defer></script>
+<script src="./olfx-telegram-manager.js?v=1" defer></script>
+<script src="./admin-shell.js?v=20261207-telegram-1" defer></script>
 <link rel="stylesheet" href="./leadership/leadership.css?v=2">
 <script src="./leadership/leadership.js?v=5" defer></script>
 <script src="./admin-billing.js?v=20261110-student-billing-nav-1" defer></script>
