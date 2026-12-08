@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const VIEW_IDS = ["adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olonMaintenanceAdminBlock"];
+  const VIEW_IDS = ["adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olfxTelegramAdminBlock", "olonMaintenanceAdminBlock"];
   const MENU = [
     {group:"General",id:"adminOverviewBlock",icon:"overview",name:"Resumen",desc:"Actividad y prioridades de la academia",tab:"overview"},
     {group:"Academia",id:"adminStudentsBlock",icon:"people",name:"Estudiantes",desc:"Directorio, membresías y acceso",tab:"people"},
@@ -20,6 +20,7 @@
     {id:"olonPerformanceBlock",icon:"pulse",name:"Rendimiento",desc:"Resultados de los traders por período",tab:"trading"},
     {id:"olonRankingAdmin",icon:"star",name:"Ranking",desc:"Clasificaciones semanales, mensuales y anuales",tab:"trading"},
     {group:"Comunicación",route:"adminChat",icon:"message",name:"Mensajes",desc:"Conversaciones privadas con estudiantes",counter:"adminNavUnread",tab:"overview"},
+    {id:"olfxTelegramAdminBlock",icon:"message",name:"OLFX Telegram Manager",desc:"Conexión del bot y permisos de grupos",tab:"overview"},
     {id:"adminReminderBlock",icon:"bell",name:"Recordatorios",desc:"Publica avisos y da seguimiento",tab:"overview"},
     {group:"Sistema",id:"olonMaintenanceAdminBlock",icon:"settings",name:"Mantenimiento",desc:"Controla la disponibilidad del portal",tab:"settings"}
   ];
@@ -250,6 +251,7 @@
       if(id==="adminBillingBlock")window.olonBilling?.activate?.();
       if(id==="adminRebatesBlock")window.olonRebates?.activate?.();
       if(id==="adminRequestsBlock")void window.olonRequests?.refresh?.();
+      if(id==="olfxTelegramAdminBlock")void window.olfxTelegramManager?.refresh?.();
       if(id==="olLeadershipAdminBlock")void window.olfxLeadership?.refresh?.();
       if(id==="olfxReferralAdminBlock")void window.olonRequests?.loadReferrals?.();
       if(id==="olonRankingAdmin")$("olonRankReload")?.click();
