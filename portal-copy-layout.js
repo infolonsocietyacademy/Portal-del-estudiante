@@ -81,6 +81,12 @@
     window.addEventListener('olon:mt5-updated', syncCard);
     syncCard();
     if (note) metrics.append(note);
+    // Elite Champion stays above the trading card on every screen size.
+    const ranking = $('olonSummaryRanking');
+    if (ranking) {
+      ranking.classList.add('portalCopySection');
+      workspace.append(ranking);
+    }
     workspace.append(metrics);
 
     // Reuse the real welcome/profile and license controls; no duplicate IDs.
@@ -98,7 +104,7 @@
     account.classList.add('portalCopyAccount');
     inspector.prepend(account);
     inspector.append(goals);
-    for (const id of ['olonSummaryGrowth', 'olonSummaryCalendar', 'olonSummaryRanking', 'olonSummaryQuickLinks']) {
+    for (const id of ['olonSummaryGrowth', 'olonSummaryCalendar', 'olonSummaryQuickLinks']) {
       const section = $(id);
       if (section) { section.classList.add('portalCopySection'); workspace.append(section); }
     }
@@ -348,6 +354,9 @@
         inspector.hidden = mobile;
         account.querySelector('.portalCopyAccountDetails').open = !mobile;
       }
+      // Preserve the same live ranking node when the phone/tablet layout changes.
+      const ranking = $('olonSummaryRanking');
+      if (workspace && ranking && workspace.firstElementChild !== ranking) workspace.prepend(ranking);
       lastPhone = mobile;
       if (entryLayout && entryHero && entryLogin) {
         const first = compactEntry.matches ? entryLogin : entryHero;
