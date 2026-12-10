@@ -26,3 +26,5 @@
 @keyframes ocPulseVertical{from{top:0;opacity:.2}50%{opacity:1}to{top:65%;opacity:.2}}
 @media(max-width:650px){#olfxCommandCenterBlock .oc-grid{grid-template-columns:1fr}#olfxCommandCenterBlock .oc-panel{padding:13px!important}#olfxCommandCenterBlock .oc-kpi{padding:11px}#olfxCommandCenterBlock .oc-head h3{font-size:30px}}
 @media(prefers-reduced-motion:reduce){#olfxCommandCenterBlock .oc-wire::after{animation:none!important}}
+
+#olfxCommandCenterBlock table{min-width:1150px}#olfxCommandCenterBlock .oc-kpi:nth-last-child(-n+4){border-color:#235a76;background:linear-gradient(135deg,#092235,#05090f)}
