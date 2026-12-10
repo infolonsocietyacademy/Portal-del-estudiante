@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const VIEW_IDS = ["adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olfxTelegramAdminBlock", "olonMaintenanceAdminBlock"];
+  const VIEW_IDS = ["adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "olfxCommandCenterBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olfxTelegramAdminBlock", "olonMaintenanceAdminBlock"];
   const MENU = [
     {group:"General",id:"adminOverviewBlock",icon:"overview",name:"Resumen",desc:"Actividad y prioridades de la academia",tab:"overview"},
     {group:"Academia",id:"adminStudentsBlock",icon:"people",name:"Estudiantes",desc:"Directorio, membresías y acceso",tab:"people"},
@@ -17,6 +17,7 @@
     {group:"Trading",id:"adminIndicatorBlock",icon:"key",name:"OLFX Indicators",desc:"Catálogo, solicitudes, vencimientos y activaciones",tab:"trading"},
     {id:"adminMt5AccountsBlock",icon:"connect",name:"Cuentas MT5",desc:"Identifica al dueño de cada cuenta y revisa su conexión",tab:"trading"},
     {route:"olonOwnAdminPage",icon:"connect",name:"OLFX CONNECT",desc:"Equipos y sincronización de cuentas MT5",tab:"trading"},
+    {id:"olfxCommandCenterBlock",icon:"pulse",name:"OLFX Command Center",desc:"Live data y rastreo eléctrico de sincronización",tab:"trading"},
     {id:"olonPerformanceBlock",icon:"pulse",name:"Rendimiento",desc:"Resultados de los traders por período",tab:"trading"},
     {id:"olonRankingAdmin",icon:"star",name:"Ranking",desc:"Clasificaciones semanales, mensuales y anuales",tab:"trading"},
     {group:"Comunicación",route:"adminChat",icon:"message",name:"Mensajes",desc:"Conversaciones privadas con estudiantes",counter:"adminNavUnread",tab:"overview"},
@@ -247,6 +248,7 @@
       closeMenu();
       if(options.scroll!==false)shell.scrollIntoView({behavior:"auto",block:"start"});
       if(options.focus)$("olAdminWorkspaceTitle").focus({preventScroll:true});
+      if(id==="olfxCommandCenterBlock")void window.olfxCommandCenter?.activate?.();
       if(id==="adminMt5AccountsBlock")void window.olonAdminMt5?.activate?.();
       if(id==="adminBillingBlock")window.olonBilling?.activate?.();
       if(id==="adminRebatesBlock")window.olonRebates?.activate?.();
