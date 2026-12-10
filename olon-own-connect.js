@@ -50,7 +50,7 @@ let sharedStatus=null,sharedStatusOwner=null;
 async function readStatus(){
  const owner=typeof currentUser!=="undefined"?currentUser?.id:null;
  if(sharedStatusOwner!==owner){
-  sharedStatus=null;sharedStatusOwner=owner;currentAccounts=[];currentAccount=null;
+  sharedStatus=null;sharedStatusOwner=owner;currentAccounts=[];currentAccount=null;cpTarget=null;cpRequest=false;cpError=false;renderConnectMonitor();
   $("metaapiAccountsList")?.replaceChildren();
  }
  if(!sharedStatus){
@@ -101,6 +101,7 @@ async function readiness(){
 }
 
 let currentAccounts=[], addingAccount=false;
+let cpTarget=null,cpRequest=false,cpError=false;
 let pendingStatusTimer=null,pendingStatusOwner=null,pendingStatusDeadline=0;
 function schedulePendingStatus(){
  if(pendingStatusTimer)clearTimeout(pendingStatusTimer);
@@ -140,6 +141,53 @@ function accountValue(value,active,unit="money",currency="USD"){
  if(unit==="pct")return value==null?"—":Number(value).toFixed(2)+"%";
  return String(value??"—");
 }
+function connectProgress(account,request=false,error=false){
+ const verified=Boolean(account?.last_sync_at)&&account.status!=="revoked";
+ const imported=verified&&Boolean(account.backfill_done);
+ const available=imported&&Boolean(account.is_primary)&&!account.last_error&&account.status==="active";
+ const failure=error||Boolean(account?.last_error)||account?.status==="error";
+ const stage=available?4:imported?3:verified?2:account?1:0;
+ return {stage,failure,running:!failure&&(request||account?.status==="waiting"),available,imported};
+}
+function renderConnectMonitor(){
+ const host=$("olfxConnectMonitor");if(!host)return;
+ const account=currentAccounts.find(a=>a.id===cpTarget)||(!addingAccount?currentAccounts.find(a=>a.is_primary)||currentAccounts[0]:null);
+ const result=connectProgress(account,cpRequest,cpError);
+ host.classList.toggle("running",Boolean(result.running));
+ $("cpStatus").textContent=result.failure?"Revisar conexión":result.available?"Sincronizada":result.imported?"Historial importado":result.running?"Procesando":account?"Registrada":"En espera";
+ host.querySelectorAll("#cpTrack>div").forEach((row,i)=>{
+  row.classList.toggle("done",i<result.stage);
+  row.classList.toggle("active",i===result.stage&&Boolean(result.running));
+  row.querySelector("i").textContent=i<result.stage?"✓":String(i+1);
+ });
+ $("cpMonitorNote").textContent=result.failure?"La conexión requiere revisión. Consulta el aviso o reintenta desde tu cuenta registrada.":result.available?"Cuenta principal sincronizada. Alimenta Resumen, calendario y estadísticas.":result.imported?"Historial importado. Pulsa «Mostrar en Resumen» si deseas elegir esta cuenta como principal.":account?"Cuenta registrada. Los pasos pendientes requieren confirmación de OLFX Connect.":cpRequest?"Preparando la solicitud segura.":"Los pasos avanzan únicamente con confirmaciones reales del conector.";
+}
+function setupConnectSearch(){
+ const search=$("cpSearch"),host=$("cpServers"),selector=$("metaapiServer"),broker=$("metaapiBroker"),manual=$("metaapiServerCustom"),toggle=$("cpManual");
+ if(!search||!host||!selector||!broker||!manual||!toggle)return;
+ const catalog=[...selector.options].filter(o=>o.value&&o.value!=="__manual__").map(o=>o.value);
+ function draw(){
+  const q=clean(search.value).toLowerCase();
+  host.replaceChildren();
+  for(const server of catalog.filter(v=>("axi axicorp "+v).toLowerCase().includes(q)).slice(0,q?8:4)){
+   const button=txt("button","");button.type="button";button.setAttribute("aria-pressed",String(selector.value===server&&["AXI","AXICORP"].includes(broker.value)));
+   const label=txt("span","");label.append(txt("strong",server),txt("small","AXI · MT5 · "+(server.includes("Demo")?"Demo":"Live")));
+   button.append(label,txt("b",button.getAttribute("aria-pressed")==="true"?"✓":"›"));
+   button.addEventListener("click",()=>{
+    broker.value="AXICORP";broker.dispatchEvent(new Event("change"));selector.value=server;selector.dispatchEvent(new Event("change"));
+    $("cpSelected").textContent=server+" · MetaTrader 5";toggle.setAttribute("aria-expanded","false");draw();
+   });host.append(button);
+  }
+  if(!host.children.length)host.append(txt("p","No hay coincidencias. Escribe el servidor exacto manualmente.","metaapi-muted"));
+ }
+ toggle.addEventListener("click",()=>{
+  broker.value="OTHER";broker.dispatchEvent(new Event("change"));toggle.setAttribute("aria-expanded","true");
+  $("cpSelected").textContent="Servidor manual · MetaTrader 5";draw();manual.focus();
+ });
+ manual.addEventListener("input",()=>{$("cpSelected").textContent=clean(manual.value)||"Servidor manual · MetaTrader 5";});
+ search.addEventListener("input",draw);
+ draw();
+}
 function renderAccounts(accounts){
  if(!Array.isArray(accounts))throw Error("La respuesta de cuentas MT5 no es válida.");
  currentAccounts=accounts;
@@ -148,6 +196,7 @@ function renderAccounts(accounts){
  const host=$("metaapiAccountsList"),form=$("metaapiConnectForm"),legacy=$("metaapiConnected");
  const add=$("metaapiAddAccount"),badge=$("metaapiConnectionBadge"),steps=qs("#metaapiAccountsPage .metaapi-steps");
  if(!host||!form||!legacy||!badge)return;
+ renderConnectMonitor();
  const expanded=new Map();
  const expandedTotals=new Set();
  host.querySelectorAll(".olfxAccountCard[data-account-id]").forEach(card=>{
@@ -341,8 +390,8 @@ async function connect(){
  if(!/^[a-zA-Z0-9_. /+\\-]{2,120}$/.test(server))return notice("Escribe el servidor MT5 exacto de tu cuenta.","error");
  if(!/^[0-9]{4,20}$/.test(login))return notice("Escribe el número completo de tu cuenta MT5.","error");
  if(!password||password.length>256||!$("metaapiInvestorConfirm")?.checked)return notice("Escribe la contraseña de inversor (solo lectura) y marca la confirmación.","error");
- busy=true;
- if(btn){btn.disabled=true;btn.setAttribute("aria-busy","true");btn.textContent="Registrando cuenta…";}
+ busy=true;cpRequest=true;cpError=false;cpTarget=null;renderConnectMonitor();
+ if(btn){btn.disabled=true;btn.setAttribute("aria-busy","true");btn.textContent="Verificando y conectando…";}
  notice("Verificando la sesión y la conexión segura. No cierres esta página.","info");
  try{
   const ready=await invoke({action:"agent-ready"});
@@ -354,7 +403,7 @@ async function connect(){
   notice("Registrando la cuenta MT5 en Supabase…","info");
   const saved=await invoke({action:"connect",platform:"mt5",brokerServer:server,login,encryptedPayload});
   if(saved?.ok!==true||!saved.accountId)throw Error("El servidor no confirmó el registro MT5.");
-  addingAccount=false;
+  addingAccount=false;cpTarget=saved.accountId;cpRequest=false;
   // Server confirmed persistence. Display this linked account immediately, even
   // if the subsequent statistics read is unavailable or delayed.
   const linked={
@@ -374,11 +423,11 @@ async function connect(){
   }
   // No redibujar toda la aplicación al conectar; la sección permanece abierta.
  }catch(e){
-  notice("No se pudo registrar la cuenta: "+(e?.message||"Error desconocido")+". Revisa el mensaje y vuelve a intentarlo.","error");
+  cpError=true;notice("No se pudo registrar la cuenta: "+(e?.message||"Error desconocido")+". Revisa el mensaje y vuelve a intentarlo.","error");
  }finally{
   if(passwordEl)passwordEl.value="";
-  busy=false;
-  if(btn){btn.textContent="Registrar mi cuenta MetaTrader 5";btn.disabled=false;btn.removeAttribute("aria-busy");}
+  busy=false;cpRequest=false;renderConnectMonitor();
+  if(btn){btn.textContent="Verificar y conectar →";btn.disabled=false;btn.removeAttribute("aria-busy");}
  }
 }
 async function requestStudentRefresh(){
@@ -601,7 +650,7 @@ function init(){
  $("metaapiPlatform")?.addEventListener("change",()=>selectPlatform("mt5"));
  $("metaapiRefresh")?.addEventListener("click",()=>void status(true));
  $("metaapiDisconnect")?.addEventListener("click",()=>void unlink(currentAccount?.id));
- $("metaapiAddAccount")?.addEventListener("click",()=>{addingAccount=!addingAccount;renderAccounts(currentAccounts);});
+ $("metaapiAddAccount")?.addEventListener("click",()=>{addingAccount=!addingAccount;cpTarget=null;cpError=false;renderAccounts(currentAccounts);});
  $("metaapiRefreshAccounts")?.addEventListener("click",()=>void requestStudentRefresh());
  $("metaapiRetryConnection")?.addEventListener("click",()=>void readiness());
  $("metaapiCancelPending")?.addEventListener("click",()=>{addingAccount=false;renderAccounts(currentAccounts);});
@@ -635,6 +684,7 @@ function init(){
  // MT5 account cards are stable while scrolling. No background 12-second rerender.
  window.addEventListener("pagehide",()=>{if(pendingStatusTimer)clearTimeout(pendingStatusTimer);pendingStatusTimer=null;if($("metaapiInvestorPassword"))$("metaapiInvestorPassword").value="";});
  selectPlatform("mt5");
+ setupConnectSearch();renderConnectMonitor();
  onPageVisibility();
 }
 // Read-only, authenticated status for the lightweight Portal Resumen. Never exposes investor passwords.

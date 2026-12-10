@@ -80,7 +80,7 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 <link rel="stylesheet" href="./terminal-fluid.css?v=20261108-fluid-terminal-1">
 <link rel="stylesheet" href="./mobile-premium.css?v=20261109-mobile-premium-1">
 <link rel="stylesheet" href="./metaapi-accounts.css?v=20261113-mt4-disabled-1">
-<link rel="stylesheet" href="./olon-own-connect.css?v=20261113-auth-submit-fix-1">
+<link rel="stylesheet" href="./olon-own-connect.css?v=20261210-connect-pro-1">
 <link rel="stylesheet" href="./student-sidebar.css?v=20261110-student-rail-1">
 <link rel="stylesheet" href="./student-dashboard.css?v=20261209-elite-1">
 <link rel="stylesheet" href="./proptraderz.css?v=20261128-9">
@@ -1101,9 +1101,9 @@ window.addEventListener("load", () => {
     <section id="metaapiAccountsPage" class="page hidden" aria-labelledby="metaapiAccountsTitle">
       <div class="metaapi-shell">
         <header class="metaapi-head">
-          <div><span class="metaapi-kicker">OLFX / CUENTAS VERIFICADAS</span>
-            <h3 id="metaapiAccountsTitle">Conectar mi cuenta MetaTrader</h3>
-            <p>Vincula tu cuenta personal MT5 y consulta automáticamente sus operaciones, balance y rendimiento en el portal. No hay ninguna cuenta predefinida.</p>
+          <div><span class="metaapi-kicker">OLFX CONNECT / NEXT GENERATION</span>
+            <h3 id="metaapiAccountsTitle">Tu cuenta. <em>Una sola conexión.</em></h3>
+            <p>Localiza tu servidor MT5, verifica el acceso de inversor y activa tu historial automáticamente.</p>
           </div>
           <span id="metaapiConnectionBadge" class="metaapi-badge" data-status="off">Sin vincular</span>
         </header>
@@ -1120,8 +1120,15 @@ window.addEventListener("load", () => {
           <div id="metaapiAccountsList" class="olfxAccountsList" aria-live="polite"></div>
           <p id="olonOwnStudentReadiness" class="metaapi-muted" role="status" aria-live="polite">Comprobando si OLFX CONNECT ya tiene un equipo Windows configurado…</p>
           <button type="button" id="metaapiRetryConnection" class="btn secondary" hidden>Reintentar conexión segura</button>
-          <form id="metaapiConnectForm" autocomplete="off">
-            <div class="metaapi-form-section">
+          <section id="olfxConnectMonitor" class="cpmonitor" aria-label="Estado de conexión OLFX">
+ <div class="cpmonitorhead"><div><small class="cpEyebrow">CONNECTION MONITOR</small><h4>Estado de enlace</h4></div><span id="cpStatus" class="cpstatus" role="status">En espera</span></div>
+ <div class="cpflow" aria-hidden="true"><div><i>MT</i><span>MetaTrader 5</span></div><b></b><div><i>↯</i><span>OLFX Bridge</span></div><b></b><div><i>◎</i><span>Portal</span></div></div>
+ <div id="cpTrack" class="cptrack"><div><i>1</i><span>Solicitud registrada</span></div><div><i>2</i><span>Acceso de inversor verificado</span></div><div><i>3</i><span>Historial importado</span></div><div><i>4</i><span>Cuenta disponible en Resumen</span></div></div>
+ <p id="cpMonitorNote" class="metaapi-muted" aria-live="polite">Los pasos avanzan cuando OLFX Connect confirma el estado real de la cuenta.</p>
+ </section>
+ <form id="metaapiConnectForm" autocomplete="off">
+ <div class="cpmodes"><div class="cpModeActive"><small>01 / DISPONIBLE</small><strong>Conexión directa</strong><span>MT5 · Acceso de solo lectura</span></div><div aria-disabled="true"><small>02 / PRÓXIMAMENTE</small><strong>Vincular dispositivo</strong><span>Mediante código seguro · No disponible</span></div></div>
+            <div class="metaapi-form-section cpLegacyPlatform" hidden>
               <h4>1. ¿Qué plataforma utilizas?</h4>
               <p class="metaapi-muted">MT5 disponible para conexión. MT4 estará disponible próximamente y por ahora no se puede seleccionar.</p>
               <div class="metaapi-platform-buttons" role="group" aria-label="Plataforma MetaTrader">
@@ -1131,9 +1138,9 @@ window.addEventListener("load", () => {
               <select id="metaapiPlatform" aria-label="Plataforma elegida" class="metaapi-hidden-select"><option value="mt5">MT5</option><option value="mt4" disabled>MT4 · Próximamente</option></select>
             </div>
             <div class="metaapi-form-section">
-              <h4>2. ¿Cuál es tu servidor?</h4>
-              <label for="metaapiBroker">Selecciona tu bróker</label>
-              <select id="metaapiBroker" class="metaapi-broker-select">
+              <small class="cpEyebrow">01 / SERVIDOR</small><h4>Encuentra tu servidor</h4><p class="metaapi-muted">Busca por bróker o por el nombre exacto que aparece en MetaTrader 5.</p><label for="cpSearch">Buscar bróker o servidor MT5</label><input id="cpSearch" type="search" placeholder="Ej. AXI, Axi-US51-Live" autocomplete="off" spellcheck="false"><div id="cpServers" class="cpServers" role="group" aria-label="Servidores disponibles"></div><p id="cpSelected" class="cpSelected" aria-live="polite">Selecciona un servidor o escríbelo manualmente.</p><button id="cpManual" class="cpManual" type="button" aria-expanded="false" aria-controls="metaapiServerManualWrap">¿No aparece? Escribir servidor manualmente</button>
+              <label for="metaapiBroker" hidden>Selecciona tu bróker</label>
+              <select id="metaapiBroker" class="metaapi-broker-select cpLegacyBroker" hidden>
                 <option value="" selected disabled>Selecciona tu bróker</option><option value="AXICORP">AxiCorp Financial Services Pty Ltd (AXI)</option><option value="AXI">AXI — otras entidades</option><option value="OTHER">Otro bróker</option>
               </select>
               <div id="metaapiOtherBrokerWrap" hidden>
@@ -1171,7 +1178,7 @@ window.addEventListener("load", () => {
               </details>
             </div>
             <div class="metaapi-form-section metaapi-last">
-              <h4>3. Vincula tu cuenta personal MT5</h4>
+              <small class="cpEyebrow">02 / ACCESO SEGURO</small><h4>Acceso de solo lectura</h4>
               <p class="metaapi-muted">Introduce el número de cuenta y la <strong>contraseña de inversor</strong> (solo lectura). OLFX cifra estos datos para tu computadora de sincronización.</p>
               <div class="metaapi-credential-grid">
                 <div>
@@ -1192,7 +1199,7 @@ window.addEventListener("load", () => {
               </label>
               <p class="metaapi-muted metaapi-privacy-note">La contraseña se cifra en tu navegador para la computadora autorizada de OLFX. El servidor guarda solamente el contenido cifrado; no se envía a MetaApi.</p>
               <div class="metaapi-actions">
-                <button id="metaapiConnect" type="submit" class="btn metaapi-primary">Registrar mi cuenta MetaTrader 5</button>
+                <button id="metaapiConnect" type="submit" class="btn metaapi-primary">Verificar y conectar →</button>
                 <button id="metaapiCancelPending" type="button" class="btn secondary" hidden>Cancelar intento y cambiar servidor</button>
               </div>
             </div>
@@ -2157,7 +2164,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./olfx-gex-core.js?v=20261204-gex-matrix-1" defer></script>
 <script src="./olfx-gex-terminal.js?v=20261205-charts-tab-1" defer></script>
 <script src="./charts/portal.js?v=20261207-student-tools" defer></script>
-<script src="./olon-own-connect.js?v=20261119-mt5-delete-any-2" defer></script>
+<script src="./olon-own-connect.js?v=20261210-connect-pro-1" defer></script>
 <script src="./mt5-live.js?v=20261114-live-calendar-1" defer></script>
 <script src="./student-dashboard.js?v=20261210-winrate-pro-2" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261205-portal-review-1" defer></script><script src="./portal-copy-layout.js?v=20261210-goals-brand-3" defer></script><script id="olfx-institutional-motion-init">
 (function(){
