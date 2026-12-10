@@ -191,3 +191,26 @@ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) #dashboard.olSumma
 }
 }
 .appearanceDarkLocked{font-weight:650;font-size:.875rem;margin:6px 0}
+
+/* Approved Resumen reproduction: centered welcome, neon black surface.
+   Preserve the original ticker, card, metrics, account, license and goal nodes. */
+@layer portalVisibility {
+ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode):has(#dashboard.olSummaryFocused:not(.hidden)) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting:not([hidden]){
+  position:relative!important;isolation:isolate!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;min-height:138px!important;padding:12px 16px!important;border:1px solid #173552!important;border-radius:18px!important;overflow:hidden!important;background:radial-gradient(ellipse at 50% 0%,#0a2549,#040d1e 68%,#000 100%)!important;box-shadow:0 0 16px #0b7cff35,inset 0 0 12px #1260b322!important;
+ }
+ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode):has(#dashboard.olSummaryFocused:not(.hidden)) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting:not([hidden])::before{
+  content:""!important;display:block!important;position:absolute!important;inset:9% 15%!important;width:auto!important;height:auto!important;z-index:-1!important;pointer-events:none!important;background:url("./assets/olfx-header-candles.svg") center/auto 95% no-repeat!important;opacity:.7!important;
+ }
+ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode):has(#dashboard.olSummaryFocused:not(.hidden)) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting .ctMasterAvatar{
+  width:52px!important;height:52px!important;flex:none!important;background:#06152a!important;border:1px solid #268eff!important;box-shadow:0 0 14px #167dff44!important;color:#fff!important;
+ }
+ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode):has(#dashboard.olSummaryFocused:not(.hidden)) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting .ctMasterIdentity{
+  display:block!important;width:auto!important;max-width:100%!important;flex:none!important;padding:0 6px 8px!important;text-align:center!important;border-bottom:1px solid #327fca!important;background:linear-gradient(90deg,transparent,#030a15e8 20%,#030a15e8 80%,transparent)!important;
+ }
+ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting #portalWelcomeText{font-size:clamp(1.45rem,3vw,2rem)!important;line-height:1.2!important}
+ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting .cyberWelcomeTypeRow{justify-content:center!important}
+ @media(max-width:600px){
+ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode):has(#dashboard.olSummaryFocused:not(.hidden)) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting:not([hidden]){min-height:126px!important;gap:8px!important;padding:10px 12px!important;border-radius:16px!important}
+ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode):has(#dashboard.olSummaryFocused:not(.hidden)) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting:not([hidden])::before{inset:12% 10%!important;background-size:auto 82%!important}
+ }
+}

@@ -373,7 +373,7 @@
     });
     goalBlock.append(goalGrid);
 
-    const calendarBlock=section("olSummaryCalendarBlock","Calendario del mes","Tus ganancias y pérdidas por día.","historial");
+    const calendarBlock=section("olSummaryCalendarBlock","Calendario Pro","Tus resultados diarios y semanales de trading.","historial");
     calendarBlock.id="olonSummaryCalendar";
     move(calendar,calendarBlock);
 
