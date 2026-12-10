@@ -79,11 +79,13 @@
     block.append(grid);
     const foot=textEl("div","Selecciona una cuenta MT5 para que sus estadísticas aparezcan aquí.","olSummaryMT5Foot");
     block.append(foot);
-    let loading=false,lastRequest=0,periodRows=[];
+    let loading=false,lastRequest=0,periodRows=null;
     function setPeriodRecords(records=periodRows){
       periodRows=records;
-      if(!window.olonHistoryRange?.bounds())return;
-      const selected=records.filter(window.olonHistoryRange.includes);
+      if(!Array.isArray(records)||!window.olonMtRecords?.linked?.())return;
+      const core=window.olonAnalyticsCore;
+      const bounds=window.olonHistoryRange?.summaryBounds?.()||core.range("month");
+      const selected=records.filter(r=>core.validDate(r.date)&&(!bounds.start||r.date>=bounds.start)&&r.date<=bounds.end);
       const stats=window.olonAnalyticsCore.stats(selected.filter(window.olonAnalyticsCore.trading));
       set("winrate",stats.winrate===null?"—":stats.winrate.toFixed(2)+"%");
       set("trades",String(stats.total));
@@ -279,6 +281,8 @@
       {label:"Operaciones del período",source:"analyticsSample",empty:"0",operation:true}
     ];
     const mirrors=[];
+    let summaryRecords=[];
+    let periodReady=false;
     for(const item of kpiItems){
       const card=document.createElement("div");
       card.className="olSummaryKPI";
@@ -290,9 +294,9 @@
       card.append(name,value);
       kpiGrid.append(card);
       const original=byId(item.source);
-      if(!original)continue;
+      if(!original||item.source!=="mBalance")continue;
       const update=()=>{
-        const sourceValue=original.textContent.trim();
+        const sourceValue=window.olonMtRecords?.linked?.()?original.textContent.trim():"—";
         if(item.operation) {
           const count=sourceValue.match(/\d[\d.,]*/)?.[0];
           value.textContent=count||"0";
@@ -307,6 +311,19 @@
     kpiBlock.append(kpiGrid);
 
     const mtOverview=mt5Overview();
+    function updateSummaryPeriod(){
+      const linked=Boolean(window.olonMtRecords?.linked?.());
+      const core=window.olonAnalyticsCore;
+      const bounds=window.olonHistoryRange?.summaryBounds?.()||core.range("month");
+      const stats=core.stats(summaryRecords.filter(r=>core.validDate(r.date)&&(!bounds.start||r.date>=bounds.start)&&r.date<=bounds.end));
+      const valid=linked&&periodReady;
+      const values={analyticsNet:stats.total?(stats.net>0?"+":stats.net<0?"−":"")+money(Math.abs(stats.net)):"—",analyticsWinrate:stats.winrate===null?"—":stats.winrate.toFixed(2)+"%",analyticsSample:String(stats.total)};
+      for(const [source,value] of Object.entries(values)){
+        const node=kpiBlock.querySelector('[data-kpi-source="'+source+'"]');
+        if(node){node.textContent=valid?value:"—";node.closest(".olSummaryKPI")?.classList.toggle("negative",valid&&source==="analyticsNet"&&stats.net<0);}
+      }
+      if(linked&&periodReady)connectionNote.textContent="Período: "+(bounds.start||"Inicio del historial")+" → "+bounds.end+" · WinRate: "+stats.wins+" G / "+stats.losses+" P · "+stats.flat+" BE excluidos.";
+    }
     const shortcutPanel=quickLinks();
 
     const growth=section("olSummaryGrowthBlock","Evolución de tu cuenta","Balance registrado · Historial MT4/MT5", "comparacion");
@@ -406,7 +423,12 @@
     });
 
     window.olonStudentSummary={
-      setPeriodRecords:mtOverview.setPeriodRecords,
+      setPeriodRecords(records){
+        summaryRecords=Array.isArray(records)?records.slice():[];
+        periodReady=true;
+        mtOverview.setPeriodRecords(summaryRecords);
+        updateSummaryPeriod();
+      },
       setConnectionState(connected){
         const hint=byId("olonSummaryConnectionNotice");
         if(hint)hint.textContent=connected
@@ -424,13 +446,10 @@
         if(!window.olonMtRecords?.linked?.()){
           this.setConnectionState(false);return;
         }
-        byId("olonSummaryKPIs")?.querySelectorAll("[data-kpi-source]").forEach(value=>{
-        const origin=byId(value.dataset.kpiSource);
-        if(!origin)return;
-        value.textContent=value.dataset.kpiSource==="analyticsSample"
-          ?(origin.textContent.match(/\d[\d.,]*/)?.[0]||"0")
-          :origin.textContent.trim();
-      });}
+        const balanceNode=kpiBlock.querySelector('[data-kpi-source="mBalance"]');
+        if(balanceNode)balanceNode.textContent=byId("mBalance")?.textContent.trim()||"—";
+        updateSummaryPeriod();
+      }
     };
     void mtOverview.load(true);
     requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));

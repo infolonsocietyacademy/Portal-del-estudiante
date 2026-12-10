@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const core=window.olonAnalyticsCore;
-  let start=null,owner=null,quick=null;
+  let start=null,owner=null,quick=null,selectedMonth=null;
   function quickStart(period){
     const value=today();
     if(period==='today')return value;
@@ -14,20 +14,36 @@
     const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Puerto_Rico',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
     return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
   }
-  function bounds(){return start===null?null:{valid:true,start,end:today()};}
+  function bounds(){
+    if(start===null)return null;
+    const now=today();
+    const monthEnd=selectedMonth?new Date(Date.UTC(Number(selectedMonth.slice(0,4)),Number(selectedMonth.slice(5,7)),0)).toISOString().slice(0,10):now;
+    return {valid:true,start,end:monthEnd<now?monthEnd:now};
+  }
+  function summaryBounds(){return bounds()||core.range('month',core.today());}
   function includes(row){const b=bounds();return !b||core.validDate(row.date)&&(!b.start||row.date>=b.start)&&row.date<=b.end;}
   function sync(){
     for(const bar of document.querySelectorAll('.olHistoryRange')){
       const input=bar.querySelector('input');input.max=today();input.value=start||'';
       for(const button of bar.querySelectorAll('[data-range-quick]'))button.setAttribute('aria-pressed',String(button.dataset.rangeQuick===quick));
-      bar.querySelector('time').textContent=today();
-      bar.querySelector('time').dateTime=today();
-      bar.querySelector('[role=status]').textContent=start===null?'Elige una fecha para consultar tus resultados hasta hoy.':(start?'Desde '+start:'Todo el historial')+' hasta '+today()+'. Balance y equity muestran la última lectura de la cuenta.';
+      const end=bounds()?.end||today();
+      bar.querySelector('time').textContent=end;
+      bar.querySelector('time').dateTime=end;
+      bar.querySelector('.olRangeEnd span').textContent=end===today()?'Hasta hoy':'Hasta';
+      bar.querySelector('[role=status]').textContent=start===null?'Elige una fecha para consultar tus resultados hasta hoy.':(start?'Desde '+start:'Todo el historial')+' hasta '+end+'. Balance y equity muestran la última lectura de la cuenta.';
     }
   }
   function apply(value,period=null){
     if(value!==''&&(!core.validDate(value)||value>today()))return false;
-    start=value;quick=period;sync();
+    start=value;quick=period;selectedMonth=null;sync();
+    window.dispatchEvent(new CustomEvent('olon:history-range'));
+    window.renderRecordViews?.();
+    return true;
+  }
+  function applyMonth(value){
+    if(value==='')return apply('');
+    if(!/^\d{4}-\d{2}$/.test(value)||!core.validDate(value+'-01')||value>today().slice(0,7))return false;
+    selectedMonth=value;start=value+'-01';quick=null;sync();
     window.dispatchEvent(new CustomEvent('olon:history-range'));
     window.renderRecordViews?.();
     return true;
@@ -52,7 +68,7 @@
     }
     sync();
   }
-  window.olonHistoryRange={today,bounds,includes,apply,mount,resetForUser(id){if(owner!==id){owner=id;start=null;quick=null;sync();}}};
+  window.olonHistoryRange={today,bounds,summaryBounds,includes,apply,applyMonth,selectedMonth:()=>selectedMonth,mount,resetForUser(id){if(owner!==id){owner=id;start=null;quick=null;selectedMonth=null;sync();}}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(mount),{once:true});else mount();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(quick)start=quickStart(quick);sync();if(bounds())window.renderRecordViews?.();}});
 })();

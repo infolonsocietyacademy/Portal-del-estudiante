@@ -69,8 +69,17 @@
   }
 
   function update(){
-    month.disabled=Boolean(window.olonHistoryRange?.bounds());
-    month.title=month.disabled?"Usando el período Desde / Hasta hoy de arriba":"";
+    const shared=window.olonHistoryRange?.bounds();
+    month.disabled=false;
+    month.title="Cambia el período del historial y del Resumen";
+    const custom=month.querySelector('option[value="__range"]');
+    if(custom)custom.remove();
+    if(shared){
+      const selectedMonth=window.olonHistoryRange.selectedMonth?.();
+      if(selectedMonth&&[...month.options].some(o=>o.value===selectedMonth))month.value=selectedMonth;
+      else if(!shared.start)month.value="";
+      else {const opt=option("__range","Rango seleccionado");opt.disabled=true;month.append(opt);month.value="__range";}
+    }
     const selected = rows.filter(row => (window.olonHistoryRange?.bounds()?window.olonHistoryRange.includes(row):(!month.value || row.date.startsWith(month.value))) && hasKind(row));
     const summary = totals(selected);
     const net = byId("historyNet");
@@ -82,7 +91,7 @@
       const cell=byId(id);if(cell)cell.textContent=money(value);
     }
     byId("historyTotal").textContent = String(selected.length);
-    byId("historyRange").textContent = selected.length === 1 ? "1 registro" : selected.length + " registros";
+    byId("historyRange").textContent = (selected.length===1?"1 registro":selected.length+" registros")+(shared?" · "+(shared.start||"Inicio")+" → "+shared.end:"");
     empty.hidden = Boolean(selected.length);
     empty.textContent = rows.length ? "No hay registros con estos filtros." : "Tus resultados, depósitos y retiros aparecerán aquí.";
     list.innerHTML = selected.slice(0,shown).map(makeRow).join("");
@@ -104,9 +113,11 @@
     update();
   }
 
-  for(const filter of [month,kind]){
-    filter.addEventListener("change", () => { shown = pageSize; update(); });
-  }
+  month.addEventListener("change",()=>{
+    shown=pageSize;
+    if(!window.olonHistoryRange?.applyMonth?.(month.value))update();
+  });
+  kind.addEventListener("change",()=>{shown=pageSize;update();});
   more.addEventListener("click", () => { shown += pageSize; update(); });
 
   window.olonHistory = {render};

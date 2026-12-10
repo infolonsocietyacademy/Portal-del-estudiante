@@ -46,3 +46,41 @@
     #portal.app #historial .historyQuickPeriods {grid-column:1/-1!important;max-width:480px;width:100%}
   }
 }
+
+/* Approved standalone Historial reproduction: production data, original controls. */
+@layer historyCompact {
+ #portal.app:not(.admin-mode) #historial{--history-blue:#247bf5!important;--history-ink:#fff!important;--history-muted:#b6c2d4!important;--history-line:#23344a!important;--history-card:#000!important}
+ #portal.app:not(.admin-mode) #historial .historyMetrics dd.good,#portal.app:not(.admin-mode) #historial .historyAmount.good{color:#54dca1!important}
+ #portal.app:not(.admin-mode) #historial .historyMetrics dd.bad,#portal.app:not(.admin-mode) #historial .historyAmount.bad{color:#ff7584!important}
+ #portal.app:not(.admin-mode) #historial .card{min-height:0!important;position:relative!important;box-shadow:none!important;overflow:visible!important;gap:0!important}
+ #portal.app:not(.admin-mode) #historial .card::before,#portal.app:not(.admin-mode) #historial .card::after{display:none!important}
+ #portal.app:not(.admin-mode) #historial .traderHistoryHero .traderKicker{color:#83b8ff!important;font-weight:700!important}
+ #portal.app:not(.admin-mode) #historial .historyDirectoryHead{display:flex!important;justify-content:space-between!important;align-items:flex-end!important;flex-wrap:wrap!important}
+ #portal.app:not(.admin-mode) #historial .historyDirectoryHead h4{margin:0 0 5px!important}
+ #portal.app:not(.admin-mode) #historial #historyRange{color:var(--history-muted)!important;font-size:12px!important;margin:0!important}
+ #portal.app:not(.admin-mode) #historial .historyFilters{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;min-width:0!important;flex:0 1 430px!important}
+ #portal.app:not(.admin-mode) #historial .historyFilters label{display:grid!important;gap:5px!important;min-width:0!important}
+ #portal.app:not(.admin-mode) #historial :is(.historyListHead,.historyRow){display:grid!important;grid-template-columns:minmax(105px,1fr) minmax(0,2.8fr) minmax(100px,1fr) minmax(110px,1fr)!important;align-items:center!important;gap:12px!important}
+ #portal.app:not(.admin-mode) #historial .historyListHead{font-size:11px!important;font-weight:650!important;color:var(--history-muted)!important;padding:10px 12px!important;border-bottom:1px solid var(--history-line)!important}
+ #portal.app:not(.admin-mode) #historial .historyList{margin:0 0 12px!important;padding:0!important;list-style:none!important}
+ #portal.app:not(.admin-mode) #historial .historyWhen{display:grid!important;gap:4px!important}
+ #portal.app:not(.admin-mode) #historial .historyWhen time{font-weight:700!important;font-size:14px!important}
+ #portal.app:not(.admin-mode) #historial .historyWhen span{color:var(--history-muted)!important;font-size:11px!important}
+ #portal.app:not(.admin-mode) #historial .historyDetail{min-width:0!important}
+ #portal.app:not(.admin-mode) #historial .historyDetail p{font-size:13px!important;margin:0 0 4px!important;overflow-wrap:anywhere!important}
+ #portal.app:not(.admin-mode) #historial .historyDetail small{font-size:11px!important;color:var(--history-muted)!important;line-height:1.5!important;overflow-wrap:anywhere!important}
+ #portal.app:not(.admin-mode) #historial .historyAmount{font-size:15px!important;overflow-wrap:anywhere!important;font-variant-numeric:tabular-nums!important}
+ #portal.app:not(.admin-mode) #historial .mtHistoryReadOnly{font-size:11px!important;color:var(--history-muted)!important;border:1px solid var(--history-line)!important;border-radius:7px!important;padding:6px 8px!important;text-align:center!important;justify-self:start!important}
+ #portal.app:not(.admin-mode) #historial .ledgerHistoryActions{display:flex!important;flex-wrap:wrap!important;gap:5px!important}
+ #portal.app:not(.admin-mode) #historial .ledgerHistoryActions button{font-size:11px!important;padding:7px!important;min-height:34px!important}
+ #portal.app:not(.admin-mode) #historial #historyMore{width:100%!important}
+ @media(max-width:760px){
+ #portal.app:not(.admin-mode) #historial .historyListHead{display:none!important}
+ #portal.app:not(.admin-mode) #historial .historyList{display:grid!important;gap:8px!important}
+ #portal.app:not(.admin-mode) #historial .historyRow{grid-template-columns:minmax(0,1fr) minmax(0,auto)!important;gap:8px 10px!important;border:1px solid var(--history-line)!important;border-radius:12px!important}
+ #portal.app:not(.admin-mode) #historial .historyDetail{grid-column:1/-1!important;grid-row:2!important}
+ #portal.app:not(.admin-mode) #historial .historyAmount{grid-row:1!important;grid-column:2!important;text-align:right!important}
+ #portal.app:not(.admin-mode) #historial :is(.mtHistoryReadOnly,.ledgerHistoryActions){grid-column:1/-1!important;grid-row:3!important}
+ #portal.app:not(.admin-mode) #historial .historyFilters{flex:1 1 100%!important}
+ }
+}
