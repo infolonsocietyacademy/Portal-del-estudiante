@@ -331,3 +331,42 @@ body #auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxLicenseStages{g
 body #auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxLicenseStages b{display:inline!important;margin-right:6px!important}
 }
 }
+
+/* Approved HD logo from Market Lounge preview. Public header only. */
+@layer portalVisibility {
+ body #auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeTopbar{position:relative!important;isolation:isolate!important;min-height:90px!important;padding:10px max(24px,env(safe-area-inset-right)) 10px max(24px,env(safe-area-inset-left))!important;background:radial-gradient(ellipse at 9% 0%,#0c2546 0%,transparent 48%),#000!important;border-bottom:1px solid #1c344d!important;overflow:visible!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .homeTopbar::after{content:""!important;display:block!important;position:absolute!important;inset:auto auto 0 0!important;width:280px!important;max-width:75%!important;height:1px!important;background:linear-gradient(90deg,transparent,#278dff,#93ebff,transparent)!important;animation:olfxHeaderSignal 5s ease-in-out infinite!important;pointer-events:none!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .homeBrand{display:inline-flex!important;align-items:center!important;gap:12px!important;min-width:0!important;flex-shrink:0!important;position:relative!important;isolation:isolate!important;text-decoration:none!important;color:#eef4ff!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderEmblem{display:grid!important;place-items:center!important;position:relative!important;width:62px!important;height:72px!important;flex:none!important;isolation:isolate!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderEmblem::before{content:""!important;display:block!important;position:absolute!important;inset:1px!important;z-index:-1!important;border-radius:50%!important;background:radial-gradient(ellipse,#0b65b334,transparent 73%)!important;animation:olfxHeaderBreath 3.8s ease-in-out infinite!important;pointer-events:none!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderCrest{display:block!important;width:100%!important;height:100%!important;overflow:visible!important;filter:drop-shadow(0 1px 1px #0009)!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderCrest .olfxHeaderTrail{animation:olfxHeaderCrestTravel 4.6s linear infinite!important;stroke-dashoffset:0}
+ body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderSignature{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;min-width:0!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderName{font-size:21px!important;line-height:1!important;font-weight:900!important;letter-spacing:-.035em!important;white-space:nowrap!important;color:#f2f5fc!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderName span{font-weight:600!important;color:#e4c06b!important;letter-spacing:.015em!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderAcademy{display:flex!important;align-items:center!important;gap:7px!important;color:#e4c06b!important;font-size:10px!important;letter-spacing:.26em!important;font-weight:800!important;line-height:1.1!important;white-space:nowrap!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderAcademy i{display:block!important;height:1px!important;width:25px!important;background:linear-gradient(90deg,#d9ae58,transparent)!important}
+ body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderPortal{color:#95b3d2!important;font-size:9px!important;letter-spacing:.12em!important;font-weight:700!important;white-space:nowrap!important;margin-top:4px!important;line-height:1.2!important}
+ @media(max-width:850px){
+  body #auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeTopbar{min-height:80px!important;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))!important;gap:8px!important}
+  body #auth.olfxInstitutional.olfxMarketLounge .homeBrand{gap:8px!important}
+  body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderEmblem{width:48px!important;height:64px!important}
+  body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderName{font-size:16px!important}
+  body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderAcademy{font-size:8px!important;letter-spacing:.23em!important}
+  body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderPortal{font-size:7px!important;letter-spacing:.1em!important;margin-top:3px!important}
+ }
+ @media(max-width:370px){
+  body #auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeTopbar{min-height:72px!important;padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))!important}
+  body #auth.olfxInstitutional.olfxMarketLounge .homeBrand{gap:6px!important}
+  body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderEmblem{width:42px!important;height:56px!important}
+  body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderName{font-size:14px!important}
+  body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderPortal{letter-spacing:.06em!important}
+  body #auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeNavOutline{padding-inline:8px!important;font-size:11px!important}
+ }
+ @media(prefers-reduced-motion:reduce){
+  body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderCrest .olfxHeaderTrail,body #auth.olfxInstitutional.olfxMarketLounge .olfxHeaderEmblem::before,body #auth.olfxInstitutional.olfxMarketLounge .homeTopbar::after{animation:none!important}
+ }
+}
+@keyframes olfxHeaderCrestTravel{to{stroke-dashoffset:-1000}}
+@keyframes olfxHeaderBreath{50%{opacity:.5;transform:scale(.9)}}
+@keyframes olfxHeaderSignal{0%,100%{transform:translateX(-70%);opacity:.2}50%{transform:translateX(12%);opacity:1}}
