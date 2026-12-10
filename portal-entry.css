@@ -145,3 +145,88 @@
     #auth.olfxInstitutional .olfxLicenseStages b {display:inline!important;margin-right:6px!important}
   }
 }
+
+/* Approved public login: Neon Institutional. Public entry only; retains auth, approval,
+   password recovery, PWA and real market tape. Animated candles are explicitly decorative. */
+@layer portalVisibility {
+ body #auth.olfxInstitutional.olfxNeonEntry {
+  --i-bg:#000000!important;--i-panel:#080d14!important;--i-line:#253547!important;--i-ink:#eef4ff!important;--i-muted:#a0afc3!important;--i-mint:#56b3ff!important;--entry-soft:#121d2c!important;--entry-on-accent:#ffffff!important;--entry-shadow:0 18px 65px #0008!important;
+  background:#000!important;color:var(--i-ink)!important;color-scheme:dark!important;min-height:100dvh!important;overflow-x:clip!important;
+ }
+ body #auth.olfxNeonEntry .homeTopbar{display:flex!important;justify-content:space-between!important;align-items:center!important;padding:14px max(20px,env(safe-area-inset-right)) 14px max(20px,env(safe-area-inset-left))!important;min-height:62px!important;height:auto!important;background:#000!important;border-bottom:1px solid #1b2838!important;gap:12px!important}
+ body #auth.olfxNeonEntry .homeBrand .olfxBrandMark{font-size:32px!important;line-height:1!important;letter-spacing:-.08em!important}
+ body #auth.olfxNeonEntry .homeBrand .olfxBrandCaption{font-size:9px!important;letter-spacing:.12em!important;line-height:1.2!important;margin-top:5px!important}
+ body #auth.olfxNeonEntry .homeBrandMeta{display:none!important}
+ body #auth.olfxNeonEntry .homeNav{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:10px!important;min-width:0!important}
+ body #auth.olfxNeonEntry .homeNav>a{display:none!important}
+ body #auth.olfxNeonEntry .homeNav .traderAppearanceTrigger{display:none!important}
+ body #auth.olfxNeonEntry .homeNav .homeNavOutline{display:inline-flex!important;min-height:40px!important;padding:9px 13px!important;align-items:center!important;border:1px solid #2c4157!important;border-radius:9px!important;background:#060b12!important;font-size:12px!important;white-space:nowrap!important}
+ body #auth.olfxNeonEntry .olfxInstitutionalTicker{background:#03070c!important;border-color:#1b2838!important;min-width:0!important}
+ body #auth.olfxNeonEntry .olfxTickerLabel{color:#56b3ff!important;font-size:10px!important;padding-inline:10px!important}
+ body #auth.olfxNeonEntry .olfxTickerViewport{min-width:0!important;overflow:hidden!important}
+ body #auth.olfxNeonEntry .homeMain{width:100%!important;max-width:1280px!important;padding:0 max(28px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left))!important;margin:0 auto!important}
+ body #auth.olfxNeonEntry .olfxNeonStage{display:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)!important;gap:clamp(26px,6vw,85px)!important;align-items:center!important;padding:clamp(28px,5vw,66px) 0!important;min-width:0!important}
+ body #auth.olfxNeonEntry .olfxCenteredIntro{display:block!important;min-width:0!important;width:100%!important;max-width:none!important;margin:0!important;text-align:left!important}
+ body #auth.olfxNeonEntry .olfxCenteredIntro .homeEyebrow{justify-content:flex-start!important;font-size:10px!important;letter-spacing:.16em!important;font-weight:800!important;color:#56b3ff!important;margin:0 0 14px!important;line-height:1.4!important}
+ body #auth.olfxNeonEntry .olfxCenteredIntro h1{font-size:clamp(40px,5.5vw,72px)!important;line-height:1.04!important;letter-spacing:-.065em!important;font-weight:850!important;margin:0 0 12px!important;color:#f2f6ff!important;text-wrap:balance!important}
+ body #auth.olfxNeonEntry .olfxCenteredIntro h1 em{color:#56b3ff!important}
+ body #auth.olfxNeonEntry .olfxCenteredIntro p{font-size:clamp(14px,1.5vw,18px)!important;line-height:1.55!important;max-width:420px!important;margin:0!important;color:#a0afc3!important}
+ body #auth.olfxNeonEntry .olfxNeonVisual{display:block!important;position:relative!important;isolation:isolate!important;overflow:hidden!important;margin-top:24px!important;height:190px!important;border-radius:15px!important;border:1px solid #263e59!important;background:linear-gradient(145deg,#07192e,#02060b 75%)!important}
+ body #auth.olfxNeonEntry .olfxNeonVisual svg{display:block!important;width:100%!important;height:100%!important;overflow:hidden!important}
+ body #auth.olfxNeonEntry .olfxNeonCandles{animation:olfxNeonScroll 28s linear infinite;will-change:transform}
+ body #auth.olfxNeonEntry .olfxNeonSignal{animation:olfxNeonSignal 1.8s ease-in-out infinite}
+ body #auth.olfxNeonEntry .olfxNeonVisualLabel,body #auth.olfxNeonEntry .olfxNeonVisualCaption{position:absolute!important;left:13px!important;font:600 9px/1.3 ui-monospace,monospace!important;letter-spacing:.09em!important;color:#9fc7ea!important;background:#020710d9!important;padding:3px 5px!important;border-radius:3px!important;pointer-events:none!important}
+ body #auth.olfxNeonEntry .olfxNeonVisualLabel{top:10px!important}
+ body #auth.olfxNeonEntry .olfxNeonVisualCaption{bottom:9px!important;font-size:8px!important}
+ body #auth.olfxNeonEntry .olfxNeonScan{position:absolute!important;top:0!important;bottom:0!important;left:0;width:30%!important;background:linear-gradient(90deg,transparent,#38aaff14,transparent)!important;animation:olfxNeonScan 6s linear infinite;pointer-events:none!important}
+ body #auth.olfxNeonEntry .olfxNeonFeatures{display:flex!important;flex-wrap:wrap!important;gap:16px!important;margin-top:18px!important;color:#a0afc3!important;font-size:11px!important}
+ body #auth.olfxNeonEntry .olfxNeonFeatures span::before{content:"✓";color:#56b3ff;margin-right:6px}
+ body #auth.olfxNeonEntry .authShell.homeShell.olfxCenteredShell{display:block!important;width:100%!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0!important}
+ body #auth.olfxNeonEntry .olfxCenteredShell #homeAccess{width:100%!important;max-width:445px!important;min-width:0!important;padding:clamp(20px,3vw,32px)!important;margin:0 auto!important;border-radius:20px!important;border:1px solid #2a3c51!important;background:#080d14!important;box-shadow:0 0 0 1px #247be510,0 15px 55px #000b!important}
+ body #auth.olfxNeonEntry #homeAccess .authPanelIntro{text-align:left!important;margin:0 0 19px!important}
+ body #auth.olfxNeonEntry #homeAccess .olfxNeonCardHead{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;color:#56b3ff!important;font-size:10px!important;letter-spacing:.13em!important;font-weight:750!important}
+ body #auth.olfxNeonEntry #homeAccess .olfxNeonLock{display:grid!important;place-items:center!important;width:34px!important;height:34px!important;border-radius:9px!important;border:1px solid #2c4157!important;color:#56b3ff!important}
+ body #auth.olfxNeonEntry #homeAccess .olfxNeonLock svg{width:17px!important;height:17px!important}
+ body #auth.olfxNeonEntry #homeAccess .authPanelIntro h2{font-size:27px!important;line-height:1.1!important;letter-spacing:-.045em!important;margin:9px 0 6px!important}
+ body #auth.olfxNeonEntry #homeAccess .authPanelIntro p{font-size:13px!important;line-height:1.5!important;margin:0!important}
+ body #auth.olfxNeonEntry #homeAccess .authSegmented{margin:0 0 17px!important;padding:4px!important;background:#03070c!important;border-radius:10px!important}
+ body #auth.olfxNeonEntry #homeAccess .authSegmented button{min-height:40px!important;font-size:12px!important;padding:8px!important}
+ body #auth.olfxNeonEntry #homeAccess .authSegmented button.active{background:#172334!important;color:#fff!important}
+ body #auth.olfxNeonEntry #homeAccess .field{margin:0 0 14px!important}
+ body #auth.olfxNeonEntry #homeAccess .field label{font-size:12px!important;font-weight:600!important;line-height:1.4!important;margin-bottom:6px!important}
+ body #auth.olfxNeonEntry #homeAccess input{min-height:48px!important;font-size:16px!important;padding:11px 13px!important;background:#03070c!important;border-color:#293b50!important}
+ body #auth.olfxNeonEntry #homeAccess #loginPass{padding-right:50px!important}
+ body #auth.olfxNeonEntry #homeAccess input::placeholder{font-size:14px!important;color:#7c8ba0!important}
+ body #auth.olfxNeonEntry #homeAccess .recoveryShortcut{margin:0 0 12px!important;text-align:right!important}
+ body #auth.olfxNeonEntry #homeAccess .recoveryShortcut a{font-size:12px!important;min-height:28px!important;color:#69beff!important}
+ body #auth.olfxNeonEntry #homeAccess :is(#loginSubmitBtn,#signupSubmitBtn){background:linear-gradient(105deg,#1464d8,#187af3)!important;color:#fff!important;border:1px solid #2e8dff!important;min-height:49px!important;font-size:14px!important;font-weight:800!important}
+ body #auth.olfxNeonEntry #homeAccess .olfxNeonInstall:not([hidden]){display:flex!important;align-items:center!important;justify-content:center!important;margin:12px 0 0!important;min-height:42px!important;background:transparent!important;color:#b3c4d8!important;font-size:12px!important}
+ body #auth.olfxNeonEntry #homeAccess .authHelp{margin-top:12px!important;font-size:11px!important}
+ body #auth.olfxNeonEntry #homeAccess .authHelp a{font-size:11px!important;min-height:0!important}
+ body #auth.olfxNeonEntry #homeAccess .authLegal{margin-top:14px!important;padding-top:12px!important;gap:8px!important}
+ body #auth.olfxNeonEntry #homeAccess .authLegalItem b{font-size:11px!important}
+ body #auth.olfxNeonEntry #homeAccess .authLegalItem p{font-size:10px!important;line-height:1.4!important}
+ body #auth.olfxNeonEntry #homeAccess .authLegalIcon{width:27px!important;height:27px!important;min-width:27px!important;font-size:12px!important}
+ body #auth.olfxNeonEntry .homeBelow{margin:10px auto 0!important;padding-top:24px!important}
+ @media(max-width:850px){
+  body #auth.olfxNeonEntry .homeMain{max-width:560px!important;padding:0 max(16px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important}
+  body #auth.olfxNeonEntry .olfxNeonStage{grid-template-columns:minmax(0,1fr)!important;gap:16px!important;padding:20px 0 24px!important}
+  body #auth.olfxNeonEntry .olfxCenteredIntro{text-align:center!important}
+  body #auth.olfxNeonEntry .olfxCenteredIntro .homeEyebrow{justify-content:center!important;font-size:9px!important;margin:0 0 8px!important}
+  body #auth.olfxNeonEntry .olfxCenteredIntro h1{font-size:clamp(30px,7vw,43px)!important;margin:0 0 6px!important}
+  body #auth.olfxNeonEntry .olfxCenteredIntro p{font-size:13px!important;max-width:360px!important;margin:auto!important}
+  body #auth.olfxNeonEntry .olfxNeonVisual{height:88px!important;margin-top:12px!important;border-radius:11px!important}
+  body #auth.olfxNeonEntry .olfxNeonVisualLabel{top:5px!important;font-size:8px!important}
+  body #auth.olfxNeonEntry .olfxNeonVisualCaption{bottom:5px!important;font-size:7px!important}
+  body #auth.olfxNeonEntry .olfxNeonFeatures{display:none!important}
+  body #auth.olfxNeonEntry .olfxCenteredShell #homeAccess{max-width:none!important;padding:20px!important;border-radius:17px!important}
+  body #auth.olfxNeonEntry #homeAccess .authPanelIntro h2{font-size:24px!important}
+  body #auth.olfxNeonEntry #homeAccess .authPanelIntro{margin-bottom:15px!important}
+  body #auth.olfxNeonEntry #homeAccess .authSegmented button{min-height:44px!important}
+ }
+ @media(max-width:380px){body #auth.olfxNeonEntry .homeMain{padding-inline:12px!important}body #auth.olfxNeonEntry .olfxCenteredShell #homeAccess{padding:16px!important}body #auth.olfxNeonEntry .homeTopbar{padding-inline:15px!important}}
+ @media(prefers-reduced-motion:reduce){body #auth.olfxNeonEntry :is(.olfxNeonCandles,.olfxNeonSignal,.olfxNeonScan){animation:none!important}}
+}
+@keyframes olfxNeonScroll{from{transform:translateX(0)}to{transform:translateX(-600px)}}
+@keyframes olfxNeonSignal{50%{opacity:.35}}
+@keyframes olfxNeonScan{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
