@@ -70,7 +70,8 @@ Deno.serve(async(req:Request)=>{
    // Windows console open. Only the full-history reader may consume or finish
    // jobs, so a stale process cannot certify an empty account first.
    const readerVersion=req.headers.get("user-agent")||"";
-   if(["agent-queue","agent-push","agent-error"].includes(action)&&readerVersion!=="OLFXConnect/20261119-history-v2"){
+   const liveReader=readerVersion==="OLFXConnect/20261210-live-v4";
+   if(["agent-queue","agent-push","agent-error"].includes(action)&&!liveReader&&readerVersion!=="OLFXConnect/20261119-history-v2"){
     if(action==="agent-queue")return respond({accounts:[],upgradeRequired:true,readerRequired:"20261119-history-v2"});
     if(action==="agent-error")return respond({ok:true,ignored:true,upgradeRequired:true});
     return fail("Actualiza OLFX CONNECT: el lector antiguo no puede confirmar historiales.",409);
@@ -79,10 +80,37 @@ Deno.serve(async(req:Request)=>{
     await db.from("olon_own_agents").update({last_seen_at:new Date().toISOString()}).eq("id",agent.id);
     const {data,error}=await db.from("olon_own_accounts")
      .select("id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error")
-     .eq("agent_id",agent.id).eq("status","waiting")
+     .eq("agent_id",agent.id).eq("status","waiting").is("admin_deleted_at",null)
      .order("created_at",{ascending:true}).limit(50);
     if(error)return fail("No se pudo consultar la cola",503);
-    return respond({accounts:data||[]});
+    if(data?.length||!liveReader||input.automatic!==true)return respond({accounts:data||[]});
+    // Start conservatively: one account at a time, oldest successful sync first.
+    // Manual jobs retain priority. Old agents remain compatible with manual jobs.
+    const cutoff=new Date(Date.now()-60000).toISOString();
+    const retryCutoff=new Date(Date.now()-1800000).toISOString();
+    const {data:due,error:dueError}=await db.from("olon_own_accounts")
+     .select("id,student_id,provider_account_id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error")
+     .eq("agent_id",agent.id).eq("status","active").eq("platform","mt5").is("admin_deleted_at",null)
+     .lt("last_sync_at",cutoff).or("last_error.is.null,last_error.eq.,updated_at.lt."+retryCutoff)
+     .order("last_sync_at",{ascending:true}).limit(20);
+    if(dueError)return fail("No se pudo consultar la sincronización automática",503);
+    const owners=[...new Set((due||[]).map(a=>a.student_id))];
+    if(!owners.length)return respond({accounts:[]});
+    const {data:profiles,error:pe}=await db.from("profiles").select("id,status").in("id",owners).eq("status","active");
+    if(pe)return fail("No se pudo confirmar el acceso de estudiantes",503);
+    const enabled=new Set((profiles||[]).map(p=>p.id));
+    for(const a of due||[]){
+     if(!enabled.has(a.student_id))continue;
+     const {data:sync,error:se}=await db.from("olon_mt_sync_state").select("backfill_done,source_version").eq("provider_account_id",a.provider_account_id).eq("student_id",a.student_id).maybeSingle();
+     if(se)return fail("No se pudo comprobar el historial importado",503);
+     if(Number(sync?.source_version||1)>=2)continue; // No mezclar un origen diferente con el lector nativo.
+     const {data:job,error:je}=await db.from("olon_own_accounts").update({status:"waiting",updated_at:new Date().toISOString()})
+      .eq("id",a.id).eq("agent_id",agent.id).eq("status","active").eq("last_sync_at",a.last_sync_at).eq("updated_at",a.updated_at)
+      .is("admin_deleted_at",null).select("id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error").maybeSingle();
+     if(je)return fail("No se pudo reservar la cuenta",503);
+     if(job)return respond({accounts:[{...job,sync_mode:sync?.backfill_done===true?"incremental":"full"}]});
+    }
+    return respond({accounts:[]});
    }
    if(action==="agent-error"){
     if(!validUuid(input.accountId))return fail("Cuenta inválida");
@@ -105,7 +133,7 @@ Deno.serve(async(req:Request)=>{
    if(action==="agent-push"){
     if(!validUuid(input.accountId)||typeof input.login!=="string"||!/^[0-9]{4,20}$/.test(input.login)||typeof input.server!=="string")return fail("Identidad inválida");
     if(!safeNum(input.balance)||!safeNum(input.equity)||!Array.isArray(input.deals)||input.deals.length>500)return fail("Lote inválido");
-    const {data:account,error:ae}=await db.from("olon_own_accounts").select("id,student_id,provider_account_id,vault_account_id,platform,broker_server,status").eq("id",input.accountId).eq("agent_id",agent.id).maybeSingle();
+    const {data:account,error:ae}=await db.from("olon_own_accounts").select("id,student_id,provider_account_id,vault_account_id,platform,broker_server,status").eq("id",input.accountId).eq("agent_id",agent.id).is("admin_deleted_at",null).maybeSingle();
     if(ae||!account||account.status!=="waiting"||account.platform!=="mt5"||account.broker_server.toLowerCase()!==input.server.toLowerCase())return fail("No existe una actualizacion MT5 solicitada para esta cuenta",403);
     const {data:vaultId,error:ve}=await db.rpc("olon_mt_register_own_vault",{p_own_id:account.id,p_login:input.login,p_platform:"mt5",p_server:input.server});
     if(ve||!vaultId)return fail("No se pudo verificar la identidad del historial",422);
@@ -134,7 +162,8 @@ Deno.serve(async(req:Request)=>{
     }
     const now=new Date().toISOString();
     const currency=typeof input.currency==="string"&&/^[A-Z]{3}$/.test(input.currency)?input.currency:"USD";
-    const {count}=await db.from("olon_mt_deals").select("id",{head:true,count:"exact"}).eq("vault_account_id",vaultId);
+    const {count,error:countError}=await db.from("olon_mt_deals").select("id",{head:true,count:"exact"}).eq("vault_account_id",vaultId);
+    if(countError)return fail("No se pudo comprobar el historial guardado",503);
     const {error:se}=await db.from("olon_mt_sync_state").upsert({
       provider_account_id:account.provider_account_id,student_id:account.student_id,vault_account_id:vaultId,
       last_success_at:now,last_attempt_at:now,last_error:null,

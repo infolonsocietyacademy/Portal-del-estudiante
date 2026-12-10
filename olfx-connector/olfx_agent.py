@@ -9,6 +9,7 @@ import sys
 import time
 import shutil
 import hashlib
+import sqlite3
 from contextlib import contextmanager
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -22,10 +23,10 @@ HOME = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "OLFXConnect"
 KEY_FILE = HOME / "private_key.pem"
 SETTINGS = HOME / "settings.json"
 SERVER_URL = "https://xanhhfashgkyrvphprts.supabase.co/functions/v1/olon-own-connect"
-POLL_SECONDS = 15  # Detecta nuevas conexiones rápidamente, sin sincronizar todo cada 15 s.
-DAILY_SECONDS = 86400  # Refrescar cuentas ya sincronizadas una vez al día.
+POLL_SECONDS = 5  # Prioriza nuevas solicitudes y sincronización automática; no implica 5 s por cuenta.
+DAILY_SECONDS = 86400  # Reconciliación completa diaria; incrementales entre reconciliaciones.
 ERROR_RETRY_SECONDS = 1800  # Los errores no se reintentan automáticamente sin control.
-AGENT_VERSION = "20261119-history-v2"
+AGENT_VERSION = "20261210-live-v4"
 HISTORY_START = datetime(1970, 1, 1, tzinfo=timezone.utc)
 HISTORY_RETRY_DELAYS = (2, 4, 8, 8)
 MAX_DEALS_PER_BATCH = 150
@@ -205,6 +206,53 @@ def read_complete_history(mt5, login: str, server: str):
     raise RuntimeError("MT5 no terminó de cargar un historial estable. La importación no se confirmó; reintenta la sincronización.")
 
 
+def full_checkpoint(account_id: str, save: bool = False) -> float:
+    # Guarda solo la fecha de la última lectura completa confirmada, nunca credenciales.
+    HOME.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(HOME / "live_sync.sqlite3", timeout=10) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS full_checkpoint (account_id TEXT PRIMARY KEY, confirmed REAL NOT NULL)")
+        if save:
+            db.execute("INSERT INTO full_checkpoint(account_id,confirmed) VALUES (?,?) ON CONFLICT(account_id) DO UPDATE SET confirmed=excluded.confirmed", (account_id, time.time()))
+        row = db.execute("SELECT confirmed FROM full_checkpoint WHERE account_id=?", (account_id,)).fetchone()
+        return float(row[0]) if row else 0.0
+
+
+def incremental_start(item: dict):
+    if item.get("sync_mode") != "incremental":
+        return None
+    try:
+        last = datetime.fromisoformat(str(item.get("last_sync_at", "")).replace("Z", "+00:00"))
+        now = datetime.now(timezone.utc)
+        if last.tzinfo is None or last > now or now - last > timedelta(days=2):
+            return None
+        if time.time() - full_checkpoint(str(item["id"])) >= DAILY_SECONDS:
+            return None
+        # Relectura con solapamiento: tolera retrasos y recupera envíos interrumpidos.
+        return last - timedelta(days=2)
+    except (ValueError, TypeError, OSError, sqlite3.Error):
+        return None
+
+
+def read_incremental_history(mt5, login: str, server: str, start):
+    previous = None
+    for attempt in range(3):
+        verified_account(mt5, login, server)
+        history = mt5.history_deals_get(start, datetime.now(timezone.utc))
+        account = verified_account(mt5, login, server)
+        if history is not None:
+            raw = deals_payload(history)
+            signature = frozenset((d["deal_id"], d["occurred_at"], d["profit"], d["commission"], d["swap"], d["fee"]) for d in raw)
+            if signature == previous:
+                return raw, account
+            previous = signature
+        else:
+            previous = None
+        if attempt < 2:
+            time.sleep(2)
+    # No se certifica como completa una lectura reciente inestable.
+    return None
+
+
 def sync_account(mt5, item: dict, cfg: dict):
     with terminal_session(cfg["mt5_path"]):
         _sync_account_locked(mt5, item, cfg)
@@ -222,10 +270,13 @@ def _sync_account_locked(mt5, item: dict, cfg: dict):
         mt5.shutdown()
         raise RuntimeError("MT5 no pudo iniciar sesión. Verifica servidor y contraseña de inversor.")
     try:
-        # Every explicit refresh reconciles all broker history. An earlier empty
-        # import must never narrow the recovery window to seven days.
-        raw, account = read_complete_history(mt5, login, server)
-        print(f"  Cuenta ****{login[-4:]} · {len(raw)} movimientos disponibles")
+        start = incremental_start(item)
+        recent = read_incremental_history(mt5, login, server, start) if start is not None else None
+        # Un solo lote incremental: nunca avanza el cursor a mitad de una lectura.
+        # Carga inicial, petición manual, atraso, lectura inestable o lote grande => reconciliar todo.
+        full = recent is None or len(recent[0]) > MAX_DEALS_PER_BATCH
+        raw, account = read_complete_history(mt5, login, server) if full else recent
+        print(f"  Cuenta ****{login[-4:]} · {'COMPLETO' if full else 'LIVE'} · {len(raw)} movimientos", flush=True)
         for offset in range(0,max(len(raw),1),MAX_DEALS_PER_BATCH):
             account = verified_account(mt5, login, server)
             batch=raw[offset:offset+MAX_DEALS_PER_BATCH]
@@ -235,12 +286,17 @@ def _sync_account_locked(mt5, item: dict, cfg: dict):
                 "currency":str(account.currency or "USD").upper()[:3],
                 "deals":batch, "finished":offset+MAX_DEALS_PER_BATCH>=len(raw)
             },cfg["agent_token"])
-            print("  Lote sincronizado:",result.get("synced",0),"operaciones; almacenadas:",result.get("stored",0))
+            print("  Lote sincronizado:",result.get("synced",0),"operaciones; almacenadas:",result.get("stored",0), flush=True)
+        if full:
+            try:
+                full_checkpoint(str(item["id"]), save=True)
+            except (OSError, sqlite3.Error) as exc:
+                print("  No se guardó el checkpoint; próxima lectura será completa:", str(exc)[:100], flush=True)
     finally:
         mt5.shutdown()
 
 def _due_for_sync(item: dict, automatic: bool = False) -> bool:
-    """Solo procesa solicitudes explicitas del estudiante, no por calendario."""
+    """Procesa únicamente trabajos reservados por el servidor; manuales o automáticos."""
     return item.get("platform") == "mt5" and item.get("status") == "waiting"
 
 
@@ -252,7 +308,7 @@ def one(automatic: bool = False) -> int:
         import MetaTrader5 as mt5
     except ImportError as exc:
         raise RuntimeError("Instala MetaTrader5 para Python 3.12 x64") from exc
-    response = api("agent-queue", token=cfg["agent_token"])
+    response = api("agent-queue", {"automatic": automatic}, token=cfg["agent_token"])
     accounts = response.get("accounts", [])
     pending = [account for account in accounts if _due_for_sync(account, automatic=automatic)]
     if not automatic or pending:
@@ -359,8 +415,8 @@ def main():
         one(automatic=False)
     else:
         print("OLFX CONNECT - Sincronizacion automatica activa.", flush=True)
-        print("Revisa cada 15 segundos las solicitudes de los estudiantes.", flush=True)
-        print("No refresca automaticamente por tiempo; solo cuando pulsan Actualizar.", flush=True)
+        print("LIVE V4: consulta cada 5 s; cuentas activas elegibles después de 60 s.", flush=True)
+        print("Actualización incremental, reconciliación completa diaria y prioridad manual.", flush=True)
         print("No cierres esta ventana. CTRL+C para detener.", flush=True)
         print("Autoactualizacion: " + ("GitHub main cada 5 minutos" if os.environ.get("OLFX_AUTOUPDATE_SUPERVISED") == "1" else "usa OLFX_VPS_AUTOACTUALIZABLE.cmd para activarla"), flush=True)
         next_update_check = 0.0
