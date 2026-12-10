@@ -28,3 +28,75 @@
 @media(prefers-reduced-motion:reduce){#olfxCommandCenterBlock .oc-wire::after{animation:none!important}}
 
 #olfxCommandCenterBlock table{min-width:1150px}#olfxCommandCenterBlock .oc-kpi:nth-last-child(-n+4){border-color:#235a76;background:linear-gradient(135deg,#092235,#05090f)}
+
+/* Live Data Matrix V3 — responsive to actual available admin workspace width. */
+#olfxCommandCenterBlock{container-type:inline-size;gap:15px;--oc-blue:#39baff}
+#olfxCommandCenterBlock .oc-head{border:1px solid #20354a;border-radius:15px;padding:19px 21px;background:radial-gradient(ellipse at 90% 0,#0b2d4b,transparent 55%),#050a10;align-items:center}
+#olfxCommandCenterBlock .oc-head h3{margin:4px 0}
+#olfxCommandCenterBlock .oc-matrix{padding:0!important;overflow:hidden;border-color:#194b70!important;box-shadow:0 0 22px #0088ff12!important;background:#02060b!important}
+#olfxCommandCenterBlock .oc-matrix>header{padding:14px 18px;border-bottom:1px solid #173149}
+#olfxCommandCenterBlock .oc-blue{color:var(--oc-blue)}
+#olfxCommandCenterBlock .oc-matrix-badge{font-size:10px;letter-spacing:.09em;color:#8a9db3;font-weight:750;align-self:center}
+#olfxCommandCenterBlock .oc-matrix[data-run=live] .oc-matrix-badge{color:#42e6a1;animation:ocBeat 2s ease-in-out infinite}
+#olfxCommandCenterBlock .oc-matrix[data-run=error] .oc-matrix-badge{color:#ff6c82}
+#olfxCommandCenterBlock .oc-matrix[data-run=paused] .oc-matrix-badge{color:#f6c86d}
+#olfxCommandCenterBlock .oc-matrix-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);min-width:0}
+#olfxCommandCenterBlock .oc-wave{position:relative;overflow:hidden;padding:16px 20px;background-image:linear-gradient(#1479c31c 1px,transparent 1px),linear-gradient(90deg,#1479c31c 1px,transparent 1px);background-size:26px 26px}
+#olfxCommandCenterBlock .oc-matrix[data-run=live] .oc-wave::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#46cfff70;box-shadow:0 0 16px #2cbdff;animation:ocScan 4s linear infinite;pointer-events:none}
+#olfxCommandCenterBlock .oc-matrix-metrics{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+#olfxCommandCenterBlock .oc-matrix-metrics div{display:grid;gap:4px}
+#olfxCommandCenterBlock .oc-matrix-metrics small{font-size:9px;letter-spacing:.06em;color:#9eb0c5!important}
+#olfxCommandCenterBlock .oc-matrix-metrics b{font:700 clamp(18px,2vw,28px)/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;color:#c8efff;font-variant-numeric:tabular-nums}
+#olfxCommandCenterBlock .oc-wave-svg{width:100%;height:clamp(108px,11vw,162px);display:block;margin:12px 0 6px}
+#olfxCommandCenterBlock .oc-wave-foot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:9px;color:#8fa9c3;letter-spacing:.06em}
+#olfxCommandCenterBlock .oc-console{min-width:0;padding:15px 18px;background:#02080e;border-left:1px solid #173149}
+#olfxCommandCenterBlock .oc-console-title{display:flex;justify-content:space-between;gap:8px;color:#90cfff;font:600 10px ui-monospace,SFMono-Regular,monospace;letter-spacing:.08em;border-bottom:1px solid #1e354b;padding-bottom:10px}
+#olfxCommandCenterBlock .oc-console-logs{height:clamp(150px,13vw,200px);overflow:auto;display:flex;flex-direction:column;gap:5px;padding-top:8px}
+#olfxCommandCenterBlock .oc-console-row{display:grid;grid-template-columns:70px 36px minmax(0,1fr);gap:7px;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#b5d3e8;border-bottom:1px solid #132131;padding-bottom:4px;overflow-wrap:anywhere}
+#olfxCommandCenterBlock .oc-console-row time{color:#7698b6}
+#olfxCommandCenterBlock .oc-incoming{animation:ocIncoming .4s ease-out}
+#olfxCommandCenterBlock .oc-bus{display:flex;align-items:center;min-width:0;border-top:1px solid #173149;background:#050d17;overflow:hidden}
+#olfxCommandCenterBlock .oc-bus>strong{font:700 10px ui-monospace,SFMono-Regular,monospace;color:#47caff;flex:none;padding:10px 13px;border-right:1px solid #234964}
+#olfxCommandCenterBlock .oc-bus-window{min-width:0;overflow:hidden;flex:1;mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+#olfxCommandCenterBlock .oc-bus-track{display:flex;width:max-content;white-space:nowrap}
+#olfxCommandCenterBlock .oc-bus-group{display:flex;flex:none;gap:26px;padding-right:26px}
+#olfxCommandCenterBlock .oc-bus-group span{color:#a8dfff;font:11px ui-monospace,SFMono-Regular,Consolas,monospace}
+#olfxCommandCenterBlock .oc-bus-group span::before{content:"◆";font-size:8px;color:#2cbfff;margin-right:8px}
+#olfxCommandCenterBlock .oc-matrix[data-run=live] .oc-bus-track{animation:ocBus 26s linear infinite}
+#olfxCommandCenterBlock .oc-matrix-note{padding:0 12px 6px;font-size:10px}
+#olfxCommandCenterBlock .oc-flow{padding:18px 10px;background:radial-gradient(ellipse at 50% 50%,#07203755,transparent 65%),linear-gradient(#163b5624 1px,transparent 1px),linear-gradient(90deg,#163b5624 1px,transparent 1px);background-size:auto,24px 24px,24px 24px;border:1px solid #17324a;border-radius:12px;grid-template-columns:repeat(5,minmax(0,1fr) 24px) minmax(0,1fr)}
+#olfxCommandCenterBlock .oc-node{min-height:140px!important;padding:10px 5px!important;gap:6px;display:grid;grid-template-columns:1fr;grid-template-rows:auto auto auto auto;justify-items:center;text-align:center}
+#olfxCommandCenterBlock .oc-node .oc-node-index{position:absolute;top:5px;left:6px;color:#6a8aa6!important;font-size:8px}
+#olfxCommandCenterBlock .oc-node i{grid-row:auto;font-size:25px;display:grid;place-items:center;width:42px;height:42px;border:1px solid #275375;background:#071627;border-radius:11px;margin-top:5px}
+#olfxCommandCenterBlock .oc-node[data-state=live] i{animation:ocBeat 1.4s ease-in-out infinite}
+#olfxCommandCenterBlock .oc-node[aria-pressed=true]{outline:1px solid #71c9ff;outline-offset:2px}
+#olfxCommandCenterBlock .oc-node .oc-node-value{font-size:9px;color:#9fb6ca;white-space:normal;overflow-wrap:anywhere}
+#olfxCommandCenterBlock .oc-wire{background:none!important;height:34px;width:100%;box-shadow:none!important;justify-self:stretch}
+#olfxCommandCenterBlock .oc-wire::after{display:none!important}
+#olfxCommandCenterBlock .oc-wire svg{width:100%;height:100%;display:block;overflow:visible}
+#olfxCommandCenterBlock .oc-wire path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linecap:round}
+#olfxCommandCenterBlock .oc-wire-base{stroke:#38536a}
+#olfxCommandCenterBlock .oc-wire-glow{stroke:transparent;stroke-dasharray:22 78}
+#olfxCommandCenterBlock .oc-wire[data-state=live] .oc-wire-base{stroke:#1d87ca}
+#olfxCommandCenterBlock .oc-wire[data-state=live] .oc-wire-glow{stroke:#a9f4ff;stroke-width:3;filter:drop-shadow(0 0 5px #009aff);animation:ocElectric .95s linear infinite}
+#olfxCommandCenterBlock .oc-wire[data-state=ok] .oc-wire-base{stroke:#279b76}
+#olfxCommandCenterBlock .oc-wire[data-state=warn] .oc-wire-base{stroke:#967335}
+#olfxCommandCenterBlock .oc-wire[data-state=error] .oc-wire-base{stroke:#a43a4e}
+#olfxCommandCenterBlock .oc-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+#olfxCommandCenterBlock .oc-kpi{min-height:109px;position:relative;overflow:hidden}
+#olfxCommandCenterBlock .oc-kpi b{font-size:clamp(20px,2vw,29px);font-variant-numeric:tabular-nums}
+#olfxCommandCenterBlock .oc-kpi:nth-last-child(-n+4) b{color:#84daff}
+#olfxCommandCenterBlock .oc-value-flash{animation:ocFlash .9s ease-out}
+#olfxCommandCenterBlock .oc-bars{height:145px}
+#olfxCommandCenterBlock .oc-table-wrap{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;position:relative}
+#olfxCommandCenterBlock .oc-table-wrap th:first-child,#olfxCommandCenterBlock .oc-table-wrap td:first-child{position:sticky;left:0;z-index:1;background:#080f19!important;box-shadow:5px 0 9px #0007;max-width:190px;white-space:normal}
+#olfxCommandCenterBlock .oc-table-wrap th:first-child{z-index:2}
+#olfxCommandCenterBlock .oc-table-wrap td button{max-width:180px;overflow-wrap:anywhere}
+#olfxCommandCenterBlock .oc-swipe{display:block}
+#olfxCommandCenterBlock .oc-grid{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+#olfxCommandCenterBlock .oc-matrix[data-run=paused] *,#olfxCommandCenterBlock[data-matrix-run=paused] .oc-wire-glow,#olfxCommandCenterBlock[data-matrix-run=paused] .oc-node i{animation-play-state:paused!important}
+@keyframes ocScan{to{top:100%}}@keyframes ocBeat{50%{opacity:.55}}@keyframes ocBus{to{transform:translateX(-50%)}}@keyframes ocElectric{to{stroke-dashoffset:-100}}@keyframes ocIncoming{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}@keyframes ocFlash{0%{box-shadow:inset 0 0 24px #2bafff6b;border-color:#6ce8ff}100%{box-shadow:none}}
+@container(max-width:1000px){#olfxCommandCenterBlock .oc-flow{grid-template-columns:repeat(5,minmax(0,1fr) 15px) minmax(0,1fr);padding:14px 5px}#olfxCommandCenterBlock .oc-node{min-height:130px!important}#olfxCommandCenterBlock .oc-node b{font-size:10px}#olfxCommandCenterBlock .oc-node i{width:34px;height:34px;font-size:20px}#olfxCommandCenterBlock .oc-wave,#olfxCommandCenterBlock .oc-console{padding:12px}#olfxCommandCenterBlock .oc-kpi{padding:12px}#olfxCommandCenterBlock .oc-console-row{grid-template-columns:60px 30px minmax(0,1fr);font-size:10px}}
+@container(max-width:680px){#olfxCommandCenterBlock .oc-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#olfxCommandCenterBlock .oc-matrix-grid,#olfxCommandCenterBlock .oc-grid{grid-template-columns:minmax(0,1fr)}#olfxCommandCenterBlock .oc-console{border-left:0;border-top:1px solid #173149}#olfxCommandCenterBlock .oc-flow{display:flex;flex-direction:column;align-items:stretch;padding:13px 15px}#olfxCommandCenterBlock .oc-node{grid-template-columns:45px minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;min-height:76px!important;text-align:left;justify-items:start;padding:10px 12px!important}#olfxCommandCenterBlock .oc-node i{grid-row:1/3;margin:auto}#olfxCommandCenterBlock .oc-node b{grid-column:2;grid-row:1;font-size:12px}#olfxCommandCenterBlock .oc-node em{grid-column:2;grid-row:2}#olfxCommandCenterBlock .oc-node-value{grid-column:3;grid-row:1/3;align-self:center;max-width:95px;text-align:right}#olfxCommandCenterBlock .oc-wire{width:34px;height:30px;align-self:flex-start;margin-left:16px}#olfxCommandCenterBlock .oc-wire svg{transform:rotate(90deg)}#olfxCommandCenterBlock .oc-head{padding:15px}#olfxCommandCenterBlock .oc-table-wrap th:first-child,#olfxCommandCenterBlock .oc-table-wrap td:first-child{min-width:130px;max-width:140px}#olfxCommandCenterBlock .oc-table-wrap td button{min-width:105px;max-width:125px}#olfxCommandCenterBlock .oc-kpi b{font-size:21px}#olfxCommandCenterBlock .oc-matrix-metrics b{font-size:18px}}
+@media(pointer:coarse){#olfxCommandCenterBlock :is(button,input,select){min-height:44px!important}#olfxCommandCenterBlock :is(input,select){font-size:16px!important}}
+@media(prefers-reduced-motion:reduce){#olfxCommandCenterBlock *,#olfxCommandCenterBlock *::before,#olfxCommandCenterBlock *::after{animation:none!important}#olfxCommandCenterBlock .oc-bus-window{overflow:auto}#olfxCommandCenterBlock .oc-bus-track{transform:none!important}}
