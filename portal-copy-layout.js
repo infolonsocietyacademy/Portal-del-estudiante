@@ -15,6 +15,26 @@
     link.innerHTML = '<span>OLF<b>X</b><i></i></span><small>' + caption + '</small>';
     return link;
   }
+  function studentBrand(node, suffix) {
+    const source = $('auth')?.querySelector('.homeBrand');
+    const emblem = source?.querySelector('.olfxHeaderEmblem');
+    const signature = source?.querySelector('.olfxHeaderSignature');
+    if (!emblem || !signature) return;
+    const clone = emblem.cloneNode(true);
+    const ids = new Map();
+    clone.querySelectorAll('[id]').forEach(el => {const old=el.id;const next=old+'-'+suffix;ids.set(old,next);el.id=next;});
+    clone.querySelectorAll('*').forEach(el => {
+      for(const attr of [...el.attributes]){
+        if(attr.name==='id')continue;
+        let value=attr.value;
+        for(const [old,next] of ids){if(value==='#'+old)value='#'+next;value=value.split('url(#'+old+')').join('url(#'+next+')');}
+        if(value!==attr.value)el.setAttribute(attr.name,value);
+      }
+    });
+    node.replaceChildren(clone,signature.cloneNode(true));
+    node.classList.add('olfxStudentBrand');
+    node.setAttribute('aria-label','OLON Society Academy · Portal del Trader');
+  }
   function routeButton(text, page, cls = 'btn') {
     const button = make('button', cls, text);
     button.type = 'button';
@@ -105,7 +125,18 @@
 
     account.classList.add('portalCopyAccount');
     inspector.prepend(account);
-    inspector.append(goals);
+    goals.classList.add('portalCopySection','olfxGoalsPro');
+    const goalsHeader = goals.querySelector('.olSummaryBlockHeader');
+    if (goalsHeader) {
+      const copy = goalsHeader.querySelector('div');
+      if (copy) {
+        copy.prepend(make('small','olfxGoalsEyebrow','OLFX / GOALS INTELLIGENCE'));
+        const title = copy.querySelector('h3'), subtitle = copy.querySelector('p');
+        if (title) title.textContent = 'Mis objetivos de trading';
+        if (subtitle) subtitle.textContent = 'Tu progreso mensual y anual, justo debajo de tu rendimiento.';
+      }
+    }
+    workspace.append(goals);
     for (const id of ['olonSummaryGrowth', 'olonSummaryCalendar', 'olonSummaryQuickLinks']) {
       const section = $(id);
       if (section) { section.classList.add('portalCopySection'); workspace.append(section); }
@@ -122,7 +153,7 @@
     sidebar.classList.add('ctSidebar');
     const top = sidebar.querySelector('.portalSidebarTop');
     top.querySelector('.olfxBrand')?.remove();
-    top.prepend(brand('PORTAL DEL TRADER'));
+    const studentLogo=brand('PORTAL DEL TRADER'); studentBrand(studentLogo,'student-sidebar'); top.prepend(studentLogo);
     const eyebrow = sidebar.querySelector('.portalSidebarEyebrow');
     eyebrow.classList.add('ctAcademy');
     eyebrow.replaceChildren(document.createTextNode('OLON Society Academy'));
@@ -340,18 +371,18 @@
       const mark = make('span', 'portalCopyMobileWordmark');
       mark.innerHTML = 'OLF<b>X</b>';
       mark.setAttribute('aria-label', 'OLFX');
+      studentBrand(mark,'student-mobile');
       topbar.insertBefore(mark, topbar.querySelector('.portalTopActions'));
     }
     $('chatFab')?.setAttribute('aria-label', 'Abrir Mentor Live');
     function arrange() {
       const mobile = phone.matches;
       if (workspace && inspector && welcome && account && license && goals && mobile !== lastPhone) {
-        for (const panel of [account, license, goals]) panel.classList.toggle('portalCopyMobilePanel', mobile);
+        for (const panel of [account, license]) panel.classList.toggle('portalCopyMobilePanel', mobile);
         if (mobile) {
-          $('olonSummaryKPIs')?.after(account, license);
-          $('olonSummaryGrowth')?.after(goals);
+          goals.after(account, license);
         } else {
-          inspector.append(account, license, goals);
+          inspector.append(account, license);
         }
         inspector.hidden = mobile;
         account.querySelector('.portalCopyAccountDetails').open = !mobile;

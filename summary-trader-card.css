@@ -214,3 +214,55 @@ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) #dashboard.olSumma
  body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode):has(#dashboard.olSummaryFocused:not(.hidden)) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting:not([hidden])::before{inset:12% 10%!important;background-size:auto 82%!important}
  }
 }
+
+/* Approved Goals Intelligence / same student header crest as the login. */
+@layer portalVisibility {
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #olonSummaryGoals.olfxGoalsPro{display:block!important;width:100%!important;min-width:0!important;margin:0 0 20px!important;padding:16px!important;border:1px solid #22374e!important;border-radius:14px!important;background:#03070d!important;container-type:inline-size}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olSummaryBlockHeader{margin-bottom:13px!important;padding:0!important;border:0!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olfxGoalsEyebrow{font-size:10px!important;letter-spacing:.12em!important;color:#82c7ff!important;font-weight:750!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olSummaryBlockHeader h3{margin:6px 0!important;color:#f2f6ff!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olSummaryGoalsGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .goalCard{display:block!important;min-width:0!important;width:100%!important;padding:15px!important;border:1px solid #24415e!important;border-radius:12px!important;background:linear-gradient(145deg,#0a1a2a,#05090e 75%)!important;box-shadow:none!important;margin:0!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .yearlyGoalCard{background:linear-gradient(145deg,#0b1c37,#05090e 75%)!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olfxGoalHead{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olfxGoalPeriod{font-size:9px!important;letter-spacing:.12em!important;color:#a5b9d0!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olfxGoalHead h3{font-size:14px!important;margin:4px 0!important;color:#f0f7ff!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olfxGoalPct{font:750 22px/1.2 ui-monospace,monospace!important;color:#50e5a5!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .yearlyGoalCard .olfxGoalPct{color:#74baff!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olfxGoalAmount{font-size:clamp(18px,2.1vw,24px)!important;font-weight:750!important;letter-spacing:-.04em!important;color:#f0f7ff!important;margin:15px 0 10px!important;overflow-wrap:anywhere!important;font-variant-numeric:tabular-nums!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .goalBar{height:10px!important;background:#172537!important;border-radius:12px!important;overflow:hidden!important;margin:0 0 12px!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .goalBar>span{display:block!important;height:100%!important;border-radius:12px!important;background:linear-gradient(90deg,#097d56,#54e4a6)!important;box-shadow:0 0 8px #54e4a666!important;transition:width .65s ease-out!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .yearlyGoalBar>span{background:linear-gradient(90deg,#1468d9,#65c5ff)!important;box-shadow:0 0 8px #65c5ff66!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olfxGoalMeta{display:flex!important;justify-content:space-between!important;gap:6px!important;flex-wrap:wrap!important;font-size:11px!important;color:#a5b9d0!important;margin:0!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olfxGoalMeta span{font-size:11px!important;color:#a5b9d0!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olGoalEditor{margin-top:9px!important;border-top:1px solid #23364b!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olGoalEditor summary{color:#83c5ff!important;font-size:12px!important;padding:10px 0!important;min-height:34px!important;cursor:pointer!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olGoalEditor input{min-height:44px!important;font-size:16px!important;width:100%!important;min-width:0!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olGoalEditor button{min-height:44px!important}
+ @container(max-width:530px){body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .olSummaryGoalsGrid{grid-template-columns:minmax(0,1fr)!important}}
+ @media(prefers-reduced-motion:reduce){body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryGoals .goalBar>span{transition:none!important}}
+ /* Same SVG and signature cloned from approved login. Distinct IDs per instance. */
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand{align-items:center!important;gap:7px!important;min-width:0!important;letter-spacing:normal!important;line-height:1!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderEmblem{display:grid!important;place-items:center!important;position:relative!important;flex:none!important;width:43px!important;height:57px!important;isolation:isolate!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderEmblem::before{content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;border-radius:50%!important;background:radial-gradient(ellipse,#0b65b334,transparent 73%)!important;animation:olfxHeaderBreath 3.8s ease-in-out infinite!important;pointer-events:none}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderCrest{display:block!important;width:100%!important;height:100%!important;overflow:visible!important;filter:drop-shadow(0 1px 1px #0009)!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderTrail{animation:olfxHeaderCrestTravel 4.6s linear infinite!important;stroke-dashoffset:0}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderSignature{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;min-width:0!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderName{font-size:13px!important;font-weight:900!important;color:#f2f5fc!important;white-space:nowrap!important;line-height:1.1!important;letter-spacing:-.035em!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderName span{color:#e4c06b!important;font-weight:600!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderAcademy{display:block!important;color:#e4c06b!important;font-size:8px!important;font-weight:800!important;letter-spacing:.18em!important;white-space:nowrap!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderPortal{font-size:7px!important;font-weight:700!important;letter-spacing:.08em!important;color:#95b3d2!important;white-space:nowrap!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #sidebar .portalSidebarTop.olfxMenuCover>.olfxStudentBrand{display:flex!important;max-width:100%!important;gap:6px!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #sidebar .olfxStudentBrand .olfxHeaderEmblem{width:36px!important;height:50px!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #sidebar .olfxStudentBrand .olfxHeaderName{font-size:12px!important}
+ @media(min-width:981px){body.portalCopyEngine #portal.app:not(.admin-mode) .portalCopyMobileWordmark.olfxStudentBrand{display:none!important}}
+ @media(max-width:980px){
+ body.portalCopyEngine #portal.app:not(.admin-mode) .portalCopyMobileWordmark.olfxStudentBrand{display:flex!important;flex:1 1 auto!important;min-width:0!important;gap:5px!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .portalCopyMobileWordmark.olfxStudentBrand .olfxHeaderEmblem{width:37px!important;height:51px!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .portalCopyMobileWordmark.olfxStudentBrand .olfxHeaderName{font-size:12px!important}
+ }
+ @media(max-width:370px){
+ body.portalCopyEngine #portal.app:not(.admin-mode) .portalCopyMobileWordmark.olfxStudentBrand .olfxHeaderSignature{display:none!important}
+ }
+ @media(prefers-reduced-motion:reduce){body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand :is(.olfxHeaderTrail,.olfxHeaderEmblem::before){animation:none!important}}
+}

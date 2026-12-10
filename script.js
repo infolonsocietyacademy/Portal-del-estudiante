@@ -934,13 +934,15 @@ function monthRecords(offset){
 
 
 function getMonthlyGoal(){
-  return Number(localStorage.getItem("olon_monthly_goal") || 2000);
+  const stored=Number(localStorage.getItem("olon_monthly_goal"));
+  return Number.isFinite(stored)&&stored>0?stored:2000;
 }
 
 function saveMonthlyGoal(){
   const input = document.getElementById("monthlyGoalInput");
-  const value = Number(input?.value || 2000);
-  localStorage.setItem("olon_monthly_goal", Math.max(1, value));
+  const value = Number(input?.value);
+  if(!Number.isFinite(value)||value<=0){alert("Escribe una meta mensual válida mayor que 0.");return;}
+  localStorage.setItem("olon_monthly_goal", String(value));
   renderProDashboard();
 }
 
@@ -965,6 +967,21 @@ function saveYearlyGoal(){
   renderProDashboard();
 }
 
+function renderGoalPro(prefix, net, target, percent){
+  const remaining=document.getElementById(prefix+"GoalRemaining");
+  const days=document.getElementById(prefix+"GoalDays");
+  const bar=document.getElementById(prefix+"GoalBar");
+  if(remaining)remaining.textContent="Restante: "+money(Math.max(0,target-net));
+  if(bar?.parentElement)bar.parentElement.setAttribute("aria-valuenow",String(percent));
+  if(days){
+    const today=window.olonAnalyticsCore.today();
+    const date=new Date(today.slice(0,10)+"T00:00:00Z");
+    if(!Number.isFinite(date.getTime())){days.textContent="— días restantes";return;}
+    const end=prefix==="monthly"?Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0):Date.UTC(date.getUTCFullYear(),11,31);
+    const n=Math.max(0,Math.round((end-date.getTime())/86400000));
+    days.textContent=n+" "+(n===1?"día restante":"días restantes");
+  }
+}
 function updateYearlyGoalUI(){
   const currentYear = yearRecords();
   const ytdTotals = totals(currentYear);
@@ -979,6 +996,7 @@ function updateYearlyGoalUI(){
 
   const yearlyGoalPctEl = document.getElementById("yearlyGoalPct");
   if(yearlyGoalPctEl) yearlyGoalPctEl.innerText = yearlyGoalPct + "%";
+  renderGoalPro("yearly",ytdTotals.net,yearlyGoal,yearlyGoalPct);
 
   const yearlyGoalInput = document.getElementById("yearlyGoalInput");
   if(yearlyGoalInput && document.activeElement !== yearlyGoalInput){
@@ -1195,6 +1213,7 @@ function renderProDashboard(){
   if(goalText) goalText.innerText = money(cur.net) + " / " + money(goal);
   const goalPctEl = document.getElementById("monthlyGoalPct");
   if(goalPctEl) goalPctEl.innerText = goalPct + "%";
+  renderGoalPro("monthly",cur.net,goal,goalPct);
   const goalInput = document.getElementById("monthlyGoalInput");
   if(goalInput && document.activeElement !== goalInput) goalInput.value = goal;
   updateYearlyGoalUI();
