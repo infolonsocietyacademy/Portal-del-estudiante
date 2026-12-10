@@ -318,8 +318,8 @@
  overflow:hidden;background:rgb(0,0,0)!important;border:1px solid #b89656!important;box-shadow:none!important;border-radius:12px!important;color:#fff
 }
 #portal.app #dashboard #olonLeaderboard .olfxChampionViewport{flex:1;min-width:0;overflow:hidden;container-type:inline-size}
-#portal.app #dashboard #olonLeaderboard .olfxChampionTrack{display:flex;width:max-content;will-change:transform;animation:olfxChampionRun 24s linear infinite}
-#portal.app #dashboard #olonLeaderboard .olfxChampionGroup{display:flex;flex:none;min-width:960px;min-width:max(960px,100cqw)}
+#portal.app #dashboard #olonLeaderboard .olfxChampionTrack{display:flex;width:max-content;will-change:transform;animation:olfxChampionRun 72s linear infinite}
+#portal.app #dashboard #olonLeaderboard .olfxChampionGroup{display:flex;flex:none;min-width:2880px;min-width:max(2880px,100cqw)}
 #portal.app #dashboard #olonLeaderboard .olfxChampionItem{
  display:flex;align-items:center;gap:10px;flex:1 0 320px;min-width:320px;padding:11px 18px;
  border-right:1px solid #ffffff20;box-sizing:border-box;background:rgb(0,0,0)!important;color:white!important
@@ -336,7 +336,7 @@
 #portal.app #dashboard #olonLeaderboard.isPaused .olfxChampionTrack{animation-play-state:paused}
 @keyframes olfxChampionRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(max-width:480px){
- #portal.app #dashboard #olonLeaderboard .olfxChampionGroup{min-width:840px}
+ #portal.app #dashboard #olonLeaderboard .olfxChampionGroup{min-width:2520px}
  #portal.app #dashboard #olonLeaderboard .olfxChampionItem{flex-basis:280px;min-width:280px;padding:9px 12px;gap:8px}
  #portal.app #dashboard #olonLeaderboard .olfxChampionAvatar{flex-basis:34px;width:34px;height:34px}
  #portal.app #dashboard #olonLeaderboard .olfxChampionScore{font-size:14px!important}
@@ -364,4 +364,15 @@
 }
 #portal #dashboard #olonSummaryRanking #olonLeaderboard.olfxChampionTicker .olfxChampionItem.isEmpty .olfxChampionScore{
   color:white!important;-webkit-text-fill-color:white!important;
+}
+
+/* Rank medals beside the profile photo, for each actual period podium. */
+#portal #dashboard #olonSummaryRanking #olonLeaderboard.olfxChampionTicker .olfxChampionMedal{
+  flex:0 0 25px;width:25px;display:grid;place-items:center;font-size:23px;line-height:1;
+  background:rgb(0,0,0)!important;color:white!important;
+}
+#portal #dashboard #olonSummaryRanking #olonLeaderboard.olfxChampionTicker .olfxChampionItem.isEmpty .olfxChampionMedal{opacity:.4}
+@media(max-width:480px){
+ #portal #dashboard #olonSummaryRanking #olonLeaderboard.olfxChampionTicker .olfxChampionMedal{flex-basis:21px;width:21px;font-size:20px}
+ #portal.app #dashboard #olonLeaderboard .olfxChampionItem{gap:6px;padding-inline:8px}
 }

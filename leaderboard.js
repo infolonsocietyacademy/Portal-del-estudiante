@@ -50,8 +50,9 @@
       .sort((a,b)=>Number(a.rank)-Number(b.rank)).slice(0,3)
       .map((row,index)=>({...row,rank:index+1}));
   }
-  function renderChampion(period,row,failed){
-    const cards=$("olonLeaderboard").querySelectorAll('[data-champion-period="'+period+'"]');
+  const championCards=(period,rank)=>[...$("olonLeaderboard").querySelectorAll('[data-champion-period="'+period+'"][data-champion-rank="'+rank+'"]')];
+  function renderChampion(period,rank,row,failed){
+    const cards=championCards(period,rank);
     for(const card of cards){
       const name=row?.display_name|| (failed?"No disponible":"Sin clasificar");
       const id=row?.student_id||"";
@@ -82,7 +83,7 @@
       await Promise.all(ids.map(async id=>{
         const path=byUser.get(id);
         const entries=rows.filter(x=>x.row.student_id===id);
-        const cards=()=>entries.flatMap(x=>[...$("olonLeaderboard").querySelectorAll('[data-champion-period="'+x.period+'"]')].filter(c=>c.dataset.avatarStudent===id&&c.dataset.avatarName===x.row.display_name));
+        const cards=()=>entries.flatMap(x=>championCards(x.period,x.rank).filter(c=>c.dataset.avatarStudent===id&&c.dataset.avatarName===x.row.display_name));
         const clear=()=>{if(!current())return;for(const card of cards()){const img=card.querySelector("[data-top-avatar]");img.hidden=true;img.removeAttribute("src");card.querySelector("[data-top-initials]").hidden=false;}};
         if(!path||!path.startsWith(id+"/avatar/")){clear();return;}
         try{
@@ -97,7 +98,7 @@
         }catch(e){clear();console.warn("[OLON TOP 3] Foto no disponible",e?.message);}
       }));
     }catch(e){
-      if(current())for(const x of rows)for(const card of $("olonLeaderboard").querySelectorAll('[data-champion-period="'+x.period+'"]')){
+      if(current())for(const x of rows)for(const card of championCards(x.period,x.rank)){
         const img=card.querySelector("[data-top-avatar]");img.hidden=true;img.removeAttribute("src");card.querySelector("[data-top-initials]").hidden=false;
       }
       console.warn("[OLON TOP 3] Fotos no disponibles",e?.message);
@@ -109,12 +110,13 @@
     state.publicBusy=true;
     try{
       const results=await Promise.all(periods.map(async period=>{
-        try{const rows=await getTop(period,currentKey(period));return {period,row:rows[0]||null,failed:false};}
-        catch(error){console.warn("[OLON TOP 3]",period,error?.message);return {period,row:null,failed:true};}
+        try{const rows=await getTop(period,currentKey(period));return {period,rows,failed:false};}
+        catch(error){console.warn("[OLON TOP 3]",period,error?.message);return {period,rows:[],failed:true};}
       }));
       if(request!==state.publicRequest||!visible()||currentUser.id!==uid)return;
-      for(const x of results)renderChampion(x.period,x.row,x.failed);
-      void loadChampionPhotos(results,request,uid);
+      const slots=results.flatMap(x=>[1,2,3].map(rank=>({period:x.period,rank,row:x.rows.find(r=>Number(r.rank)===rank)||null,failed:x.failed})));
+      for(const x of slots)renderChampion(x.period,x.rank,x.row,x.failed);
+      void loadChampionPhotos(slots,request,uid);
     }finally{
       if(request===state.publicRequest)state.publicBusy=false;
     }
@@ -237,7 +239,7 @@
     function synchronize(){
       const shown=visible(),uid=shown?currentUser.id:null;
       if(shown&&(!lastVisible||uid!==lastId)){
-        for(const p of periods)renderChampion(p,null,false);
+        for(const p of periods)for(const rank of [1,2,3])renderChampion(p,rank,null,false);
         state.publicBusy=false;
         void publicRanking(true);
         if(admin()){
