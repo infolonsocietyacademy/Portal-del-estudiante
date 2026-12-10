@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const PAGE="metaapiAccountsPage";
 const ENDPOINT="olon-own-connect";
 const qs=s=>document.querySelector(s);
-let busy=false, currentAccount=null, lastStatus=0, agentReady=false;
+let busy=false, currentAccount=null, lastStatus=0, agentReady=false, agentOnline=null;
 let pageWasVisible=false;
 const clean=s=>String(s??"").trim();
 const b64=buf=>{const bytes=new Uint8Array(buf);let s="";for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);};
@@ -57,7 +57,7 @@ async function readStatus(){
  const request=invoke({action:"status"}).then(result=>{
   if(typeof currentUser==="undefined"||currentUser?.id!==owner)return {accounts:[]};
   if(Array.isArray(result?.accounts)&&!busy&&!$(PAGE)?.classList.contains("hidden")&&
-     !document.activeElement?.closest?.(".olfxAccessUpdate")&&
+     !document.querySelector(".olfxAccessUpdate")&&
      JSON.stringify(result.accounts)!==JSON.stringify(currentAccounts))renderAccounts(result.accounts);
   window.dispatchEvent(new CustomEvent("olon:mt5-status",{detail:result}));
   return result;
@@ -86,14 +86,15 @@ async function readiness(){
  try{
   const result=await invoke({action:"agent-ready"});
   agentReady=!!result.publicKeyPem;
+  agentOnline=agentReady?Number.isFinite(Date.parse(result.lastSeenAt||""))&&Date.now()-Date.parse(result.lastSeenAt)<120000:null;
   el.textContent=agentReady
-   ?"Conexión segura OLFX disponible. Puedes vincular tu propia cuenta MT5."
+   ?(agentOnline?"OLFX CONNECT en línea.":"OLFX CONNECT sin comunicación reciente. Las solicitudes quedan pendientes; no cambies tus credenciales.")
    :"OLFX CONNECT no tiene equipo emparejado todavía.";
  }catch(e){
   agentReady=false;
   el.textContent="No se pudo comprobar OLFX: "+e.message;
  }
- if(retry)retry.hidden=agentReady;
+ if(retry)retry.hidden=agentReady&&agentOnline===true;
  const btn=$("metaapiConnect");
  if(btn&&!busy){btn.disabled=clean($("metaapiPlatform")?.value)!=="mt5";btn.removeAttribute("aria-busy");}
  return agentReady;
@@ -242,7 +243,7 @@ function renderAccounts(accounts){
   primary.addEventListener("click",()=>void changePrimary(account.id,primary));
   const remove=txt("button","Eliminar cuenta","btn secondary");
   remove.type="button";remove.addEventListener("click",()=>void unlink(account.id));
-  const retry=txt("button","Reintentar sincronización","btn secondary");retry.type="button";retry.addEventListener("click",()=>void retrySync(account.id,retry));
+  const retry=txt("button",account.status==="waiting"?"Sincronización pendiente":"Reintentar sincronización","btn secondary");retry.type="button";retry.addEventListener("click",()=>void retrySync(account.id,retry));
   const access=txt("button","Actualizar acceso de inversor","btn secondary");access.type="button";access.addEventListener("click",()=>showAccessUpdate(account,card));
   actions.append(primary,retry,access,remove);card.append(actions);host.append(card);
  }
@@ -400,7 +401,8 @@ async function retrySync(accountId,button){
  try{
   const result=await invoke({action:"retry-sync",accountId,force:true});
   const response=await readStatus();renderAccounts(response.accounts||[]);
-  notice(result.alreadyWaiting?"La sincronización ya está pendiente.":"Cuenta conservada: la VPS volverá a intentar la sincronización.","success");
+  await readiness();
+  notice(agentOnline===false?"Solicitud pendiente: OLFX CONNECT no tiene comunicación reciente. No cambies tus credenciales.":result.alreadyWaiting?"La sincronización ya está pendiente.":"Cuenta conservada: la VPS volverá a intentar la sincronización.","info");
  }catch(e){notice(e.message,"error");}
  finally{busy=false;if(button.isConnected)button.disabled=false;}
 }
@@ -408,12 +410,13 @@ function showAccessUpdate(account,card){
  const old=card.querySelector(".olfxAccessUpdate");if(old){old.remove();return;}
  const form=document.createElement("form");form.className="olfxAccessUpdate metaapi-panel";form.autocomplete="off";
  const title=txt("strong","Actualizar credenciales de "+account.login_masked);
- const desc=txt("p","Introduce el número completo y la contraseña de inversor de la misma cuenta. No se borrará el historial.","metaapi-muted");
+ const desc=txt("p","Usa esta opción solo si cambiaste la contraseña de inversor o MT5 rechazó el acceso. No soluciona una desconexión de la VPS. No se borrará el historial.","metaapi-muted");
  const login=document.createElement("input");login.type="text";login.inputMode="numeric";login.maxLength=20;login.required=true;login.placeholder="Número completo de cuenta MT5";
  const pass=document.createElement("input");pass.type="password";pass.maxLength=256;pass.required=true;pass.placeholder="Contraseña de inversor (solo lectura)";pass.autocomplete="new-password";
  const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.required=true;label.append(check,document.createTextNode(" Confirmo que es la contraseña de inversor, no la contraseña principal."));
  const send=txt("button","Guardar y reintentar","btn metaapi-primary");send.type="submit";
- form.append(title,desc,login,pass,label,send);
+ const cancel=txt("button","Cancelar","btn secondary");cancel.type="button";cancel.addEventListener("click",()=>form.remove());
+ form.append(title,desc,login,pass,label,send,cancel);
  form.addEventListener("submit",async event=>{
   event.preventDefault();if(busy||!check.checked)return;
   const number=clean(login.value),secret=pass.value;
