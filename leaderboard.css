@@ -333,7 +333,7 @@
 #portal.app #dashboard #olonLeaderboard .olfxChampionScore{font-size:16px!important;color:#68e2a9!important;font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}
 #portal.app #dashboard #olonLeaderboard .olfxChampionItem.isEmpty .olfxChampionScore{color:#c5d1e1!important}
 #portal.app #dashboard #olonLeaderboard #olfxEliteRotatePause{flex:none;align-self:stretch;width:32px;min-width:32px;padding:0!important;border:0!important;border-left:1px solid #ffffff20!important;background:#18385f!important;color:#e0e9f6!important;font-size:12px;cursor:pointer}
-#portal.app #dashboard #olonLeaderboard:is(.isPaused,:hover,:focus-within) .olfxChampionTrack{animation-play-state:paused}
+#portal.app #dashboard #olonLeaderboard.isPaused .olfxChampionTrack{animation-play-state:paused}
 @keyframes olfxChampionRun{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(max-width:480px){
  #portal.app #dashboard #olonLeaderboard .olfxChampionGroup{min-width:840px}

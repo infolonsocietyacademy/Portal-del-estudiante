@@ -50,7 +50,6 @@
       .sort((a,b)=>Number(a.rank)-Number(b.rank)).slice(0,3)
       .map((row,index)=>({...row,rank:index+1}));
   }
-  const periodTitle={weekly:"TOP TRADER SEMANAL",monthly:"TOP TRADER MENSUAL",annual:"TOP TRADER ANUAL"};
   function renderChampion(period,row,failed){
     const cards=$("olonLeaderboard").querySelectorAll('[data-champion-period="'+period+'"]');
     for(const card of cards){
@@ -223,7 +222,7 @@
       podium.classList.toggle("isPaused",state.rotationPaused);
       pause.textContent=state.rotationPaused?"▶":"Ⅱ";
       pause.setAttribute("aria-pressed",String(state.rotationPaused));
-      pause.setAttribute("aria-label",state.rotationPaused?"Reanudar rotación de períodos":"Pausar rotación de períodos");
+      pause.setAttribute("aria-label",state.rotationPaused?"Reanudar movimiento del ranking":"Pausar movimiento del ranking");
     });
     const period=$("olonRankPeriod"),key=$("olonRankKey"),reload=$("olonRankReload");
     if(period&&key){
