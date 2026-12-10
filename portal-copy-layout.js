@@ -71,6 +71,8 @@
     const connect = routeButton('Conectar cuenta', 'metaapiAccountsPage', 'olfxCreditConnect');
     cardBottom.append(status, connect);
     card.append(cardTop, chip, balance, make('span', 'olfxCreditAccount', 'MI CUENTA · METATRADER 5'), cardBottom);
+    const crest = $('olfxTraderCrestTemplate');
+    if (crest?.content) card.prepend(crest.content.cloneNode(true));
     metrics.replaceChildren(card, grid);
     const syncCard = () => {
       const linked = Boolean(window.olonMtRecords?.linked?.());

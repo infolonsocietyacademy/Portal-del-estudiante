@@ -7,7 +7,7 @@
   const password = document.getElementById("olonChangePasswordBtn");
   const sounds = document.getElementById("soundSwitch");
   const guestKey = "olon_trader_guest_appearance";
-  const defaultStyle = {mode:"light",accent:"#075bff",text:null,font:"inter",fontSize:100};
+  const defaultStyle = {mode:"dark",accent:"#075bff",text:null,font:"inter",fontSize:100};
   const fonts = {
     inter:'Inter,system-ui,-apple-system,"Segoe UI",sans-serif',
     system:'system-ui,-apple-system,"Segoe UI",sans-serif',
@@ -31,7 +31,7 @@
 
   function normalize(value){
     return {
-      mode:value?.mode === "dark" ? "dark" : "light",
+      mode:"dark",
       accent:hex(value?.accent) || defaultStyle.accent,
       text:hex(value?.text),
       font:Object.hasOwn(fonts,value?.font) ? value.font : defaultStyle.font,
@@ -77,6 +77,7 @@
   }
 
   function apply(theme){
+    theme = normalize(theme); // OLFX Black is permanent, including legacy saved light preferences.
     const palette = palettes[theme.mode];
     const ink = theme.text ? legible(theme.text,theme.mode) : palette.text;
     const body = document.body;
@@ -146,7 +147,7 @@
 
   form.addEventListener("input", event => {
     const input = event.target;
-    if(input.name === "mode" && input.checked) draft.mode = input.value;
+    draft.mode = "dark";
     if(input.name === "accent") draft.accent = input.value;
     if(input.name === "text") draft.text = input.value;
     if(input.name === "font") draft.font = input.value;

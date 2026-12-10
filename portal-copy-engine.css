@@ -464,3 +464,8 @@ body.portalCopyEngine.atlas-dark #sidebar[data-quick-navigation] {--quick-ink:#e
  body.portalCopyEngine #portal:not(.admin-mode)>#sidebar[data-quick-navigation] {width:min(420px,100vw)!important;max-width:100vw!important;padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(16px + env(safe-area-inset-bottom,0px))!important;border-radius:0!important;overflow-y:auto!important;}
 }
 body.portalCopyEngine #portal #sidebar[data-quick-navigation] .portalNavLink.hidden {display:none!important;}
+
+@layer portalCopyEngine {
+body.portalCopyEngine.atlas-dark :is(#auth,#portal){--olfx-soft:#101d30!important}
+body.portalCopyEngine.atlas-dark :is(.portalTopbar,#portalDock){background:#000!important}
+}

@@ -2,7 +2,7 @@
    older layered !important rules. Visibility and authentication stay with the app. */
 @layer olfxPortal {
   :root {--olfx-blue:#075bff;--olfx-ink:#172336;--olfx-muted:#64728a;--olfx-line:#e7ecf4;--olfx-surface:#fff;--olfx-bg:#f7f9fd;--olfx-soft:#edf4ff;--olfx-on:#fff;--olfx-radius:18px;font-size:calc(16px * var(--trader-font-scale,1))!important}
-  body.atlas-dark {--olfx-ink:#eaf0fa;--olfx-muted:#a3b1c7;--olfx-line:#2b394d;--olfx-surface:#152033;--olfx-bg:#0e1726;--olfx-soft:#1c3152;--olfx-blue:#80b1ff;--olfx-on:#10213b}
+  body.atlas-dark {--olfx-ink:#ffffff;--olfx-muted:#b6c2d4;--olfx-line:#23344a;--olfx-surface:#000000;--olfx-bg:#000000;--olfx-soft:#101d30;--olfx-blue:#80b1ff;--olfx-on:#10213b}
   body.trader-themed,body.olonRecoveryPage {
     --bg:var(--olfx-bg)!important;--panel:var(--olfx-surface)!important;--panel2:var(--olfx-bg)!important;
     --line:var(--olfx-line)!important;--text:var(--olfx-ink)!important;--ink:var(--olfx-ink)!important;--muted:var(--olfx-muted)!important;
