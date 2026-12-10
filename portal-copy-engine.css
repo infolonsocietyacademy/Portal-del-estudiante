@@ -241,7 +241,7 @@ body.portalCopyEngine #portal.admin-mode .adminWorkspaceHeroMain p {font-size:.8
  body.portalCopyEngine #auth .portalCopyEntryMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 /* Keep an explicitly selected dark appearance readable without changing layout. */
-body.portalCopyEngine.atlas-dark{--ct-surface:#152033;--ct-ink:#eaf0fa;--ct-muted:#a3b1c7;--ct-line:#2b394d;--ct-soft:#0e1726}
+body.portalCopyEngine.atlas-dark{--ct-surface:rgb(0,0,0);--ct-ink:#fff;--ct-muted:#b6c2d4;--ct-line:#23344a;--ct-soft:#080b11;--bg:#000;--panel:#000;--panel2:#080b11;--text:#fff;--muted:#b6c2d4;--line:#23344a}
 body.portalCopyEngine.atlas-dark :is(#sidebar .portalNavLink,.olAdminNavItem){color:var(--ct-muted)!important}
 body.portalCopyEngine.atlas-dark :is(#sidebar .portalNavLink.active,.olAdminNavItem.active){background:#1c3152!important;color:#80b1ff!important}
 body.portalCopyEngine.atlas-dark .ctBrand>span{color:var(--ct-ink)!important}

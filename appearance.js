@@ -17,7 +17,7 @@
   };
   const palettes = {
     light:{text:"#17263a",surfaces:["#f2f5fa","#ffffff","#e9eff7"]},
-    dark:{text:"#e9effa",surfaces:["#101622","#192232","#222d40"]}
+    dark:{text:"#ffffff",surfaces:["#000000","#080b11","#151b24"]}
   };
   let owner = null;
   let saved = readGuest();

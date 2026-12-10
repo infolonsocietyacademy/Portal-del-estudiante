@@ -92,3 +92,65 @@ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #
   body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditCard::after {animation:none!important}
 }
 }
+
+/* OLFX Neon Edition: real account values, decorative artwork only. */
+@layer portalCopyEngine {
+body.portalCopyEngine #portal.app:not(.admin-mode) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting:not([hidden]){
+  position:relative!important;isolation:isolate!important;min-height:76px!important;overflow:hidden!important;
+}
+body.portalCopyEngine #portal.app:not(.admin-mode) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting:not([hidden])::before{
+  content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
+  inset:0 0 0 auto!important;width:min(54%,300px)!important;background:url("./assets/olfx-header-candles.svg") right center/contain no-repeat!important;opacity:.4!important;
+}
+body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting:not([hidden])::before{opacity:.85!important}
+body.portalCopyEngine #portal.app:not(.admin-mode) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting .ctMasterIdentity{
+  background:linear-gradient(90deg,var(--ct-surface) 0%,var(--ct-surface) 26%,transparent 78%)!important;
+}
+body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting .ctMasterAvatar{background:#04152b!important;border-color:#178bff!important;box-shadow:0 0 12px #087aff66!important}
+body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #olonSummaryKPIs {
+  & .olfxCreditCard{
+    background:radial-gradient(ellipse at 75% 5%,#1d75ff88,transparent 48%),linear-gradient(125deg,#1252ef 0%,#1035b5 60%,#061b68 100%)!important;
+    border:1px solid #43a7ff!important;box-shadow:0 0 14px #178bff55,inset 0 0 20px #2b99ff3b,0 12px 24px #0740ba22!important;
+  }
+  & .olfxCreditCard::before{
+    content:""!important;display:block!important;position:absolute!important;z-index:-1!important;pointer-events:none!important;
+    width:54%!important;height:75%!important;right:3%!important;top:10%!important;transform:none!important;border:0!important;border-radius:0!important;
+    background:url("./assets/olfx-neon-bull.svg") right center/contain no-repeat!important;box-shadow:none!important;opacity:.9!important;
+  }
+  & .olfxCreditCard::after{
+    inset:0!important;z-index:-1!important;transform:none!important;animation:none!important;
+    background:radial-gradient(ellipse at 50% 0%,#63e5ff9c,transparent 32%) top/100% 4px no-repeat,radial-gradient(ellipse at 50% 100%,#4cddffcc,transparent 38%) bottom/100% 5px no-repeat!important;
+  }
+  & .olfxCreditBalance {position:relative!important;z-index:1!important;max-width:100%!important}
+  & .olfxCreditBalance .portalCopyMetricValue>strong{text-shadow:0 2px 12px #001c66cc!important}
+  & .olfxCreditChip{z-index:1!important}
+  & .olfxCreditAccount{position:relative!important;z-index:1!important;text-shadow:0 1px 5px #001c66!important}
+  & .olfxCreditBottom{position:relative!important;z-index:1!important;border-top-color:#51aaff66!important}
+  & .olfxCreditConnect{background:linear-gradient(180deg,#ffe59a,#eab039)!important;color:#160e00!important;border:1px solid #ffe39b!important;box-shadow:0 0 12px #ffcc5b33!important}
+  & .ctMetrics .olSummaryKPI{background:#f6f9ff!important;border-color:#a8c8ff!important;box-shadow:0 3px 12px #1558d80a!important;min-height:104px!important}
+  & .ctMetrics .ctMetricIcon{color:#075bff!important}
+}
+body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #olonSummaryKPIs {
+  & .olfxCreditCard{
+    background:radial-gradient(ellipse at 75% 0%,#075cb666,transparent 48%),linear-gradient(135deg,#031732 0%,#061c3c 58%,#000 100%)!important;
+    box-shadow:0 0 14px #087aff55,inset 0 0 18px #1a8dff33!important;
+  }
+  & .ctMetrics .olSummaryKPI{background:linear-gradient(145deg,#081727 0%,#000 75%)!important;border-color:#2368a7!important;box-shadow:inset 0 1px 9px #1267b226!important}
+  & .ctMetrics .ctMetricIcon{color:#f5c75b!important}
+  & .ctMetrics .portalCopyMetricValue>span{color:#c7d2e2!important}
+  & .ctMetrics .portalCopyMetricValue>strong{color:white!important}
+  & .ctMetrics .negative strong{color:#ff7584!important}
+}
+body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) #dashboard #olonSummaryGrowth .olSummaryBlockHeader h3{color:white!important}
+body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) :is(.portalTopbar,#portalDock){background:rgb(0,0,0)!important}
+body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) #portalDock .portalDockLink.active{background:#332605!important;color:#ffd36a!important}
+@media(max-width:600px){
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard.olSummaryFocused #olonSummaryKPIs{
+   & .olfxCreditCard{min-height:215px!important;padding:20px!important}
+   & .olfxCreditCard::before{width:53%!important;right:2%!important;top:10%!important;height:72%!important;opacity:.82!important}
+   & .olfxCreditChip{right:19px!important;top:75px!important;width:32px!important;height:25px!important}
+   & .ctMetrics .olSummaryKPI{min-height:112px!important;padding:14px!important}
+   & .ctMetrics .olSummaryKPI:last-child{min-height:74px!important}
+ }
+}
+}
