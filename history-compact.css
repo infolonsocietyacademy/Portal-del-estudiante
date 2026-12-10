@@ -84,3 +84,49 @@
  #portal.app:not(.admin-mode) #historial .historyFilters{flex:1 1 100%!important}
  }
 }
+
+@layer historyCompact {
+ #portal.app:not(.admin-mode) #historial:not(.hidden){display:flex!important;flex-direction:column!important;gap:12px!important}
+ #portal.app:not(.admin-mode) #historial .traderHistoryHero{order:1!important;margin:0!important;padding:20px 0 12px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+ #portal.app:not(.admin-mode) #historial .traderHistoryHero h3{font-size:clamp(23px,3vw,33px)!important;font-weight:750!important;letter-spacing:-.045em!important}
+ #portal.app:not(.admin-mode) #historial .traderHistoryHero>button{width:auto!important;align-self:flex-start!important;background:#53a4f5!important;border-color:#53a4f5!important;color:#fff!important}
+ #portal.app:not(.admin-mode) #historial .olHistoryRange{order:2!important}
+ #portal.app:not(.admin-mode) #historial .historyQuickPeriods{display:flex!important;gap:14px!important;max-width:none!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important}
+ #portal.app:not(.admin-mode) #historial .historyQuickPeriods button{border-radius:0!important;padding:6px 0!important;background:transparent!important;border-bottom:2px solid transparent!important}
+ #portal.app:not(.admin-mode) #historial .historyQuickPeriods button[aria-pressed=true]{color:#7abfff!important;border-bottom-color:#53a4f5!important}
+ #portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .olHistoryRange{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;align-items:end!important;gap:10px 12px!important;padding:12px 0 16px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;min-width:0!important}
+ #portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .olHistoryRange>:is(.dateStart,.olRangeEnd){display:grid!important;grid-template-rows:18px 44px!important;align-items:stretch!important;gap:6px!important;width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;padding:0!important;font-size:12px!important;line-height:18px!important}
+ #portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .olHistoryRange :is(.dateSurface,.olRangeEnd time){box-sizing:border-box!important;position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;width:100%!important;min-width:0!important;max-width:100%!important;height:44px!important;min-height:44px!important;max-height:44px!important;padding:0 10px!important;margin:0!important;background:#080d14!important;border:1px solid #253242!important;border-radius:7px!important;color:#f0f5ff!important;font:500 14px/1.2 -apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;overflow:hidden!important;font-variant-numeric:tabular-nums!important}
+ #portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .dateSurface svg{flex:none;color:#91b5dd}
+ #portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .olfxDateDisplay{min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+ #portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .olHistoryRange .dateSurface input[type=date]{position:absolute!important;inset:0!important;display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;padding:0!important;margin:0!important;border:0!important;opacity:0!important;appearance:none!important;-webkit-appearance:none!important;box-sizing:border-box!important;cursor:pointer!important;font-size:16px!important}
+ #portal.app:not(.admin-mode) .olHistoryRange .dateSurface input::-webkit-datetime-edit{min-width:0!important;padding:0!important}
+ #portal.app:not(.admin-mode) .olHistoryRange .dateSurface input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;cursor:pointer}
+ #portal.app:not(.admin-mode) .olHistoryRange .dateSurface:focus-within{outline:2px solid #66bcff;outline-offset:2px}
+ #portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .olHistoryRange>button{width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;max-height:44px!important;margin:0!important;padding:0 6px!important;white-space:normal!important;line-height:1.2!important;font-size:13px!important;border-radius:7px!important}
+ #portal.app:not(.admin-mode) #historial .olHistoryRange>button[type=submit]{background:#53a4f5!important;border-color:#53a4f5!important}
+ #portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .olHistoryRange>p{grid-column:1/-1!important}
+ #portal.app:not(.admin-mode) #historial .analysisNet{order:3!important;margin:0!important;padding:24px 0 0!important}
+ #portal.app:not(.admin-mode) #historial .analysisNet dt{color:#a8b6cc!important;font-size:13px!important}
+ #portal.app:not(.admin-mode) #historial .analysisNet dd{margin:8px 0 0!important;font-size:clamp(40px,7vw,62px)!important;font-weight:750!important;line-height:1.1!important;letter-spacing:-.05em!important;font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important}
+ #portal.app:not(.admin-mode) #historial .periodInsight{order:4!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;padding:16px 0 0!important;background:transparent!important;border:0!important;min-width:0!important}
+ #portal.app:not(.admin-mode) #historial .periodInsight>div{padding:12px 10px!important;min-width:0!important;border:0!important;background:transparent!important}
+ #portal.app:not(.admin-mode) #historial .periodInsight>div:nth-child(2),#portal.app:not(.admin-mode) #historial .periodInsight>div:nth-child(3){border-left:1px solid #23344a!important}
+ #portal.app:not(.admin-mode) #historial .periodInsight small{display:block!important;color:#a8bdd2!important;font-size:11px!important}
+ #portal.app:not(.admin-mode) #historial .periodInsight strong{display:block!important;font-size:clamp(18px,2.4vw,28px)!important;font-weight:750!important;margin:5px 0 0!important;overflow-wrap:anywhere!important}
+ #portal.app:not(.admin-mode) #historial .performanceChart{grid-row:1!important;grid-column:1/-1!important;padding:0 0 18px!important;border-bottom:1px solid #23344a!important}
+ #portal.app:not(.admin-mode) #historial .performanceChart svg{width:100%!important;height:145px!important;display:block!important}
+ #portal.app:not(.admin-mode) #historial .chartHeader{display:flex!important;justify-content:space-between!important;gap:10px!important;color:#a8bdd2!important;font-size:11px!important;margin-bottom:10px!important}
+ #portal.app:not(.admin-mode) #historial .chartHeader b{font-size:13px!important;color:#dbeaff!important}
+ #portal.app:not(.admin-mode) #historial .insightNote{grid-column:1/-1!important;font-size:11px!important;color:#9cb0c9!important;border-bottom:1px solid #23344a!important;padding:8px 0 14px!important}
+ #portal.app:not(.admin-mode) #historial .flatCapital{order:5!important;border:0!important;border-bottom:1px solid #23344a!important;background:transparent!important;margin:0!important;padding:8px 0 14px!important}
+ #portal.app:not(.admin-mode) #historial .flatCapital summary{font-size:14px!important;font-weight:650!important;cursor:pointer!important;padding:10px 0!important}
+ #portal.app:not(.admin-mode) #historial .historyMetrics{gap:0!important;margin:0!important}
+ #portal.app:not(.admin-mode) #historial .historyMetrics>div{background:transparent!important;border:0!important;border-bottom:1px solid #23344a!important;border-radius:0!important;padding:12px 8px!important;box-shadow:none!important}
+ #portal.app:not(.admin-mode) #historial .historyDirectory{order:6!important;padding:14px 0 0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+ #portal.app:not(.admin-mode) #historial .historyRow{background:transparent!important;border:0!important;border-bottom:1px solid #23344a!important;border-radius:0!important;padding:14px 0!important}
+ #portal.app:not(.admin-mode) #historial .historyList{gap:0!important}
+ #portal.app:not(.admin-mode) #historial .mtHistoryReadOnly{border:0!important;background:transparent!important;padding:0!important}
+ @media(max-width:980px){#portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .olHistoryRange{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}}
+ @media(max-width:340px){#portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .olHistoryRange :is(.dateSurface,.olRangeEnd time){font-size:12px!important;padding-inline:7px!important}#portal.app:not(.admin-mode) :is(#historial,#dashboard,#comparacion) .olHistoryRange>button{font-size:12px!important}}
+}

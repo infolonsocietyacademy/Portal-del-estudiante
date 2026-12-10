@@ -25,6 +25,7 @@
   function sync(){
     for(const bar of document.querySelectorAll('.olHistoryRange')){
       const input=bar.querySelector('input');input.max=today();input.value=start||'';
+      const display=bar.querySelector('.olfxDateDisplay');if(display)display.textContent=input.value||'Elegir fecha';
       for(const button of bar.querySelectorAll('[data-range-quick]'))button.setAttribute('aria-pressed',String(button.dataset.rangeQuick===quick));
       const end=bounds()?.end||today();
       bar.querySelector('time').textContent=end;
@@ -52,7 +53,7 @@
     for(const id of ['dashboard','comparacion','historial']){
       const page=document.getElementById(id);if(!page||page.querySelector('.olHistoryRange'))continue;
       const form=document.createElement('form');form.className='olHistoryRange';form.setAttribute('aria-label','Historial desde una fecha hasta hoy');
-      form.innerHTML='<label>Desde<input type="date" aria-label="Fecha inicial del historial" required></label><div class="olRangeEnd"><span>Hasta hoy</span><time></time></div><button type="submit" class="btn secondary">Aplicar</button><button type="button" class="btn secondary" data-range-all>Todo el historial</button><p role="status" aria-live="polite"></p>';
+      form.innerHTML='<label class="dateStart"><span>Desde</span><span class="dateSurface"><span class="olfxDateDisplay">Elegir fecha</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5m10-5v5M3 11h18"/></svg><input type="date" aria-label="Fecha inicial del historial" required></span></label><div class="olRangeEnd"><span>Hasta hoy</span><time></time></div><button type="submit" class="btn secondary">Aplicar</button><button type="button" class="btn secondary" data-range-all>Todo el historial</button><p role="status" aria-live="polite"></p>';
       if(id==='historial'){
         const presets=document.createElement('div');presets.className='historyQuickPeriods';presets.setAttribute('role','group');presets.setAttribute('aria-label','Períodos rápidos');
         for(const [period,label] of [['today','Hoy'],['week','7 días'],['month','Este mes']]){
@@ -62,6 +63,9 @@
         form.prepend(presets);
         form.querySelector('[type=submit]').classList.remove('secondary');
       }
+      const dateInput=form.querySelector('input');
+      const dateDisplay=form.querySelector('.olfxDateDisplay');
+      for(const event of ['input','change'])dateInput.addEventListener(event,()=>{dateDisplay.textContent=dateInput.value||'Elegir fecha';});
       form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())apply(form.querySelector('input').value);});
       form.querySelector('[data-range-all]').addEventListener('click',()=>apply(''));
       page.prepend(form);

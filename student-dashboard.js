@@ -277,7 +277,7 @@
     const kpiItems=[
       {label:"Balance MT5",source:"mBalance",empty:"$0.00"},
       {label:"Resultado del período",source:"analyticsNet",empty:"—"},
-      {label:"WinRate registrado",source:"analyticsWinrate",empty:"—"},
+      {label:"WinRate · período",source:"analyticsWinrate",empty:"—"},
       {label:"Operaciones del período",source:"analyticsSample",empty:"0",operation:true}
     ];
     const mirrors=[];
@@ -292,6 +292,14 @@
       value.textContent=item.empty;
       value.dataset.kpiSource=item.source;
       card.append(name,value);
+      if(item.source==="analyticsWinrate"){
+        card.classList.add("olfxWinratePro");
+        const bar=document.createElement("div");bar.className="olfxWinrateTrack";bar.setAttribute("aria-hidden","true");
+        const fill=document.createElement("i");fill.id="olfxSummaryWinFill";bar.append(fill);
+        const caption=textEl("small","—","olfxWinrateCounts");caption.id="olfxSummaryWinCounts";
+        const period=textEl("small","Período seleccionado","olfxWinratePeriod");period.id="olfxSummaryWinPeriod";
+        card.append(bar,caption,period);
+      }
       kpiGrid.append(card);
       const original=byId(item.source);
       if(!original||item.source!=="mBalance")continue;
@@ -322,6 +330,10 @@
         const node=kpiBlock.querySelector('[data-kpi-source="'+source+'"]');
         if(node){node.textContent=valid?value:"—";node.closest(".olSummaryKPI")?.classList.toggle("negative",valid&&source==="analyticsNet"&&stats.net<0);}
       }
+      const fill=byId("olfxSummaryWinFill"),counts=byId("olfxSummaryWinCounts"),period=byId("olfxSummaryWinPeriod");
+      if(fill){fill.style.width=(valid&&stats.winrate!==null?stats.winrate:0)+"%";fill.parentElement.classList.toggle("hasTrades",valid&&stats.winrate!==null);}
+      if(counts)counts.textContent=valid?stats.wins+" G · "+stats.losses+" P · "+stats.flat+" BE":"Sin datos";
+      if(period)period.textContent=(bounds.start||"Todo el historial")+" → "+bounds.end;
       if(linked&&periodReady)connectionNote.textContent="Período: "+(bounds.start||"Inicio del historial")+" → "+bounds.end+" · WinRate: "+stats.wins+" G / "+stats.losses+" P · "+stats.flat+" BE excluidos.";
     }
     const shortcutPanel=quickLinks();
@@ -437,6 +449,7 @@
         byId("dashboard")?.classList.toggle("olonSummaryDisconnected",!connected);
         if(!connected){
           if(byId("olonGrowthBalance"))byId("olonGrowthBalance").textContent="—";
+          updateSummaryPeriod();
           byId("olonSummaryKPIs")?.querySelectorAll("[data-kpi-source]").forEach(value=>{
             value.textContent="—";value.classList.remove("negative");
           });

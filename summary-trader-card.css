@@ -276,3 +276,13 @@ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) #dashboard.olSumma
  body.portalCopyEngine #portal.app:not(.admin-mode) #sidebar .olfxStudentBrand .olfxHeaderPortal{font-size:6px!important}
  }
 }
+
+@layer portalVisibility {
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxWinratePro .portalCopyMetricValue{min-width:0!important;width:100%!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxWinratePro [data-kpi-source="analyticsWinrate"]{color:#54e4a6!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxWinrateTrack{height:5px!important;width:100%!important;overflow:hidden!important;background:#243249!important;border-radius:5px!important;margin:8px 0!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxWinrateTrack.hasTrades{background:#a34a5b!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxWinrateTrack i{height:100%!important;display:block!important;background:#54e4a6!important;border-radius:5px!important;width:0;transition:width .35s ease!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxWinratePro :is(.olfxWinrateCounts,.olfxWinratePeriod){display:block!important;font-size:10px!important;line-height:1.45!important;color:#a7b9ce!important;margin-top:5px!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ @media(prefers-reduced-motion:reduce){body.portalCopyEngine #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxWinrateTrack i{transition:none!important}}
+}

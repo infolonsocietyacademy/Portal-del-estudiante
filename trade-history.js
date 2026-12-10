@@ -68,6 +68,29 @@
       '<strong class="historyAmount ' + style + '">' + amount + '</strong>' + recordHistoryActions(row) + '</li>';
   }
 
+  function renderPerformance(periodRows){
+    const core=window.olonAnalyticsCore;
+    const stats=core.stats(periodRows);
+    const linked=Boolean(window.olonMtRecords?.linked?.());
+    byId("historyWinrate").textContent=linked&&stats.winrate!==null?stats.winrate.toFixed(2)+"%":"—";
+    byId("historyWL").textContent=linked?stats.wins+" / "+stats.losses:"—";
+    byId("historyTradeCount").textContent=linked?String(stats.total):"—";
+    const net=byId("historyNet");
+    net.textContent=linked&&stats.total?signedTradeMoney(stats.net):"—";
+    net.className=linked&&stats.net>0?"good":linked&&stats.net<0?"bad":"";
+    const chart=byId("historyChartLine"),area=byId("historyChartArea"),count=byId("historyChartCount");
+    const trades=periodRows.filter(core.trade).sort(core.compare);
+    if(!linked||!trades.length){chart.removeAttribute("d");area.removeAttribute("d");count.textContent="Sin operaciones";return;}
+    let total=0;const points=[0];for(const row of trades){total+=core.net(row);points.push(total);}
+    // Keep the whole curve including zero; reduce drawing points for very large histories.
+    let low=0,high=0;for(const point of points){low=Math.min(low,point);high=Math.max(high,point);}
+    const span=Math.max(1,high-low),step=Math.max(1,Math.ceil((points.length-1)/1000));
+    const coords=[];for(let i=0;i<points.length;i++){if(i%step!==0&&i!==points.length-1)continue;coords.push((i/(points.length-1)*600).toFixed(2)+","+(102-(points[i]-low)/span*94).toFixed(2));}
+    const d="M"+coords.join(" L");
+    chart.setAttribute("d",d);chart.setAttribute("stroke",stats.net<0?"#ff8796":"#54dca1");
+    area.setAttribute("d",d+" L600,110 L0,110 Z");
+    count.textContent=trades.length+" operaciones";
+  }
   function update(){
     const shared=window.olonHistoryRange?.bounds();
     month.disabled=false;
@@ -80,18 +103,18 @@
       else if(!shared.start)month.value="";
       else {const opt=option("__range","Rango seleccionado");opt.disabled=true;month.append(opt);month.value="__range";}
     }
-    const selected = rows.filter(row => (window.olonHistoryRange?.bounds()?window.olonHistoryRange.includes(row):(!month.value || row.date.startsWith(month.value))) && hasKind(row));
-    const summary = totals(selected);
-    const net = byId("historyNet");
-    net.textContent = signedTradeMoney(summary.net);
-    net.className = summary.net > 0 ? "good" : summary.net < 0 ? "bad" : "";
+    const bounds=window.olonHistoryRange?.summaryBounds?.()||window.olonAnalyticsCore.range("month");
+    const periodRows=rows.filter(row=>window.olonAnalyticsCore.validDate(row.date)&&(!bounds.start||row.date>=bounds.start)&&row.date<=bounds.end);
+    const selected=periodRows.filter(hasKind);
+    const summary=totals(selected);
+    renderPerformance(periodRows);
     byId("historyDeposits").textContent = money(summary.deposit);
     byId("historyWithdrawals").textContent = money(summary.withdrawal);
     for(const [id,value] of [["historyTransferIn",summary.transferIn],["historyTransferOut",summary.transferOut],["historyAdjustments",summary.adjustment]]){
       const cell=byId(id);if(cell)cell.textContent=money(value);
     }
     byId("historyTotal").textContent = String(selected.length);
-    byId("historyRange").textContent = (selected.length===1?"1 registro":selected.length+" registros")+(shared?" · "+(shared.start||"Inicio")+" → "+shared.end:"");
+    byId("historyRange").textContent = (selected.length===1?"1 registro":selected.length+" registros")+" · "+(bounds.start||"Inicio")+" → "+bounds.end;
     empty.hidden = Boolean(selected.length);
     empty.textContent = rows.length ? "No hay registros con estos filtros." : "Tus resultados, depósitos y retiros aparecerán aquí.";
     list.innerHTML = selected.slice(0,shown).map(makeRow).join("");

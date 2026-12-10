@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<link rel="stylesheet" href="./history-compact.css?v=20261210-history-pro-1">
+<link rel="stylesheet" href="./history-compact.css?v=20261210-flat-date-2">
 <link rel="stylesheet" href="./portal-copy-engine.css?v=20261209-contour-9">
 <link rel="stylesheet" href="./portal-fintech.css?v=20261209-contour-9">
 <link rel="stylesheet" href="./summary-professional.css?v=20261130-range-1">
@@ -371,7 +371,7 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 @media(hover:none){#auth#auth.olfxInstitutional .olfxBentoCard:hover,#auth#auth.olfxInstitutional #homeAccess .btn:hover{transform:none!important}}
 </style>
 <link rel="stylesheet" href="./portal-entry.css?v=20261210-market-lounge-hd-2">
-<link rel="stylesheet" href="./summary-trader-card.css?v=20261210-goals-brand-3">
+<link rel="stylesheet" href="./summary-trader-card.css?v=20261210-winrate-pro-2">
 <link rel="stylesheet" href="./charts/portal.css?v=20261205-stable-1">
 <link rel="stylesheet" href="./portal-loader.css?v=20261205-blue-1">
 <link rel="stylesheet" href="./challenge/challenge.css?v=20261207-management">
@@ -1235,17 +1235,24 @@ window.addEventListener("load", () => {
       </div>
     </section>
     <section id="historial" class="page hidden" aria-labelledby="historyTitle">
-      <dl class="historyMetrics" aria-label="Totales de los registros filtrados">
-        <div><dt>Resultado neto</dt><dd id="historyNet">—</dd></div>
+      <dl class="flatNet analysisNet"><div><dt>Resultado neto</dt><dd id="historyNet">—</dd></div></dl>
+      <section class="periodInsight" aria-label="Estadísticas del período">
+        <div><small>WinRate · período</small><strong id="historyWinrate">—</strong></div>
+        <div><small>Ganadas / perdidas</small><strong id="historyWL">—</strong></div>
+        <div><small>Operaciones</small><strong id="historyTradeCount">—</strong></div>
+        <div class="performanceChart"><div class="chartHeader"><b>Resultado acumulado del período</b><span id="historyChartCount">—</span></div><svg viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="Resultado neto acumulado de las operaciones cerradas"><defs><linearGradient id="olfxHistoryFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3bcaa2" stop-opacity=".3"/><stop offset="1" stop-color="#3bcaa2" stop-opacity="0"/></linearGradient></defs><path id="historyChartArea" fill="url(#olfxHistoryFill)"/><path id="historyChartLine" fill="none" stroke="#54dca1" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></div>
+        <div class="insightNote">WinRate por operación cerrada. Break even y movimientos de capital excluidos. El período se comparte con Resumen; el tipo filtra los movimientos.</div>
+      </section>
+      <details class="flatCapital"><summary>Movimientos de capital y totales</summary><dl class="historyMetrics" aria-label="Totales de los registros filtrados">
         <div><dt>Depósitos</dt><dd id="historyDeposits">—</dd></div>
         <div><dt>Retiros</dt><dd id="historyWithdrawals">—</dd></div>
         <div><dt>Transferencias recibidas</dt><dd id="historyTransferIn">—</dd></div>
         <div><dt>Transferencias enviadas</dt><dd id="historyTransferOut">—</dd></div>
         <div><dt>Ajustes de balance</dt><dd id="historyAdjustments">—</dd></div>
         <div><dt>Registros</dt><dd id="historyTotal">—</dd></div>
-      </dl>
+      </dl></details>
       <header class="card traderHistoryHero">
-        <div><span class="traderKicker">HISTORIAL MT4/MT5</span><h3 id="historyTitle">Historial de trading</h3><p>Consulta tus operaciones reales y movimientos de capital de MT4/MT5 por período.</p></div>
+        <div><span class="traderKicker">OLFX / ANÁLISIS CONTINUO</span><h3 id="historyTitle">Rendimiento del período</h3><p>Una vista continua de tu rendimiento y movimientos.</p></div>
         <button type="button" class="btn" data-record-open="trading">Registrar resultado</button>
       </header>
       <section class="card historyDirectory" aria-labelledby="historyMovements">
@@ -2051,12 +2058,12 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./maintenance.js?v=20261114-maintenance-startup-12" defer></script>
 <script src="./trading-calendar-model.js?v=20261128-v2-calendar-1" defer></script>
 <script src="./trading-calendar.js?v=20261128-v2-calendar-1" defer></script>
-<script src="./history-range.js?v=20261210-summary-period-1" defer></script>
+<script src="./history-range.js?v=20261210-flat-date-2" defer></script>
 <script src="./script.js?v=20261210-goals-pro-1" defer></script>
 <script src="./olfx-games-lobby.js?v=4.5" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
 <script src="./appearance.js?v=20261209-contour-9" defer></script>
-<script src="./trade-history.js?v=20261210-summary-period-1" defer></script>
+<script src="./trade-history.js?v=20261210-flat-date-2" defer></script>
 
 
 <script src="./profile-settings.js?v=20261207-referral-1" defer></script>
@@ -2152,7 +2159,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./charts/portal.js?v=20261207-student-tools" defer></script>
 <script src="./olon-own-connect.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./mt5-live.js?v=20261114-live-calendar-1" defer></script>
-<script src="./student-dashboard.js?v=20261210-summary-period-1" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261205-portal-review-1" defer></script><script src="./portal-copy-layout.js?v=20261210-goals-brand-3" defer></script><script id="olfx-institutional-motion-init">
+<script src="./student-dashboard.js?v=20261210-winrate-pro-2" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261205-portal-review-1" defer></script><script src="./portal-copy-layout.js?v=20261210-goals-brand-3" defer></script><script id="olfx-institutional-motion-init">
 (function(){
 "use strict";
 const auth=document.getElementById("auth"),tab=document.getElementById("tabSignup");
