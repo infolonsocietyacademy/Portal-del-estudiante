@@ -308,3 +308,37 @@
   object-fit:cover;object-position:center;
   width:100%;height:100%;border-radius:inherit;
 }
+
+/* OLFX Elite Champion: existing verified TOP 3 and consent-aware profile photos. */
+#portal.app #dashboard #olonLeaderboard .olfxElitePodium{display:flex;flex-direction:column;gap:0;margin-top:10px;align-items:stretch;min-width:0;overflow:hidden;border-radius:13px}
+#portal.app #dashboard #olonLeaderboard .olfxElitePodium>.olonPodiumEntry{
+ display:grid;grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:4px 14px;
+ align-items:center;text-align:left;padding:18px 20px;min-height:102px;background:linear-gradient(115deg,#081a35,#183c70);
+ border:1px solid #bd9651;border-radius:13px 13px 0 0;color:#fff
+}
+#portal.app #dashboard #olonLeaderboard .olfxEliteTitle{grid-column:2;grid-row:1;color:#f1cf86;font-size:10px;font-weight:850;letter-spacing:.09em;align-self:end}
+#portal.app #dashboard #olonLeaderboard .olfxElitePodium>.olonPodiumEntry .olonTopAvatar{grid-column:1;grid-row:1/3;width:60px;height:60px;background:#29456b;color:white;border:2px solid #e5b65b}
+#portal.app #dashboard #olonLeaderboard .olfxElitePodium>.olonPodiumEntry .olonTopName{grid-column:2;grid-row:2;align-self:start;min-height:0;color:#fff!important;font-size:clamp(15px,2vw,23px)!important;line-height:1.2}
+#portal.app #dashboard #olonLeaderboard .olfxElitePodium>.olonPodiumEntry .olonTopPercent{grid-column:3;grid-row:1/3;color:#f1cf86!important;font-size:clamp(19px,3vw,32px)!important;white-space:nowrap}
+#portal.app #dashboard #olonLeaderboard .olfxElitePodium .olonTopPlatform{display:none!important}
+#portal.app #dashboard #olonLeaderboard .olfxEliteTicker{display:flex;align-items:center;gap:0;background:#102b4f;color:#fff;min-width:0;min-height:49px;border-radius:0 0 13px 13px;overflow:hidden}
+#portal.app #dashboard #olonLeaderboard .olfxEliteTicker[hidden]{display:none!important}
+#portal.app #dashboard #olonLeaderboard .olfxEliteTickerLabel{align-self:stretch;display:flex;align-items:center;padding:0 12px;background:#193b66;color:#dce9fa;font-size:10px;font-weight:850;letter-spacing:.08em;flex:none}
+#portal.app #dashboard #olonLeaderboard .olfxEliteViewport{flex:1;min-width:0;overflow:hidden;container-type:inline-size}
+#portal.app #dashboard #olonLeaderboard .olfxEliteTrack{display:flex;width:max-content;align-items:center}
+#portal.app #dashboard #olonLeaderboard .olfxEliteGroup{display:flex;flex:none;min-width:460px;min-width:max(460px,100cqw)}
+#portal.app #dashboard #olonLeaderboard .olfxEliteGroup .olonPodiumEntry{display:flex;flex-direction:row;flex:1;align-items:center;gap:9px;padding:7px 16px;min-width:0;white-space:nowrap;text-align:left}
+#portal.app #dashboard #olonLeaderboard .olfxEliteGroup .olonPodiumEntry.isEmpty{display:none!important}
+#portal.app #dashboard #olonLeaderboard .olfxEliteGroup .olonTopAvatar{width:29px;height:29px;flex:none;background:#29456b;color:white;font-size:10px;border-color:#7991b0}
+#portal.app #dashboard #olonLeaderboard .olfxEliteGroup .olonTopName{min-height:0;color:#fff!important;font-size:12px!important;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+#portal.app #dashboard #olonLeaderboard .olfxEliteGroup .olonTopPercent{color:#5ee3a4!important;font-size:13px!important}
+#portal.app #dashboard #olonLeaderboard .olfxEliteGroup .olonPodiumEntry[style*="#bbc5d4"]::before{content:"🥈";font-size:15px}
+#portal.app #dashboard #olonLeaderboard .olfxEliteGroup .olonPodiumEntry[style*="#ce9572"]::before{content:"🥉";font-size:15px}
+#portal.app #dashboard #olonLeaderboard .olfxEliteTicker.isMoving .olfxEliteTrack{animation:olfxEliteScroll 18s linear infinite}
+#portal.app #dashboard #olonLeaderboard .olfxEliteTicker:not(.isMoving) .olfxEliteGroup{min-width:0}
+#portal.app #dashboard #olonLeaderboard .olfxEliteTicker:not(.isMoving) .olfxElitePause{display:none}
+#portal.app #dashboard #olonLeaderboard .olfxElitePause{flex:none;border:0;background:#193b66;color:white;padding:0 12px;align-self:stretch;min-width:36px;cursor:pointer}
+#portal.app #dashboard #olonLeaderboard .olfxEliteTicker:is(:hover,:focus-within,.isPaused) .olfxEliteTrack{animation-play-state:paused}
+@keyframes olfxEliteScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){#portal.app #dashboard #olonLeaderboard .olfxEliteTicker.isMoving .olfxEliteTrack{animation:none}#portal.app #dashboard #olonLeaderboard .olfxEliteViewport{overflow-x:auto}#portal.app #dashboard #olonLeaderboard .olfxEliteCopy,#portal.app #dashboard #olonLeaderboard .olfxElitePause{display:none}}
+@media(max-width:480px){#portal.app #dashboard #olonLeaderboard .olfxElitePodium>.olonPodiumEntry{grid-template-columns:44px minmax(0,1fr) auto;padding:12px 10px;gap:4px 8px;min-height:82px}#portal.app #dashboard #olonLeaderboard .olfxElitePodium>.olonPodiumEntry .olonTopAvatar{width:42px;height:42px}#portal.app #dashboard #olonLeaderboard .olfxEliteTitle{font-size:8px;letter-spacing:0}#portal.app #dashboard #olonLeaderboard .olfxEliteTickerLabel{padding:0 7px;font-size:9px}}

@@ -50,6 +50,51 @@
       .sort((a,b)=>Number(a.rank)-Number(b.rank)).slice(0,3)
       .map((row,index)=>({...row,rank:index+1}));
   }
+  function initElite(holder){
+    const podium=holder.querySelector(".olonPodium");
+    if(!podium||podium.classList.contains("olfxElitePodium"))return;
+    const first=podium.querySelector('[data-leaderboard-rank="1"]');
+    const second=podium.querySelector('[data-leaderboard-rank="2"]');
+    const third=podium.querySelector('[data-leaderboard-rank="3"]');
+    if(!first||!second||!third)return;
+    podium.classList.add("olfxElitePodium");
+    const make=(tag,cls,text)=>{const el=document.createElement(tag);el.className=cls;if(text)el.textContent=text;return el;};
+    const title=make("span","olfxEliteTitle","TOP TRADER DE LA SEMANA");
+    first.prepend(title);
+    const ticker=make("div","olfxEliteTicker");
+    const tag=make("span","olfxEliteTickerLabel","RANKING");
+    const viewport=make("div","olfxEliteViewport");
+    const track=make("div","olfxEliteTrack");
+    const group=make("div","olfxEliteGroup");
+    const copy=make("div","olfxEliteGroup olfxEliteCopy");
+    copy.setAttribute("aria-hidden","true");
+    group.append(second,third);track.append(group,copy);viewport.append(track);
+    const pause=make("button","olfxElitePause","Ⅱ");pause.type="button";
+    pause.setAttribute("aria-label","Pausar movimiento del ranking");
+    pause.setAttribute("aria-pressed","false");
+    pause.addEventListener("click",()=>{
+      const paused=ticker.classList.toggle("isPaused");
+      pause.textContent=paused?"▶":"Ⅱ";
+      pause.setAttribute("aria-pressed",String(paused));
+      pause.setAttribute("aria-label",paused?"Reanudar movimiento del ranking":"Pausar movimiento del ranking");
+    });
+    ticker.append(tag,viewport,pause);podium.replaceChildren(first,ticker);
+  }
+  function syncEliteCopies(holder){
+    const ticker=holder.querySelector(".olfxEliteTicker");
+    if(!ticker)return;
+    const group=ticker.querySelector(".olfxEliteGroup:not(.olfxEliteCopy)");
+    const copy=ticker.querySelector(".olfxEliteCopy");
+    const entries=[...group.children].filter(el=>!el.classList.contains("isEmpty"));
+    ticker.hidden=!entries.length;
+    ticker.classList.toggle("isMoving",entries.length>1);
+    copy.replaceChildren(...(entries.length>1?entries.map(el=>{
+      const clone=el.cloneNode(true);
+      clone.removeAttribute("data-leaderboard-rank");
+      clone.removeAttribute("data-avatar-student");
+      return clone;
+    }):[]));
+  }
   function renderPodium(records,period,key){
     const holder=$("olonLeaderboard");if(!holder)return;
     const lookup=new Map(records.map(r=>[Number(r.rank),r]));
@@ -69,6 +114,9 @@
       if(img){img.hidden=true;img.removeAttribute("src");}
       if(fallback){fallback.hidden=false;fallback.textContent=r?initials(r.display_name):"—";}
     }
+    const title=holder.querySelector(".olfxEliteTitle");
+    if(title)title.textContent=period==="weekly"?"TOP TRADER DE LA SEMANA":period==="monthly"?"TOP TRADER DEL MES":"TOP TRADER DEL AÑO";
+    syncEliteCopies(holder);
     $("olonLeaderboardPeriod").textContent=label(period,key);
     $("olonLeaderboardEmpty").hidden=records.length>0;
     if(records.length===0)$("olonLeaderboardEmpty").textContent="Aún no hay traders elegibles con rentabilidad positiva en este período.";
@@ -106,10 +154,12 @@
             img.src=asset.signedUrl;
             img.hidden=false;
             fallback.hidden=true;
+            syncEliteCopies($("olonLeaderboard"));
           };
           probe.onerror=()=>{
             if(request!==state.publicRequest||card.dataset.avatarStudent!==row.student_id)return;
             img.hidden=true;fallback.hidden=false;img.removeAttribute("src");
+            syncEliteCopies($("olonLeaderboard"));
           };
           probe.src=asset.signedUrl;
         }catch(e){console.warn("[OLON TOP 3] Foto no disponible",e?.message);}
@@ -245,6 +295,7 @@
   function init(){
     const portal=$("portal"),podium=$("olonLeaderboard");
     if(!portal||!podium)return;
+    initElite(podium);
     podium.querySelectorAll("[data-leaderboard-period]").forEach(button=>{
       button.addEventListener("click",()=>void publicRanking(button.dataset.leaderboardPeriod));
     });

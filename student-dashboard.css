@@ -23,8 +23,8 @@
 #portal.app #dashboard.olSummaryFocused .olSummaryKPIsBlock{grid-column:1/-1}
 #portal.app #dashboard.olSummaryFocused .olSummaryGrowthBlock{grid-column:1/9}
 #portal.app #dashboard.olSummaryFocused .olSummaryGoalsBlock{grid-column:9/-1}
-#portal.app #dashboard.olSummaryFocused .olSummaryCalendarBlock{grid-column:1/8}
-#portal.app #dashboard.olSummaryFocused .olSummaryRankingBlock{grid-column:8/-1}
+#portal.app #dashboard.olSummaryFocused .olSummaryCalendarBlock{grid-column:1/-1}
+#portal.app #dashboard.olSummaryFocused .olSummaryRankingBlock{grid-column:1/-1}
 #portal.app .olSummaryBlockHeader{
   display:flex;justify-content:space-between;align-items:start;gap:12px;
   margin-bottom:15px;padding-bottom:13px;border-bottom:1px solid var(--cyber-ui-border,var(--line,#e0e5ef));

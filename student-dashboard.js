@@ -393,7 +393,7 @@
 
     // Cohesive dashboard: VIP profile, KPIs, MT5, chart, goals, calendar, Top 3 and shortcuts.
     const layout=document.createDocumentFragment();
-    layout.append(welcome,kpiBlock,mtOverview.block,growth,goalBlock,calendarBlock,top,shortcutPanel);
+    layout.append(top,welcome,kpiBlock,mtOverview.block,growth,goalBlock,calendarBlock,shortcutPanel);
     dashboard.replaceChildren(layout);
     dashboard.classList.add("olSummaryFocused");
 
