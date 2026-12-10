@@ -5,7 +5,7 @@
   "use strict";
   const $=id=>document.getElementById(id);
   const periods=["weekly","monthly","annual"];
-  const state={publicPeriod:"weekly",publicRequest:0,publicBusy:false,rotationPaused:false,adminRequest:0,adminReady:false,owner:null,nameRequest:0};
+  const state={publicRequest:0,publicBusy:false,rotationPaused:false,adminRequest:0,adminReady:false,owner:null,nameRequest:0};
   const pad=n=>String(n).padStart(2,"0");
   const logged=()=>typeof currentUser!=="undefined"&&!!currentUser;
   const admin=()=>logged()&&typeof isAdminUser==="function"&&isAdminUser(currentUser)&&
@@ -50,100 +50,74 @@
       .sort((a,b)=>Number(a.rank)-Number(b.rank)).slice(0,3)
       .map((row,index)=>({...row,rank:index+1}));
   }
-  function renderPodium(records,period,key){
-    const holder=$("olonLeaderboard");if(!holder)return;
-    const lookup=new Map(records.map(r=>[Number(r.rank),r]));
-    for(const rank of [1,2,3]){
-      const card=holder.querySelector('[data-leaderboard-rank="'+rank+'"]');
-      if(!card)continue;
-      const r=lookup.get(rank);
-      card.classList.toggle("isEmpty",!r);
-      card.querySelector("[data-top-name]").textContent=r?.display_name||"Sin clasificar";
-      const score=card.querySelector("[data-top-percent]");
-      score.textContent=r?percent(r.return_pct):"—";
-      score.classList.toggle("isNegative",Boolean(r)&&Number(r.return_pct)<0);
-      score.classList.toggle("isPositive",Boolean(r)&&Number(r.return_pct)>=0);
+  const periodTitle={weekly:"TOP TRADER SEMANAL",monthly:"TOP TRADER MENSUAL",annual:"TOP TRADER ANUAL"};
+  function renderChampion(period,row,failed){
+    const cards=$("olonLeaderboard").querySelectorAll('[data-champion-period="'+period+'"]');
+    for(const card of cards){
+      const name=row?.display_name|| (failed?"No disponible":"Sin clasificar");
+      const id=row?.student_id||"";
+      const privateName=/^Trader OLON #/.test(name);
       const img=card.querySelector("[data-top-avatar]");
       const fallback=card.querySelector("[data-top-initials]");
-      card.dataset.avatarStudent=r?.student_id||"";
-      if(img){img.hidden=true;img.removeAttribute("src");}
-      if(fallback){fallback.hidden=false;fallback.textContent=r?initials(r.display_name):"—";}
+      // Immediately discard any old photo if the identity or privacy changes.
+      if(card.dataset.avatarStudent!==id||card.dataset.avatarName!==name||!id||privateName){
+        img.hidden=true;img.removeAttribute("src");fallback.hidden=false;
+      }
+      card.dataset.avatarStudent=id;card.dataset.avatarName=name;
+      card.querySelector("[data-top-name]").textContent=name;
+      card.querySelector("[data-top-percent]").textContent=row?percent(row.return_pct):"—";
+      fallback.textContent=row?initials(name):"—";
+      card.classList.toggle("isEmpty",!row);
     }
-    const title=holder.querySelector(".olfxEliteTitle");
-    if(title)title.textContent=period==="weekly"?"TOP TRADER DE LA SEMANA":period==="monthly"?"TOP TRADER DEL MES":"TOP TRADER DEL AÑO";
-    $("olonLeaderboardPeriod").textContent=label(period,key);
-    $("olonLeaderboardEmpty").hidden=records.length>0;
-    if(records.length===0)$("olonLeaderboardEmpty").textContent="Aún no hay traders elegibles con rentabilidad positiva en este período.";
   }
-  async function loadPodiumPhotos(records,request){
-    // Fetch only uploaded photos belonging to real-name, currently ranked students.
-    // Storage remains private; signed URLs are scoped and short-lived.
-    records=records.filter(row=>Number(row.rank)===1);
-    const ids=[...new Set(records.filter(row=>row.student_id&&row.display_name&&
-      !/^Trader OLON #/.test(row.display_name)).map(row=>row.student_id))];
+  async function loadChampionPhotos(results,request,uid){
+    const rows=results.filter(x=>x.row?.student_id&&x.row.display_name&&!/^Trader OLON #/.test(x.row.display_name));
+    const ids=[...new Set(rows.map(x=>x.row.student_id))];
     if(!ids.length)return;
+    const current=()=>request===state.publicRequest&&visible()&&currentUser.id===uid;
     try{
-      const {data,error}=await supabaseClient.from("olon_profile_media")
-        .select("student_id,avatar_path").in("student_id",ids);
+      const {data,error}=await supabaseClient.from("olon_profile_media").select("student_id,avatar_path").in("student_id",ids);
       if(error)throw error;
-      if(request!==state.publicRequest||!visible())return;
+      if(!current())return;
       const byUser=new Map((data||[]).map(row=>[row.student_id,row.avatar_path]));
-      await Promise.all(records.map(async row=>{
-        if(!row.student_id||!ids.includes(row.student_id))return;
-        const path=byUser.get(row.student_id);
-        if(!path||!path.startsWith(row.student_id+"/avatar/"))return;
+      await Promise.all(ids.map(async id=>{
+        const path=byUser.get(id);
+        const entries=rows.filter(x=>x.row.student_id===id);
+        const cards=()=>entries.flatMap(x=>[...$("olonLeaderboard").querySelectorAll('[data-champion-period="'+x.period+'"]')].filter(c=>c.dataset.avatarStudent===id&&c.dataset.avatarName===x.row.display_name));
+        const clear=()=>{if(!current())return;for(const card of cards()){const img=card.querySelector("[data-top-avatar]");img.hidden=true;img.removeAttribute("src");card.querySelector("[data-top-initials]").hidden=false;}};
+        if(!path||!path.startsWith(id+"/avatar/")){clear();return;}
         try{
-          const {data:asset,error:assetError}=await supabaseClient.storage
-            .from("olon-profile-media").createSignedUrl(path,600);
-          if(assetError||!asset?.signedUrl||request!==state.publicRequest||!visible())return;
-          const card=$("olonLeaderboard")?.querySelector(
-            '[data-leaderboard-rank="'+Number(row.rank)+'"]');
-          if(!card||card.dataset.avatarStudent!==row.student_id)return;
-          const img=card.querySelector("[data-top-avatar]");
-          const fallback=card.querySelector("[data-top-initials]");
-          if(!img||!fallback)return;
+          const {data:asset,error:assetError}=await supabaseClient.storage.from("olon-profile-media").createSignedUrl(path,600);
+          if(!current())return;
+          if(assetError||!asset?.signedUrl){clear();return;}
           const probe=new Image();
-          probe.onload=()=>{
-            if(request!==state.publicRequest||!visible()||
-              card.dataset.avatarStudent!==row.student_id)return;
-            img.src=asset.signedUrl;
-            img.hidden=false;
-            fallback.hidden=true;
-          };
-          probe.onerror=()=>{
-            if(request!==state.publicRequest||card.dataset.avatarStudent!==row.student_id)return;
-            img.hidden=true;fallback.hidden=false;img.removeAttribute("src");
-          };
-          probe.src=asset.signedUrl;
-        }catch(e){console.warn("[OLON TOP 3] Foto no disponible",e?.message);}
+          probe.onload=()=>{if(!current())return;for(const card of cards()){
+            const img=card.querySelector("[data-top-avatar]");img.src=asset.signedUrl;img.hidden=false;card.querySelector("[data-top-initials]").hidden=true;
+          }};
+          probe.onerror=clear;probe.src=asset.signedUrl;
+        }catch(e){clear();console.warn("[OLON TOP 3] Foto no disponible",e?.message);}
       }));
     }catch(e){
+      if(current())for(const x of rows)for(const card of $("olonLeaderboard").querySelectorAll('[data-champion-period="'+x.period+'"]')){
+        const img=card.querySelector("[data-top-avatar]");img.hidden=true;img.removeAttribute("src");card.querySelector("[data-top-initials]").hidden=false;
+      }
       console.warn("[OLON TOP 3] Fotos no disponibles",e?.message);
     }
   }
-  async function publicRanking(period=state.publicPeriod){
-    if(!visible()||!periods.includes(period))return;
-    const request=++state.publicRequest;
+  async function publicRanking(force=false){
+    if(!visible()||admin()||(state.publicBusy&&!force))return;
+    const request=++state.publicRequest,uid=currentUser.id;
     state.publicBusy=true;
-    state.publicPeriod=period;
-    $("olonLeaderboardLoading").hidden=false;
-    $("olonLeaderboardError").hidden=true;
-    const key=currentKey(period);
     try{
-      const rows=await getTop(period,key);
-      if(request!==state.publicRequest||!visible())return;
-      renderPodium(rows,period,key);
-      void loadPodiumPhotos(rows,request);
-    }catch(error){
-      if(request!==state.publicRequest)return;
-      // Never keep previously displayed ranks if a new period fails to load.
-      renderPodium([],period,key);
-      $("olonLeaderboardEmpty").hidden=true;
-      $("olonLeaderboardError").textContent="No fue posible verificar el TOP 3. Reintenta la consulta.";
-      $("olonLeaderboardError").hidden=false;
-      console.warn("[OLON Auto TOP3] Podio",error?.message);
+      const results=await Promise.all(periods.map(async period=>{
+        try{const rows=await getTop(period,currentKey(period));return {period,row:rows[0]||null,failed:false};}
+        catch(error){console.warn("[OLON TOP 3]",period,error?.message);return {period,row:null,failed:true};}
+      }));
+      if(request!==state.publicRequest||!visible()||currentUser.id!==uid)return;
+      for(const x of results)renderChampion(x.period,x.row,x.failed);
+      void loadChampionPhotos(results,request,uid);
     }finally{
-      if(request===state.publicRequest){state.publicBusy=false;$("olonLeaderboardLoading").hidden=true;}
+      if(request===state.publicRequest)state.publicBusy=false;
     }
   }
   function adminFields(){
@@ -234,7 +208,7 @@
           "Tu nombre estará oculto; aparecerás como Trader OLON.";
         feedback.hidden=false;
       }
-      await publicRanking(state.publicPeriod);
+      await publicRanking(true);
     }catch(error){
       input.checked=!requested;
       if(feedback){feedback.textContent="No se pudo guardar la preferencia. Reintenta.";feedback.hidden=false;}
@@ -246,6 +220,7 @@
     const pause=$("olfxEliteRotatePause");
     pause?.addEventListener("click",()=>{
       state.rotationPaused=!state.rotationPaused;
+      podium.classList.toggle("isPaused",state.rotationPaused);
       pause.textContent=state.rotationPaused?"▶":"Ⅱ";
       pause.setAttribute("aria-pressed",String(state.rotationPaused));
       pause.setAttribute("aria-label",state.rotationPaused?"Reanudar rotación de períodos":"Pausar rotación de períodos");
@@ -263,8 +238,9 @@
     function synchronize(){
       const shown=visible(),uid=shown?currentUser.id:null;
       if(shown&&(!lastVisible||uid!==lastId)){
-        state.publicPeriod="weekly";
-        void publicRanking(state.publicPeriod);
+        for(const p of periods)renderChampion(p,null,false);
+        state.publicBusy=false;
+        void publicRanking(true);
         if(admin()){
           void adminRanking();
         }else{
@@ -281,17 +257,11 @@
         if(admin())void adminRanking();
       }
     });
-    // One champion, rotating the current week, month and year every ten seconds.
-    setInterval(()=>{
-      if(document.hidden||!visible()||admin()||state.publicBusy||state.rotationPaused||
-        $("dashboard")?.classList.contains("hidden"))return;
-      const next=periods[(periods.indexOf(state.publicPeriod)+1)%periods.length];
-      void publicRanking(next);
-    },10000);
+    // Refresh all three champions together; animation never restarts on refresh.
     setInterval(()=>{
       if(document.hidden||!visible())return;
       if(admin()&&!$("admin")?.classList.contains("hidden"))void adminRanking();
-      else if(state.rotationPaused&&!state.publicBusy&&!$("dashboard")?.classList.contains("hidden"))void publicRanking();
+      else if(!$("dashboard")?.classList.contains("hidden"))void publicRanking();
     },30000);
     synchronize();
     window.olonLeaderboardRefresh=()=>{

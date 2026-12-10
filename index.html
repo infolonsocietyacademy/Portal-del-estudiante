@@ -46,7 +46,7 @@
 <link rel="stylesheet" href="./trader.css?v=20261107-calendar-link-restored">
 <link rel="stylesheet" href="./landing-cyber.css?v=20261106-cyber-console-1">
 <link rel="stylesheet" href="./interior-cyber.css?v=20261108-compact-welcome-1">
-<link rel="stylesheet" href="./leaderboard.css?v=20261209-auto-period-3">
+<link rel="stylesheet" href="./leaderboard.css?v=20261209-ticker-4">
 <link rel="stylesheet" href="./admin-billing.css?v=20261110-student-billing-nav-1">
 <link rel="stylesheet" href="./admin-shell.css?v=20261110-executive-ui-2">
 <link rel="stylesheet" href="./admin-rebates.css?v=20261111-annual-selector-2">
@@ -710,22 +710,42 @@ window.addEventListener("load", () => {
       </div>
 
       <section id="mtSyncStatus" class="mtSyncStatus" role="status" aria-live="polite" hidden></section>
-      <section id="olonLeaderboard" class="card olonLeaderboard studentOnly olfxEliteRotate" aria-labelledby="olonLeaderboardTitle">
-        <div class="olonPodium olfxElitePodium" aria-live="off">
-          <div class="olonPodiumEntry isEmpty" data-leaderboard-rank="1" style="--olon-rank:#e5b65b">
-            <span class="olfxEliteTitle" id="olonLeaderboardTitle">TOP TRADER DE LA SEMANA</span>
-            <span class="olonTopAvatar"><span data-top-initials>—</span><img data-top-avatar alt="" loading="eager" decoding="async" referrerpolicy="no-referrer" hidden></span>
-            <strong class="olonTopName" data-top-name>Sin clasificar</strong>
-            <span class="olonTopPercent" data-top-percent>—</span>
+      <section id="olonLeaderboard" class="card olonLeaderboard studentOnly olfxChampionTicker" aria-label="Top Traders OLFX">
+        <div class="olfxChampionViewport">
+          <div class="olfxChampionTrack">
+            <div class="olfxChampionGroup"><div class="olfxChampionItem" data-champion-period="weekly">
+          <span class="olfxChampionAvatar"><span data-top-initials>—</span><img data-top-avatar alt="" decoding="async" referrerpolicy="no-referrer" hidden></span>
+          <span class="olfxChampionIdentity"><span class="olfxChampionPeriod">TOP TRADER SEMANAL</span><strong data-top-name>Sin clasificar</strong></span>
+          <strong class="olfxChampionScore" data-top-percent>—</strong>
+        </div>
+<div class="olfxChampionItem" data-champion-period="monthly">
+          <span class="olfxChampionAvatar"><span data-top-initials>—</span><img data-top-avatar alt="" decoding="async" referrerpolicy="no-referrer" hidden></span>
+          <span class="olfxChampionIdentity"><span class="olfxChampionPeriod">TOP TRADER MENSUAL</span><strong data-top-name>Sin clasificar</strong></span>
+          <strong class="olfxChampionScore" data-top-percent>—</strong>
+        </div>
+<div class="olfxChampionItem" data-champion-period="annual">
+          <span class="olfxChampionAvatar"><span data-top-initials>—</span><img data-top-avatar alt="" decoding="async" referrerpolicy="no-referrer" hidden></span>
+          <span class="olfxChampionIdentity"><span class="olfxChampionPeriod">TOP TRADER ANUAL</span><strong data-top-name>Sin clasificar</strong></span>
+          <strong class="olfxChampionScore" data-top-percent>—</strong>
+        </div></div>
+            <div class="olfxChampionGroup" aria-hidden="true"><div class="olfxChampionItem" data-champion-period="weekly">
+          <span class="olfxChampionAvatar"><span data-top-initials>—</span><img data-top-avatar alt="" decoding="async" referrerpolicy="no-referrer" hidden></span>
+          <span class="olfxChampionIdentity"><span class="olfxChampionPeriod">TOP TRADER SEMANAL</span><strong data-top-name>Sin clasificar</strong></span>
+          <strong class="olfxChampionScore" data-top-percent>—</strong>
+        </div>
+<div class="olfxChampionItem" data-champion-period="monthly">
+          <span class="olfxChampionAvatar"><span data-top-initials>—</span><img data-top-avatar alt="" decoding="async" referrerpolicy="no-referrer" hidden></span>
+          <span class="olfxChampionIdentity"><span class="olfxChampionPeriod">TOP TRADER MENSUAL</span><strong data-top-name>Sin clasificar</strong></span>
+          <strong class="olfxChampionScore" data-top-percent>—</strong>
+        </div>
+<div class="olfxChampionItem" data-champion-period="annual">
+          <span class="olfxChampionAvatar"><span data-top-initials>—</span><img data-top-avatar alt="" decoding="async" referrerpolicy="no-referrer" hidden></span>
+          <span class="olfxChampionIdentity"><span class="olfxChampionPeriod">TOP TRADER ANUAL</span><strong data-top-name>Sin clasificar</strong></span>
+          <strong class="olfxChampionScore" data-top-percent>—</strong>
+        </div></div>
           </div>
         </div>
-        <div class="olfxEliteFooter">
-          <span id="olonLeaderboardPeriod">Período actual</span>
-          <button type="button" id="olfxEliteRotatePause" aria-label="Pausar rotación de períodos" aria-pressed="false">Ⅱ</button>
-        </div>
-        <p id="olonLeaderboardLoading" class="olonLeaderboardNotice" role="status">Cargando ranking...</p>
-        <p id="olonLeaderboardEmpty" class="olonLeaderboardNotice" hidden>No hay traders clasificados en este período.</p>
-        <p id="olonLeaderboardError" class="olonLeaderboardNotice" role="status" hidden></p>
+        <button type="button" id="olfxEliteRotatePause" aria-label="Pausar movimiento del ranking" aria-pressed="false">Ⅱ</button>
       </section>
 
       <section class="card ledgerQuickActions" aria-labelledby="ledgerQuickTitle">
@@ -1991,7 +2011,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./leadership/leadership.js?v=5" defer></script>
 <script src="./admin-billing.js?v=20261110-student-billing-nav-1" defer></script>
 <script src="./admin-rebates.js?v=20261111-axi-exact-precision-4" defer></script>
-<script src="./leaderboard.js?v=20261209-auto-period-3" defer></script>
+<script src="./leaderboard.js?v=20261209-ticker-4" defer></script>
 <script src="./admin-performance.js?v=20261115-real-trader-ranking-2" defer></script>
 <script src="./admin-registration.js?v=20261207-referral-directory" defer></script><script src="./license-ui.js?v=20261118-vip-active-2" defer></script>
 <script src="./password-settings.js?v=20261107-security-hardening" defer></script>
