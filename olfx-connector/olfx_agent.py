@@ -1,6 +1,8 @@
 """OLFX CONNECT — agente privado MT5 para Windows. No usa MetaApi."""
 from __future__ import annotations
 import argparse
+import atexit
+import ctypes
 import base64
 import getpass
 import json
@@ -26,7 +28,7 @@ SERVER_URL = "https://xanhhfashgkyrvphprts.supabase.co/functions/v1/olon-own-con
 POLL_SECONDS = 5  # Prioriza nuevas solicitudes y sincronización automática; no implica 5 s por cuenta.
 DAILY_SECONDS = 86400  # Reconciliación completa diaria; incrementales entre reconciliaciones.
 ERROR_RETRY_SECONDS = 1800  # Los errores no se reintentan automáticamente sin control.
-AGENT_VERSION = "20261210-live-v4"
+AGENT_VERSION = "20261210-health-v5"
 HISTORY_START = datetime(1970, 1, 1, tzinfo=timezone.utc)
 HISTORY_RETRY_DELAYS = (2, 4, 8, 8)
 MAX_DEALS_PER_BATCH = 150
@@ -43,12 +45,60 @@ def config():
         raise RuntimeError("Configuración incompleta. Ejecuta configure.")
     return cfg
 
+_client = None
+_cpu_previous = None
+
+
+class MemoryStatus(ctypes.Structure):
+    _fields_ = [("length", ctypes.c_uint32), ("load", ctypes.c_uint32),
+                ("sizes", ctypes.c_uint64 * 7)]
+
+
+def host_metrics():
+    """Uso global de CPU entre dos consultas y uso actual de memoria física."""
+    global _cpu_previous
+    metrics = {}
+    if os.name != "nt":
+        return metrics
+    kernel = ctypes.windll.kernel32
+    memory = MemoryStatus()
+    memory.length = ctypes.sizeof(memory)
+    if kernel.GlobalMemoryStatusEx(ctypes.byref(memory)):
+        metrics["ram_pct"] = memory.load
+    idle, system, user = (ctypes.c_uint64() for _ in range(3))
+    if kernel.GetSystemTimes(ctypes.byref(idle), ctypes.byref(system), ctypes.byref(user)):
+        total = system.value + user.value
+        if _cpu_previous:
+            elapsed = total - _cpu_previous[0]
+            unused = idle.value - _cpu_previous[1]
+            if 0 <= unused <= elapsed and elapsed > 0:
+                metrics["cpu_pct"] = round(100 * (elapsed - unused) / elapsed, 1)
+        _cpu_previous = (total, idle.value)
+    return metrics
+
+
+def terminal_metrics(mt5):
+    metrics = {}
+    terminal = mt5.terminal_info()
+    if terminal is None or not terminal.connected:
+        return metrics
+    if terminal.ping_last > 0:
+        metrics["ping_ms"] = round(terminal.ping_last / 1000, 3)
+    positions = mt5.positions_get()
+    if positions is not None:
+        metrics["open_positions"] = len(positions)
+    return metrics
+
+
 def api(action: str, data: dict | None = None, token: str = "", timeout: int = 90):
     headers = {"Content-Type": "application/json", "User-Agent": "OLFXConnect/" + AGENT_VERSION}
     if token:
         headers["x-olfx-agent-token"] = token
-    with httpx.Client(timeout=timeout) as client:
-        response = client.post(SERVER_URL, headers=headers, json={"action": action, **(data or {})})
+    global _client
+    if _client is None:
+        _client = httpx.Client(limits=httpx.Limits(max_keepalive_connections=1, keepalive_expiry=30))
+        atexit.register(_client.close)
+    response = _client.post(SERVER_URL, headers=headers, timeout=timeout, json={"action": action, **(data or {})})
     try:
         output = response.json()
     except ValueError as exc:
@@ -280,11 +330,19 @@ def _sync_account_locked(mt5, item: dict, cfg: dict):
         for offset in range(0,max(len(raw),1),MAX_DEALS_PER_BATCH):
             account = verified_account(mt5, login, server)
             batch=raw[offset:offset+MAX_DEALS_PER_BATCH]
+            finished = offset + MAX_DEALS_PER_BATCH >= len(raw)
+            metrics = {}
+            if finished:
+                try:
+                    metrics = terminal_metrics(mt5)
+                except (AttributeError, OSError, RuntimeError):
+                    pass
+                verified_account(mt5, login, server)
             result=api("agent-push",{
                 "accountId":item["id"], "login":login,"server":server,
                 "balance":float(account.balance),"equity":float(account.equity),
                 "currency":str(account.currency or "USD").upper()[:3],
-                "deals":batch, "finished":offset+MAX_DEALS_PER_BATCH>=len(raw)
+                "deals":batch, "finished":finished, "terminal_metrics":metrics
             },cfg["agent_token"])
             print("  Lote sincronizado:",result.get("synced",0),"operaciones; almacenadas:",result.get("stored",0), flush=True)
         if full:
@@ -308,7 +366,7 @@ def one(automatic: bool = False) -> int:
         import MetaTrader5 as mt5
     except ImportError as exc:
         raise RuntimeError("Instala MetaTrader5 para Python 3.12 x64") from exc
-    response = api("agent-queue", {"automatic": automatic}, token=cfg["agent_token"])
+    response = api("agent-queue", {"automatic": automatic, "host_metrics": host_metrics()}, token=cfg["agent_token"])
     accounts = response.get("accounts", [])
     pending = [account for account in accounts if _due_for_sync(account, automatic=automatic)]
     if not automatic or pending:
@@ -415,7 +473,7 @@ def main():
         one(automatic=False)
     else:
         print("OLFX CONNECT - Sincronizacion automatica activa.", flush=True)
-        print("LIVE V4: consulta cada 5 s; cuentas activas elegibles después de 60 s.", flush=True)
+        print("Consulta cada 5 s; el servidor programa las cuentas activas por antigüedad.", flush=True)
         print("Actualización incremental, reconciliación completa diaria y prioridad manual.", flush=True)
         print("No cierres esta ventana. CTRL+C para detener.", flush=True)
         print("Autoactualizacion: " + ("GitHub main cada 5 minutos" if os.environ.get("OLFX_AUTOUPDATE_SUPERVISED") == "1" else "usa OLFX_VPS_AUTOACTUALIZABLE.cmd para activarla"), flush=True)

@@ -10,6 +10,15 @@ const validUuid=(v:unknown)=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9
 const sha256=async (value:string)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value)))).map(c=>c.toString(16).padStart(2,"0")).join("");
 const b64=(v:unknown,min=1,max=6000)=>typeof v==="string"&&v.length>=min&&v.length<=max&&/^[A-Za-z0-9+/]+={0,2}$/.test(v);
 const safeNum=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)&&Math.abs(v)<=1e12;
+function monitorSample(value:unknown, fields:Record<string,number>, at:string) {
+ if (!value || typeof value!=="object") return null;
+ const result:Record<string,number|string>={};
+ for (const [field,max] of Object.entries(fields)) {
+  const n=(value as Record<string,unknown>)[field];
+  if(typeof n==="number" && Number.isFinite(n) && n>=0 && n<=max && (field!=="open_positions" || Number.isInteger(n))) result[field]=n;
+ }
+ return Object.keys(result).length?{...result,at}:null;
+}
 const fail=(error:string,status=400)=>respond({error},status);
 const iso=(v:unknown)=>{if(typeof v!=="string"||v.length>40)return null;const t=Date.parse(v);return Number.isFinite(t)?new Date(t).toISOString():null};
 // Public-key verification of Supabase's asymmetric access tokens.
@@ -70,14 +79,15 @@ Deno.serve(async(req:Request)=>{
    // Windows console open. Only the full-history reader may consume or finish
    // jobs, so a stale process cannot certify an empty account first.
    const readerVersion=req.headers.get("user-agent")||"";
-   const liveReader=readerVersion==="OLFXConnect/20261210-live-v4";
+   const liveReader=readerVersion==="OLFXConnect/20261210-health-v5"||readerVersion==="OLFXConnect/20261210-live-v4";
    if(["agent-queue","agent-push","agent-error"].includes(action)&&!liveReader&&readerVersion!=="OLFXConnect/20261119-history-v2"){
     if(action==="agent-queue")return respond({accounts:[],upgradeRequired:true,readerRequired:"20261119-history-v2"});
     if(action==="agent-error")return respond({ok:true,ignored:true,upgradeRequired:true});
     return fail("Actualiza OLFX CONNECT: el lector antiguo no puede confirmar historiales.",409);
    }
    if(action==="agent-queue"){
-    await db.from("olon_own_agents").update({last_seen_at:new Date().toISOString()}).eq("id",agent.id);
+    const seen=new Date().toISOString();
+    await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen)}).eq("id",agent.id);
     const {data,error}=await db.from("olon_own_accounts")
      .select("id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error")
      .eq("agent_id",agent.id).eq("status","waiting").is("admin_deleted_at",null)
@@ -86,7 +96,7 @@ Deno.serve(async(req:Request)=>{
     if(data?.length||!liveReader||input.automatic!==true)return respond({accounts:data||[]});
     // Start conservatively: one account at a time, oldest successful sync first.
     // Manual jobs retain priority. Old agents remain compatible with manual jobs.
-    const cutoff=new Date(Date.now()-60000).toISOString();
+    const cutoff=new Date(Date.now()-30000).toISOString();
     const retryCutoff=new Date(Date.now()-1800000).toISOString();
     const {data:due,error:dueError}=await db.from("olon_own_accounts")
      .select("id,student_id,provider_account_id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error")
@@ -174,6 +184,7 @@ Deno.serve(async(req:Request)=>{
     // Keep queued until the final batch; a second batch must not be treated as unsolicited.
     const {error:ue}=await db.from("olon_own_accounts").update({
      status:input.finished===true?"active":"waiting",
+     ...(input.finished===true?{monitor_sample:monitorSample(input.terminal_metrics,{ping_ms:60000,open_positions:100000},now)}:{}),
      last_error:null,last_sync_at:now,updated_at:now
     }).eq("id",account.id).eq("agent_id",agent.id).eq("status","waiting");
     if(ue)return fail("No se pudo confirmar la sincronización",503);

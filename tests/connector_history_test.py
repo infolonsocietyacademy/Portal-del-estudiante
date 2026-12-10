@@ -127,6 +127,15 @@ class HistoryTests(TestCase):
         self.assertEqual(snapshot["accountId"], "new-account")
         self.assertTrue(mt5.closed)
 
+    def test_terminal_sample_distinguishes_zero_missing_and_disconnected(self):
+        mt5 = SimpleNamespace(terminal_info=lambda: SimpleNamespace(connected=True, ping_last=17500),
+                              positions_get=lambda: ())
+        self.assertEqual(agent.terminal_metrics(mt5), {"ping_ms": 17.5, "open_positions": 0})
+        mt5.positions_get = lambda: None
+        self.assertEqual(agent.terminal_metrics(mt5), {"ping_ms": 17.5})
+        mt5.terminal_info = lambda: None
+        self.assertEqual(agent.terminal_metrics(mt5), {})
+
     def test_two_readers_cannot_hold_same_terminal(self):
         with TemporaryDirectory() as folder, patch.object(agent, "HOME", Path(folder)):
             with agent.terminal_session("terminal64.exe"):
