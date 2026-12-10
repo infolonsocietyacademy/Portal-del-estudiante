@@ -264,5 +264,15 @@ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) #dashboard.olSumma
  @media(max-width:370px){
  body.portalCopyEngine #portal.app:not(.admin-mode) .portalCopyMobileWordmark.olfxStudentBrand .olfxHeaderSignature{display:none!important}
  }
- @media(prefers-reduced-motion:reduce){body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand :is(.olfxHeaderTrail,.olfxHeaderEmblem::before){animation:none!important}}
+ @media(prefers-reduced-motion:reduce){body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderTrail,body.portalCopyEngine #portal.app:not(.admin-mode) .olfxStudentBrand .olfxHeaderEmblem::before{animation:none!important}}
+}
+
+@layer portalVisibility {
+ body.portalCopyEngine #portal.admin-mode .olfxStudentMobileMark{display:none!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) .olfxOriginalMobileMark{display:none!important}
+ @media(min-width:981px) and (max-width:1250px){
+ body.portalCopyEngine #portal.app:not(.admin-mode) #sidebar .olfxStudentBrand .olfxHeaderEmblem{width:29px!important;height:42px!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #sidebar .olfxStudentBrand .olfxHeaderName{font-size:10px!important}
+ body.portalCopyEngine #portal.app:not(.admin-mode) #sidebar .olfxStudentBrand .olfxHeaderPortal{font-size:6px!important}
+ }
 }

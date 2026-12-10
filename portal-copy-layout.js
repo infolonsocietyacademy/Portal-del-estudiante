@@ -371,8 +371,11 @@
       const mark = make('span', 'portalCopyMobileWordmark');
       mark.innerHTML = 'OLF<b>X</b>';
       mark.setAttribute('aria-label', 'OLFX');
-      studentBrand(mark,'student-mobile');
+      const studentMark = make('span', 'portalCopyMobileWordmark olfxStudentMobileMark');
+      studentBrand(studentMark,'student-mobile');
+      mark.classList.add('olfxOriginalMobileMark');
       topbar.insertBefore(mark, topbar.querySelector('.portalTopActions'));
+      topbar.insertBefore(studentMark, topbar.querySelector('.portalTopActions'));
     }
     $('chatFab')?.setAttribute('aria-label', 'Abrir Mentor Live');
     function arrange() {
