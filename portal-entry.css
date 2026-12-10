@@ -230,3 +230,16 @@
 @keyframes olfxNeonScroll{from{transform:translateX(0)}to{transform:translateX(-600px)}}
 @keyframes olfxNeonSignal{50%{opacity:.35}}
 @keyframes olfxNeonScan{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
+
+/* Approved V3 animated Japanese candles. Decorative only; no requests to market APIs. */
+@layer portalVisibility {
+ body #auth.olfxNeonEntry .olfxNeonVisual{height:210px!important}
+ body #auth.olfxNeonEntry .olfxNeonVisual canvas:not([hidden]){display:block!important;width:100%!important;height:100%!important}
+ body #auth.olfxNeonEntry .olfxNeonVisual[data-chart-ready="true"] .olfxCandleFallback{display:none!important}
+ body #auth.olfxNeonEntry .olfxNeonVisual[data-chart-ready="true"] .olfxNeonScan{opacity:.35}
+ body #auth.olfxNeonEntry .olfxNeonVisualLabel,body #auth.olfxNeonEntry .olfxNeonVisualCaption{z-index:2!important}
+ body #auth.olfxNeonEntry .olfxCandleCountdown:not([hidden]){position:absolute!important;right:12px!important;bottom:9px!important;font:600 9px/1.3 ui-monospace,monospace!important;color:#a5d4ff!important;background:#020710d9!important;padding:3px 5px!important;border-radius:3px!important;z-index:2!important}
+ body #auth.olfxNeonEntry .olfxCandlePause:not([hidden]){display:grid!important;place-items:center!important;position:absolute!important;right:5px!important;top:3px!important;width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:1px solid #25445c!important;border-radius:9px!important;background:#020710e8!important;color:#a5d4ff!important;font-size:13px!important;z-index:3!important;cursor:pointer}
+ body #auth.olfxNeonEntry .olfxNeonVisual[data-paused="true"] .olfxNeonScan{animation-play-state:paused!important}
+ @media(max-width:850px){body #auth.olfxNeonEntry .olfxNeonVisual{height:112px!important}body #auth.olfxNeonEntry .olfxCandleCountdown:not([hidden]){font-size:8px!important;right:8px!important;bottom:5px!important}}
+}
