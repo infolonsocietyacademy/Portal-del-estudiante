@@ -151,7 +151,7 @@ function connectProgress(account,request=false,error=false){
 }
 function renderConnectMonitor(){
  const host=$("olfxConnectMonitor");if(!host)return;
- const account=currentAccounts.find(a=>a.id===cpTarget)||(!addingAccount?currentAccounts.find(a=>a.is_primary)||currentAccounts[0]:null);
+ const account=currentAccounts.find(a=>a.id===cpTarget)||(!addingAccount&&!cpRequest&&!cpError?currentAccounts.find(a=>a.is_primary)||currentAccounts[0]:null);
  const result=connectProgress(account,cpRequest,cpError);
  host.classList.toggle("running",Boolean(result.running));
  $("cpStatus").textContent=result.failure?"Revisar conexión":result.available?"Sincronizada":result.imported?"Historial importado":result.running?"Procesando":account?"Registrada":"En espera";
@@ -166,6 +166,7 @@ function setupConnectSearch(){
  const search=$("cpSearch"),host=$("cpServers"),selector=$("metaapiServer"),broker=$("metaapiBroker"),manual=$("metaapiServerCustom"),toggle=$("cpManual");
  if(!search||!host||!selector||!broker||!manual||!toggle)return;
  const catalog=[...selector.options].filter(o=>o.value&&o.value!=="__manual__").map(o=>o.value);
+ if(!broker.value){broker.value="AXICORP";configureMt5ServerOptions();}
  function draw(){
   const q=clean(search.value).toLowerCase();
   host.replaceChildren();
@@ -367,6 +368,7 @@ async function changePrimary(id,button){
  busy=true;if(button)button.disabled=true;
  try{
   await invoke({action:"select-primary",accountId:id});
+  cpTarget=id;cpError=false;
   const result=await readStatus();
   renderAccounts(result.accounts||[]);
   window.olonMtRecords?.invalidate?.();
@@ -446,6 +448,7 @@ async function requestStudentRefresh(){
 }
 async function retrySync(accountId,button){
  if(busy)return;
+ cpTarget=accountId;cpError=false;renderConnectMonitor();
  busy=true;button.disabled=true;
  try{
   const result=await invoke({action:"retry-sync",accountId,force:true});
@@ -571,7 +574,7 @@ function configureMt5ServerOptions(){
  if(!broker||!selector||!wrap||!manual||!manualWrap)return;
  const axi=broker.value==="AXICORP"||broker.value==="AXI";
  if(other)other.hidden=broker.value!=="OTHER";
- wrap.hidden=!axi;selector.disabled=!axi;selector.required=axi;
+ wrap.hidden=!axi;selector.disabled=!axi;selector.required=axi&&!$("cpSearch");
  manualWrap.hidden=axi&&selector.value!=="__manual__";
  manual.required=!manualWrap.hidden;
  if(hint)hint.textContent=axi
@@ -653,7 +656,7 @@ function init(){
  $("metaapiAddAccount")?.addEventListener("click",()=>{addingAccount=!addingAccount;cpTarget=null;cpError=false;renderAccounts(currentAccounts);});
  $("metaapiRefreshAccounts")?.addEventListener("click",()=>void requestStudentRefresh());
  $("metaapiRetryConnection")?.addEventListener("click",()=>void readiness());
- $("metaapiCancelPending")?.addEventListener("click",()=>{addingAccount=false;renderAccounts(currentAccounts);});
+ $("metaapiCancelPending")?.addEventListener("click",()=>{addingAccount=false;cpTarget=null;cpError=false;renderAccounts(currentAccounts);});
  $("mtVaultRefresh")?.addEventListener("click",()=>void loadVault());
  $("metaapiTogglePassword")?.addEventListener("click",()=>{
   const field=$("metaapiInvestorPassword");field.type=field.type==="password"?"text":"password";

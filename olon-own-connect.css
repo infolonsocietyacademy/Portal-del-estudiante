@@ -134,3 +134,9 @@
 @media(prefers-reduced-motion:reduce){#portal.app:not(.admin-mode) #metaapiAccountsPage .cpmonitor.running .cpflow>b::after{animation:none!important}}
 }
 @keyframes olfxConnectProSignal{from{left:-20px}to{left:100%}}
+
+@layer portalVisibility {
+#portal.app:not(.admin-mode) #metaapiAccountsPage [hidden]{display:none!important}
+#portal.app:not(.admin-mode) #metaapiAccountsPage .cpServers button:focus-visible,#portal.app:not(.admin-mode) #metaapiAccountsPage .cpManual:focus-visible{outline:2px solid #61baff!important;outline-offset:2px!important}
+#portal.app:not(.admin-mode) #metaapiAccountsPage .metaapi-investor-confirm input{width:18px!important;height:18px!important;min-height:18px!important;flex:none!important;padding:0!important}
+}
