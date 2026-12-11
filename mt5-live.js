@@ -2,13 +2,15 @@
 (()=>{
   'use strict';
   const pages=new Set(['dashboard','comparacion','historial','metaapiAccountsPage']);
-  const interval=15000;
-  let timer=null,inFlight=false,rendering=false,renderingKey='',pending=null,applied='',requested='',requestedAt=0;
+  let timer=null,inFlight=false,rendering=false,renderingKey='',pending=null,applied='';
+  let entryOwner=null,entryGeneration=0,pendingUntil=0;
   const account=()=>typeof currentUser!=='undefined'?currentUser:null;
+  function portalOwner(){
+    const u=account(),portal=document.getElementById('portal');
+    return u?.role==='student'&&u.status==='active'&&portal&&!portal.classList.contains('hidden')?u.id:null;
+  }
   function visible(){
-    return account()?.role==='student'&&!document.hidden&&
-      !document.getElementById('portal')?.classList.contains('hidden')&&
-      pages.has(document.querySelector('#portal .page:not(.hidden)')?.id);
+    return Boolean(portalOwner())&&!document.hidden&&pages.has(document.querySelector('#portal .page:not(.hidden)')?.id);
   }
   function schedule(delay=5000){
     clearTimeout(timer);timer=null;
@@ -35,7 +37,7 @@
   }
   function received(result){
     if(!visible()||!Array.isArray(result?.accounts))return;
-    if(timer===null&&!inFlight)schedule(0);
+    // Receiving snapshots does not enqueue another broker sync.
     const primary=result.accounts.find(a=>a.is_primary)||result.accounts[0];
     if(!primary||primary.status!=='active'||!primary.last_sync_at)return;
     const legacyRevision=JSON.stringify([primary.total_deals,primary.balance,primary.closed_trades,primary.wins,primary.losses,
@@ -48,39 +50,64 @@
     pending={owner:account().id,key,accountId:primary.id};
     void updateLedger();
   }
-  async function request(primary){
-    if(!primary?.id||primary.status==='waiting')return;
-    requested=primary.id;requestedAt=Date.now();
-    await window.olonRequestMt5Sync(primary.id);
+  function resetEntry(){
+    entryOwner=null;++entryGeneration;pendingUntil=0;clearTimeout(timer);timer=null;
+  }
+  async function checkEntry(){
+    const owner=portalOwner();
+    if(!owner){if(entryOwner!==null)resetEntry();return;}
+    if(owner===entryOwner||document.hidden)return;
+    if(typeof window.olonRequestPortalEntrySync!=='function')return;
+    entryOwner=owner;
+    const generation=++entryGeneration;
+    try{
+      const response=await window.olonRequestPortalEntrySync();
+      if(generation!==entryGeneration||portalOwner()!==owner)return;
+      pendingUntil=(Number(response?.queued||0)+Number(response?.alreadyWaiting||0)>0)?Date.now()+10*60*1000:0;
+      schedule(0);
+    }catch(error){
+      console.warn('[OLFX] Actualización de entrada no solicitada',error?.name||'error');
+      if(generation===entryGeneration)schedule(0);
+    }
   }
   async function tick(force=false){
     if(inFlight||!visible())return;
-    if(typeof window.olonOwnAccountStatus!=='function')return schedule();
+    if(typeof window.olonOwnAccountStatus!=='function')return;
     inFlight=true;
     const owner=account().id;
-    let delay=5000;
+    let delay=0;
     try{
       const state=await window.olonOwnAccountStatus();
       if(account()?.id!==owner||!visible())return;
       received(state);
-      const primary=state.accounts?.find(a=>a.is_primary)||state.accounts?.[0];
-      if(primary?.status==='waiting')delay=2000;
-      else if(primary&&(force||primary.status==='active')&&(force||!primary.last_error)&&
-        (force||((requested!==primary.id||Date.now()-requestedAt>=interval)&&Date.now()-Date.parse(primary.last_sync_at)>=interval))){
-        await request(primary);
+      if(force){
+        const primary=state.accounts?.find(a=>a.is_primary)||state.accounts?.[0];
+        if(primary?.id&&primary.status!=='waiting')await window.olonRequestMt5Sync(primary.id);
+        pendingUntil=Date.now()+10*60*1000;
         delay=2000;
-      }
+      }else if(state.accounts?.some(a=>a.status==='waiting')){
+        if(!pendingUntil)pendingUntil=Date.now()+10*60*1000;
+        if(Date.now()<pendingUntil)delay=2500;
+      }else pendingUntil=0;
     }catch(error){
-      delay=10000;
+      if(pendingUntil>Date.now())delay=10000;
       console.warn('[OLFX] Lectura MT5 pendiente',error?.name||'error');
-    }finally{inFlight=false;schedule(delay);}
+    }finally{
+      inFlight=false;
+      if(account()?.id===owner&&delay)schedule(delay);
+    }
   }
   window.olonMt5Live={refresh:()=>tick(true)};
   window.addEventListener('olon:mt5-status',event=>received(event.detail));
-  window.addEventListener('olon:pagechange',()=>schedule(0));
-  window.addEventListener('pagehide',()=>{clearTimeout(timer);timer=null;});
-  window.addEventListener('pageshow',()=>schedule(0));
-  document.addEventListener('visibilitychange',()=>schedule(0));
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>schedule(0),{once:true});
-  else schedule(0);
+  window.addEventListener('olon:pagechange',()=>{void checkEntry();schedule(0);});
+  window.addEventListener('pagehide',resetEntry);
+  window.addEventListener('pageshow',()=>{void checkEntry();schedule(0);});
+  document.addEventListener('visibilitychange',()=>{void checkEntry();schedule(0);});
+  function init(){
+    const portal=document.getElementById('portal');
+    if(portal)new MutationObserver(()=>{void checkEntry();}).observe(portal,{attributes:true,attributeFilter:['class']});
+    void checkEntry();schedule(0);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});
+  else init();
 })();
