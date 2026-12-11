@@ -158,6 +158,38 @@ if(mode==="light"){lastFastRtt=lastRtt;fastHits++;}else if(mode==="delta"){lastD
 apiKeys=modern?data.keys:null;apiRevision=!modern&&typeof data.revision==="string"?data.revision:null;confirmedAccounts=data.accounts.map(a=>({...a}));
 dbMs=num(data.database_ms);sampleMode(modeSamples,mode,lastRtt);sampleMode(modeDbSamples,mode,dbMs);if(dbMs!==null){dbSamples.push(dbMs);dbSamples=dbSamples.slice(-60)}if(recoveryAt){recoveryMs=Date.now()-recoveryAt;recoveryAt=0;watchdogReason="Conexión reconciliada"}const wallEnd=Date.now(),serverStart=time(data.server_at),serverEnd=time(data.server_finished_at);if(serverStart&&serverEnd>=serverStart){const lower=serverEnd-wallEnd,upper=serverStart-wallStart,uncertainty=(upper-lower)/2;if(uncertainty>=0&&(clockUncertainty===null||uncertainty<=clockUncertainty*1.2)){clockOffset=(upper+lower)/2;clockUncertainty=uncertainty;}}samples.push(lastRtt);samples=samples.slice(-30);pollCount++;matrixLog("Consulta "+mode+" OK · "+lastRtt+" ms · "+data.accounts.length+" cuentas","ok",data.server_at);lastHttpAt=Date.now();lastHttpServerAt=time(data.server_at);liveVersions.clear();acceptSnapshot(data,"http");
 }catch(e){if(requestEpoch===networkEpoch&&!networkOffline&&!paused&&allowed()&&currentUser.id===owner&&visible()){httpFailures++;if(!failed)addEvent("No se pudo consultar el snapshot","error");matrixLog("Consulta fallida · sin datos nuevos","error");failed=true;state($("ocConnection"),"error").textContent="● Error de consulta";$("ocUpdated").textContent=snapshot?"Datos anteriores: "+date(snapshot.server_at):"Sin datos verificados";changedAccounts.clear();heartbeatChanged=false;if(snapshot)paint();else flow()}}finally{clearTimeout(timer);controller=null;pending=false;nextAt=networkOffline?0:requestEpoch!==networkEpoch?Date.now():dirty&&!failed?Math.max(Date.now()+100,lastStarted+MIN_QUERY_MS):Date.now()+backupDelay();scheduleLive();$("ocRefresh").disabled=false;if(visible())paintMatrix();}}
+
+/* Virginia shadow benchmark: direct REST, short-lived admin ticket, no production state mutation. */
+const vaProbe=document.createElement("button");vaProbe.type="button";vaProbe.id="ocVirginiaProbe";vaProbe.textContent="Virginia · RTT";vaProbe.title="Prueba directa de Virginia sin cambiar los datos de producción";$("ocRefresh").after(vaProbe);
+const vaStatus=el("span","","oc-va-probe-status");vaStatus.setAttribute("role","status");vaStatus.setAttribute("aria-live","polite");vaStatus.style.cssText="display:none;font-size:11px;max-width:280px;white-space:normal;line-height:1.4";vaProbe.after(vaStatus);
+async function probeVirginia(){
+ if(!visible()||networkOffline||paused||vaProbe.disabled)return;
+ const owner=currentUser.id,epoch=networkEpoch,abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000),reference=lastRtt;
+ const stillValid=()=>visible()&&!paused&&!networkOffline&&currentUser.id===owner&&epoch===networkEpoch;
+ vaProbe.disabled=true;vaStatus.style.display="";vaStatus.textContent="Midiendo Virginia…";
+ try{
+  const ticketStart=performance.now();let ticketQuery=supabaseClient.rpc("olfx_va_issue_read_ticket");if(typeof ticketQuery.abortSignal==="function")ticketQuery=ticketQuery.abortSignal(abort.signal);
+  const {data:ticket,error}=await ticketQuery;const ticketMs=Math.round(performance.now()-ticketStart);
+  if(error||!ticket?.payload||!ticket?.signature||!stillValid())throw Error("Autorización no disponible");
+  let keys=null,fullMs=null,age=null;const lightTimes=[];
+  for(let i=0;i<3;i++){
+   if(!stillValid())throw Error("Prueba cancelada");
+   const t=performance.now();
+   const response=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/rest/v1/rpc/olfx_va_command_shadow",{method:"POST",headers:{"apikey":"sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE","Content-Type":"application/json"},body:JSON.stringify({p_payload:ticket.payload,p_signature:ticket.signature,p_known:keys}),signal:abort.signal,cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+   if(!response.ok)throw Error("Virginia HTTP "+response.status);
+   const data=await response.json(),ms=Math.round(performance.now()-t);
+   if(data.environment!=="virginia_staging"||!["full","light","delta"].includes(data.mode)||!data.keys||!Array.isArray(data.accounts)||!Array.isArray(data.agents))throw Error("Respuesta inválida");
+   if(i===0){if(data.mode!=="full")throw Error("Snapshot incompleto");fullMs=ms;}else lightTimes.push(ms);
+   age=Math.round(Number(data.replica_age_seconds));keys=data.keys;
+  }
+  if(!stillValid())return;
+  vaStatus.textContent="VA: completa "+fullMs+" ms · siguientes "+lightTimes.join(" / ")+" ms · datos "+age+" s · OR último "+(reference===null?"—":reference+" ms")+" · autorización "+ticketMs+" ms";
+  vaStatus.title="Mediciones reales del navegador. Virginia es réplica de prueba; no reemplaza la fuente en vivo.";
+ }catch(e){if(stillValid())vaStatus.textContent="Virginia: prueba no disponible ("+(e.name==="AbortError"?"timeout":"verifica conexión")+")";}
+ finally{clearTimeout(timer);vaProbe.disabled=false;if(!stillValid()){vaStatus.textContent="";vaStatus.style.display="none";}}
+}
+vaProbe.addEventListener("click",()=>void probeVirginia());
+
 $("ocRefresh").addEventListener("click",()=>void refresh(true));$("ocPause").addEventListener("click",()=>{paused=!paused;$("ocPause").textContent=paused?"▶ Reanudar":"Ⅱ Pausar";$("ocPause").setAttribute("aria-pressed",String(paused));if(paused){stopLive();controller?.abort();changedAccounts.clear();heartbeatChanged=false;flow();$("ocUpdated").textContent="Pausado · "+date(snapshot?.server_at);paintMatrix()}else{startLive();paintMatrix();void refresh(true)}});$("ocFlow").addEventListener("click",e=>{const b=e.target.closest("[data-node]");if(b){activeNode=Number(b.dataset.node);flow()}});$("ocTrace").addEventListener("change",flow);$("ocSearch").addEventListener("input",accounts);$("ocFilter").addEventListener("change",accounts);$("ocRows").addEventListener("click",e=>{const b=e.target.closest("[data-account]");if(b){selectedAccount=b.dataset.account;$("ocTrace").value=selectedAccount;accounts();flow()}});document.addEventListener("visibilitychange",()=>{if(visible()&&!paused&&!networkOffline){startLive();void refresh()}else stopLive()});window.addEventListener("offline",()=>networkChange("Red desconectada",true));window.addEventListener("online",()=>networkChange("Red recuperada",false));const net=navigator.connection;if(net?.addEventListener){let networkType=net.type;net.addEventListener("change",()=>{if(net.type&&networkType!==net.type){networkType=net.type;if(visible()&&!paused&&!networkOffline)networkChange("Cambio de conexión",false)}})}
 setInterval(()=>{if(!allowed()||accountOwner&&currentUser.id!==accountOwner){if(accountOwner||liveChannel||startingLive){controller?.abort();clear()}return}if(!visible()||paused){if(liveChannel||startingLive)stopLive();return}if(!networkOffline){watchTransport();startLive();if(!pending&&Date.now()>=nextAt)void refresh()}if(snapshot&&Date.now()-lastHealthTick>=1000){lastHealthTick=Date.now();const healthState=[agentState(snapshot.agents||[],Date.now()).s,...snapshot.accounts.map(accountState)];if(changedSection("health-states",healthState))paint();else refreshHealth()}tickMatrix()},250);
 window.olfxCommandCenter={activate:()=>{startLive();if(!visible()||paused||networkOffline)return;if(!activateNeedsHttp({hasSnapshot:!!snapshot,sameOwner:accountOwner===currentUser.id,subscribed:liveStatus==="SUBSCRIBED",hasFailed:failed,recovering:!!recoveryAt,dirtyState:dirty,httpAge:Date.now()-lastHttpAt,eventAge:Date.now()-lastReceiveAt})){paint();return;}return refresh();}};
