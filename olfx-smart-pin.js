@@ -1,0 +1,108 @@
+/* OLFX Smart PIN — pilot; enable only after server and device tests.
+ * PIN validation is server-side. This UI lock does not enforce RLS on other APIs.
+ */
+(function(root){
+ "use strict";
+ const TIMEOUT=300000;
+ const expired=(last,now)=>!Number.isFinite(last)||last<=0||now<last||now-last>=TIMEOUT;
+ const validPin=p=>typeof p==="string"&&/^\d{6}$/.test(p);
+ const weakPin=p=>/^(\d)\1{5}$/.test(p)||["123456","654321","012345","987654","123123","121212","112233"].includes(p);
+ if(typeof module==="object"&&module.exports)module.exports={TIMEOUT,expired,validPin,weakPin};
+ if(!root.document)return;
+ const enabled=false;
+ const doc=root.document;
+ const api=()=>supabaseClient;
+ let owner=null,last=0,locked=false,dialog=null,flight=null,timer=null;
+ const portal=()=>doc.getElementById("portal");
+ const stampKey=()=>owner?"olfx_pin_activity_"+owner.id:null;
+ function stamp(){if(!owner||locked||doc.hidden)return;last=Date.now();try{sessionStorage.setItem(stampKey(),String(last));}catch{}}
+ function restoreStamp(){try{return Number(sessionStorage.getItem(stampKey()));}catch{return 0;}}
+ function clearStamp(){try{if(stampKey())sessionStorage.removeItem(stampKey());}catch{}}
+ function protect(){locked=true;const p=portal();if(p){p.inert=true;p.classList.add("olfxPinLocked");}}
+ function release(){locked=false;const p=portal();if(p){p.inert=false;p.classList.remove("olfxPinLocked");}stamp();}
+ async function rpc(action,pin){const {data,error}=await api().rpc("olfx_smart_pin",{p_action:action,p_pin:pin||null});if(error)throw error;return data;}
+ function node(tag,text,parent){const el=doc.createElement(tag);if(text)el.textContent=text;if(parent)parent.append(el);return el;}
+ function input(parent,label,type="password"){const l=node("label",label,parent),i=node("input","",l);i.type=type;i.required=true;i.autocomplete="off";if(type==="password"&&label!=="Contraseña de tu cuenta"){i.inputMode="numeric";i.maxLength=6;i.pattern="[0-9]{6}";}return i;}
+ function button(parent,label,fn){const b=node("button",label,parent);b.type="button";b.onclick=fn;return b;}
+ function message(result){switch(result?.reason){case"weak_pin":return"Escoge un PIN menos predecible.";case"locked":return"Demasiados intentos. Vuelve a intentar después de "+new Date(result.locked_until).toLocaleTimeString("es-PR")+".";case"reauth_required":return"Necesitas verificar tu contraseña para restablecer el PIN.";case"already_configured":return"Este PIN ya fue configurado. Vuelve a consultar el estado.";default:return"PIN incorrecto o no disponible.";}}
+ function close(){if(dialog){dialog.close();dialog.replaceChildren();dialog.remove();dialog=null;}}
+ async function quit(){clearStamp();try{await api().auth.signOut({scope:"local"});}catch{}location.reload();}
+ function prompt(mode){
+  return new Promise(resolve=>{
+   close();protect();dialog=node("dialog","",doc.body);dialog.className="olfxPinDialog";dialog.setAttribute("aria-labelledby","olfxPinTitle");
+   const head=node("p","OLFX SECURITY CENTER",dialog);head.className="olfxPinEyebrow";
+   const title=node("h2",mode==="enroll"?"Configura tu PIN":mode==="reset"?"Restablecer PIN":"Portal bloqueado",dialog);title.id="olfxPinTitle";
+   node("p",mode==="enroll"?"Crea tu PIN de seis dígitos. Se guarda de forma segura en tu cuenta.":mode==="reset"?"Confirma tu contraseña y crea un nuevo PIN.":"Introduce tu PIN de seis dígitos para continuar.",dialog);
+   const password=mode==="reset"?input(dialog,"Contraseña de tu cuenta"):null;if(password)password.autocomplete="current-password";
+   const pin=input(dialog,mode==="unlock"?"PIN de seguridad":"Nuevo PIN");
+   const confirm=mode==="unlock"?null:input(dialog,"Confirmar PIN");
+   const feedback=node("p","",dialog);feedback.setAttribute("role","status");
+   let busy=false;
+   const finish=result=>{close();resolve(result);};
+   const submit=button(dialog,mode==="unlock"?"Desbloquear":"Guardar PIN",async()=>{
+    if(busy)return;
+    if(!validPin(pin.value)||confirm&&pin.value!==confirm.value){feedback.textContent="Introduce seis dígitos y confirma el PIN correctamente.";return;}
+    if(confirm&&weakPin(pin.value)){feedback.textContent="Escoge un PIN menos predecible.";return;}
+    busy=true;submit.disabled=true;feedback.textContent="Verificando…";
+    try{
+     if(mode==="reset"){
+      const result=await api().auth.signInWithPassword({email:owner.email,password:password.value});
+      password.value="";
+      if(result.error||result.data?.user?.id!==owner.id)throw new Error("No se pudo verificar tu contraseña.");
+      if(root.olfxTotp?.enabled&&!(await root.olfxTotp.requireLogin()))throw new Error("Verificación adicional pendiente.");
+     }
+     const result=await rpc(mode,pin.value);pin.value="";if(confirm)confirm.value="";
+     if(result?.ok){finish(true);return;}
+     feedback.textContent=message(result);
+     if(result?.reason==="already_configured")finish("retry");
+    }catch{feedback.textContent="No se pudo confirmar la operación. Revisa tu conexión y vuelve a intentar.";if(password)password.value="";}
+    finally{busy=false;submit.disabled=false;}
+   });
+   if(mode==="unlock")button(dialog,"¿Olvidaste tu PIN?",()=>{if(!busy)finish("reset");});
+   button(dialog,"Cerrar sesión",()=>{if(!busy)void quit();});
+   dialog.addEventListener("cancel",e=>e.preventDefault());
+   dialog.showModal();pin.focus();
+  });
+ }
+ async function gate(force=false){
+  if(flight)return flight;
+  flight=(async()=>{
+   protect();
+   while(true){
+    let data;
+    try{data=await rpc("status");if(typeof data?.configured!=="boolean")throw Error("Invalid status");}
+    catch{
+     const retry=await new Promise(resolve=>{
+      close();dialog=node("dialog","",doc.body);dialog.className="olfxPinDialog";node("h2","Verificación de seguridad",dialog);node("p","No se pudo verificar el PIN. Revisa tu conexión.",dialog);
+      button(dialog,"Reintentar",()=>{close();resolve(true);});button(dialog,"Cerrar sesión",()=>void quit());dialog.addEventListener("cancel",e=>e.preventDefault());dialog.showModal();
+     });if(retry)continue;return false;
+    }
+    if(data.configured&&!force&&!expired(restoreStamp(),Date.now())&&!data.reauth_required&&(!data.locked_until||Date.parse(data.locked_until)<=Date.now())){release();return true;}
+    const result=await prompt(data.configured?"unlock":"enroll");
+    if(result==="retry")continue;
+    if(result==="reset"){if(await prompt("reset")===true){release();return true;}continue;}
+    if(result===true){release();return true;}
+   }
+  })();
+  try{return await flight;}finally{flight=null;}
+ }
+ function check(){if(!enabled||!owner||locked||doc.hidden)return;if(expired(last,Date.now()))void gate(true);}
+ function activity(){if(!enabled||!owner||locked||doc.hidden)return;if(expired(last,Date.now())){void gate(true);return;}stamp();}
+ function stop(){clearStamp();owner=null;last=0;clearInterval(timer);timer=null;close();locked=false;const p=portal();if(p){p.inert=false;p.classList.remove("olfxPinLocked");}}
+ async function requireAccount(user){
+  if(!enabled)return true;
+  if(!user?.id||!user?.email)return false;
+  if(owner&&owner.id!==user.id)stop();
+  owner={id:user.id,email:user.email};
+  last=restoreStamp();
+  const ok=await gate(false);
+  if(ok&&!timer)timer=setInterval(check,1000);
+  return ok;
+ }
+ // Date-based checks work even if iOS suspends timers while in another app.
+ doc.addEventListener("visibilitychange",()=>{if(!doc.hidden)check();});
+ root.addEventListener("pageshow",check);
+ root.addEventListener("focus",check);
+ for(const name of ["pointerdown","keydown","touchstart","scroll"])doc.addEventListener(name,activity,{capture:true,passive:true});
+ root.olfxSmartPin={enabled,requireAccount,stop};
+})(typeof window==="undefined"?globalThis:window);
