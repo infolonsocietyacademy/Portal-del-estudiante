@@ -276,7 +276,14 @@
     connectionNote.setAttribute("role","status");
     connectionNote.className="metaapi-muted";
     connectionNote.textContent="Comprobando conexión MT5…";
+    const diagnostic=textEl("small","OLFX · V6.9 · comprobando historial","metaapi-muted");
+    diagnostic.id="olonStudentLedgerDiagnostic";
+    window.addEventListener("olon:student-views-rendered",event=>{
+      const detail=event.detail||{};
+      diagnostic.textContent="OLFX V6.9 · "+(detail.linked?detail.records+" movimientos disponibles":"Sin cuenta MT5 verificada")+(detail.failedSections?.length?" · Vistas pendientes: "+detail.failedSections.join(", "):"");
+    });
     kpiBlock.append(connectionNote);
+    kpiBlock.append(diagnostic);
     const kpiGrid=document.createElement("div");
     kpiGrid.className="olSummaryKPIGrid";
     const kpiItems=[
