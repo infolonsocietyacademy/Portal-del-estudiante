@@ -79,7 +79,8 @@ Deno.serve(async(req:Request)=>{
    // Windows console open. Only the full-history reader may consume or finish
    // jobs, so a stale process cannot certify an empty account first.
    const readerVersion=req.headers.get("user-agent")||"";
-   const liveReader=readerVersion==="OLFXConnect/20261210-health-v5"||readerVersion==="OLFXConnect/20261210-live-v4";
+   const v6Reader=readerVersion==="OLFXConnect/20261210-parallel-v6";
+   const liveReader=v6Reader||readerVersion==="OLFXConnect/20261210-health-v5"||readerVersion==="OLFXConnect/20261210-live-v4";
    if(["agent-queue","agent-push","agent-error"].includes(action)&&!liveReader&&readerVersion!=="OLFXConnect/20261119-history-v2"){
     if(action==="agent-queue")return respond({accounts:[],upgradeRequired:true,readerRequired:"20261119-history-v2"});
     if(action==="agent-error")return respond({ok:true,ignored:true,upgradeRequired:true});
@@ -88,9 +89,48 @@ Deno.serve(async(req:Request)=>{
    if(action==="agent-queue"){
     const seen=new Date().toISOString();
     await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen)}).eq("id",agent.id);
+    // V6 claims jobs using compare-and-set with a server-issued lease. V5 keeps its original cadence.
+    if(v6Reader){
+     const capacity=Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0)));
+     if(!capacity)return respond({accounts:[]});
+     const cols="id,student_id,provider_account_id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error,sync_lease_id,sync_lease_until";
+     const free="sync_lease_id.is.null,sync_lease_until.lt."+seen;
+     const waiting=await db.from("olon_own_accounts").select(cols).eq("agent_id",agent.id).eq("status","waiting").eq("platform","mt5").is("admin_deleted_at",null).or(free).order("created_at",{ascending:true}).limit(30);
+     if(waiting.error)return fail("No se pudo consultar la cola V6",503);
+     const jobs=[...(waiting.data||[])];
+     if(input.automatic===true){
+      const cutoff=new Date(Date.now()-10000).toISOString();
+      const retryCutoff=new Date(Date.now()-1800000).toISOString();
+      const due=await db.from("olon_own_accounts").select(cols).eq("agent_id",agent.id).eq("status","active").eq("platform","mt5").is("admin_deleted_at",null).or(free).lt("last_sync_at",cutoff).or("last_error.is.null,last_error.eq.,updated_at.lt."+retryCutoff).order("last_sync_at",{ascending:true}).limit(30);
+      if(due.error)return fail("No se pudo consultar la cola automática V6",503);
+      jobs.push(...(due.data||[]));
+     }
+     if(!jobs.length)return respond({accounts:[]});
+     const owners=[...new Set(jobs.map(a=>a.student_id))];
+     const {data:profiles,error:pe}=await db.from("profiles").select("id").in("id",owners).eq("status","active");
+     if(pe)return fail("No se pudo confirmar el acceso de estudiantes",503);
+     const enabled=new Set((profiles||[]).map(a=>a.id));
+     const {data:states,error:se}=await db.from("olon_mt_sync_state").select("provider_account_id,student_id,backfill_done,source_version").in("provider_account_id",jobs.map(a=>a.provider_account_id));
+     if(se)return fail("No se pudo verificar el historial V6",503);
+     const busy=new Set(Array.isArray(input.busyAccounts)?input.busyAccounts.filter(validUuid).slice(0,20):[]);
+     const claimed=[];
+     for(const a of jobs){
+      if(claimed.length>=capacity)break;
+      if(busy.has(a.id)||!enabled.has(a.student_id))continue;
+      const st=(states||[]).find(x=>x.provider_account_id===a.provider_account_id&&x.student_id===a.student_id);
+      if(Number(st?.source_version||1)>=2)continue;
+      const leaseId=crypto.randomUUID(),until=new Date(Date.now()+900000).toISOString();
+      const {data:job,error:je}=await db.from("olon_own_accounts").update({status:"waiting",sync_lease_id:leaseId,sync_lease_until:until,updated_at:new Date().toISOString()})
+       .eq("id",a.id).eq("agent_id",agent.id).eq("status",a.status).eq("updated_at",a.updated_at).is("admin_deleted_at",null).or(free)
+       .select("id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error,sync_lease_id").maybeSingle();
+      if(je){console.error("V6 claim failed");continue;}
+      if(job)claimed.push({...job,sync_mode:a.status==="active"&&st?.backfill_done===true?"incremental":"full"});
+     }
+     return respond({accounts:claimed,leaseSeconds:900});
+    }
     const {data,error}=await db.from("olon_own_accounts")
      .select("id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error")
-     .eq("agent_id",agent.id).eq("status","waiting").is("admin_deleted_at",null)
+     .eq("agent_id",agent.id).eq("status","waiting").is("admin_deleted_at",null).or("sync_lease_id.is.null,sync_lease_until.lt."+seen)
      .order("created_at",{ascending:true}).limit(50);
     if(error)return fail("No se pudo consultar la cola",503);
     if(data?.length||!liveReader||input.automatic!==true)return respond({accounts:data||[]});
@@ -100,7 +140,7 @@ Deno.serve(async(req:Request)=>{
     const retryCutoff=new Date(Date.now()-1800000).toISOString();
     const {data:due,error:dueError}=await db.from("olon_own_accounts")
      .select("id,student_id,provider_account_id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error")
-     .eq("agent_id",agent.id).eq("status","active").eq("platform","mt5").is("admin_deleted_at",null)
+     .eq("agent_id",agent.id).eq("status","active").eq("platform","mt5").is("admin_deleted_at",null).or("sync_lease_id.is.null,sync_lease_until.lt."+seen)
      .lt("last_sync_at",cutoff).or("last_error.is.null,last_error.eq.,updated_at.lt."+retryCutoff)
      .order("last_sync_at",{ascending:true}).limit(20);
     if(dueError)return fail("No se pudo consultar la sincronización automática",503);
@@ -114,7 +154,7 @@ Deno.serve(async(req:Request)=>{
      const {data:sync,error:se}=await db.from("olon_mt_sync_state").select("backfill_done,source_version").eq("provider_account_id",a.provider_account_id).eq("student_id",a.student_id).maybeSingle();
      if(se)return fail("No se pudo comprobar el historial importado",503);
      if(Number(sync?.source_version||1)>=2)continue; // No mezclar un origen diferente con el lector nativo.
-     const {data:job,error:je}=await db.from("olon_own_accounts").update({status:"waiting",updated_at:new Date().toISOString()})
+     const {data:job,error:je}=await db.from("olon_own_accounts").update({status:"waiting",sync_lease_id:null,sync_lease_until:null,updated_at:new Date().toISOString()})
       .eq("id",a.id).eq("agent_id",agent.id).eq("status","active").eq("last_sync_at",a.last_sync_at).eq("updated_at",a.updated_at)
       .is("admin_deleted_at",null).select("id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error").maybeSingle();
      if(je)return fail("No se pudo reservar la cuenta",503);
@@ -124,12 +164,14 @@ Deno.serve(async(req:Request)=>{
    }
    if(action==="agent-error"){
     if(!validUuid(input.accountId))return fail("Cuenta inválida");
-    const {data,error:readError}=await db.from("olon_own_accounts").select("id,status,last_sync_at,updated_at").eq("id",input.accountId).eq("agent_id",agent.id).neq("status","revoked").is("admin_deleted_at",null).maybeSingle();
+    const {data,error:readError}=await db.from("olon_own_accounts").select("id,status,last_sync_at,updated_at,sync_lease_id,sync_lease_until").eq("id",input.accountId).eq("agent_id",agent.id).neq("status","revoked").is("admin_deleted_at",null).maybeSingle();
     if(readError||!data)return fail("Cuenta no asignada",403);
+    const activeLease=Boolean(data.sync_lease_id)&&Date.parse(data.sync_lease_until||"")>Date.now();
+    if(v6Reader?(!activeLease||data.sync_lease_id!==input.leaseId):activeLease)return respond({ok:true,ignored:true,reason:"lease_mismatch"});
     // Un intento antiguo no puede revertir una sincronizacion posterior que ya fue exitosa.
     const attemptedAt=typeof input.attemptStartedAt==="string"?Date.parse(input.attemptStartedAt):NaN;
     const lastSuccess=data.last_sync_at?Date.parse(data.last_sync_at):NaN;
-    if(Number.isFinite(attemptedAt)&&Number.isFinite(lastSuccess)&&lastSuccess>=attemptedAt)
+    if(!v6Reader&&Number.isFinite(attemptedAt)&&Number.isFinite(lastSuccess)&&lastSuccess>=attemptedAt)
      return respond({ok:true,ignored:true});
     // A completed account rejects late/repeated pushes by design. Do not turn that rejection into an MT5 failure.
     if(data.status==="active" && data.last_sync_at && /^OLFX: No existe una actualizacion MT5 solicitada para esta cuenta$/.test(String(input.message||"")))
@@ -138,7 +180,7 @@ Deno.serve(async(req:Request)=>{
     // Mantener cuentas e historial ya verificados aunque un nuevo intento falle.
     const hasSynced=Boolean(data.last_sync_at);
     const {data:updated,error}=await db.from("olon_own_accounts").update({
-     status:hasSynced?"active":"error",last_error:errorMessage(input.message),
+     status:hasSynced?"active":"error",last_error:errorMessage(input.message),sync_lease_id:null,sync_lease_until:null,
      updated_at:new Date().toISOString()
     }).eq("id",input.accountId).eq("agent_id",agent.id).eq("status",data.status).eq("updated_at",data.updated_at).is("admin_deleted_at",null).select("id").maybeSingle();
     return error?fail("Error guardando estado",503):respond({ok:true,connected:hasSynced,ignored:!updated});
@@ -146,8 +188,14 @@ Deno.serve(async(req:Request)=>{
    if(action==="agent-push"){
     if(!validUuid(input.accountId)||typeof input.login!=="string"||!/^[0-9]{4,20}$/.test(input.login)||typeof input.server!=="string")return fail("Identidad inválida");
     if(!safeNum(input.balance)||!safeNum(input.equity)||!Array.isArray(input.deals)||input.deals.length>500)return fail("Lote inválido");
-    const {data:account,error:ae}=await db.from("olon_own_accounts").select("id,student_id,provider_account_id,vault_account_id,platform,broker_server,status").eq("id",input.accountId).eq("agent_id",agent.id).is("admin_deleted_at",null).maybeSingle();
+    const {data:account,error:ae}=await db.from("olon_own_accounts").select("id,student_id,provider_account_id,vault_account_id,platform,broker_server,status,sync_lease_id,sync_lease_until").eq("id",input.accountId).eq("agent_id",agent.id).is("admin_deleted_at",null).maybeSingle();
     if(ae||!account||account.status!=="waiting"||account.platform!=="mt5"||account.broker_server.toLowerCase()!==input.server.toLowerCase())return fail("No existe una actualizacion MT5 solicitada para esta cuenta",403);
+    const leaseActive=Boolean(account.sync_lease_id)&&Date.parse(account.sync_lease_until||"")>Date.now();
+    if(v6Reader){
+     if(!leaseActive||account.sync_lease_id!==input.leaseId)return fail("Reserva V6 no vigente",409);
+     const {data:renew,error:re}=await db.from("olon_own_accounts").update({sync_lease_until:new Date(Date.now()+900000).toISOString()}).eq("id",account.id).eq("agent_id",agent.id).eq("status","waiting").eq("sync_lease_id",input.leaseId).gt("sync_lease_until",new Date().toISOString()).select("id").maybeSingle();
+     if(re||!renew)return fail("Reserva V6 no vigente",409);
+    }else if(leaseActive)return fail("Cuenta reservada por OLFX V6",409);
     const {data:vaultId,error:ve}=await db.rpc("olon_mt_register_own_vault",{p_own_id:account.id,p_login:input.login,p_platform:"mt5",p_server:input.server});
     if(ve||!vaultId)return fail("No se pudo verificar la identidad del historial",422);
     const deals=[];
@@ -185,12 +233,14 @@ Deno.serve(async(req:Request)=>{
     },{onConflict:"provider_account_id"});
     if(se)return fail("No se pudo actualizar el estado",503);
     // Keep queued until the final batch; a second batch must not be treated as unsolicited.
-    const {error:ue}=await db.from("olon_own_accounts").update({
+    let finishQuery=db.from("olon_own_accounts").update({
      status:input.finished===true?"active":"waiting",
-     ...(input.finished===true?{monitor_sample:monitorSample(input.terminal_metrics,{ping_ms:60000,open_positions:100000},now)}:{}),
+     ...(input.finished===true?{monitor_sample:monitorSample(input.terminal_metrics,{ping_ms:60000,open_positions:100000},now),sync_lease_id:null,sync_lease_until:null}:{}),
      last_error:null,last_sync_at:now,updated_at:now
     }).eq("id",account.id).eq("agent_id",agent.id).eq("status","waiting");
-    if(ue)return fail("No se pudo confirmar la sincronización",503);
+    finishQuery=v6Reader?finishQuery.eq("sync_lease_id",input.leaseId):finishQuery.or("sync_lease_id.is.null,sync_lease_until.lt."+now);
+    const {data:finishedRow,error:ue}=await finishQuery.select("id").maybeSingle();
+    if(ue||!finishedRow)return fail("No se pudo confirmar la sincronización",503);
     return respond({ok:true,synced:deals.length,stored:count??0});
    }
    return fail("Acción de agente desconocida");
