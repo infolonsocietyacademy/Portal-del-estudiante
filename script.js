@@ -2106,6 +2106,7 @@ document.addEventListener("DOMContentLoaded", function(){
     try{
       const {data,error} = await supabaseClient.auth.signInWithPassword({email,password});
       if(error) throw error;
+      if(window.olfxTotp?.enabled){ hidePortalLoader(); if(!(await window.olfxTotp.requireLogin())) return; }
       const profile = await profileForAuthenticatedUser(data.user);
       const expiredNotice=$auth("membershipExpiredNotice");
       if(expiredNotice)expiredNotice.hidden=true;
@@ -2373,6 +2374,7 @@ document.addEventListener("DOMContentLoaded", function(){
         retrySessionRecovery();
         return;
       }
+      if(window.olfxTotp?.enabled){ hidePortalLoader(); if(!(await window.olfxTotp.requireLogin())) return; }
       const profile=await window.olonMaintenance.withDeadline(profileForAuthenticatedUser(verifiedUser),10000);
       if(currentUser||authBusy||logoutInProgress)return;
       if(!canUsePortal(profile)){
