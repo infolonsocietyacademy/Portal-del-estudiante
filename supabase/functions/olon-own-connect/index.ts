@@ -113,7 +113,8 @@ Deno.serve(async(req:Request)=>{
      }
     }
     // Existing agent polls the server; enqueue bounded automatic reads during the trading week.
-    if(input.automatic===true||v6Reader){
+    // A fully occupied AXI reader only needs its heartbeat; schedule on its next available poll.
+    if((input.automatic===true||v6Reader)&&!(v6Reader&&input.agentBuild==="AXI-V78"&&queueCapacity===0)){
      const {error:liveError}=await db.rpc("olfx_enqueue_live_calendar",{p_agent:agent.id});
      if(liveError)console.error("Live calendar queue unavailable",liveError.code);
     }
@@ -134,7 +135,7 @@ Deno.serve(async(req:Request)=>{
      }
      const cols="id,student_id,provider_account_id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error,sync_lease_id,sync_lease_until";
      const free="sync_lease_id.is.null,sync_lease_until.lt."+seen;
-     const waiting=await db.from("olon_own_accounts").select(cols).eq("agent_id",agent.id).eq("status","waiting").eq("platform","mt5").is("admin_deleted_at",null).or(free).order("created_at",{ascending:true}).limit(30);
+     const waiting=await db.from("olon_own_accounts").select(cols).eq("agent_id",agent.id).eq("status","waiting").eq("platform","mt5").is("admin_deleted_at",null).or(free).order("updated_at",{ascending:true}).order("id",{ascending:true}).limit(30);
      if(waiting.error)return fail("No se pudo consultar la cola V6",503);
      const jobs=[...(waiting.data||[])];
      // Manual and automatic requests share the same leased queue.
