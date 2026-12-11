@@ -13,6 +13,32 @@
     const days=new Date(Date.UTC(year,month+1,0)).getUTCDate(),length=Math.ceil((offset+days)/7)*7;
     return Array.from({length},(_,index)=>{const date=new Date(Date.UTC(year,month,index-offset+1));return {date:dateKey(date),day:date.getUTCDate(),inMonth:date.getUTCMonth()===month&&date.getUTCFullYear()===year};});
   }
+  // Axi's documented server clock is New York + 7 hours, including DST.
+  const axiFormatter=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+  function axiWall(instant=new Date()){
+    const d=new Date(instant);if(!Number.isFinite(d.valueOf()))return null;
+    const p=Object.fromEntries(axiFormatter.formatToParts(d).map(v=>[v.type,v.value]));
+    return new Date(Date.UTC(+p.year,+p.month-1,+p.day,+p.hour+7,+p.minute,+p.second));
+  }
+  function axiOperatingDate(instant=new Date()){
+    const d=axiWall(instant);if(!d)return null;
+    // During the normal weekend closure retain Friday until the Monday session.
+    if(d.getUTCDay()===6)d.setUTCDate(d.getUTCDate()-1);
+    else if(d.getUTCDay()===0)d.setUTCDate(d.getUTCDate()-2);
+    return dateKey(d);
+  }
+  function brokerRows(records,deals,broker){
+    if(!/^Axi-/i.test(String(broker||'')))return records;
+    const byDeal=new Map();
+    for(const d of deals||[]){const id=String(d.deal_id),prev=byDeal.get(id);if(!prev||String(d.imported_at||'')>=String(prev.imported_at||''))byDeal.set(id,d);}
+    return records.map(r=>{
+      const d=byDeal.get(String(r.source_deal_id));if(!d)return r;
+      const original=String(d.broker_time||'').replace('T',' ');
+      const m=/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/.exec(original);
+      if(m&&core.validDate(m[1]))return {...r,date:m[1],trade_time:m[2]};
+      const wall=axiWall(d.occurred_at);return wall?{...r,date:dateKey(wall),trade_time:wall.toISOString().slice(11,16)}:r;
+    });
+  }
   function normalize(records){
     const seen=new Set();
     return core.accountingRows(Array.isArray(records)?records:[]).filter(record=>{
@@ -43,5 +69,5 @@
   }
   const rowsForMonth=(records,year,month)=>records.filter(row=>row.date.startsWith(monthKey(year,month)+'-'));
   function money(value,decimals=false){return (value>0?'+':value<0?'−':'')+'$'+(Math.abs(value)/100).toLocaleString('en-US',{minimumFractionDigits:decimals?2:0,maximumFractionDigits:2});}
-  return {normalize,summarize,cashTotals,dateKey,monthKey,shiftMonth,monthCells,rowsForMonth,money};
+  return {normalize,summarize,cashTotals,dateKey,monthKey,shiftMonth,monthCells,rowsForMonth,money,axiWall,axiOperatingDate,brokerRows};
 });
