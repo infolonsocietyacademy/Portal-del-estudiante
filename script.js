@@ -1229,7 +1229,6 @@ function renderProDashboard(){
   const aiBox = document.getElementById("aiAnalysisList");
   if(aiBox) aiBox.innerHTML = ai.map(x=>`<div class="aiItem">${x}</div>`).join("");
 
-  renderTradingCalendar(records);
   renderDailyQuote();
   renderV3Performance();
 }
@@ -1272,34 +1271,44 @@ function renderRecordViews(){
   const studentId=currentUser.id;
   const mtConnected=Boolean(window.olonMtRecords?.linked?.());
   const records = cachedRecords;
+  const sectionErrors=[];
+  const draw=(name,fn)=>{try{fn();}catch(error){sectionErrors.push(name);console.error("[OLFX] Vista "+name+" no pudo actualizarse",error);}};
+  // Paint critical views first, independently from charts and optional reports.
+  draw("Resumen conexión",()=>window.olonStudentSummary?.setConnectionState?.(mtConnected));
+  draw("Resumen WinRate",()=>window.olonStudentSummary?.setPeriodRecords?.(records));
+  draw("Calendario",()=>renderTradingCalendar(records));
+  draw("Capital",()=>{
   const period=document.getElementById("mtLedgerPeriod")?.value||"month";
   const bounds=window.olonHistoryRange?.bounds()||window.olonAnalyticsCore.range(period);
   const periodRecords=records.filter(r=>(!bounds.start||r.date>=bounds.start)&&r.date<=bounds.end);
   const t = totals(periodRecords);
   const periodLabel=document.getElementById("mtLedgerPeriodLabel");
   if(periodLabel)periodLabel.textContent=(bounds.start||"Inicio del historial MT5")+" → "+bounds.end+" · Servidor MT5. Balance: última lectura de la cuenta.";
-  document.getElementById("mDeposited").innerText = money(t.deposit);
-  document.getElementById("mWithdrawn").innerText = money(t.withdrawal);
+  if(document.getElementById("mDeposited"))document.getElementById("mDeposited").innerText = money(t.deposit);
+  if(document.getElementById("mWithdrawn"))document.getElementById("mWithdrawn").innerText = money(t.withdrawal);
   for(const [id,value] of [["mTransferIn",t.transferIn],["mTransferOut",t.transferOut],["mAdjustments",t.adjustment]]){
     const cell=document.getElementById(id);if(cell)cell.innerText=money(value);
   }
-  document.getElementById("mBalance").innerText = money(t.balance);
-  document.getElementById("mNet").innerText = money(t.net);
+  if(document.getElementById("mBalance"))document.getElementById("mBalance").innerText = money(t.balance);
+  if(document.getElementById("mNet"))document.getElementById("mNet").innerText = money(t.net);
   const netLabel = document.getElementById("mNetLabel");
   if(netLabel){
     netLabel.className = t.net >= 0 ? "good" : "bad";
     netLabel.innerText = t.net > 0 ? "Ganancia neta del período" : t.net < 0 ? "Pérdida neta del período" : "Ganancias menos pérdidas del período";
   }
-  document.getElementById("mLoss").innerText = money(t.loss);
-  document.getElementById("mGrowth").innerText = pct(t.growth);
+  if(document.getElementById("mLoss"))document.getElementById("mLoss").innerText = money(t.loss);
+  if(document.getElementById("mGrowth"))document.getElementById("mGrowth").innerText = pct(t.growth);
   const growthHint=document.getElementById("mGrowth")?.nextElementSibling;
   if(growthHint)growthHint.textContent="No calcular ROI sobre depósitos acumulados";
-  window.olonMtRecords?.afterRender();
-  window.olonHistory?.render(records);
-  window.olonAnalytics?.render(records, studentId);
-  renderCompare(); renderChart(); renderProDashboard();
-  window.olonStudentSummary?.setConnectionState?.(mtConnected);
-  window.olonStudentSummary?.setPeriodRecords?.(records);
+  });
+  draw("Balance MT5",()=>window.olonMtRecords?.afterRender());
+  draw("Resumen balance",()=>window.olonStudentSummary?.refresh?.());
+  draw("Historial",()=>window.olonHistory?.render(records));
+  draw("Analytics",()=>window.olonAnalytics?.render(records, studentId));
+  draw("Comparación",()=>renderCompare());
+  draw("Gráfica",()=>renderChart());
+  draw("Metas y reportes",()=>renderProDashboard());
+  window.dispatchEvent(new CustomEvent("olon:student-views-rendered",{detail:{linked:mtConnected,records:records.length,failedSections:sectionErrors}}));
 }
 
 function recordHistoryActions(record){
