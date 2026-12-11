@@ -89,6 +89,11 @@ Deno.serve(async(req:Request)=>{
    if(action==="agent-queue"){
     const seen=new Date().toISOString();
     await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen)}).eq("id",agent.id);
+    // Existing agent polls the server; enqueue bounded automatic reads during the trading week.
+    if(input.automatic===true||v6Reader){
+     const {error:liveError}=await db.rpc("olfx_enqueue_live_calendar",{p_agent:agent.id});
+     if(liveError)console.error("Live calendar queue unavailable",liveError.code);
+    }
     // V6 claims jobs using compare-and-set with a server-issued lease. V5 keeps its original cadence.
     if(v6Reader){
      const capacity=Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0)));
@@ -98,7 +103,7 @@ Deno.serve(async(req:Request)=>{
      const waiting=await db.from("olon_own_accounts").select(cols).eq("agent_id",agent.id).eq("status","waiting").eq("platform","mt5").is("admin_deleted_at",null).or(free).order("created_at",{ascending:true}).limit(30);
      if(waiting.error)return fail("No se pudo consultar la cola V6",503);
      const jobs=[...(waiting.data||[])];
-     // On demand only: do not generate new jobs from elapsed time.
+     // Manual and automatic requests share the same leased queue.
      if(!jobs.length)return respond({accounts:[]});
      const owners=[...new Set(jobs.map(a=>a.student_id))];
      const {data:profiles,error:pe}=await db.from("profiles").select("id").in("id",owners).eq("status","active");
@@ -127,7 +132,7 @@ Deno.serve(async(req:Request)=>{
      .eq("agent_id",agent.id).eq("status","waiting").is("admin_deleted_at",null).or("sync_lease_id.is.null,sync_lease_until.lt."+seen)
      .order("created_at",{ascending:true}).limit(50);
     if(error)return fail("No se pudo consultar la cola",503);
-    // Existing requests only. A student visit or explicit manual refresh creates the job.
+    // Manual and bounded automatic live requests share the existing reader.
     const jobs=data||[];
     if(!jobs.length)return respond({accounts:[]});
     const {data:owned,error:oe}=await db.from("olon_own_accounts").select("id,provider_account_id,student_id").in("id",jobs.map(a=>a.id)).eq("agent_id",agent.id);
