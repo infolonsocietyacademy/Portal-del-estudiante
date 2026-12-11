@@ -124,21 +124,24 @@ Deno.serve(async(req:Request)=>{
    }
    if(action==="agent-error"){
     if(!validUuid(input.accountId))return fail("Cuenta inválida");
-    const {data,error:readError}=await db.from("olon_own_accounts").select("id,status,last_sync_at").eq("id",input.accountId).eq("agent_id",agent.id).neq("status","revoked").maybeSingle();
+    const {data,error:readError}=await db.from("olon_own_accounts").select("id,status,last_sync_at,updated_at").eq("id",input.accountId).eq("agent_id",agent.id).neq("status","revoked").is("admin_deleted_at",null).maybeSingle();
     if(readError||!data)return fail("Cuenta no asignada",403);
     // Un intento antiguo no puede revertir una sincronizacion posterior que ya fue exitosa.
     const attemptedAt=typeof input.attemptStartedAt==="string"?Date.parse(input.attemptStartedAt):NaN;
     const lastSuccess=data.last_sync_at?Date.parse(data.last_sync_at):NaN;
     if(Number.isFinite(attemptedAt)&&Number.isFinite(lastSuccess)&&lastSuccess>=attemptedAt)
      return respond({ok:true,ignored:true});
+    // A completed account rejects late/repeated pushes by design. Do not turn that rejection into an MT5 failure.
+    if(data.status==="active" && data.last_sync_at && /^OLFX: No existe una actualizacion MT5 solicitada para esta cuenta$/.test(String(input.message||"")))
+     return respond({ok:true,ignored:true,reason:"already_completed"});
     // Los fallos de MT5 son de sincronizacion, NO desconexiones del estudiante.
     // Mantener cuentas e historial ya verificados aunque un nuevo intento falle.
     const hasSynced=Boolean(data.last_sync_at);
-    const {error}=await db.from("olon_own_accounts").update({
+    const {data:updated,error}=await db.from("olon_own_accounts").update({
      status:hasSynced?"active":"error",last_error:errorMessage(input.message),
      updated_at:new Date().toISOString()
-    }).eq("id",input.accountId).eq("agent_id",agent.id).neq("status","revoked");
-    return error?fail("Error guardando estado",503):respond({ok:true,connected:hasSynced});
+    }).eq("id",input.accountId).eq("agent_id",agent.id).eq("status",data.status).eq("updated_at",data.updated_at).is("admin_deleted_at",null).select("id").maybeSingle();
+    return error?fail("Error guardando estado",503):respond({ok:true,connected:hasSynced,ignored:!updated});
    }
    if(action==="agent-push"){
     if(!validUuid(input.accountId)||typeof input.login!=="string"||!/^[0-9]{4,20}$/.test(input.login)||typeof input.server!=="string")return fail("Identidad inválida");
