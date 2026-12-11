@@ -5,20 +5,15 @@
   "use strict";
   const $=id=>document.getElementById(id);
   const periods=["weekly","monthly","annual"];
-  const state={publicRequest:0,publicBusy:false,rotationPaused:false,adminRequest:0,adminReady:false,owner:null,nameRequest:0};
+  const state={publicRequest:0,publicBusy:false,publicQueued:false,rotationPaused:false,adminRequest:0,adminReady:false,owner:null,nameRequest:0};
   const pad=n=>String(n).padStart(2,"0");
   const logged=()=>typeof currentUser!=="undefined"&&!!currentUser;
   const admin=()=>logged()&&typeof isAdminUser==="function"&&isAdminUser(currentUser)&&
     String(currentUser.status||"").toLowerCase()==="active";
   const visible=()=>logged()&&!$("portal")?.classList.contains("hidden");
-  function todayPR(){
-    const p=new Intl.DateTimeFormat("en-US",{timeZone:"America/Puerto_Rico",
-      year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
-    const get=k=>Number(p.find(x=>x.type===k)?.value||0);
-    return {y:get("year"),m:get("month"),d:get("day")};
-  }
   function currentKey(period){
-    const {y,m,d}=todayPR();
+    const day=window.olonCalendarModel.axiOperatingDate();
+    const [y,m,d]=day.split("-").map(Number);
     if(period==="annual")return String(y);
     if(period==="monthly")return y+"-"+pad(m);
     const date=new Date(Date.UTC(y,m-1,d));
@@ -105,7 +100,8 @@
     }
   }
   async function publicRanking(force=false){
-    if(!visible()||admin()||(state.publicBusy&&!force))return;
+    if(!visible()||admin())return;
+    if(state.publicBusy){if(force)state.publicQueued=true;return;}
     const request=++state.publicRequest,uid=currentUser.id;
     state.publicBusy=true;
     try{
@@ -124,7 +120,7 @@
       for(const x of slots)renderChampion(x.period,x.rank,x.row,x.failed);
       void loadChampionPhotos(slots,request,uid);
     }finally{
-      if(request===state.publicRequest)state.publicBusy=false;
+      if(request===state.publicRequest){state.publicBusy=false;if(state.publicQueued){state.publicQueued=false;void publicRanking(true);}}
     }
   }
   function adminFields(){
@@ -246,7 +242,7 @@
       const shown=visible(),uid=shown?currentUser.id:null;
       if(shown&&(!lastVisible||uid!==lastId)){
         for(const p of periods)for(const rank of [1,2,3])renderChampion(p,rank,null,false);
-        state.publicBusy=false;
+        state.publicBusy=false;state.publicQueued=false;
         void publicRanking(true);
         if(admin()){
           void adminRanking();
@@ -254,7 +250,7 @@
           void loadNamePreference();
         }
       }
-      if(!shown){state.publicRequest++;state.adminRequest++;state.nameRequest++;state.publicBusy=false;}
+      if(!shown){state.publicRequest++;state.adminRequest++;state.nameRequest++;state.publicBusy=false;state.publicQueued=false;}
       lastVisible=shown;lastId=uid;
     }
     new MutationObserver(synchronize).observe(portal,{attributes:true,attributeFilter:["class"]});
@@ -273,9 +269,10 @@
     synchronize();
     window.olonLeaderboardRefresh=()=>{
       if(!visible())return;
-      void publicRanking();
+      void publicRanking(true);
       if(admin())void adminRanking();
     };
+    window.addEventListener('olon:mt5-updated',()=>{if(visible()&&!admin())void publicRanking(true);});
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});
   else init();
