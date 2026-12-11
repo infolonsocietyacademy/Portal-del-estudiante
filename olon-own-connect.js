@@ -692,6 +692,7 @@ function init(){
 }
 // Read-only, authenticated status for the lightweight Portal Resumen. Never exposes investor passwords.
 window.olonOwnAccountStatus=readStatus;
+window.olonRequestPortalEntrySync=()=>invoke({action:"portal-entry-sync"});
 window.olonRequestMt5Sync=accountId=>invoke({action:"retry-sync",accountId,force:true});
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
