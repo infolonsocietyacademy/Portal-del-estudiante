@@ -36,7 +36,7 @@ const setText=(node,value)=>{const s=String(value??"—");if(node.textContent!==
 function changedSection(key,value){const signature=JSON.stringify(value);if(renderMemo.get(key)===signature)return false;renderMemo.set(key,signature);return true;}
 function scheduleLive(){if((!pending||snapshot)&&liveFrame===null&&liveQueue.size)liveFrame=requestAnimationFrame(()=>{liveFrame=null;flushLive()});}
 
-function backupDelay(){if(failed)return Math.min(30000,3000*Math.pow(2,Math.min(httpFailures,4)));return liveStatus==="SUBSCRIBED"?BACKUP_MS:OFFLINE_MS;}
+function backupDelay(){if(failed)return Math.min(30000,3000*Math.pow(2,Math.min(httpFailures,4)));/* Reconcile less often only when the private live stream has demonstrated fresh delivery. Invalidations, reconnects and manual refreshes remain immediate. */if(liveStatus==="SUBSCRIBED"&&transport==="broadcast"&&lastReceiveAt&&Date.now()-lastReceiveAt<10000)return 45000+Math.floor(Math.random()*3000);return liveStatus==="SUBSCRIBED"?BACKUP_MS:OFFLINE_MS;}
 let liveQueue=new Map(),liveDuringHttp=new Map(),liveVersions=new Map(),lastHttpServerAt=0,lastHttpAt=0,lastLiveAt=0,liveCount=0;
 const p95=()=>samples.length?[...samples].sort((a,b)=>a-b)[Math.ceil(samples.length*.95)-1]:null;
 const liveFields=["monitor_sample","status","has_error","last_sync_at","last_success_at","last_attempt_at","balance","equity","currency","backfill_done","synced_deals"];
