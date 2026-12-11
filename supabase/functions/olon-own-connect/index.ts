@@ -88,7 +88,10 @@ Deno.serve(async(req:Request)=>{
    }
    if(action==="agent-queue"){
     const seen=new Date().toISOString();
-    await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen)}).eq("id",agent.id);
+    const queueCapacity=v6Reader?Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0))):null;
+    const reportedBusy=v6Reader&&Array.isArray(input.busyAccounts)&&input.busyAccounts.length<=20&&input.busyAccounts.every(validUuid)?input.busyAccounts as string[]:null;
+    const sample={...monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen),...(v6Reader?{queue_capacity:queueCapacity,busy_workers:reportedBusy?.length??null}:{})};
+    await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:sample}).eq("id",agent.id);
     // Existing agent polls the server; enqueue bounded automatic reads during the trading week.
     if(input.automatic===true||v6Reader){
      const {error:liveError}=await db.rpc("olfx_enqueue_live_calendar",{p_agent:agent.id});
@@ -96,8 +99,19 @@ Deno.serve(async(req:Request)=>{
     }
     // V6 claims jobs using compare-and-set with a server-issued lease. V5 keeps its original cadence.
     if(v6Reader){
-     const capacity=Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0)));
+     const capacity=queueCapacity??0;
      if(!capacity)return respond({accounts:[]});
+     // Reclaim only abandoned reservations explicitly absent from the authenticated worker list.
+     // Keep 15-minute full-read leases; do not interrupt a reported busy worker or a recently renewed lease.
+     if(reportedBusy!==null){
+      const staleRenewal=new Date(Date.now()+900000-120000).toISOString();
+      const staleUpdate=new Date(Date.now()-120000).toISOString();
+      let abandoned=db.from("olon_own_accounts").update({sync_lease_id:null,sync_lease_until:null,updated_at:seen}).eq("agent_id",agent.id).eq("platform","mt5").eq("status","waiting").is("admin_deleted_at",null).not("sync_lease_id","is",null).lt("sync_lease_until",staleRenewal).lt("updated_at",staleUpdate);
+      if(reportedBusy.length)abandoned=abandoned.not("id","in","("+reportedBusy.join(",")+")");
+      const {data:released,error:releaseError}=await abandoned.select("id");
+      if(releaseError)console.error("V6 abandoned queue recovery failed",releaseError.code);
+      else if(released?.length)console.info("V6 abandoned reservations recovered",released.length);
+     }
      const cols="id,student_id,provider_account_id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error,sync_lease_id,sync_lease_until";
      const free="sync_lease_id.is.null,sync_lease_until.lt."+seen;
      const waiting=await db.from("olon_own_accounts").select(cols).eq("agent_id",agent.id).eq("status","waiting").eq("platform","mt5").is("admin_deleted_at",null).or(free).order("created_at",{ascending:true}).limit(30);
@@ -111,7 +125,7 @@ Deno.serve(async(req:Request)=>{
      const enabled=new Set((profiles||[]).map(a=>a.id));
      const {data:states,error:se}=await db.from("olon_mt_sync_state").select("provider_account_id,student_id,backfill_done,source_version").in("provider_account_id",jobs.map(a=>a.provider_account_id));
      if(se)return fail("No se pudo verificar el historial V6",503);
-     const busy=new Set(Array.isArray(input.busyAccounts)?input.busyAccounts.filter(validUuid).slice(0,20):[]);
+     const busy=new Set(reportedBusy??(Array.isArray(input.busyAccounts)?input.busyAccounts.filter(validUuid).slice(0,20):[]));
      const claimed=[];
      for(const a of jobs){
       if(claimed.length>=capacity)break;
