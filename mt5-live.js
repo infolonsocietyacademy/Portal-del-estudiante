@@ -3,7 +3,7 @@
   'use strict';
   const pages=new Set(['dashboard','comparacion','historial','metaapiAccountsPage']);
   let timer=null,inFlight=false,rendering=false,renderingKey='',pending=null,applied='';
-  let entryOwner=null,entryGeneration=0,pendingUntil=0;
+  let entryOwner=null,entryGeneration=0,pendingUntil=0,rankingRevision=null;
   const account=()=>typeof currentUser!=='undefined'?currentUser:null;
   function portalOwner(){
     const u=account(),portal=document.getElementById('portal');
@@ -14,7 +14,7 @@
   }
   function schedule(delay=5000){
     clearTimeout(timer);timer=null;
-    if(visible())timer=setTimeout(()=>{timer=null;void tick();},delay);
+    if(!document.hidden&&portalOwner())timer=setTimeout(()=>{timer=null;void tick();},delay);
   }
   async function updateLedger(){
     if(rendering)return;
@@ -27,6 +27,7 @@
         window.olonMtRecords?.invalidate?.();
         await window.render?.();
         if(account()?.id===next.owner){
+          if(!window.olonMtRecords?.linked?.())continue;
           applied=next.key;
           window.dispatchEvent(new CustomEvent('olon:mt5-updated',{detail:{accountId:next.accountId}}));
         }
@@ -36,14 +37,18 @@
     }finally{rendering=false;renderingKey='';}
   }
   function received(result){
-    if(!visible()||!Array.isArray(result?.accounts))return;
+    if(!portalOwner()||!Array.isArray(result?.accounts))return;
+    const rankKey=JSON.stringify(result.accounts.filter(a=>a.last_sync_at).map(a=>[a.id,a.last_sync_at]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
+    if(rankingRevision!==null&&rankingRevision!==rankKey)window.olonLeaderboardRefresh?.();
+    rankingRevision=rankKey;
+    if(!visible())return;
     // Receiving snapshots does not enqueue another broker sync.
     const primary=result.accounts.find(a=>a.is_primary)||result.accounts[0];
     if(!primary||primary.status!=='active'||!primary.last_sync_at)return;
     const legacyRevision=JSON.stringify([primary.total_deals,primary.balance,primary.closed_trades,primary.wins,primary.losses,
       primary.net_profit,primary.today_net,primary.week_net,primary.month_net,primary.deposits,primary.withdrawals,
       primary.transfer_in,primary.transfer_out,primary.balance_adjustments,primary.fees,primary.last_closed_trade_at]);
-    const key=[account().id,primary.id,primary.history_revision||legacyRevision,primary.source_version||1,
+    const key=[account().id,primary.id,primary.last_sync_at,primary.history_revision||legacyRevision,primary.source_version||1,
       window.olonMtRecords?.today?.()||''].join('|');
     if(key===applied){window.olonMtRecords?.updateSnapshot?.(primary);return;}
     if(key===pending?.key||key===renderingKey)return;
@@ -51,7 +56,7 @@
     void updateLedger();
   }
   function resetEntry(){
-    entryOwner=null;++entryGeneration;pendingUntil=0;clearTimeout(timer);timer=null;
+    entryOwner=null;++entryGeneration;pendingUntil=0;rankingRevision=null;clearTimeout(timer);timer=null;
   }
   async function checkEntry(){
     const owner=portalOwner();
@@ -71,14 +76,14 @@
     }
   }
   async function tick(force=false){
-    if(inFlight||!visible())return;
+    if(inFlight||document.hidden||!portalOwner())return;
     if(typeof window.olonOwnAccountStatus!=='function')return;
     inFlight=true;
     const owner=account().id;
     let delay=0;
     try{
       const state=await window.olonOwnAccountStatus();
-      if(account()?.id!==owner||!visible())return;
+      if(account()?.id!==owner||!portalOwner()||document.hidden)return;
       received(state);
       if(force){
         const primary=state.accounts?.find(a=>a.is_primary)||state.accounts?.[0];
