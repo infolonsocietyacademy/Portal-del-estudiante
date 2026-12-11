@@ -90,6 +90,11 @@
       set("winrate",stats.winrate===null?"—":stats.winrate.toFixed(2)+"%");
       set("trades",String(stats.total));
       set("net",money(stats.net),stats.net<0);
+      const today=core.today();
+      for(const [key,range] of [["today",{start:today,end:today}],["week",core.range("week",today)],["month",core.range("month",today)]]){
+        const net=core.stats(records.filter(r=>core.validDate(r.date)&&r.date>=range.start&&r.date<=range.end)).net;
+        set(key,money(net,window.olonMtRecords?.snapshot?.()?.currency||"USD"),net<0);
+      }
     }
     function clear(){
       Object.values(nodes).forEach(node=>{node.textContent="—";node.classList.remove("negative")});
@@ -142,7 +147,7 @@
         foot.append(textEl("span","MT5 · Última actualización: "+(Number.isFinite(updated.getTime())
           ?updated.toLocaleString("es-PR",{timeZone:"America/Puerto_Rico",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"—")));
         const syncDetails=document.createElement("details");
-        syncDetails.append(textEl("summary","Sobre la sincronización"),textEl("p","Hora y movimientos originales de MT5. Actualización automática mientras consultas esta cuenta."));
+        syncDetails.append(textEl("summary","Sobre la sincronización"),textEl("p","Hora y movimientos originales de MT5. Sincronización MT5 al entrar, recargar o solicitar una actualización. El calendario y el WinRate utilizan los cierres guardados."));
         foot.append(syncDetails);
       }catch(e){
         state.textContent="No se pudieron consultar las estadísticas de MT5";
