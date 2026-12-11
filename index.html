@@ -1253,7 +1253,7 @@ window.addEventListener("load", () => {
         <div class="sc-grid">
           <article class="sc-card"><h3>Identidad y acceso</h3><dl><div class="sc-row"><dt>Correo de la cuenta</dt><dd data-security-field="email">—</dd></div><div class="sc-row"><dt>Último inicio de sesión registrado por Auth</dt><dd data-security-field="last">—</dd></div><div class="sc-row"><dt>Dispositivo aproximado de esta sesión</dt><dd data-security-field="device">—</dd></div></dl></article>
           <article class="sc-card"><h3>Contraseña</h3><p>Utiliza una contraseña exclusiva para OLFX. La contraseña actual se verifica antes de guardar la nueva.</p><button class="sc-btn" type="button" data-security-action="password" disabled>Cambiar contraseña</button></article>
-          <article class="sc-card"><h3>Autenticación multifactor</h3><dl><div class="sc-row"><dt>Factores de seguridad</dt><dd data-security-field="mfa">—</dd></div><div class="sc-row"><dt>Nivel de autenticación actual</dt><dd data-security-field="assurance">—</dd></div></dl><p class="sc-muted">Consulta de estado. La activación de nuevos factores y la biometría requieren una siguiente fase con verificación en el login.</p></article>
+          <article class="sc-card"><h3>Autenticación multifactor</h3><dl><div class="sc-row"><dt>Factores de seguridad</dt><dd data-security-field="mfa">—</dd></div><div class="sc-row"><dt>Nivel de autenticación actual</dt><dd data-security-field="assurance">—</dd></div></dl><p>Google Authenticator · opcional. Configuración mediante clave manual, sin escanear QR.</p><button class="sc-btn" id="olfxTotpSetup" type="button" disabled>Activar 2FA</button><p class="sc-muted">Activación pendiente de validación de seguridad y recuperación de acceso.</p></article>
           <article class="sc-card"><h3>Sesiones del portal</h3><p>Revoca las demás sesiones de tu cuenta y conserva la actual.</p><p class="sc-muted">No afecta MT4/MT5 ni las operaciones del bróker. Los tokens de acceso existentes pueden durar hasta su vencimiento.</p><button class="sc-btn sc-danger" type="button" data-security-action="others" disabled>Cerrar otras sesiones</button></article>
         </div><p class="sc-feedback" data-security-field="feedback" role="status" aria-live="polite"></p>
       </div>
@@ -2083,7 +2083,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./trading-calendar-model.js?v=20261210-market-clock-v70" defer></script>
 <script src="./trading-calendar.js?v=20261210-broker-today-v72" defer></script>
 <script src="./history-range.js?v=20261210-flat-date-2" defer></script>
-<script src="./script.js?v=20261210-student-render-v69" defer></script>
+<script src="./script.js?v=20261211-mfa-pilot-v1" defer></script>
 <script src="./olfx-games-lobby.js?v=4.5" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
 <script src="./appearance.js?v=20261209-contour-9" defer></script>
@@ -2111,6 +2111,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./admin-registration.js?v=20261207-referral-directory" defer></script><script src="./license-ui.js?v=20261118-vip-active-2" defer></script>
 <script src="./password-settings.js?v=20261107-security-hardening" defer></script>
 <script src="./olfx-security-center.js?v=1" defer></script>
+<script src="./olfx-totp.js?v=1" defer></script>
 
 <script>
 /* FIX FUERTE: La pantalla de código NO se muestra al cargar.
