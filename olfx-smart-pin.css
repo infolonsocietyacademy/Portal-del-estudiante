@@ -1,0 +1,14 @@
+/* OLFX Smart PIN privacy overlay; intentionally separate from portal content. */
+#portal.olfxPinLocked {visibility:hidden!important;pointer-events:none!important;}
+.olfxPinDialog {box-sizing:border-box;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:#080d14;color:#f0f5fc;border:1px solid #30465e;border-radius:22px;padding:28px;box-shadow:0 24px 100px #000b;}
+.olfxPinDialog::backdrop {background:#000;}
+.olfxPinDialog .olfxPinEyebrow {font-size:11px;letter-spacing:.18em;color:#69baff;font-weight:700;}
+.olfxPinDialog h2 {font-size:26px;margin:8px 0;}
+.olfxPinDialog p {line-height:1.5;}
+.olfxPinDialog label {display:block;font-size:13px;margin:14px 0;}
+.olfxPinDialog input {display:block;box-sizing:border-box;width:100%;min-height:48px;border:1px solid #30465e;background:#111925;color:#fff;border-radius:10px;padding:12px;font-size:16px;margin-top:6px;}
+.olfxPinDialog input[inputmode=numeric] {font-size:25px;text-align:center;letter-spacing:.5em;}
+.olfxPinDialog button {display:block;box-sizing:border-box;width:100%;min-height:45px;margin-top:10px;padding:12px;border:1px solid #30465e;border-radius:10px;background:#142131;color:#fff;font:inherit;cursor:pointer;}
+.olfxPinDialog button:first-of-type {background:#1874c8;border-color:#1874c8;font-weight:700;}
+.olfxPinDialog button:disabled {opacity:.5;cursor:wait;}
+.olfxPinDialog [role=status] {min-height:1.5em;color:#f0bf8d;font-size:13px;}
