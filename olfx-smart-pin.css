@@ -38,7 +38,7 @@
 .olfxPinFocus .olfxFocusKeypad .olfxFocusKey.special{font-size:21px;color:#9db2c9;}
 .olfxPinFocus .olfxFocusKeypad .olfxFocusKey:active{background:#244361;transform:scale(.97);}
 .olfxPinFocus [role=status]{min-height:22px;color:#ffaeae;font-size:13px;margin:10px 0;overflow-wrap:anywhere;}
-.olfxPinFocus .olfxFocusPrimary{width:100%;max-width:310px;min-height:52px;background:var(--olfx-focus-accent);border:0;border-radius:99px;color:#03101c;font-weight:750;margin:10px auto 0;}
+.olfxPinFocus button.olfxFocusPrimary{width:100%;max-width:310px;min-height:52px;background:var(--olfx-focus-accent);border:0;border-radius:99px;color:#03101c;font-weight:750;margin:10px auto 0;}
 .olfxPinFocus .olfxFocusLinks{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:5px;}
 .olfxPinFocus .olfxFocusLinks button{display:inline-block;width:auto;min-height:44px;margin:0;border:0;background:none;color:#95acc5;font-size:13px;padding:8px 0;font-weight:500;}
 .olfxPinFocus .olfxFocusFooter{font-size:10px;letter-spacing:.16em;color:#64768b;margin-top:9px;}
