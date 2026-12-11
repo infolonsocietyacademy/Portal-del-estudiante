@@ -368,3 +368,67 @@ th:last-child,td:last-child {text-align:right}
  #macroChart::after {content:'Desliza la gráfica para explorar el período completo';display:block;font-size:12px;color:var(--mi-muted);margin:10px 0}
  .tabBar button {min-height:58px}
 }
+
+/* OLFX Quant Terminal Black — scoped to the Macro Intelligence shadow root. */
+:host,:host-context(body:not(.atlas-dark)){
+ --mi-bg:#000;--mi-soft:#000;--mi-raised:#071216;--mi-ink:#f5f8fa;--mi-muted:#a6b4bd;
+ --mi-line:#34434b;--mi-accent:#00dcec;--mi-positive:#39dfa1;--mi-negative:#ff737e;
+ --mi-serif:Arial,system-ui,sans-serif;--mi-mono:Consolas,'SFMono-Regular',monospace;
+ background:#000;color-scheme:dark;font:400 calc(14px * var(--trader-font-scale,1))/1.55 Inter,Arial,system-ui,sans-serif;
+}
+.macro{background:#000;border:0;border-radius:0;padding:14px 20px 24px;max-width:1800px}
+.macro::before{display:none}
+.masthead{padding-bottom:14px;gap:14px}
+.wordmark{gap:12px;flex-wrap:wrap;line-height:1}
+.wordmark img{width:56px;height:56px;background:#000;object-fit:contain}
+.wordmark .quantBrandName{font:800 38px/1 Arial,sans-serif;letter-spacing:2px}
+.wordmark .quantDivider{height:36px;border-left:1px solid #67747b;letter-spacing:0}
+.wordmark .quantProduct{font:400 24px/1.2 Arial,sans-serif;letter-spacing:0}
+.wordmark .quantBadge{font:700 11px/1.4 var(--mi-mono);letter-spacing:1px;color:var(--mi-accent);border:1px solid var(--mi-accent);padding:7px 10px;border-radius:4px}
+.edition{font-size:10px}
+.heading{padding:14px 0;gap:12px}.heading .eyebrow{display:none}.heading h1{font:600 24px/1.3 Arial,sans-serif;letter-spacing:0}.intro{font-size:12px;margin-top:4px}
+.refresh{background:#000;border-radius:4px;padding:9px 12px;min-height:40px}
+.workspaceGrid{display:block}.workspaceBody,.terminalPanels{min-width:0}
+.terminalControls{position:static;border:0;border-bottom:1px solid var(--mi-line);padding:7px 0;margin:0}
+.railLabel,.railSignature{display:none}
+.tabBar{display:flex;flex-direction:row;gap:12px;justify-content:flex-start;flex-wrap:wrap;background:#000;border:0;padding:0}
+.tabBar button{flex:0 1 auto;border:1px solid transparent;padding:10px 22px;min-height:40px;border-radius:4px;font-size:13px}
+.tabBar button[aria-selected=true]{border:1px solid var(--mi-accent);background:#00181c;box-shadow:inset 0 0 8px #00dcec24;color:var(--mi-accent)}
+.sync{margin-bottom:10px;font-size:11px}
+.assetSwitch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;border-radius:5px;padding:4px;margin-bottom:12px;background:#000}
+.assetSwitch button{padding:8px 10px;border-radius:4px}.assetSwitch button[aria-pressed=true]{background:#00191c;border-color:var(--mi-accent)}
+.assetMonogram{border-radius:4px}.assetSwitch small{font-size:11px}
+.assetHero{display:grid;grid-template-columns:minmax(150px,.6fr) minmax(220px,1.4fr);gap:4px 24px;border:1px solid var(--mi-line);border-left:4px solid var(--mi-accent);border-radius:6px;padding:16px 20px;margin:10px 0;background:#000}
+.assetHero::before{display:none}.assetHero .eyebrow,.assetHero h2,.assetHero .assetThesis{grid-column:1}.assetHero .eyebrow{margin:0;font-size:11px}
+.assetHero h2{font:750 38px/1.2 Arial,sans-serif;margin:2px 0;letter-spacing:-1px}
+.assetThesis{font:400 13px/1.5 Arial,sans-serif}
+.heroRead{grid-column:2;grid-row:1/3;border-left:1px solid var(--mi-line);margin:0;padding-left:18px}.heroRead strong{font:600 23px/1.3 Arial,sans-serif;color:var(--mi-ink)}
+.assetWatch{grid-column:2;grid-row:3;padding-left:18px;font-size:12px}
+.sceneAction{grid-column:2;justify-self:start;margin:6px 0 0 18px;font-size:12px;padding:7px 10px;border-radius:4px}
+.sectionTitle{margin:17px 0 9px}.sectionTitle h2,.brief h2{font-size:18px;font-weight:650;letter-spacing:0}.sectionTitle>span{font-size:11px}
+.metrics{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.metric{padding:12px 10px;border-radius:5px;background:#000}.metric>strong{color:var(--mi-ink);font-size:clamp(18px,1.7vw,24px);margin:8px 0;letter-spacing:-.7px}
+.metricTop{min-height:36px;font-size:12px;flex-wrap:wrap;gap:4px}.tag{font-size:10px}.sparkline{height:28px;margin:5px 0}
+.metricSub,.delta{min-height:0;font-size:11px;line-height:1.5}.metricBottom{margin-top:8px;padding-top:6px;font-size:10px;flex-wrap:wrap}
+.quantMiddle{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,.7fr);gap:10px;align-items:stretch}
+.heroInstrument,.brief,.nextNews,.plainForecast,.plainForecastTile,.changeGrid article,.history,.event,.market,.scenarioGrid article{background:#000;border-color:var(--mi-line);box-shadow:none}
+.heroInstrument{min-width:0;margin:0;padding:15px;border:1px solid var(--mi-line);border-radius:6px;align-self:stretch}
+.instrumentHeader{flex-wrap:wrap;font-size:10px}.heroSeriesNav{margin:14px 0;gap:12px}.instrumentQuote{flex-wrap:wrap}.instrumentQuote strong{font-size:34px;letter-spacing:-1px}
+#macroHeroPlot svg{min-height:160px}.instrumentFoot{font-size:10px}.heroTooltip{font-size:11px}
+.brief{display:block;min-width:0;margin:0;padding:15px;border:1px solid var(--mi-line);border-radius:6px}
+.briefMain h2{font-size:19px}.briefMain>p:not(.eyebrow){font-size:13px}.coverage{margin:8px 0}
+.drivers{margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--mi-line)}.driver{padding:9px 0;gap:8px}.driver p{font-size:11px}.driver strong{font-size:13px}.direction{font-size:21px}
+.nextNews{min-width:0;margin:16px 0;gap:14px;padding:15px;border-radius:6px}.quantMiddle>.nextNews{margin:0;display:flex;align-items:stretch;flex-direction:column;justify-content:space-between}.nextNews h3{font-size:19px}.nextNews .eyebrow{font-size:10px;letter-spacing:.5px}.quantMiddle .newsClock{text-align:left;min-width:0}.newsClock strong{font-size:22px}
+.changeGrid{gap:10px;margin-bottom:16px}.changeGrid article{border:1px solid var(--mi-line);border-radius:5px;padding:12px}.changeGrid strong{font-size:20px}
+.plainForecast{border-color:var(--mi-line)!important;border-radius:6px!important}.plainForecastTile{border-color:var(--mi-line)!important;border-radius:4px!important}.plainForecastTile strong{color:var(--mi-accent)}
+#macroForecastAccuracyOverview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+.history,.market,.scenarioGrid article,.event{border-radius:6px;padding:16px}.history h2,.scenarioGrid h3{font-size:21px}
+.pressureCell,.eventFilters button,select,.newsClock button{border-radius:4px}
+.eventResearchScroll,.matrixScroll{max-width:100%;overflow-x:auto}.eventResearch table{min-width:360px}.eventBody{min-width:0}
+.impactHigh,:host-context(body:not(.atlas-dark)) .impactHigh{--impact-color:#ff737e;--impact-bg:#21090d}
+.impactMedium,:host-context(body:not(.atlas-dark)) .impactMedium{--impact-color:#ffb65e;--impact-bg:#211609}
+.foot{padding-top:16px;font-size:11px}.method{padding:14px 0}
+@media(max-width:1350px){.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.quantMiddle{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.quantMiddle>.nextNews{grid-column:1/-1;flex-direction:row}.quantMiddle .newsClock{text-align:right}.metric>strong{font-size:23px}}
+@media(max-width:980px){#macroForecastAccuracyOverview{grid-template-columns:1fr}.edition{display:none}.assetSwitch small{display:block}.tabBar button{flex:1;justify-content:center;padding:10px 8px}.quantMiddle .newsClock{min-width:120px}}
+@media(max-width:760px){.macro{padding:10px 12px}.masthead{padding-right:0;gap:8px}.wordmark{gap:8px}.wordmark img{width:42px;height:42px}.wordmark .quantBrandName{font-size:28px}.wordmark .quantProduct{font-size:18px}.wordmark .quantDivider{height:24px}.wordmark .quantBadge{font-size:9px;padding:4px 6px}.tabBar{gap:4px;flex-wrap:nowrap}.tabBar button{flex:1;min-width:0;flex-direction:column;gap:4px;padding:8px 3px;font-size:11px;min-height:52px}.heading{display:flex;gap:8px}.heading h1{font-size:19px}.intro{font-size:11px}.refresh{position:static;margin:0;width:auto;height:auto;min-width:40px;padding:8px}.refreshCaption{display:none}.assetSwitch{grid-template-columns:repeat(2,minmax(0,1fr))}.assetHero{display:block;padding:14px}.heroRead{margin:12px 0;padding-left:10px}.assetWatch{padding:0}.sceneAction{margin-left:0}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.metric>strong{font-size:22px}.metricTop{min-height:36px}.quantMiddle{grid-template-columns:minmax(0,1fr)}.quantMiddle>.nextNews{grid-column:auto;flex-direction:column}.quantMiddle .newsClock{text-align:left}.instrumentQuote strong{font-size:30px}.sectionTitle{display:block}.sectionTitle>span{text-align:left}.changeGrid{display:grid;grid-template-columns:1fr}.changeGrid article{display:block}.eventBody h3{font-size:21px}.calendarHeading h2{font-size:30px}.plainForecastGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(prefers-reduced-motion:no-preference){.heading,.metric,[data-panel]:not([hidden]),.event{animation-duration:.2s}}
