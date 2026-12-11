@@ -2237,8 +2237,15 @@ document.addEventListener("DOMContentLoaded", function(){
       logoutTouch=null;
       if(!valid)return;
     }
-    if(!confirm('¿Cerrar tu sesión del Portal del Trader?'))return;
     if(logoutInProgress)return;
+    // Salir del portal bloquea la interfaz sin revocar la sesión.
+    if(window.olfxSmartPin?.enabled){
+      setPortalMenu(false);
+      if(window.olfxSmartPin.lockNow())return;
+      alert('No se pudo activar el bloqueo. Vuelve a intentar.');
+      return;
+    }
+    if(!confirm('¿Cerrar tu sesión del Portal del Trader?'))return;
     logoutInProgress=true;
     recoveryNotice(false);
     const buttons=document.querySelectorAll("[data-olon-logout]");

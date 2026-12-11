@@ -18,7 +18,7 @@
  function stamp(){if(!owner||locked||doc.hidden)return;last=Date.now();try{sessionStorage.setItem(stampKey(),String(last));}catch{}}
  function restoreStamp(){try{return Number(sessionStorage.getItem(stampKey()));}catch{return 0;}}
  function clearStamp(){try{if(stampKey())sessionStorage.removeItem(stampKey());}catch{}}
- function protect(){locked=true;const p=portal();if(p){p.inert=true;p.classList.add("olfxPinLocked");}}
+ function protect(){locked=true;clearStamp();const p=portal();if(p){p.inert=true;p.classList.add("olfxPinLocked");}}
  function release(){locked=false;const p=portal();if(p){p.inert=false;p.classList.remove("olfxPinLocked");}stamp();}
  async function rpc(action,pin){const {data,error}=await api().rpc("olfx_smart_pin",{p_action:action,p_pin:pin||null});if(error)throw error;return data;}
  function node(tag,text,parent){const el=doc.createElement(tag);if(text)el.textContent=text;if(parent)parent.append(el);return el;}
@@ -26,14 +26,19 @@
  function button(parent,label,fn){const b=node("button",label,parent);b.type="button";b.onclick=fn;return b;}
  function message(result){switch(result?.reason){case"weak_pin":return"Escoge un PIN menos predecible.";case"locked":return"Demasiados intentos. Vuelve a intentar después de "+new Date(result.locked_until).toLocaleTimeString("es-PR")+".";case"reauth_required":return"Necesitas verificar tu contraseña para restablecer el PIN.";case"already_configured":return"Este PIN ya fue configurado. Vuelve a consultar el estado.";default:return"PIN incorrecto o no disponible.";}}
  function close(){if(dialog){dialog.close();dialog.replaceChildren();dialog.remove();dialog=null;}}
+ let quitting=false;
  async function quit(){
+  if(quitting||!root.confirm("¿Cerrar la sesión completamente? Para volver necesitarás tu correo y contraseña."))return;
+  quitting=true;
   try{
+   await root.olonPush?.beforeLogout();
    const {error}=await api().auth.signOut({scope:"local"});
    if(error)throw error;
    clearStamp();
    try{sessionStorage.removeItem("olon_verified_session");localStorage.removeItem("olon_current_user");}catch{}
    root.location.reload();
   }catch{root.alert("No se pudo cerrar la sesión. Comprueba tu conexión e inténtalo de nuevo.");}
+  finally{quitting=false;}
  }
  function prompt(mode){
   return new Promise(resolve=>{
@@ -72,7 +77,7 @@
    let busy=false;
    const finish=result=>{close();resolve(result);};
    const submit=button(stage,focus?"Desbloquear portal":"Guardar PIN",async()=>{
-    if(busy)return;
+    if(busy||quitting)return;
     if(!validPin(pin.value)||confirm&&pin.value!==confirm.value){feedback.textContent="Introduce seis dígitos y confirma el PIN correctamente.";return;}
     if(confirm&&weakPin(pin.value)){feedback.textContent="Escoge un PIN menos predecible.";return;}
     busy=true;submit.disabled=true;if(focus)draw();feedback.textContent="Verificando…";
@@ -115,8 +120,8 @@
     links=node("div","",stage);links.className="olfxFocusLinks";
     draw();
    }
-   if(focus)button(links,"¿Olvidaste tu PIN?",()=>{if(!busy)finish("reset");});
-   if(mode==="reset")button(dialog,"Volver al PIN",()=>{if(!busy)finish("retry");});
+   if(focus)button(links,"¿Olvidaste tu PIN?",()=>{if(!busy&&!quitting)finish("reset");});
+   if(mode==="reset")button(dialog,"Volver al PIN",()=>{if(!busy&&!quitting)finish("retry");});
    dialog.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();if(!busy)submit.click();}});
    button(links,"Cerrar sesión",()=>{if(!busy)void quit();});
    if(focus){const footer=node("footer","PROTECTED BY OLFX · FOCUS ACCESS",panel);footer.className="olfxFocusFooter";}
@@ -126,6 +131,7 @@
  }
  async function gate(force=false){
   if(flight)return flight;
+  const previousStamp=restoreStamp();
   flight=(async()=>{
    protect();
    while(true){
@@ -137,7 +143,7 @@
       button(dialog,"Reintentar",()=>{close();resolve(true);});button(dialog,"Cerrar sesión",()=>void quit());dialog.addEventListener("cancel",e=>e.preventDefault());dialog.showModal();
      });if(retry)continue;return false;
     }
-    if(data.configured&&!force&&!expired(restoreStamp(),Date.now())&&!data.reauth_required&&(!data.locked_until||Date.parse(data.locked_until)<=Date.now())){release();return true;}
+    if(data.configured&&!force&&!expired(previousStamp,Date.now())&&!data.reauth_required&&(!data.locked_until||Date.parse(data.locked_until)<=Date.now())){release();return true;}
     const result=await prompt(data.configured?"unlock":"enroll");
     if(result==="retry")continue;
     if(result==="reset"){if(await prompt("reset")===true){release();return true;}continue;}
@@ -145,6 +151,11 @@
    }
   })();
   try{return await flight;}finally{flight=null;}
+ }
+ function lockNow(){
+  if(!enabled||!owner)return false;
+  if(locked||flight)return true;
+  clearStamp();last=0;void gate(true);return true;
  }
  function check(){if(!enabled||!owner||locked||doc.hidden)return;if(expired(last,Date.now()))void gate(true);}
  function activity(){if(!enabled||!owner||locked||doc.hidden)return;if(expired(last,Date.now())){void gate(true);return;}stamp();}
@@ -164,5 +175,5 @@
  root.addEventListener("pageshow",check);
  root.addEventListener("focus",check);
  for(const name of ["pointerdown","keydown","touchstart","scroll"])doc.addEventListener(name,activity,{capture:true,passive:true});
- root.olfxSmartPin={enabled,requireAccount,stop,clearAccount(user){try{if(user?.id)sessionStorage.removeItem("olfx_pin_activity_"+user.id);}catch{}}};
+ root.olfxSmartPin={enabled,requireAccount,stop,lockNow,clearAccount(user){try{if(user?.id)sessionStorage.removeItem("olfx_pin_activity_"+user.id);}catch{}}};
 })(typeof window==="undefined"?globalThis:window);
