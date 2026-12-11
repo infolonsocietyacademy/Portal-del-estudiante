@@ -2066,6 +2066,7 @@ document.addEventListener("DOMContentLoaded", function(){
   }
   async function openVerifiedProfile(profile,user){
     recoveryNotice(false);
+    if(window.olfxSmartPin?.enabled){hidePortalLoader();if(!(await window.olfxSmartPin.requireAccount(user)))return;}
     currentUser = profile;
     window.olonAppearance?.setAccount(user);
     // Aislar la distribución del administrador de la interfaz del estudiante.
@@ -2104,8 +2105,10 @@ document.addEventListener("DOMContentLoaded", function(){
     showPortalLoader("Verificando tu acceso…",{signIn:true});
     if(typeof window.playPortalLoadingSound === "function") window.playPortalLoadingSound();
     try{
+      window.olfxSmartPin?.stop();
       const {data,error} = await supabaseClient.auth.signInWithPassword({email,password});
       if(error) throw error;
+      if(window.olfxTotp?.enabled){ hidePortalLoader(); if(!(await window.olfxTotp.requireLogin())) return; }
       const profile = await profileForAuthenticatedUser(data.user);
       const expiredNotice=$auth("membershipExpiredNotice");
       if(expiredNotice)expiredNotice.hidden=true;
@@ -2245,6 +2248,7 @@ document.addEventListener("DOMContentLoaded", function(){
       await window.olonPush?.beforeLogout();
       const {error}=await supabaseClient.auth.signOut({scope:"local"});
       if(error)throw error;
+      window.olfxSmartPin?.stop();
       window.olonInstitutionalFlow?.stop();
       if(currentUser?.id){
         try{
@@ -2373,6 +2377,7 @@ document.addEventListener("DOMContentLoaded", function(){
         retrySessionRecovery();
         return;
       }
+      if(window.olfxTotp?.enabled){ hidePortalLoader(); if(!(await window.olfxTotp.requireLogin())) return; }
       const profile=await window.olonMaintenance.withDeadline(profileForAuthenticatedUser(verifiedUser),10000);
       if(currentUser||authBusy||logoutInProgress)return;
       if(!canUsePortal(profile)){
