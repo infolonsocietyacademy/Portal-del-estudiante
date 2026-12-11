@@ -90,8 +90,28 @@ Deno.serve(async(req:Request)=>{
     const seen=new Date().toISOString();
     const queueCapacity=v6Reader?Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0))):null;
     const reportedBusy=v6Reader&&Array.isArray(input.busyAccounts)&&input.busyAccounts.length<=20&&input.busyAccounts.every(validUuid)?input.busyAccounts as string[]:null;
-    const sample={...monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen),...(v6Reader?{queue_capacity:queueCapacity,busy_workers:reportedBusy?.length??null}:{})};
+    const sample={...monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen),...(v6Reader?{queue_capacity:queueCapacity,busy_workers:reportedBusy?.length??null,...(input.agentBuild==="AXI-V78"?{build:"AXI-V78"}:{})}:{})};
     await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:sample}).eq("id",agent.id);
+    // Startup refresh is an explicit, authenticated request from the dedicated AXI reader.
+    // Only this agent's eligible native accounts are queued. Preserve errors/history and in-flight leases.
+    let startupQueued=0;
+    if(v6Reader&&input.agentBuild==="AXI-V78"&&input.startupSync===true&&reportedBusy?.length===0&&queueCapacity===1){
+     const cutoff=new Date(Date.now()-20000).toISOString();
+     const {data:candidates,error:ce}=await db.from("olon_own_accounts").select("id,student_id,provider_account_id,status,updated_at").eq("agent_id",agent.id).eq("platform","mt5").is("admin_deleted_at",null).in("status",["active","error","registered"]).is("sync_lease_id",null).lt("updated_at",cutoff).limit(100);
+     if(ce)return fail("No se pudo consultar la recuperacion inicial AXI",503);
+     if(candidates?.length){
+      const {data:owners,error:oe}=await db.from("profiles").select("id").in("id",[...new Set(candidates.map(a=>a.student_id))]).eq("status","active").eq("role","student");
+      if(oe)return fail("No se pudo verificar el acceso inicial AXI",503);
+      const {data:states,error:se}=await db.from("olon_mt_sync_state").select("provider_account_id,student_id,source_version").in("provider_account_id",candidates.map(a=>a.provider_account_id));
+      if(se)return fail("No se pudo verificar el origen inicial AXI",503);
+      const eligible=candidates.filter(a=>(owners||[]).some(o=>o.id===a.student_id)&&Number((states||[]).find(s=>s.student_id===a.student_id&&s.provider_account_id===a.provider_account_id)?.source_version||1)<2);
+      for(const a of eligible){
+       const {data:queued,error:qe}=await db.from("olon_own_accounts").update({status:"waiting",updated_at:seen}).eq("id",a.id).eq("agent_id",agent.id).eq("status",a.status).eq("updated_at",a.updated_at).is("sync_lease_id",null).is("admin_deleted_at",null).select("id").maybeSingle();
+       if(qe)return fail("No se pudo solicitar la recuperacion inicial AXI",503);
+       if(queued)startupQueued++;
+      }
+     }
+    }
     // Existing agent polls the server; enqueue bounded automatic reads during the trading week.
     if(input.automatic===true||v6Reader){
      const {error:liveError}=await db.rpc("olfx_enqueue_live_calendar",{p_agent:agent.id});
@@ -100,7 +120,7 @@ Deno.serve(async(req:Request)=>{
     // V6 claims jobs using compare-and-set with a server-issued lease. V5 keeps its original cadence.
     if(v6Reader){
      const capacity=queueCapacity??0;
-     if(!capacity)return respond({accounts:[]});
+     if(!capacity)return respond({accounts:[],startupQueued});
      // Reclaim only abandoned reservations explicitly absent from the authenticated worker list.
      // Keep 15-minute full-read leases; do not interrupt a reported busy worker or a recently renewed lease.
      if(reportedBusy!==null){
@@ -118,7 +138,7 @@ Deno.serve(async(req:Request)=>{
      if(waiting.error)return fail("No se pudo consultar la cola V6",503);
      const jobs=[...(waiting.data||[])];
      // Manual and automatic requests share the same leased queue.
-     if(!jobs.length)return respond({accounts:[]});
+     if(!jobs.length)return respond({accounts:[],startupQueued});
      const owners=[...new Set(jobs.map(a=>a.student_id))];
      const {data:profiles,error:pe}=await db.from("profiles").select("id").in("id",owners).eq("status","active");
      if(pe)return fail("No se pudo confirmar el acceso de estudiantes",503);
@@ -139,7 +159,7 @@ Deno.serve(async(req:Request)=>{
       if(je){console.error("V6 claim failed");continue;}
       if(job)claimed.push({...job,sync_mode:st?.backfill_done===true&&a.last_sync_at&&!a.last_error?"incremental":"full"});
      }
-     return respond({accounts:claimed,leaseSeconds:900});
+     return respond({accounts:claimed,leaseSeconds:900,startupQueued});
     }
     const {data,error}=await db.from("olon_own_accounts")
      .select("id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error")
