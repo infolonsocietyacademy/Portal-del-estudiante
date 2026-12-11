@@ -98,13 +98,7 @@ Deno.serve(async(req:Request)=>{
      const waiting=await db.from("olon_own_accounts").select(cols).eq("agent_id",agent.id).eq("status","waiting").eq("platform","mt5").is("admin_deleted_at",null).or(free).order("created_at",{ascending:true}).limit(30);
      if(waiting.error)return fail("No se pudo consultar la cola V6",503);
      const jobs=[...(waiting.data||[])];
-     if(input.automatic===true){
-      const cutoff=new Date(Date.now()-10000).toISOString();
-      const retryCutoff=new Date(Date.now()-1800000).toISOString();
-      const due=await db.from("olon_own_accounts").select(cols).eq("agent_id",agent.id).eq("status","active").eq("platform","mt5").is("admin_deleted_at",null).or(free).lt("last_sync_at",cutoff).or("last_error.is.null,last_error.eq.,updated_at.lt."+retryCutoff).order("last_sync_at",{ascending:true}).limit(30);
-      if(due.error)return fail("No se pudo consultar la cola automática V6",503);
-      jobs.push(...(due.data||[]));
-     }
+     // On demand only: do not generate new jobs from elapsed time.
      if(!jobs.length)return respond({accounts:[]});
      const owners=[...new Set(jobs.map(a=>a.student_id))];
      const {data:profiles,error:pe}=await db.from("profiles").select("id").in("id",owners).eq("status","active");
@@ -124,7 +118,7 @@ Deno.serve(async(req:Request)=>{
        .eq("id",a.id).eq("agent_id",agent.id).eq("status",a.status).eq("updated_at",a.updated_at).is("admin_deleted_at",null).or(free)
        .select("id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error,sync_lease_id").maybeSingle();
       if(je){console.error("V6 claim failed");continue;}
-      if(job)claimed.push({...job,sync_mode:a.status==="active"&&st?.backfill_done===true?"incremental":"full"});
+      if(job)claimed.push({...job,sync_mode:st?.backfill_done===true&&a.last_sync_at&&!a.last_error?"incremental":"full"});
      }
      return respond({accounts:claimed,leaseSeconds:900});
     }
@@ -133,34 +127,14 @@ Deno.serve(async(req:Request)=>{
      .eq("agent_id",agent.id).eq("status","waiting").is("admin_deleted_at",null).or("sync_lease_id.is.null,sync_lease_until.lt."+seen)
      .order("created_at",{ascending:true}).limit(50);
     if(error)return fail("No se pudo consultar la cola",503);
-    if(data?.length||!liveReader||input.automatic!==true)return respond({accounts:data||[]});
-    // Start conservatively: one account at a time, oldest successful sync first.
-    // Manual jobs retain priority. Old agents remain compatible with manual jobs.
-    const cutoff=new Date(Date.now()-30000).toISOString();
-    const retryCutoff=new Date(Date.now()-1800000).toISOString();
-    const {data:due,error:dueError}=await db.from("olon_own_accounts")
-     .select("id,student_id,provider_account_id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error")
-     .eq("agent_id",agent.id).eq("status","active").eq("platform","mt5").is("admin_deleted_at",null).or("sync_lease_id.is.null,sync_lease_until.lt."+seen)
-     .lt("last_sync_at",cutoff).or("last_error.is.null,last_error.eq.,updated_at.lt."+retryCutoff)
-     .order("last_sync_at",{ascending:true}).limit(20);
-    if(dueError)return fail("No se pudo consultar la sincronización automática",503);
-    const owners=[...new Set((due||[]).map(a=>a.student_id))];
-    if(!owners.length)return respond({accounts:[]});
-    const {data:profiles,error:pe}=await db.from("profiles").select("id,status").in("id",owners).eq("status","active");
-    if(pe)return fail("No se pudo confirmar el acceso de estudiantes",503);
-    const enabled=new Set((profiles||[]).map(p=>p.id));
-    for(const a of due||[]){
-     if(!enabled.has(a.student_id))continue;
-     const {data:sync,error:se}=await db.from("olon_mt_sync_state").select("backfill_done,source_version").eq("provider_account_id",a.provider_account_id).eq("student_id",a.student_id).maybeSingle();
-     if(se)return fail("No se pudo comprobar el historial importado",503);
-     if(Number(sync?.source_version||1)>=2)continue; // No mezclar un origen diferente con el lector nativo.
-     const {data:job,error:je}=await db.from("olon_own_accounts").update({status:"waiting",sync_lease_id:null,sync_lease_until:null,updated_at:new Date().toISOString()})
-      .eq("id",a.id).eq("agent_id",agent.id).eq("status","active").eq("last_sync_at",a.last_sync_at).eq("updated_at",a.updated_at)
-      .is("admin_deleted_at",null).select("id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error").maybeSingle();
-     if(je)return fail("No se pudo reservar la cuenta",503);
-     if(job)return respond({accounts:[{...job,sync_mode:sync?.backfill_done===true?"incremental":"full"}]});
-    }
-    return respond({accounts:[]});
+    // Existing requests only. A student visit or explicit manual refresh creates the job.
+    const jobs=data||[];
+    if(!jobs.length)return respond({accounts:[]});
+    const {data:owned,error:oe}=await db.from("olon_own_accounts").select("id,provider_account_id,student_id").in("id",jobs.map(a=>a.id)).eq("agent_id",agent.id);
+    if(oe)return fail("No se pudo verificar la cola",503);
+    const {data:states,error:se}=await db.from("olon_mt_sync_state").select("provider_account_id,student_id,backfill_done,source_version").in("provider_account_id",(owned||[]).map(a=>a.provider_account_id));
+    if(se)return fail("No se pudo verificar el historial",503);
+    return respond({accounts:jobs.filter(a=>{const o=(owned||[]).find(x=>x.id===a.id);const st=(states||[]).find(x=>x.provider_account_id===o?.provider_account_id&&x.student_id===o?.student_id);return Number(st?.source_version||1)<2;}).map(a=>{const o=(owned||[]).find(x=>x.id===a.id);const st=(states||[]).find(x=>x.provider_account_id===o?.provider_account_id&&x.student_id===o?.student_id);return {...a,sync_mode:st?.backfill_done===true&&a.last_sync_at&&!a.last_error?"incremental":"full"};})});
    }
    if(action==="agent-error"){
     if(!validUuid(input.accountId))return fail("Cuenta inválida");
@@ -406,6 +380,24 @@ Deno.serve(async(req:Request)=>{
     .select("id").maybeSingle();
    if(ue||!updated)return fail("No se pudo actualizar el acceso de inversor",503);
    return respond({ok:true,queued:!target.last_sync_at,message:target.last_sync_at?"Credenciales guardadas: pulsa Actualizar estadísticas para solicitar la sincronización.":"Credenciales guardadas. La primera sincronización se solicitó automáticamente."});
+  }
+  if(action==="portal-entry-sync"){
+   // Authenticated student's own native MT5 connections only. Repeated visits while pending coalesce.
+   if(user.role!=="student")return respond({ok:true,queued:0,alreadyWaiting:0});
+   const {data:owned,error:oe}=await db.from("olon_own_accounts").select("id,status,provider_account_id").eq("student_id",user.id).eq("platform","mt5").is("admin_deleted_at",null).neq("status","revoked").limit(10);
+   if(oe)return fail("No se pudieron consultar las cuentas MT5",503);
+   if(!owned?.length)return respond({ok:true,queued:0,alreadyWaiting:0});
+   const {data:states,error:se}=await db.from("olon_mt_sync_state").select("provider_account_id,source_version").eq("student_id",user.id).in("provider_account_id",owned.map(a=>a.provider_account_id));
+   if(se)return fail("No se pudo verificar el origen del historial",503);
+   const eligible=owned.filter(a=>Number((states||[]).find(st=>st.provider_account_id===a.provider_account_id)?.source_version||1)<2);
+   const available=eligible.filter(a=>["registered","active","error"].includes(a.status)).map(a=>a.id);
+   if(!available.length)return respond({ok:true,queued:0,alreadyWaiting:eligible.filter(a=>a.status==="waiting").length});
+   const now=new Date().toISOString();
+   const {data:updated,error:ue}=await db.from("olon_own_accounts").update({status:"waiting",updated_at:now})
+    .eq("student_id",user.id).eq("platform","mt5").is("admin_deleted_at",null).in("id",available).in("status",["registered","active","error"])
+    .or("sync_lease_id.is.null,sync_lease_until.lt."+now).select("id");
+   if(ue)return fail("No se pudo solicitar la actualización de entrada",503);
+   return respond({ok:true,queued:updated?.length||0,alreadyWaiting:eligible.filter(a=>a.status==="waiting").length});
   }
   if(action==="refresh-my-accounts"){
    // Solo el estudiante autenticado puede solicitar operaciones de SUS cuentas.
