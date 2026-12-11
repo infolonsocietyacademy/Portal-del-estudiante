@@ -109,10 +109,16 @@
     const request=++state.publicRequest,uid=currentUser.id;
     state.publicBusy=true;
     try{
-      const results=await Promise.all(periods.map(async period=>{
-        try{const rows=await getTop(period,currentKey(period));return {period,rows,failed:false};}
-        catch(error){console.warn("[OLON TOP 3]",period,error?.message);return {period,rows:[],failed:true};}
-      }));
+      let results;
+      const {data,error}=await supabaseClient.rpc("olon_automatic_top3_bundle",{p_week:currentKey("weekly"),p_month:currentKey("monthly"),p_year:currentKey("annual")});
+      if(!error&&periods.every(p=>Array.isArray(data?.[p]))){
+        results=periods.map(period=>({period,failed:false,rows:data[period].filter(row=>Number.isFinite(Number(row.return_pct))&&Number(row.return_pct)>0).sort((a,b)=>Number(a.rank)-Number(b.rank)).slice(0,3).map((row,index)=>({...row,rank:index+1}))}));
+      }else{
+        results=await Promise.all(periods.map(async period=>{
+          try{return {period,rows:await getTop(period,currentKey(period)),failed:false};}
+          catch(error){console.warn("[OLON TOP 3]",period,error?.message);return {period,rows:[],failed:true};}
+        }));
+      }
       if(request!==state.publicRequest||!visible()||currentUser.id!==uid)return;
       const slots=results.flatMap(x=>[1,2,3].map(rank=>({period:x.period,rank,row:x.rows.find(r=>Number(r.rank)===rank)||null,failed:x.failed})));
       for(const x of slots)renderChampion(x.period,x.rank,x.row,x.failed);
