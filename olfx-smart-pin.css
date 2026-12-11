@@ -12,3 +12,36 @@
 .olfxPinDialog button:first-of-type {background:#1874c8;border-color:#1874c8;font-weight:700;}
 .olfxPinDialog button:disabled {opacity:.5;cursor:wait;}
 .olfxPinDialog [role=status] {min-height:1.5em;color:#f0bf8d;font-size:13px;}
+
+/* Focus Access — selected design 05. Isolated to PIN unlock. */
+.olfxPinDialog.olfxPinFocus{--olfx-focus-accent:#5cafff;position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;overflow:auto;border:0;border-radius:0;box-shadow:none;padding:max(24px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 24%,#0e1d32 0,transparent 44%),#000;color:#eff5ff;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;}
+.olfxPinFocus *{box-sizing:border-box;}
+.olfxPinFocus .olfxFocusShell{width:min(100%,420px);min-height:100%;margin:0 auto;display:flex;flex-direction:column;text-align:center;justify-content:space-between;}
+.olfxPinFocus .olfxFocusBrand{display:flex;justify-content:center;align-items:center;gap:11px;font-weight:750;font-size:13px;letter-spacing:.12em;}
+.olfxPinFocus .olfxFocusBrand b{font-size:22px;letter-spacing:.04em;}
+.olfxPinFocus .olfxFocusBrand small{display:block;color:#8797aa;font-size:9px;letter-spacing:.19em;}
+.olfxPinFocus .olfxFocusStage{padding:22px 0 8px;margin:auto 0;}
+.olfxPinFocus .olfxFocusSymbol{display:grid;place-items:center;width:88px;height:88px;margin:0 auto 15px;border:1px solid #2c5074;border-radius:28px;background:linear-gradient(145deg,#152f4a,#08101e);box-shadow:0 0 50px #257fd222;color:var(--olfx-focus-accent);}
+.olfxPinFocus .olfxFocusSymbol svg{width:53px;height:53px;}
+.olfxPinFocus .olfxPinEyebrow{color:var(--olfx-focus-accent);font-size:10px;letter-spacing:.2em;font-weight:700;}
+.olfxPinFocus h2{font:750 clamp(26px,7vw,36px)/1.12 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;letter-spacing:-.045em;margin:12px 0;color:#eff5ff;}
+.olfxPinFocus h2:focus{outline:none;}
+.olfxPinFocus p{color:#91a2b7;margin:0;line-height:1.6;}
+.olfxPinFocus .olfxFocusDigits{position:relative;display:flex;justify-content:center;align-items:center;gap:12px;margin:22px auto 8px;min-height:24px;width:max-content;padding:0 12px;cursor:text;}
+.olfxPinFocus .olfxFocusDot{width:12px;height:12px;border-radius:50%;border:1px solid #5b6e83;background:transparent;}
+.olfxPinFocus .olfxFocusDot.filled{background:var(--olfx-focus-accent);border-color:var(--olfx-focus-accent);}
+.olfxPinFocus .olfxFocusNative{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;min-height:0;padding:0;z-index:1;font-size:16px;cursor:text;}
+.olfxPinFocus .olfxFocusDigits:focus-within{outline:1px solid #5cafff;outline-offset:4px;border-radius:8px;}
+.olfxPinFocus .olfxFocusProgress{font:11px/1.4 ui-monospace,monospace;letter-spacing:.08em;color:#8294a9;}
+.olfxPinFocus .olfxFocusKeypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 18px;width:100%;max-width:310px;margin:6px auto 0;}
+.olfxPinFocus .olfxFocusKeypad .olfxFocusKey{margin:0;min-height:44px;height:52px;padding:0;background:transparent;border:0;border-radius:50%;font:500 30px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#f0f5ff;touch-action:manipulation;}
+.olfxPinFocus .olfxFocusKeypad .olfxFocusKey.special{font-size:21px;color:#9db2c9;}
+.olfxPinFocus .olfxFocusKeypad .olfxFocusKey:active{background:#244361;transform:scale(.97);}
+.olfxPinFocus [role=status]{min-height:22px;color:#ffaeae;font-size:13px;margin:10px 0;overflow-wrap:anywhere;}
+.olfxPinFocus .olfxFocusPrimary{width:100%;max-width:310px;min-height:52px;background:var(--olfx-focus-accent);border:0;border-radius:99px;color:#03101c;font-weight:750;margin:10px auto 0;}
+.olfxPinFocus .olfxFocusLinks{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin-top:5px;}
+.olfxPinFocus .olfxFocusLinks button{display:inline-block;width:auto;min-height:44px;margin:0;border:0;background:none;color:#95acc5;font-size:13px;padding:8px 0;font-weight:500;}
+.olfxPinFocus .olfxFocusFooter{font-size:10px;letter-spacing:.16em;color:#64768b;margin-top:9px;}
+.olfxPinFocus button:focus-visible{outline:2px solid #9bd3ff;outline-offset:3px;}
+@media(max-height:640px){.olfxPinDialog.olfxPinFocus{padding-top:14px;padding-bottom:12px;}.olfxPinFocus .olfxFocusStage{padding:10px 0 0;}.olfxPinFocus .olfxFocusSymbol{width:64px;height:64px;margin-bottom:8px;}.olfxPinFocus .olfxFocusSymbol svg{width:42px;height:42px;}.olfxPinFocus .olfxFocusDigits{margin-top:12px;}.olfxPinFocus .olfxFocusKeypad .olfxFocusKey{height:44px;}.olfxPinFocus h2{margin:8px 0;}}
+@media(prefers-reduced-motion:reduce){.olfxPinFocus *{transition:none!important;animation:none!important;}}

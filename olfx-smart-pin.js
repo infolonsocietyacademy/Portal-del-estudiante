@@ -38,20 +38,44 @@
  function prompt(mode){
   return new Promise(resolve=>{
    close();protect();dialog=node("dialog","",doc.body);dialog.className="olfxPinDialog";dialog.setAttribute("aria-labelledby","olfxPinTitle");
-   const head=node("p","OLFX SECURITY CENTER",dialog);head.className="olfxPinEyebrow";
-   const title=node("h2",mode==="enroll"?"Configura tu PIN":mode==="reset"?"Restablecer PIN":"Portal bloqueado",dialog);title.id="olfxPinTitle";
-   node("p",mode==="enroll"?"Crea tu PIN de seis dígitos. Se guarda de forma segura en tu cuenta.":mode==="reset"?"Confirma tu contraseña y crea un nuevo PIN.":"Introduce tu PIN de seis dígitos para continuar.",dialog);
+   const focus=mode==="unlock";
+   if(focus)dialog.classList.add("olfxPinFocus");
+   const panel=focus?node("div","",dialog):dialog;
+   if(focus){
+    panel.className="olfxFocusShell";
+    const brand=node("div","",panel);brand.className="olfxFocusBrand";
+    node("b","OLFX",brand);const words=node("span","TRADER PORTAL",brand);node("small","OLON SOCIETY ACADEMY",words);
+   }
+   const stage=focus?node("section","",panel):panel;
+   if(focus){
+    stage.className="olfxFocusStage";
+    const icon=node("div","",stage);icon.className="olfxFocusSymbol";icon.setAttribute("aria-hidden","true");
+    icon.innerHTML='<svg viewBox="0 0 48 48" fill="none"><path d="M24 4 41 11v13c0 10-7 17-17 21C14 41 7 34 7 24V11L24 4Z" stroke="currentColor" stroke-width="2"/><rect x="17" y="22" width="14" height="11" rx="2" stroke="currentColor" stroke-width="2"/><path d="M20 22v-4a4 4 0 0 1 8 0v4M24 26v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+   }
+   const head=node("p","OLFX SECURITY CENTER",stage);head.className="olfxPinEyebrow";
+   const title=node("h2",mode==="enroll"?"Configura tu PIN":mode==="reset"?"Restablecer PIN":"Bienvenido de nuevo",stage);title.id="olfxPinTitle";if(focus)title.tabIndex=-1;
+   node("p",mode==="enroll"?"Crea tu PIN de seis dígitos. Se guarda de forma segura en tu cuenta.":mode==="reset"?"Confirma tu contraseña y crea un nuevo PIN.":"Introduce tu PIN de seis dígitos para continuar.",stage);
    const password=mode==="reset"?input(dialog,"Contraseña de tu cuenta"):null;if(password)password.autocomplete="current-password";
-   const pin=input(dialog,mode==="unlock"?"PIN de seguridad":"Nuevo PIN");
+   const pin=input(stage,focus?"PIN de seguridad":"Nuevo PIN");
+   let dots=[],progress=null,keypad=null;
+   if(focus){
+    const label=pin.parentElement;label.className="olfxFocusDigits";
+    label.firstChild.textContent="";
+    pin.setAttribute("aria-label","PIN de seguridad de seis dígitos");
+    pin.className="olfxFocusNative";
+    for(let i=0;i<6;i++){const dot=node("span","",label);dot.className="olfxFocusDot";dot.setAttribute("aria-hidden","true");dots.push(dot);}
+    progress=node("p","0 / 6 dígitos",stage);progress.className="olfxFocusProgress";
+    keypad=node("div","",stage);keypad.className="olfxFocusKeypad";keypad.setAttribute("aria-label","Teclado numérico");
+   }
    const confirm=mode==="unlock"?null:input(dialog,"Confirmar PIN");
-   const feedback=node("p","",dialog);feedback.setAttribute("role","status");
+   const feedback=node("p","",stage);feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
    let busy=false;
    const finish=result=>{close();resolve(result);};
-   const submit=button(dialog,mode==="unlock"?"Desbloquear":"Guardar PIN",async()=>{
+   const submit=button(stage,focus?"Desbloquear portal":"Guardar PIN",async()=>{
     if(busy)return;
     if(!validPin(pin.value)||confirm&&pin.value!==confirm.value){feedback.textContent="Introduce seis dígitos y confirma el PIN correctamente.";return;}
     if(confirm&&weakPin(pin.value)){feedback.textContent="Escoge un PIN menos predecible.";return;}
-    busy=true;submit.disabled=true;feedback.textContent="Verificando…";
+    busy=true;submit.disabled=true;if(focus)draw();feedback.textContent="Verificando…";
     try{
      if(mode==="reset"){
       const result=await api().auth.signInWithPassword({email:owner.email,password:password.value});
@@ -64,14 +88,40 @@
      feedback.textContent=message(result);
      if(result?.reason==="already_configured"||result?.reason==="not_configured")finish("retry");
     }catch{feedback.textContent="No se pudo confirmar la operación. Revisa tu conexión y vuelve a intentar.";if(password)password.value="";}
-    finally{busy=false;submit.disabled=false;}
+    finally{busy=false;submit.disabled=false;if(focus)draw();}
    });
-   if(mode==="unlock")button(dialog,"¿Olvidaste tu PIN?",()=>{if(!busy)finish("reset");});
+   function draw(){
+    if(!focus)return;
+    pin.value=pin.value.replace(/[^0-9]/g,"").slice(0,6);
+    dots.forEach((dot,i)=>dot.classList.toggle("filled",i<pin.value.length));
+    progress.textContent=pin.value.length+" / 6 dígitos";
+    submit.disabled=busy||!validPin(pin.value);
+    pin.readOnly=busy;
+    keypad.querySelectorAll("button").forEach(b=>b.disabled=busy);
+   }
+   let links=stage;
+   if(focus){
+    submit.className="olfxFocusPrimary";
+    for(const key of ["1","2","3","4","5","6","7","8","9","clear","0","delete"]){
+     const b=button(keypad,key==="clear"?"C":key==="delete"?"⌫":key,()=>{
+      if(busy)return;
+      pin.value=key==="clear"?"":key==="delete"?pin.value.slice(0,-1):pin.value.length<6?pin.value+key:pin.value;
+      feedback.textContent="";draw();
+     });
+     b.className="olfxFocusKey"+(key==="clear"||key==="delete"?" special":"");
+     b.setAttribute("aria-label",key==="clear"?"Borrar todo":key==="delete"?"Borrar último dígito":key);
+    }
+    pin.addEventListener("input",()=>{if(!busy){feedback.textContent="";draw();}});
+    links=node("div","",stage);links.className="olfxFocusLinks";
+    draw();
+   }
+   if(focus)button(links,"¿Olvidaste tu PIN?",()=>{if(!busy)finish("reset");});
    if(mode==="reset")button(dialog,"Volver al PIN",()=>{if(!busy)finish("retry");});
    dialog.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();if(!busy)submit.click();}});
-   button(dialog,"Cerrar sesión",()=>{if(!busy)void quit();});
+   button(links,"Cerrar sesión",()=>{if(!busy)void quit();});
+   if(focus){const footer=node("footer","PROTECTED BY OLFX · FOCUS ACCESS",panel);footer.className="olfxFocusFooter";}
    dialog.addEventListener("cancel",e=>e.preventDefault());
-   dialog.showModal();pin.focus();
+   dialog.showModal();if(focus)title.focus({preventScroll:true});else pin.focus();
   });
  }
  async function gate(force=false){
