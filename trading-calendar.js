@@ -6,12 +6,14 @@ let records=[];
 const activeTrades=()=>records;
 const root=document.getElementById('trader-calendar');
 if(root){
- const $=id=>document.getElementById(id);let today=window.olonAnalyticsCore.today();const months=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
- const byDate=new Map();function rebuild(){today=window.olonAnalyticsCore.today();byDate.clear();for(const trade of activeTrades()){if(!byDate.has(trade.date))byDate.set(trade.date,[]);byDate.get(trade.date).push(trade);}}rebuild();
- let year=Number(today.slice(0,4)),month=Number(today.slice(5,7))-1,selected=today,scope=null;
+ const $=id=>document.getElementById(id);const marketToday=()=>window.olonMtRecords?.calendarToday?.()||window.olonAnalyticsCore.today();let today=marketToday();const months=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+ const byDate=new Map();function rebuild(){today=marketToday();byDate.clear();for(const trade of activeTrades()){if(!byDate.has(trade.date))byDate.set(trade.date,[]);byDate.get(trade.date).push(trade);}}rebuild();
+ let year=Number(today.slice(0,4)),month=Number(today.slice(5,7))-1,selected=today,scope=null,followMarket=true;
+ const selectLatest=()=>{const current=marketToday();const latest=records.filter(r=>window.olonAnalyticsCore.trade(r)&&r.date<=current).reduce((d,r)=>r.date>d?r.date:d,'');selected=latest||current;year=Number(selected.slice(0,4));month=Number(selected.slice(5,7))-1;};
  const describe=key=>new Intl.DateTimeFormat('es-PR',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(key+'T12:00:00Z'));
  const tone=s=>!s.count?'empty':s.netCents>0?'positive':s.netCents<0?'negative':'flat';
  function selectDate(key,focus=false){
+  followMarket=false;
   const parsed=new Date(key+'T12:00:00Z');if(parsed.getUTCFullYear()<2000||parsed.getUTCFullYear()>2100)return;
   year=parsed.getUTCFullYear();month=parsed.getUTCMonth();selected=key;render(focus);
  }
@@ -80,13 +82,14 @@ if(root){
   if(focus)grid.querySelector('button[data-date="'+selected+'"]')?.focus({preventScroll:true});
  }
  function changeMonth(delta){
+  followMarket=false;
   const target=shiftMonth(year,month,delta);if(target.year<2000||target.year>2100)return;
   year=target.year;month=target.month;
   const rows=rowsForMonth(activeTrades(),year,month);selected=rows.at(-1)?.date||monthKey(year,month)+'-01';render();
  }
  $('calendar-prev').addEventListener('click',()=>changeMonth(-1));$('calendar-next').addEventListener('click',()=>changeMonth(1));
- $('calendar-today').addEventListener('click',()=>selectDate(today));
- $('calendar-month-picker').addEventListener('change',event=>{const value=event.target.value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(value))return;const [y,m]=value.split('-').map(Number);if(y<2000||y>2100)return;year=y;month=m-1;selected=rowsForMonth(activeTrades(),year,month).at(-1)?.date||value+'-01';render();});
+ $('calendar-today').textContent='Hoy mercado';$('calendar-today').addEventListener('click',()=>{selectDate(marketToday());followMarket=true;});
+ $('calendar-month-picker').addEventListener('change',event=>{followMarket=false;const value=event.target.value;if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(value))return;const [y,m]=value.split('-').map(Number);if(y<2000||y>2100)return;year=y;month=m-1;selected=rowsForMonth(activeTrades(),year,month).at(-1)?.date||value+'-01';render();});
  
  $('calendar-grid').addEventListener('keydown',event=>{
   const button=event.target.closest('button[data-date]');if(!button)return;
@@ -99,10 +102,15 @@ if(root){
   const linked=Boolean(window.olonMtRecords?.linked?.());
   const owner=typeof currentUser!=='undefined'?currentUser?.id||'':'';
   const nextScope=owner+'|'+(window.olonMtRecords?.selectedAccount?.()||window.olonMtRecords?.snapshot?.()?.provider_account_id||'')+'|'+linked;
-  records=window.olonCalendarModel.normalize(linked?nextRecords:[]);
-  if(nextScope!==scope){scope=nextScope;selected=window.olonAnalyticsCore.today();year=Number(selected.slice(0,4));month=Number(selected.slice(5,7))-1;}
+  const incoming=linked?(window.olonMtRecords?.calendarRows?.(nextRecords)||nextRecords):[];
+  records=window.olonCalendarModel.normalize(incoming);
+  if(nextScope!==scope){scope=nextScope;followMarket=true;}
+  if(followMarket)selectLatest();
   rebuild();render();
  }};
+ function checkMarketDay(){if(document.hidden||!window.olonMtRecords?.linked?.()||marketToday()===today)return;if(followMarket)selectLatest();rebuild();render();}
+ document.addEventListener('visibilitychange',checkMarketDay);
+ setInterval(checkMarketDay,30000);
  render();
 }
 
