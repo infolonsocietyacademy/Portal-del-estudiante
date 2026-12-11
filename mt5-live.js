@@ -3,7 +3,7 @@
   'use strict';
   const pages=new Set(['dashboard','comparacion','historial','metaapiAccountsPage']);
   let timer=null,inFlight=false,rendering=false,renderingKey='',pending=null,applied='';
-  let entryOwner=null,entryGeneration=0,pendingUntil=0,rankingRevision=null;
+  let entryOwner=null,entryGeneration=0,pendingUntil=0,rankingRevision=null,rerun=false;
   const account=()=>typeof currentUser!=='undefined'?currentUser:null;
   function portalOwner(){
     const u=account(),portal=document.getElementById('portal');
@@ -27,7 +27,7 @@
         window.olonMtRecords?.invalidate?.();
         await window.render?.();
         if(account()?.id===next.owner){
-          if(!window.olonMtRecords?.linked?.())continue;
+          if(!window.olonMtRecords?.linked?.()||Date.parse(window.olonMtRecords?.snapshot?.()?.last_success_at||'')<Date.parse(next.lastSuccess||'')){if(pendingUntil>Date.now())schedule(2000);continue;}
           applied=next.key;
           window.dispatchEvent(new CustomEvent('olon:mt5-updated',{detail:{accountId:next.accountId}}));
         }
@@ -44,19 +44,19 @@
     if(!visible())return;
     // Receiving snapshots does not enqueue another broker sync.
     const primary=result.accounts.find(a=>a.is_primary)||result.accounts[0];
-    if(!primary||primary.status!=='active'||!primary.last_sync_at)return;
+    if(!primary||!['active','waiting','error'].includes(primary.status)||!primary.last_sync_at)return;
     const legacyRevision=JSON.stringify([primary.total_deals,primary.balance,primary.closed_trades,primary.wins,primary.losses,
       primary.net_profit,primary.today_net,primary.week_net,primary.month_net,primary.deposits,primary.withdrawals,
       primary.transfer_in,primary.transfer_out,primary.balance_adjustments,primary.fees,primary.last_closed_trade_at]);
     const key=[account().id,primary.id,primary.last_sync_at,primary.history_revision||legacyRevision,primary.source_version||1,
       window.olonMtRecords?.today?.()||''].join('|');
-    if(key===applied){window.olonMtRecords?.updateSnapshot?.(primary);return;}
+    if(key===applied&&window.olonMtRecords?.linked?.()){window.olonMtRecords?.updateSnapshot?.(primary);return;}
     if(key===pending?.key||key===renderingKey)return;
-    pending={owner:account().id,key,accountId:primary.id};
+    pending={owner:account().id,key,accountId:primary.id,lastSuccess:primary.last_sync_at};
     void updateLedger();
   }
   function resetEntry(){
-    entryOwner=null;++entryGeneration;pendingUntil=0;rankingRevision=null;clearTimeout(timer);timer=null;
+    entryOwner=null;++entryGeneration;pendingUntil=0;rankingRevision=null;rerun=false;applied='';pending=null;clearTimeout(timer);timer=null;
   }
   async function checkEntry(){
     const owner=portalOwner();
@@ -76,7 +76,8 @@
     }
   }
   async function tick(force=false){
-    if(inFlight||document.hidden||!portalOwner())return;
+    if(document.hidden||!portalOwner())return;
+    if(inFlight){rerun=true;return;}
     if(typeof window.olonOwnAccountStatus!=='function')return;
     inFlight=true;
     const owner=account().id;
@@ -99,7 +100,7 @@
       console.warn('[OLFX] Lectura MT5 pendiente',error?.name||'error');
     }finally{
       inFlight=false;
-      if(account()?.id===owner&&delay)schedule(delay);
+      if(account()?.id===owner&&(rerun||delay)){const next=rerun?0:delay;rerun=false;schedule(next);}
     }
   }
   window.olonMt5Live={refresh:()=>tick(true)};
