@@ -72,6 +72,19 @@ Deno.serve(async(req:Request)=>{
   const input=await req.json();
   if(!input||typeof input!=="object")return fail("Solicitud inválida");
   const action=String(input.action||"");
+  // AXI-V78 occupied worker: authenticate and record heartbeat in one DB round trip.
+  // No queue scheduling, lease changes, MT5 data writes, or cached authorization.
+  if(action==="agent-queue"&&req.headers.get("user-agent")==="OLFXConnect/20261210-parallel-v6"&&input.agentBuild==="AXI-V78"&&Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0)))===0){
+   const token=req.headers.get("x-olfx-agent-token")||"";
+   if(token.length<40||token.length>200)return fail("Agente no autorizado",401);
+   const hash=await sha256(token),seen=new Date().toISOString();
+   const reportedBusy=Array.isArray(input.busyAccounts)&&input.busyAccounts.length<=20&&input.busyAccounts.every(validUuid)?input.busyAccounts as string[]:null;
+   const sample={...monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen),queue_capacity:0,busy_workers:reportedBusy?.length??null,build:"AXI-V78"};
+   const {data,error}=await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:sample}).eq("token_hash",hash).eq("status","paired").select("id").maybeSingle();
+   if(error)return fail("No se pudo confirmar el heartbeat AXI",503);
+   if(!data)return fail("Agente no autorizado",401);
+   return respond({accounts:[],startupQueued:0});
+  }
   if(action.startsWith("agent-") && action!=="agent-ready"){
    const agent=await agentAuth(req);
    if(!agent)return fail("Agente no autorizado",401);
