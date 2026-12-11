@@ -1,0 +1,21 @@
+/* Scoped to OLFX Security Center; inherits the portal theme. */
+#olfxSecurityPage { --sc-accent:var(--accent,#5ebaff); --sc-border:rgba(150,170,190,.23); color:inherit; }
+#olfxSecurityPage .sc-shell { display:grid; gap:16px; max-width:1080px; margin:0 auto; padding:12px 0 24px; }
+#olfxSecurityPage .sc-hero,#olfxSecurityPage .sc-card { border:1px solid var(--sc-border); border-radius:16px; padding:20px; background:rgba(125,145,165,.055); min-width:0; }
+#olfxSecurityPage .sc-hero { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; }
+#olfxSecurityPage .sc-eyebrow { color:var(--sc-accent); letter-spacing:.14em; font-size:11px; font-weight:700; }
+#olfxSecurityPage h2 { font-size:clamp(25px,4vw,36px); margin:5px 0; }
+#olfxSecurityPage h3 { margin:0 0 12px; font-size:17px; }
+#olfxSecurityPage p { margin:6px 0; line-height:1.55; }
+#olfxSecurityPage .sc-muted { opacity:.75; font-size:13px; }
+#olfxSecurityPage .sc-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+#olfxSecurityPage dl { margin:0; }
+#olfxSecurityPage .sc-row { display:grid; gap:5px; padding:11px 0; border-bottom:1px solid var(--sc-border); }
+#olfxSecurityPage dt { font-size:12px; opacity:.7; }
+#olfxSecurityPage dd { margin:0; font-weight:600; overflow-wrap:anywhere; }
+#olfxSecurityPage .sc-btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 15px; margin:10px 0 0; border:1px solid var(--sc-border); border-radius:10px; background:transparent; color:inherit; font:inherit; font-weight:600; cursor:pointer; }
+#olfxSecurityPage .sc-btn:disabled { opacity:.45; cursor:not-allowed; }
+#olfxSecurityPage .sc-btn:focus-visible { outline:2px solid var(--sc-accent); outline-offset:3px; }
+#olfxSecurityPage .sc-danger { border-color:#c46a68; }
+#olfxSecurityPage .sc-feedback { min-height:1.5em; overflow-wrap:anywhere; }
+@media(max-width:680px){#olfxSecurityPage .sc-grid {grid-template-columns:1fr}#olfxSecurityPage .sc-card,#olfxSecurityPage .sc-hero{padding:16px}}
