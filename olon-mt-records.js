@@ -234,5 +234,7 @@
       syncState={...syncState,balance:next.balance,equity:next.equity,last_success_at:next.last_sync_at};
       afterRender();
     },
+    calendarRows:rows=>linked?window.olonCalendarModel?.brokerRows?.(rows,rawDeals,account?.broker_server)||rows:[],
+    calendarToday:()=>linked&&/^Axi-/i.test(String(account?.broker_server||''))?window.olonCalendarModel?.axiOperatingDate?.():null,
     snapshot:()=>linked?{...syncState,provider_account_id:account?.provider_account_id}:null};
 })();
