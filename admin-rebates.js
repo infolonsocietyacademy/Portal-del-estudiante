@@ -317,6 +317,6 @@
   $("rebatePrev").addEventListener("click",()=>{if(page>0){page--;void dashboard();}});
   $("rebateNext").addEventListener("click",()=>{if((page+1)*20<totalClients){page++;void dashboard();}});
   supabaseClient.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT")reset();});
-  window.olonRebates={activate,onAdminReady:()=>{if(!loaded&&!loading)activate();}};
+  window.olonRebates={activate,onAdminReady:()=>{const view=block.closest('#olAdminView-adminRebatesBlock');if(!loaded&&!loading&&view&&!block.closest('[hidden],.page.hidden'))activate();}};
   buttons();
 })();
