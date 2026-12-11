@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   let owner=null,linked=false,account=null,syncState=null,lastSync=0,syncing=false,lastRows=[],error=null;
   let requestNumber=0,viewingArchive=false,currentVault=null;
-  let fetchedAt=0;
+  let fetchedAt=0,fastRevision=null,fastFlight=null,fastOwner=null;
   function invalidate(){fetchedAt=0;}
   const ledger=window.olonMt5Ledger;
   let rawDeals=[],rawScope=null,completedSnapshot=null;
@@ -31,7 +31,7 @@
       ?(syncState?.backfill_done?"OLFX CONNECT · historial disponible":"OLFX CONNECT · sincronización pendiente")
       :syncState?.backfill_done?"Historial importado":"Importando historial antiguo por etapas";
     const extras=!viewingArchive&&syncState?.last_error?" · Error de sincronización: "+safeText(syncState.last_error):"";
-    box.textContent="Cuenta MT5 seleccionada: "+safeText(account?.login_masked||"") +" · "+safeText(account?.broker_server||"") +" · "+coverage+(viewingArchive?"":" · Última actualización: "+synced+(account?.source==="olfx-own"?" · Próxima sincronización: cuando Python se ejecute en Windows":" · Próxima sincronización: después del cierre NY, días hábiles"))+" · "+lastRows.length+" movimientos visibles"+extras;
+    box.textContent="Cuenta MT5 seleccionada: "+safeText(account?.login_masked||"") +" · "+safeText(account?.broker_server||"") +" · "+coverage+(viewingArchive?"":" · Última actualización: "+synced+(account?.source==="olfx-own"?" · Actualización MT5 al entrar o recargar":" · Próxima sincronización: después del cierre NY, días hábiles"))+" · "+lastRows.length+" movimientos visibles"+extras;
     const button=document.createElement("button");
     button.type="button";
     button.className="btn secondary mtManualRefresh";
@@ -63,12 +63,12 @@
     }
     return results;
   }
-  async function fetch(id) {
+  async function legacyFetch(id) {
     if(!id||!core||!ledger){lastRows=[];account=null;setLinked(false);return [];}
     // Avoid repeating thousands of trade rows on every dashboard goal/theme redraw.
     if(id!==owner){
       owner=id;account=null;syncState=null;lastRows=[];lastSync=0;error=null;
-      rawDeals=[];rawScope=null;completedSnapshot=null;
+      rawDeals=[];rawScope=null;completedSnapshot=null;fastRevision=null;
       viewingArchive=false;currentVault=null;
       fetchedAt=0;setLinked(false);requestNumber++;
     }
@@ -128,7 +128,7 @@
       const scope=[id,account.vault_account_id,account.provider_account_id,account.source_version].join("|");
       const revision=state?.last_success_at||own.last_sync_at;
       if(scope!==rawScope||revision!==completedSnapshot){
-        const incremental=scope===rawScope&&completedSnapshot;
+        const incremental=scope===rawScope&&completedSnapshot&&!fastRevision;
         const since=incremental?new Date(Date.parse(completedSnapshot)-1000).toISOString():null;
         const incoming=await loadData(id,since);
         if(request!==requestNumber)return [];
@@ -137,7 +137,7 @@
           incoming.forEach(d=>merged.set(String(d.deal_id),d));
           rawDeals=[...merged.values()];
         }else rawDeals=incoming;
-        rawScope=scope;completedSnapshot=revision;
+        rawScope=scope;completedSnapshot=revision;fastRevision=null;
         lastRows=normalize(rawDeals);
       }
       fetchedAt=Date.now();
@@ -148,6 +148,45 @@
       // An unexpected read error never falls back to old manual figures.
     }
     return lastRows.slice();
+  }
+  async function fastFetch(id){
+    if(id!==owner){
+      owner=id;account=null;syncState=null;lastRows=[];lastSync=0;error=null;rawDeals=[];rawScope=null;completedSnapshot=null;fastRevision=null;viewingArchive=false;currentVault=null;fetchedAt=0;setLinked(false);requestNumber++;
+    }
+    const request=++requestNumber;
+    const {data,error:failure}=await supabaseClient.rpc("olfx_student_ledger_snapshot",{p_known:fastRevision});
+    if(request!==requestNumber||id!==owner)return [];
+    if(failure){
+      if(["PGRST202","42883"].includes(String(failure.code)))return legacyFetch(id);
+      throw failure;
+    }
+    if(data?.fallback)return legacyFetch(id);
+    if(!data?.linked){
+      account=null;syncState=null;lastRows=[];rawDeals=[];rawScope=null;fastRevision=null;completedSnapshot=null;currentVault=null;setLinked(false);
+      return [];
+    }
+    const own=data.account,st=data.state;
+    if(!own?.id||!own.provider_account_id||!data.revision)throw Error("Respuesta MT5 incompleta");
+    if(data.unchanged!==true){
+      if(!Array.isArray(data.deals))throw Error("Historial MT5 incompleto");
+      rawDeals=data.deals;lastRows=normalize(rawDeals);
+    }else if(data.revision!==fastRevision)throw Error("Revisión MT5 incorrecta");
+    account={source:"olfx-own",account_id:own.id,vault_account_id:own.vault_account_id,provider_account_id:own.provider_account_id,status:own.status,broker_server:own.broker_server,login_masked:own.login_masked||"MT5",archived:false,source_version:Number(st?.source_version||1)};
+    syncState=st;currentVault=own.vault_account_id?{id:own.vault_account_id}:null;viewingArchive=false;rawScope=[id,account.vault_account_id,account.provider_account_id,account.source_version].join("|");
+    fastRevision=data.revision;completedSnapshot=st?.last_success_at||own.last_sync_at;fetchedAt=Date.now();error=null;setLinked(true);showStatus();
+    return lastRows.slice();
+  }
+  async function fetch(id){
+    if(!id||!core||!ledger)return legacyFetch(id);
+    if(fastFlight&&fastOwner===id)return fastFlight;
+    fastOwner=id;
+    const task=fastFetch(id).catch(e=>{
+      if(owner!==id)return [];
+      console.warn("[OLFX] Lectura rápida no disponible",e?.code||e?.name||"error");
+      if(linked&&lastRows.length){error="No se pudo verificar una lectura nueva; mostrando historial guardado.";showStatus();return lastRows.slice();}
+      return legacyFetch(id);
+    }).finally(()=>{if(fastFlight===task)fastFlight=null;});
+    fastFlight=task;return task;
   }
   function selectVault(id=null){
     if(id!==null&&!/^[0-9a-f-]{36}$/i.test(String(id)))return;
@@ -193,7 +232,6 @@
       if(!linked||next.id!==account?.account_id)return;
       if(next.history_revision?next.history_revision!==syncState?.history_revision:account.source_version>=2)return;
       syncState={...syncState,balance:next.balance,equity:next.equity,last_success_at:next.last_sync_at};
-      completedSnapshot=next.last_sync_at;
       afterRender();
     },
     snapshot:()=>linked?{...syncState,provider_account_id:account?.provider_account_id}:null};
