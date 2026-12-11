@@ -125,6 +125,12 @@ Deno.serve(async(req:Request)=>{
       }
      }
     }
+    // V8 Smart Sync: only the authenticated paired agent can request its own active AXI account.
+    // Existing lease rules, access checks, automatic reconciliation and student-triggered requests remain unchanged.
+    if(v6Reader&&input.agentBuild==="AXI-V78"&&input.smartSyncVersion==="8.1"&&(queueCapacity??0)>0&&validUuid(input.smartAccount)){
+     const {error:smartError}=await db.rpc("olfx_smart_sync_enqueue",{p_agent:agent.id,p_account:input.smartAccount});
+     if(smartError)console.error("Smart Sync signal unavailable",smartError.code);
+    }
     // Existing agent polls the server; enqueue bounded automatic reads during the trading week.
     // A fully occupied AXI reader only needs its heartbeat; schedule on its next available poll.
     if((input.automatic===true||v6Reader)&&!(v6Reader&&input.agentBuild==="AXI-V78"&&queueCapacity===0)){
