@@ -18,22 +18,9 @@ BEGIN
  AND (a.sync_lease_id IS NULL OR a.sync_lease_until<t)
  AND (a.last_error IS NULL OR a.last_error='' OR a.updated_at<t-interval '30 minutes')
  AND a.last_sync_at<t-CASE
- -- Only the dedicated Axi reader uses the relaxed reconciliation cadence.
  WHEN a.broker_server ~* '^Axi-' AND EXISTS(SELECT 1 FROM public.olon_own_agents g WHERE g.id=p_agent AND g.status='paired' AND g.monitor_sample->>'build'='AXI-V78')
- THEN CASE WHEN coalesce(a.monitor_sample->>'open_positions','') ~ '^[0-9]+
- ORDER BY a.last_sync_at,a.id LIMIT 3 FOR UPDATE OF a SKIP LOCKED
- )
- UPDATE public.olon_own_accounts a SET status='waiting',updated_at=t FROM due WHERE a.id=due.id AND a.status='active';
- GET DIAGNOSTICS n=ROW_COUNT; RETURN n;
-END $function$
- THEN CASE WHEN a.monitor_sample->>'open_positions'='0' THEN interval '120 seconds' ELSE interval '30 seconds' END ELSE interval '30 seconds' END
- ELSE CASE WHEN coalesce(a.monitor_sample->>'open_positions','0') ~ '^[0-9]+
- ORDER BY a.last_sync_at,a.id LIMIT 3 FOR UPDATE OF a SKIP LOCKED
- )
- UPDATE public.olon_own_accounts a SET status='waiting',updated_at=t FROM due WHERE a.id=due.id AND a.status='active';
- GET DIAGNOSTICS n=ROW_COUNT; RETURN n;
-END $function$
- AND coalesce(a.monitor_sample->>'open_positions','0')<>'0' THEN interval '10 seconds' ELSE interval '30 seconds' END END
+ THEN CASE WHEN a.monitor_sample->>'open_positions'='0' THEN interval '120 seconds' ELSE interval '30 seconds' END
+ ELSE CASE WHEN coalesce(a.monitor_sample->>'open_positions','0') ~ '^[0-9]+$' AND coalesce(a.monitor_sample->>'open_positions','0')<>'0' THEN interval '10 seconds' ELSE interval '30 seconds' END END
  ORDER BY a.last_sync_at,a.id LIMIT 3 FOR UPDATE OF a SKIP LOCKED
  )
  UPDATE public.olon_own_accounts a SET status='waiting',updated_at=t FROM due WHERE a.id=due.id AND a.status='active';
