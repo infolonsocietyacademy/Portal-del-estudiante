@@ -305,7 +305,7 @@ Deno.serve(async(req:Request)=>{
   if(action==="status"){
    const {data:accounts,error}=await db.from("olon_own_accounts")
     .select("id,provider_account_id,platform,broker_server,login_masked,status,is_primary,last_sync_at,last_error,created_at")
-    .eq("student_id",user.id).neq("status","revoked").order("created_at",{ascending:false}).limit(20);
+    .eq("student_id",user.id).is("admin_deleted_at",null).neq("status","revoked").order("created_at",{ascending:false}).limit(20);
    if(error)return fail("No se pudo consultar el estado de las cuentas",503);
    const list=accounts||[];
    if(!list.length)return respond({account:null,accounts:[]});
@@ -313,18 +313,19 @@ Deno.serve(async(req:Request)=>{
    const providers=list.map(a=>a.provider_account_id).filter(Boolean);
    const [statsResult,syncResult]=await Promise.all([
     db.from("olon_own_account_statistics").select("account_id,closed_trades,wins,losses,breakeven_trades,net_profit,today_net,week_net,month_net,total_deals,gross_profit,gross_loss,deposits,withdrawals,transfer_in,transfer_out,balance_adjustments,fees,last_closed_trade_at").in("account_id",ids),
-    providers.length?db.from("olon_mt_sync_state").select("provider_account_id,balance,equity,currency,last_success_at,backfill_done").in("provider_account_id",providers):Promise.resolve({data:[],error:null})
+    providers.length?db.from("olon_mt_sync_state").select("provider_account_id,balance,equity,currency,last_success_at,backfill_done,history_revision,source_version").in("provider_account_id",providers):Promise.resolve({data:[],error:null})
    ]);
    if(statsResult.error||syncResult.error)return fail("No se pudieron consultar las estadísticas de las cuentas",503);
    const stats=new Map((statsResult.data||[]).map(a=>[a.account_id,a]));
    const synced=new Map((syncResult.data||[]).map(a=>[a.provider_account_id,a]));
    const result=list.map(a=>{
     const st=stats.get(a.id)||{},current=synced.get(a.provider_account_id)||{};
-    const closed=Number(st.closed_trades||0),wins=Number(st.wins||0);
+    const closed=Number(st.closed_trades||0),wins=Number(st.wins||0),losses=Number(st.losses||0);
     return {id:a.id,platform:a.platform,broker_server:a.broker_server,login_masked:a.login_masked,
      status:a.status,is_primary:a.is_primary,last_sync_at:a.last_sync_at,last_error:a.last_error,
      balance:current.balance??null,equity:current.equity??null,currency:current.currency||"USD",
-     closed_trades:closed,wins,win_rate:closed?Math.round(wins*10000/closed)/100:null,
+     closed_trades:closed,wins,win_rate:wins+losses?Math.round(wins*10000/(wins+losses))/100:null,
+     history_revision:current.history_revision??null,source_version:Number(current.source_version||1),
      net_profit:Number(st.net_profit||0),today_net:Number(st.today_net||0),
      week_net:Number(st.week_net||0),month_net:Number(st.month_net||0),
      total_deals:Number(st.total_deals||0),losses:Number(st.losses||0),
