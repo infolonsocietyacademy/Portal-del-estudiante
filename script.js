@@ -2126,6 +2126,12 @@ document.addEventListener("DOMContentLoaded", function(){
       if(!(await window.olonMaintenance.guard(profile,data.user)))return;
       serverAuthorized=true;
       await openVerifiedProfile(profile,data.user);
+      // Only the already-verified active administrator opens a separate native
+      // Virginia Auth session. No password is persisted by this integration.
+      // The existing portal login is never delayed or blocked by this route.
+      if(String(profile.role||"").toLowerCase()==="admin"&&profile.status==="active"&&currentUser?.id===data.user.id){
+        void window.olfxVirginiaRealtime?.signIn(email,password,data.user.id);
+      }
     }catch(error){
       if(serverAuthorized){
         // Authentication and maintenance already succeeded. A UI error is NOT
