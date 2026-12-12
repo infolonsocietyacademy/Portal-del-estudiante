@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const VIEW_IDS = ["adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "olfxCommandCenterBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olfxTelegramAdminBlock", "olonMaintenanceAdminBlock"];
+  const VIEW_IDS = ["olfxCommunicationBlock", "adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "olfxCommandCenterBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olfxTelegramAdminBlock", "olonMaintenanceAdminBlock"];
   const MENU = [
     {group:"General",id:"adminOverviewBlock",icon:"overview",name:"Resumen",desc:"Actividad y prioridades de la academia",tab:"overview"},
     {group:"Academia",id:"adminStudentsBlock",icon:"people",name:"Estudiantes",desc:"Directorio, membresías y acceso",tab:"people"},
@@ -21,6 +21,7 @@
     {id:"olonPerformanceBlock",icon:"pulse",name:"Rendimiento",desc:"Resultados de los traders por período",tab:"trading"},
     {id:"olonRankingAdmin",icon:"star",name:"Ranking",desc:"Clasificaciones semanales, mensuales y anuales",tab:"trading"},
     {group:"Comunicación",route:"adminChat",icon:"message",name:"Mensajes",desc:"Conversaciones privadas con estudiantes",counter:"adminNavUnread",tab:"overview"},
+    {id:"olfxCommunicationBlock",icon:"message",name:"OLFX Communication Center",desc:"Comunicaciones globales y borradores de correo",tab:"overview"},
     {id:"olfxTelegramAdminBlock",icon:"message",name:"OLFX Telegram Manager",desc:"Conexión del bot y permisos de grupos",tab:"overview"},
     {id:"adminReminderBlock",icon:"bell",name:"Recordatorios",desc:"Publica avisos y da seguimiento",tab:"overview"},
     {group:"Sistema",id:"olonMaintenanceAdminBlock",icon:"settings",name:"Mantenimiento",desc:"Controla la disponibilidad del portal",tab:"settings"}
@@ -53,6 +54,13 @@
     const admin=$("admin"), portal=$("portal"), nav=admin?.querySelector(".adminWorkspaceNav");
     if(!admin || !portal || !nav || $("olAdminWorkspace"))return;
     const original=Array.from(admin.children);
+    const subject=$("olfxCommSubject"), body=$("olfxCommBody");
+    if(subject&&body){
+      const preview=()=>{ $("olfxCommPreviewSubject").textContent=subject.value||"Asunto del correo"; $("olfxCommPreviewBody").textContent=body.value||"Tu mensaje aparecerá aquí."; };
+      subject.addEventListener("input",preview);body.addEventListener("input",preview);
+      $("olfxCommTemplate").addEventListener("click",()=>{if(!isAdmin())return;subject.value="Nuevo dominio oficial del Portal del Trader";body.value="Estimado estudiante:\n\nNuestro Portal del Trader cuenta con un nuevo dominio oficial: https://portal.olonsocietyacademy.com\n\nGracias por formar parte de Olon Society Academy.\nErick Delgado — NOLO";preview();});
+      $("olfxCommCopy").addEventListener("click",async()=>{if(!isAdmin())return;try{await navigator.clipboard.writeText("Asunto: "+subject.value+"\n\n"+body.value);$("olfxCommStatus").textContent="Borrador copiado. No se ha enviado ningún correo.";}catch{$("olfxCommStatus").textContent="No se pudo copiar el borrador.";}});preview();
+    }
     const shell=document.createElement("div");
     shell.id="olAdminWorkspace";
     shell.className="olAdminShell";
