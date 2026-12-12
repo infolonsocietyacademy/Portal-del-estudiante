@@ -203,64 +203,72 @@
       container:nxFlow / inline-size; display:flex; flex-direction:column; justify-content:space-between;
       position:relative; overflow:hidden; background:radial-gradient(ellipse at center,#06385288,transparent 66%),linear-gradient(#090f16,#050c13)!important;
     }
-    & .nx-map {position:relative; isolation:isolate; flex:1; margin:8px calc(-1 * var(--pad)); min-height:342px}
-    & :is(.nx-traces,.nx-core) {position:absolute; pointer-events:none; display:block; z-index:0; overflow:visible!important}
-    & .nx-traces {inset:0; width:100%!important; height:100%!important}
-    & .nx-phone {display:none}
-    & .nx-core {width:29%!important; max-width:265px; height:auto!important; top:50%; left:50%; transform:translate(-50%,-50%); filter:drop-shadow(0 0 21px #05baff77)}
-    & .nx-light {filter:drop-shadow(0 0 4px #07eeff)}
-    & .nx-traces g {color:#4785aa}
-    & .nx-rail {stroke:currentColor; stroke-width:11; opacity:.12}
-    & .nx-beam {stroke:currentColor; stroke-width:2.8; opacity:.88}
-    & :is(.nx-tail,.nx-packet) {opacity:0; stroke-linecap:round}
-    & .nx-tail {stroke:#18ecff; stroke-width:6; stroke-dasharray:13 26; filter:drop-shadow(0 0 5px #02dcff)}
-    & .nx-packet {stroke:#f4ffff; stroke-width:4.6; stroke-dasharray:4 35; filter:drop-shadow(0 0 3px #01eaff)}
-    & #ocFlow {
-      z-index:1; display:grid!important; grid-template-columns:27% 1fr 27%!important;
-      grid-template-rows:repeat(3,minmax(0,1fr))!important; align-items:center!important; justify-items:stretch!important;
-      position:absolute; inset:0; width:100%; height:100%; padding:0 3.7%!important; margin:0!important;
-      background:transparent!important; border:0!important; gap:0!important; box-sizing:border-box;
+    /* All buttons are the live monitor controls. Their anchor points come from
+       the same geometry as the corresponding machine and its incoming trace. */
+    & .nx-map {
+      position:relative; isolation:isolate; flex:none; margin:14px calc(-1 * var(--pad));
+      width:calc(100% + 2 * var(--pad)); aspect-ratio:1000/550; min-width:0;
+      border-block:1px solid #163247; background:#05111e; container:nxArt / inline-size;
     }
-    & #ocFlow .oc-wire {display:none!important}
+    & .nx-map.nx-portrait {aspect-ratio:510/672}
+    & #nxDataCenter {display:block!important; position:absolute!important; inset:0; width:100%!important; height:100%!important; max-height:none!important; pointer-events:none}
+    & .nx-head .nx-map-options {display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+    & .nx-head #nxMotion {border:1px solid #23516a!important; padding:6px 10px!important; background:#0c2331!important; border-radius:9px!important; font:600 12px/1.4 var(--nx-font)!important; color:var(--nx-blue)!important}
+    & .nx-head #nxMotion[aria-pressed=false] {color:#fff!important; background:#125370!important}
+    & .nx-head #nxMotion:hover {border-color:var(--nx-blue)!important; text-decoration:none}
+    & #ocFlow {
+      display:block!important; position:absolute!important; z-index:1; inset:0;
+      width:100%; height:100%; padding:0!important; margin:0!important;
+      border:none!important; background:transparent!important;
+    }
+    & #ocFlow :is(.oc-wire,.oc-node-index,.oc-node i) {display:none!important}
     & #ocFlow .oc-node {
-      --nx-state:#a0b4c6; display:grid!important; position:relative; align-items:center!important;
-      grid-template-columns:38px minmax(0,1fr)!important; grid-template-rows:auto auto!important;
-      align-content:center; justify-items:start!important; gap:5px 12px!important; text-align:left!important;
-      min-height:78px!important; width:100%!important; padding:14px!important; min-width:0!important;
-      background:linear-gradient(115deg,#102332,#09141e)!important; border:1px solid #234155!important;
-      box-shadow:0 6px 18px #0005!important; border-radius:12px!important; overflow:visible!important;
+      --nx-state:#91b0c9; position:absolute!important; display:flex!important; align-items:center!important;
+      justify-content:center!important; flex-direction:column!important; gap:2px!important;
+      width:21.7%!important; min-width:0!important; min-height:0!important; height:auto!important;
+      padding:2px!important; margin:0!important; translate:-50% -50%!important;
+      border:0!important; background:transparent!important; box-shadow:none!important; border-radius:7px!important;
+      text-align:center!important; overflow:visible!important; transform:none!important; outline:none;
+      text-shadow:0 1px 4px #020713,0 0 6px #020713; cursor:pointer;
+    }
+    & #ocFlow .oc-node::before {
+      content:""; position:absolute; bottom:90%; height:12cqi; width:72%; left:14%; background:transparent!important;
     }
     & #ocFlow .oc-node[data-state=ok] {--nx-state:var(--nx-green)}
     & #ocFlow .oc-node[data-state=live] {--nx-state:var(--nx-blue)}
-    & #ocFlow .oc-node[data-state=warn] {--nx-state:#ffca74; border-color:#926424!important}
-    & #ocFlow .oc-node[data-state=error] {--nx-state:#ff879a; border-color:#b34459!important}
-    & #ocFlow .oc-node::after {content:""; display:block; position:absolute; width:7px; height:7px; top:11px; right:10px; border-radius:50%; background:var(--nx-state); box-shadow:0 0 9px var(--nx-state)}
-    & #ocFlow .oc-node:is([aria-pressed=true],:hover) {outline:1px solid var(--nx-state)!important; outline-offset:1px; box-shadow:0 0 18px #0ad8ff26!important}
-    & #ocFlow .oc-node:focus-visible {outline:3px solid white!important}
-    & #ocFlow .oc-node-index {display:none}
-    & #ocFlow .oc-node :is(i,b,em,.oc-node-value) {margin:0!important; min-width:0; text-align:left!important; max-width:100%!important; overflow-wrap:anywhere}
-    & #ocFlow .oc-node i {
-      grid-area:1/1/3/2!important; width:38px!important; height:38px!important; font-size:0!important;
-      background:#0a3347!important; border:none!important; border-radius:10px; animation:none!important;
+    & #ocFlow .oc-node[data-state=warn] {--nx-state:#ffca74}
+    & #ocFlow .oc-node[data-state=error] {--nx-state:#ff879a}
+    & #ocFlow .oc-node:is(:hover,:focus-visible) {background:#0a2238ed!important; outline:1px solid var(--nx-state)!important; z-index:3}
+    & #ocFlow .oc-node:focus-visible {outline-width:2px!important}
+    & #ocFlow .oc-node[aria-pressed=true] b {color:var(--nx-blue)!important}
+    & #ocFlow .oc-node b {
+      font:700 clamp(11px,1.66cqi,16px)/1.15 var(--nx-font)!important; color:#f2faff!important;
+      letter-spacing:-.02em!important; white-space:nowrap; margin:0!important;
     }
-    & #ocFlow .oc-node i::before {content:""; display:block; width:21px; height:21px; background:var(--nx-blue); -webkit-mask:var(--nx-icon) center/contain no-repeat; mask:var(--nx-icon) center/contain no-repeat}
-        & #ocFlow [data-node="0"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M9%205v4%22/%3E%3Crect%20width=%224%22%20height=%226%22%20x=%227%22%20y=%229%22%20rx=%221%22/%3E%3Cpath%20d=%22M9%2015v2%22/%3E%3Cpath%20d=%22M17%203v2%22/%3E%3Crect%20width=%224%22%20height=%228%22%20x=%2215%22%20y=%225%22%20rx=%221%22/%3E%3Cpath%20d=%22M17%2013v3%22/%3E%3Cpath%20d=%22M3%203v16a2%202%200%200%200%202%202h16%22/%3E%3C/svg%3E")}
-    & #ocFlow [data-node="1"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M16.247%207.761a6%206%200%200%201%200%208.478%22/%3E%3Cpath%20d=%22M19.075%204.933a10%2010%200%200%201%200%2014.134%22/%3E%3Cpath%20d=%22M4.925%2019.067a10%2010%200%200%201%200-14.134%22/%3E%3Cpath%20d=%22M7.753%2016.239a6%206%200%200%201%200-8.478%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%222%22/%3E%3C/svg%3E")}
-    & #ocFlow [data-node="2"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20width=%2220%22%20height=%228%22%20x=%222%22%20y=%222%22%20rx=%222%22%20ry=%222%22/%3E%3Crect%20width=%2220%22%20height=%228%22%20x=%222%22%20y=%2214%22%20rx=%222%22%20ry=%222%22/%3E%3Cline%20x1=%226%22%20x2=%226.01%22%20y1=%226%22%20y2=%226%22/%3E%3Cline%20x1=%226%22%20x2=%226.01%22%20y1=%2218%22%20y2=%2218%22/%3E%3C/svg%3E")}
-    & #ocFlow [data-node="3"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cellipse%20cx=%2212%22%20cy=%225%22%20rx=%229%22%20ry=%223%22/%3E%3Cpath%20d=%22M3%205V19A9%203%200%200%200%2021%2019V5%22/%3E%3Cpath%20d=%22M3%2012A9%203%200%200%200%2021%2012%22/%3E%3C/svg%3E")}
-    & #ocFlow [data-node="4"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%2020v2%22/%3E%3Cpath%20d=%22M12%202v2%22/%3E%3Cpath%20d=%22M17%2020v2%22/%3E%3Cpath%20d=%22M17%202v2%22/%3E%3Cpath%20d=%22M2%2012h2%22/%3E%3Cpath%20d=%22M2%2017h2%22/%3E%3Cpath%20d=%22M2%207h2%22/%3E%3Cpath%20d=%22M20%2012h2%22/%3E%3Cpath%20d=%22M20%2017h2%22/%3E%3Cpath%20d=%22M20%207h2%22/%3E%3Cpath%20d=%22M7%2020v2%22/%3E%3Cpath%20d=%22M7%202v2%22/%3E%3Crect%20x=%224%22%20y=%224%22%20width=%2216%22%20height=%2216%22%20rx=%222%22/%3E%3Crect%20x=%228%22%20y=%228%22%20width=%228%22%20height=%228%22%20rx=%221%22/%3E%3C/svg%3E")}
-    & #ocFlow [data-node="5"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20width=%2218%22%20height=%2218%22%20x=%223%22%20y=%223%22%20rx=%222%22/%3E%3Cpath%20d=%22M3%209h18%22/%3E%3Cpath%20d=%22M9%2021V9%22/%3E%3C/svg%3E")}
-    & #ocFlow .oc-node b {grid-area:1/2!important; font:700 .86rem/1.2 var(--nx-font)!important; color:var(--nx-ink)!important; letter-spacing:-.025em!important}
-    & #ocFlow .oc-node .oc-node-value {grid-area:2/2!important; font:400 .73rem/1.32 var(--nx-font)!important; color:var(--nx-muted)!important; white-space:normal}
-    & #ocFlow .oc-node em {grid-area:2/2!important; font:600 .7rem/1.4 var(--nx-font)!important; color:var(--nx-state)!important}
+    & #ocFlow .oc-node b::before {
+      content:""; display:inline-block; margin:0 6px 1px 0; width:.48em; height:.48em; border-radius:50%;
+      background:var(--nx-state); box-shadow:0 0 7px var(--nx-state);
+    }
+    & #ocFlow .oc-node :is(em,.oc-node-value) {
+      display:block; width:100%; max-width:100%!important; overflow:hidden; white-space:nowrap!important;
+      text-overflow:ellipsis; text-align:center!important; font:400 clamp(10px,1.35cqi,13px)/1.22 var(--nx-font)!important;
+      color:#b3d0e4!important; margin:0!important;
+    }
+    & #ocFlow .oc-node em {color:var(--nx-state)!important}
     & #ocFlow .oc-node:is([data-state=ok],[data-state=live]) em {position:absolute; width:1px; height:1px; clip-path:inset(50%)}
     & #ocFlow .oc-node:not([data-state=ok],[data-state=live]) .oc-node-value {display:none!important}
-    & #ocFlow [data-node="0"] {grid-area:1/1}
-    & #ocFlow [data-node="1"] {grid-area:2/1}
-    & #ocFlow [data-node="2"] {grid-area:3/1}
-    & #ocFlow [data-node="3"] {grid-area:1/3}
-    & #ocFlow [data-node="4"] {grid-area:2/3}
-    & #ocFlow [data-node="5"] {grid-area:3/3}
+    & #ocFlow [data-node="0"] {left:var(--nx-x0,16%);top:var(--nx-y0,30%)}
+    & #ocFlow [data-node="1"] {left:var(--nx-x1,11.1%);top:var(--nx-y1,60%)}
+    & #ocFlow [data-node="2"] {left:var(--nx-x2,16.6%);top:var(--nx-y2,93%)}
+    & #ocFlow [data-node="3"] {left:var(--nx-x3,84%);top:var(--nx-y3,30%)}
+    & #ocFlow [data-node="4"] {left:var(--nx-x4,88.9%);top:var(--nx-y4,60%)}
+    & #ocFlow [data-node="5"] {left:var(--nx-x5,83.4%);top:var(--nx-y5,93%)}
+    & .nx-portrait #ocFlow .oc-node {width:33%!important}
+    & .nx-portrait #ocFlow .oc-node b {font-size:clamp(9px,3.1cqi,16px)!important}
+    & .nx-portrait #ocFlow .oc-node b::before {margin-right:3px}
+    & .nx-portrait #ocFlow .oc-node :is(em,.oc-node-value) {font-size:clamp(9px,2.66cqi,13px)!important}
+    & .nx-portrait #ocFlow .oc-node::before {height:26cqi}
+    & .nx-portrait #ocFlow .oc-node:is([data-node="0"],[data-node="1"],[data-node="2"])::before {top:90%; bottom:auto}
     & .nx-strip {padding-top:15px; border-top:1px solid var(--nx-line)}
     & .nx-strip svg, & .nx-foot svg {width:16px!important; height:16px!important}
     & .nx-strip b, & .nx-stats b {font-weight:400; color:var(--nx-ink)!important}
@@ -303,56 +311,6 @@
     & .nx-foot {margin:0!important; padding:22px 0!important; border:none!important}
     & .nx-foot span {font-size:11px!important}
   }
-  /* Routes carry an illustrative inward pulse, not a packet counter. */
-  #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock {
-    &[data-n0="ok"] .nx-path-0 {color:#20d6ff}
-    &[data-n0="live"] .nx-path-0 {color:#64efff}
-    &[data-n0="warn"] .nx-path-0 {color:#feb750}
-    &[data-n0="error"] .nx-path-0 {color:#ff697e}
-    &[data-n1="ok"] .nx-path-1 {color:#20d6ff}
-    &[data-n1="live"] .nx-path-1 {color:#64efff}
-    &[data-n1="warn"] .nx-path-1 {color:#feb750}
-    &[data-n1="error"] .nx-path-1 {color:#ff697e}
-    &[data-n2="ok"] .nx-path-2 {color:#20d6ff}
-    &[data-n2="live"] .nx-path-2 {color:#64efff}
-    &[data-n2="warn"] .nx-path-2 {color:#feb750}
-    &[data-n2="error"] .nx-path-2 {color:#ff697e}
-    &[data-n3="ok"] .nx-path-3 {color:#20d6ff}
-    &[data-n3="live"] .nx-path-3 {color:#64efff}
-    &[data-n3="warn"] .nx-path-3 {color:#feb750}
-    &[data-n3="error"] .nx-path-3 {color:#ff697e}
-    &[data-n4="ok"] .nx-path-4 {color:#20d6ff}
-    &[data-n4="live"] .nx-path-4 {color:#64efff}
-    &[data-n4="warn"] .nx-path-4 {color:#feb750}
-    &[data-n4="error"] .nx-path-4 {color:#ff697e}
-    &[data-n5="ok"] .nx-path-5 {color:#20d6ff}
-    &[data-n5="live"] .nx-path-5 {color:#64efff}
-    &[data-n5="warn"] .nx-path-5 {color:#feb750}
-    &[data-n5="error"] .nx-path-5 {color:#ff697e}
-  }
-  @media (prefers-reduced-motion:no-preference) {
-    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock[data-nexus-signal=on] {
-      &[data-n0="ok"] .nx-path-0,
-      &[data-n0="live"] .nx-path-0,
-      &[data-n1="ok"] .nx-path-1,
-      &[data-n1="live"] .nx-path-1,
-      &[data-n2="ok"] .nx-path-2,
-      &[data-n2="live"] .nx-path-2,
-      &[data-n3="ok"] .nx-path-3,
-      &[data-n3="live"] .nx-path-3,
-      &[data-n4="ok"] .nx-path-4,
-      &[data-n4="live"] .nx-path-4,
-      &[data-n5="ok"] .nx-path-5,
-      &[data-n5="live"] .nx-path-5 {
-        & .nx-packet {opacity:1; animation:nxHead 1.08s linear var(--phase) infinite}
-        & .nx-tail {opacity:.73; animation:nxTail 1.08s linear var(--phase) infinite}
-      }
-      &:has(#ocFlow :is([data-state=ok],[data-state=live])) .nx-light {animation:nxLight 1.8s ease-in-out infinite alternate}
-    }
-  }
-  @keyframes nxHead {from{stroke-dashoffset:-9} to{stroke-dashoffset:-48}}
-  @keyframes nxTail {from{stroke-dashoffset:0} to{stroke-dashoffset:-39}}
-  @keyframes nxLight {from{opacity:.6} to{opacity:1}}
   @container nxMonitor (max-width:1130px) {
     #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock {
       & :is(.nx-box,.oc-panel) {--pad:18px}
@@ -391,37 +349,10 @@
       & #ocConnection {font-size:11px!important}
     }
   }
-  @container nxFlow (max-width:775px) {
-    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock {
-      & #ocFlow {grid-template-columns:30% 1fr 30%!important; padding:0 2.3%!important}
-      & #ocFlow .oc-node {grid-template-columns:30px minmax(0,1fr)!important; gap:5px 7px!important; padding:12px 9px!important}
-      & #ocFlow .oc-node i {width:30px!important; height:32px!important}
-      & #ocFlow .oc-node b {font-size:12px!important}
-      & #ocFlow .oc-node .oc-node-value {font-size:11px!important}
-      & #ocFlow .oc-node::after {right:7px; top:8px; width:6px; height:6px}
-    }
-  }
   @container nxFlow (max-width:588px) {
     #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock {
-      & .nx-map {flex:none; --lane:clamp(168px,55cqi,225px); margin:16px 0; min-height:0}
-      & .nx-wide {display:none}
-      & .nx-phone {display:block; height:var(--lane)!important; top:50%; transform:translateY(-50%)}
-      & .nx-core {width:calc(var(--lane) * .78)!important; max-width:52%!important}
-      & #ocFlow {position:relative; grid-template-columns:repeat(3,minmax(0,1fr))!important; grid-template-rows:1fr var(--lane) 1fr!important; padding:0!important; gap:0 6px!important; align-items:stretch!important; height:auto}
-      & #ocFlow .oc-node {
-        grid-template-columns:minmax(0,1fr)!important; grid-template-rows:auto auto auto!important; padding:10px 4px!important;
-        justify-items:center!important; text-align:center!important; min-height:104px!important; align-content:start;
-      }
-      & #ocFlow .oc-node :is(i,b,em,.oc-node-value) {grid-area:auto!important; text-align:center!important}
-      & #ocFlow .oc-node b {font-size:clamp(10px,3.1cqi,12px)!important}
-      & #ocFlow .oc-node :is(.oc-node-value,em) {font-size:10px!important}
-      & #ocFlow [data-node="0"] {grid-area:1/1}
-      & #ocFlow [data-node="1"] {grid-area:1/2}
-      & #ocFlow [data-node="2"] {grid-area:1/3}
-      & #ocFlow [data-node="3"] {grid-area:3/1}
-      & #ocFlow [data-node="4"] {grid-area:3/2}
-      & #ocFlow [data-node="5"] {grid-area:3/3}
       & .nx-strip svg {display:none!important}
+      & #ocFlowPanel .nx-map-options {width:100%; justify-content:space-between; gap:5px}
     }
   }
   @container nxMonitor (max-width:545px) {
