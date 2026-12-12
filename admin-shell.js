@@ -140,7 +140,7 @@
     admin.before(shell);
     const repo=document.createElement("header");
     repo.className="olAdminRepositoryHeader";
-    repo.innerHTML='<div class="olAdminRepositoryIdentity"><span class="olAdminRepositoryMark" aria-hidden="true">OL</span><span class="olAdminRepositoryOwner">olon-society</span><span class="olAdminRepositorySlash">/</span><strong>Administración</strong><span class="olAdminPrivateBadge">'+icon("lock")+'Privado</span></div><nav class="olAdminRepositoryTabs" aria-label="Accesos de administración"></nav>';
+    repo.innerHTML='<div class="olAdminRepositoryIdentity"><span class="olAdminRepositoryMark" aria-hidden="true">OL</span><span class="olAdminRepositoryOwner">OLFX</span><span class="olAdminRepositorySlash">/</span><strong>Administración</strong><span class="olAdminPrivateBadge">'+icon("lock")+'Privado</span></div><nav class="olAdminRepositoryTabs" aria-label="Accesos de administración"></nav>';
     const tabs=[
       {name:"Resumen",id:"adminOverviewBlock",icon:"overview",key:"overview"},
       {name:"Estudiantes",id:"adminStudentsBlock",icon:"people",key:"people"},
@@ -283,7 +283,8 @@
     });
     let selected="adminOverviewBlock",restoredFor=null;
     const toggle=mobileBar.querySelector("button");
-    const mobile=()=>window.innerWidth<=980;
+    // Keep the existing navigation and keyboard shortcuts available in the wide monitor.
+    const mobile=()=>window.innerWidth<=980||shell.classList.contains("nx-command");
     function setMenu(opening,restoreFocus=false){
       opening=opening&&mobile();
       shell.classList.toggle("olAdminMenuOpen",opening);
@@ -300,6 +301,13 @@
     function closeMenu(restoreFocus=false){setMenu(false,restoreFocus);}
     function select(item){
       const key=item.id||item.route;
+      const monitor=key==="olfxCommandCenterBlock" && !!$("nxMenuSlot");
+      if(shell.classList.contains("nx-command")!==monitor){
+        shell.classList.toggle("nx-command",monitor);
+        if(monitor)$("nxMenuSlot").append(toggle);
+        else mobileBar.prepend(toggle);
+        closeMenu();
+      }
       menuButtons.forEach((button,id)=>{
         button.classList.toggle("active",id===key);
         if(id===key)button.setAttribute("aria-current","page");
@@ -327,7 +335,7 @@
       select(MENU.find(item=>item.id===id));
       closeMenu();
       if(options.scroll!==false)shell.scrollIntoView({behavior:"auto",block:"start"});
-      if(options.focus)$("olAdminWorkspaceTitle").focus({preventScroll:true});
+      if(options.focus)$(id==="olfxCommandCenterBlock"?"ocTitle":"olAdminWorkspaceTitle").focus({preventScroll:true});
       if(id==="olfxCommunicationBlock")$("olfxCommScan")?.click();
       if(id==="olfxCommunicationBlock"&&$("olfxCommAudience")?.value==="individual")$("olfxCommAudience").dispatchEvent(new Event("change"));
       if(id==="olfxCommandCenterBlock")void window.olfxCommandCenter?.activate?.();
