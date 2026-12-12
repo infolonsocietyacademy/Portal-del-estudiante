@@ -65,7 +65,7 @@
    }
    const head=node("p","OLFX SECURITY CENTER",stage);head.className="olfxPinEyebrow";
    const title=node("h2",mode==="enroll"?"Configura tu PIN":mode==="reset"?"Restablecer PIN":"Bienvenido de nuevo",stage);title.id="olfxPinTitle";if(focus)title.tabIndex=-1;
-   node("p",mode==="enroll"?"Crea tu PIN de seis dígitos. Se guarda de forma segura en tu cuenta.":mode==="reset"?"Confirma tu contraseña y crea un nuevo PIN.":(desktop?"Escribe tu PIN de seis dígitos y presiona Enter.":"Introduce tu PIN de seis dígitos para continuar."),stage);
+   node("p",mode==="enroll"?"Crea tu PIN de seis dígitos. Se guarda de forma segura en tu cuenta.":mode==="reset"?"Confirma tu contraseña y crea un nuevo PIN.":(desktop?"Escribe tu PIN de seis dígitos para ingresar automáticamente.":"Introduce tu PIN de seis dígitos para continuar."),stage);
    const password=mode==="reset"?input(dialog,"Contraseña de tu cuenta"):null;if(password)password.autocomplete="current-password";
    const pin=input(stage,focus?"PIN de seguridad":"Nuevo PIN");
    function focusPin(){if(dialog===activeDialog&&activeDialog.open)pin.focus({preventScroll:true});}
@@ -97,7 +97,7 @@
      }
      const result=await rpc(mode,pin.value);pin.value="";if(confirm)confirm.value="";
      if(result?.ok){finish(true);return;}
-     feedback.textContent=message(result);
+     feedback.textContent=result?.reason==="invalid_pin"&&Number.isInteger(result.attempts)?"PIN incorrecto. Te quedan "+Math.max(0,5-result.attempts)+" intentos antes del bloqueo temporal.":message(result);
      if(result?.reason==="already_configured"||result?.reason==="not_configured")finish("retry");
     }catch{feedback.textContent="No se pudo confirmar la operación. Revisa tu conexión y vuelve a intentar.";if(password)password.value="";}
     finally{busy=false;submit.disabled=false;if(focus){draw();if(desktop)focusPin();}}
@@ -113,17 +113,17 @@
    }
    let links=stage;
    if(focus){
-    submit.className="olfxFocusPrimary";
+    submit.className="olfxFocusPrimary";submit.hidden=true;submit.style.display="none";
     for(const key of ["1","2","3","4","5","6","7","8","9","clear","0","delete"]){
      const b=button(keypad,key==="clear"?"C":key==="delete"?"⌫":key,()=>{
       if(busy)return;
       pin.value=key==="clear"?"":key==="delete"?pin.value.slice(0,-1):pin.value.length<6?pin.value+key:pin.value;
-      feedback.textContent="";draw();if(desktop)focusPin();
+      feedback.textContent="";draw();if(validPin(pin.value))submit.click();if(desktop)focusPin();
      });
      b.className="olfxFocusKey"+(key==="clear"||key==="delete"?" special":"");
      b.setAttribute("aria-label",key==="clear"?"Borrar todo":key==="delete"?"Borrar último dígito":key);
     }
-    pin.addEventListener("input",()=>{if(!busy){feedback.textContent="";draw();}});
+    pin.addEventListener("input",()=>{if(!busy){feedback.textContent="";draw();if(validPin(pin.value))submit.click();}});
     links=node("div","",stage);links.className="olfxFocusLinks";
     draw();
    }
@@ -144,7 +144,7 @@
      if(/^\d$/.test(e.key)){if(pin.value.length<6)pin.value+=e.key;}
      else if(e.key==="Backspace")pin.value=pin.value.slice(0,-1);
      else pin.value="";
-     feedback.textContent="";draw();if(desktop)focusPin();
+     feedback.textContent="";draw();if(validPin(pin.value))submit.click();if(desktop)focusPin();
     }
    });
    button(links,"Cerrar sesión",()=>{if(!busy)void quit();});
