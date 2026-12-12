@@ -107,6 +107,18 @@ Deno.serve(async(req:Request)=>{
     if(!data.last_seen_at)return fail("Heartbeat no confirmado",503);
     agent=data;queueHeartbeatConfirmed=true;
     console.info("OLFX heartbeat confirmed queue");
+   }else if(["agent-push","agent-error"].includes(action)&&supportedPoll){
+    // A genuinely authenticated history/error submission is also evidence that the agent is alive.
+    // Preserve the original monitor sample and every lease/history check below.
+    const token=req.headers.get("x-olfx-agent-token")||"";
+    if(token.length<40||token.length>200)return fail("Agente no autorizado",401);
+    const seen=new Date().toISOString(),hash=await sha256(token);
+    const {data,error}=await db.from("olon_own_agents").update({last_seen_at:seen}).eq("token_hash",hash).eq("status","paired").select("id,status,created_by,last_seen_at").maybeSingle();
+    if(error){console.error("OLFX agent contact write failed",error.code);return fail("No se pudo confirmar el contacto AXI",503);}
+    if(!data)return fail("Agente no autorizado",401);
+    if(!data.last_seen_at)return fail("Contacto no confirmado",503);
+    agent=data;
+    console.info("OLFX authenticated contact",action);
    }else{agent=await agentAuth(req);}
    if(!agent)return fail("Agente no autorizado",401);
    // Retired readers can still poll after an automatic restart left another
