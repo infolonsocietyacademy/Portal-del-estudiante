@@ -56,7 +56,7 @@
     const original=Array.from(admin.children);
     const subject=$("olfxCommSubject"), body=$("olfxCommBody");
     if(subject&&body){
-      const preview=()=>{ $("olfxCommPreviewSubject").textContent=subject.value||"Asunto del correo"; $("olfxCommPreviewBody").textContent=body.value||"Tu mensaje aparecerá aquí."; };
+      const preview=()=>{ $("olfxCommPreviewSubject").textContent=subject.value||"Asunto del correo"; $("olfxCommPreviewBody").textContent=(body.value||"Tu mensaje aparecerá aquí.").replace(/\n\nAtentamente,[\s\S]*$/i,"").replace(/\nErick Delgado[^\n]*$/i,""); };
       subject.addEventListener("input",preview);body.addEventListener("input",preview);
       const audience=$("olfxCommAudience"), individual=$("olfxCommIndividual"), search=$("olfxCommSearch"), student=$("olfxCommStudent");
       let recipients=[], recipientOwner=null, requestVersion=0;
