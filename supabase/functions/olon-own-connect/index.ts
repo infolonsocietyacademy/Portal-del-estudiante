@@ -72,9 +72,14 @@ Deno.serve(async(req:Request)=>{
   const input=await req.json();
   if(!input||typeof input!=="object")return fail("Solicitud inválida");
   const action=String(input.action||"");
+  // Supabase's regional fetch runtime appends an identifying suffix to User-Agent.
+  // Normalize only the documented Virginia relay suffix; agent token and lease
+  // authorization remain mandatory and independent of the reader version.
+  const rawReader=req.headers.get("user-agent")||"";
+  const canonicalReader=rawReader.replace(/ \(variant; SupabaseEdgeRuntime\/[0-9]+(?:\.[0-9]+){1,3}; ref=ucmfiqvppsemplfarqme\)$/,"");
   // AXI-V78 occupied worker: authenticate and record heartbeat in one DB round trip.
   // No queue scheduling, lease changes, MT5 data writes, or cached authorization.
-  if(action==="agent-queue"&&req.headers.get("user-agent")==="OLFXConnect/20261210-parallel-v6"&&input.agentBuild==="AXI-V78"&&Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0)))===0){
+  if(action==="agent-queue"&&canonicalReader==="OLFXConnect/20261210-parallel-v6"&&input.agentBuild==="AXI-V78"&&Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0)))===0){
    const token=req.headers.get("x-olfx-agent-token")||"";
    if(token.length<40||token.length>200)return fail("Agente no autorizado",401);
    const hash=await sha256(token),seen=new Date().toISOString();
@@ -91,7 +96,7 @@ Deno.serve(async(req:Request)=>{
    // Never acknowledge a queue poll when its heartbeat could not be stored.
    let agent;
    let queueHeartbeatConfirmed=false;
-   const pollReader=req.headers.get("user-agent")||"";
+   const pollReader=canonicalReader;
    const supportedPoll=["OLFXConnect/20261210-parallel-v6","OLFXConnect/20261210-health-v5","OLFXConnect/20261210-live-v4","OLFXConnect/20261119-history-v2"].includes(pollReader);
    if(action==="agent-queue"&&supportedPoll){
     const token=req.headers.get("x-olfx-agent-token")||"";
@@ -124,7 +129,7 @@ Deno.serve(async(req:Request)=>{
    // Retired readers can still poll after an automatic restart left another
    // Windows console open. Only the full-history reader may consume or finish
    // jobs, so a stale process cannot certify an empty account first.
-   const readerVersion=req.headers.get("user-agent")||"";
+   const readerVersion=canonicalReader;
    const v6Reader=readerVersion==="OLFXConnect/20261210-parallel-v6";
    const liveReader=v6Reader||readerVersion==="OLFXConnect/20261210-health-v5"||readerVersion==="OLFXConnect/20261210-live-v4";
    if(["agent-queue","agent-push","agent-error"].includes(action)&&!liveReader&&readerVersion!=="OLFXConnect/20261119-history-v2"){
