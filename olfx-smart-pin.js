@@ -48,6 +48,8 @@
   return new Promise(resolve=>{
    close();protect();dialog=node("dialog","",doc.body);dialog.className="olfxPinDialog";dialog.setAttribute("aria-labelledby","olfxPinTitle");
    const focus=mode==="unlock";
+   const desktop=focus&&!!root.matchMedia?.("(any-pointer: fine)").matches;
+   const activeDialog=dialog;
    if(focus)dialog.classList.add("olfxPinFocus");
    const panel=focus?node("div","",dialog):dialog;
    if(focus){
@@ -63,9 +65,10 @@
    }
    const head=node("p","OLFX SECURITY CENTER",stage);head.className="olfxPinEyebrow";
    const title=node("h2",mode==="enroll"?"Configura tu PIN":mode==="reset"?"Restablecer PIN":"Bienvenido de nuevo",stage);title.id="olfxPinTitle";if(focus)title.tabIndex=-1;
-   node("p",mode==="enroll"?"Crea tu PIN de seis dígitos. Se guarda de forma segura en tu cuenta.":mode==="reset"?"Confirma tu contraseña y crea un nuevo PIN.":"Introduce tu PIN de seis dígitos para continuar.",stage);
+   node("p",mode==="enroll"?"Crea tu PIN de seis dígitos. Se guarda de forma segura en tu cuenta.":mode==="reset"?"Confirma tu contraseña y crea un nuevo PIN.":(desktop?"Escribe tu PIN de seis dígitos y presiona Enter.":"Introduce tu PIN de seis dígitos para continuar."),stage);
    const password=mode==="reset"?input(dialog,"Contraseña de tu cuenta"):null;if(password)password.autocomplete="current-password";
    const pin=input(stage,focus?"PIN de seguridad":"Nuevo PIN");
+   function focusPin(){if(dialog===activeDialog&&activeDialog.open)pin.focus({preventScroll:true});}
    let dots=[],progress=null,keypad=null;
    if(focus){
     const label=pin.parentElement;label.className="olfxFocusDigits";
@@ -97,7 +100,7 @@
      feedback.textContent=message(result);
      if(result?.reason==="already_configured"||result?.reason==="not_configured")finish("retry");
     }catch{feedback.textContent="No se pudo confirmar la operación. Revisa tu conexión y vuelve a intentar.";if(password)password.value="";}
-    finally{busy=false;submit.disabled=false;if(focus)draw();}
+    finally{busy=false;submit.disabled=false;if(focus){draw();if(desktop)focusPin();}}
    });
    function draw(){
     if(!focus)return;
@@ -115,7 +118,7 @@
      const b=button(keypad,key==="clear"?"C":key==="delete"?"⌫":key,()=>{
       if(busy)return;
       pin.value=key==="clear"?"":key==="delete"?pin.value.slice(0,-1):pin.value.length<6?pin.value+key:pin.value;
-      feedback.textContent="";draw();
+      feedback.textContent="";draw();if(desktop)focusPin();
      });
      b.className="olfxFocusKey"+(key==="clear"||key==="delete"?" special":"");
      b.setAttribute("aria-label",key==="clear"?"Borrar todo":key==="delete"?"Borrar último dígito":key);
@@ -126,11 +129,28 @@
    }
    if(focus)button(links,"¿Olvidaste tu PIN?",()=>{if(!busy&&!quitting)finish("reset");});
    if(mode==="reset")button(dialog,"Volver al PIN",()=>{if(!busy&&!quitting)finish("retry");});
-   dialog.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"){e.preventDefault();if(!busy)submit.click();}});
+   dialog.addEventListener("keydown",e=>{
+    if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+    const inInput=e.target.tagName==="INPUT";
+    if(!focus){if(e.key==="Enter"&&inInput){e.preventDefault();if(!busy&&!quitting)submit.click();}return;}
+    // Native input handles typing, selection, paste and deletion. When focus
+    // is on the heading or keypad, accept physical digits without a mouse.
+    if(e.key==="Enter"&&(inInput||e.target===title||e.target===activeDialog)){
+     e.preventDefault();if(!busy&&!quitting&&!e.repeat&&validPin(pin.value))submit.click();return;
+    }
+    if(inInput||busy||quitting)return;
+    if(/^\d$/.test(e.key)||e.key==="Backspace"||e.key==="Delete"){
+     e.preventDefault();
+     if(/^\d$/.test(e.key)){if(pin.value.length<6)pin.value+=e.key;}
+     else if(e.key==="Backspace")pin.value=pin.value.slice(0,-1);
+     else pin.value="";
+     feedback.textContent="";draw();if(desktop)focusPin();
+    }
+   });
    button(links,"Cerrar sesión",()=>{if(!busy)void quit();});
    if(focus){const footer=node("footer","PROTECTED BY OLFX · FOCUS ACCESS",panel);footer.className="olfxFocusFooter";}
    dialog.addEventListener("cancel",e=>e.preventDefault());
-   dialog.showModal();if(focus)title.focus({preventScroll:true});else pin.focus();
+   dialog.showModal();if(desktop)focusPin();else if(focus)title.focus({preventScroll:true});else pin.focus();
   });
  }
  async function gate(force=false){
