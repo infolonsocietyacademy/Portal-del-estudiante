@@ -85,6 +85,29 @@
       audience.addEventListener("change",()=>{individual.hidden=audience.value!=="individual";if(!individual.hidden)void loadRecipients();else{++requestVersion;recipients=[];recipientOwner=null;search.value="";renderRecipients();}});
       search.addEventListener("input",()=>{if(isAdmin()&&recipientOwner===currentUser.id)renderRecipients();});
       
+      const updates=$("olfxCommUpdates"), scan=$("olfxCommScan");
+      let lastScan=0, scanning=false;
+      async function scanUpdates(){
+        if(!isAdmin()||!updates||scanning)return;
+        scanning=true;scan.disabled=true;
+        try{
+          const res=await fetch("https://api.github.com/repos/infolonsocietyacademy/Portal-del-estudiante/commits?sha=main&per_page=3",{headers:{Accept:"application/vnd.github+json"},cache:"no-cache"});
+          if(!res.ok)throw Error("GitHub no disponible ("+res.status+")");
+          const items=await res.json();if(!Array.isArray(items))throw Error("Respuesta inválida");
+          updates.replaceChildren();
+          for(const item of items.slice(0,3)){
+            const title=String(item.commit?.message||"Actualización").split("\n")[0].slice(0,180);
+            const card=document.createElement("div");card.className="adminWorkspaceCard";
+            const heading=document.createElement("strong");heading.textContent=title;
+            const date=document.createElement("p");date.textContent=new Date(item.commit?.committer?.date).toLocaleString("es-PR");
+            const btn=document.createElement("button");btn.type="button";btn.className="btn secondary";btn.textContent="Preparar comunicado";
+            btn.onclick=()=>{if(!isAdmin())return;subject.value="Actualización del Portal del Trader";body.value="Estimados estudiantes:\n\nHemos publicado una actualización del Portal del Trader relacionada con: "+title+".\n\nLes invitamos a acceder al portal para conocer los cambios.\n\nGracias por formar parte de Olon Society Academy.\nErick Delgado — NOLO";preview();};
+            card.append(heading,date,btn);updates.append(card);
+          }
+          lastScan=Date.now();
+        }catch(e){updates.textContent="No se pudieron consultar las actualizaciones: "+e.message;}finally{scanning=false;scan.disabled=false;}
+      }
+      if(scan){scan.addEventListener("click",scanUpdates);setInterval(()=>{if(isAdmin()&&updates?.getClientRects().length&&Date.now()-lastScan>300000)void scanUpdates();},30000);}
       const send=$("olfxCommSend");
       if(send)send.addEventListener("click",async()=>{
         if(!isAdmin())return;
@@ -302,6 +325,7 @@
       closeMenu();
       if(options.scroll!==false)shell.scrollIntoView({behavior:"auto",block:"start"});
       if(options.focus)$("olAdminWorkspaceTitle").focus({preventScroll:true});
+      if(id==="olfxCommunicationBlock")$("olfxCommScan")?.click();
       if(id==="olfxCommunicationBlock"&&$("olfxCommAudience")?.value==="individual")$("olfxCommAudience").dispatchEvent(new Event("change"));
       if(id==="olfxCommandCenterBlock")void window.olfxCommandCenter?.activate?.();
       if(id==="adminMt5AccountsBlock")void window.olonAdminMt5?.activate?.();
