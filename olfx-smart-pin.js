@@ -5,9 +5,10 @@
  "use strict";
  const TIMEOUT=300000;
  const expired=(last,now)=>!Number.isFinite(last)||last<=0||now<last||now-last>=TIMEOUT;
+ const manualOnly=role=>String(role||"").trim().toLowerCase()==="admin";
  const validPin=p=>typeof p==="string"&&/^\d{6}$/.test(p);
  const weakPin=p=>/^(\d)\1{5}$/.test(p)||["123456","654321","012345","987654","123123","121212","112233"].includes(p);
- if(typeof module==="object"&&module.exports)module.exports={TIMEOUT,expired,validPin,weakPin};
+ if(typeof module==="object"&&module.exports)module.exports={TIMEOUT,expired,validPin,weakPin,manualOnly};
  if(!root.document)return;
  const enabled=true;
  const doc=root.document;
@@ -15,11 +16,14 @@
  let owner=null,last=0,locked=false,dialog=null,flight=null,timer=null;
  const portal=()=>doc.getElementById("portal");
  const stampKey=()=>owner?"olfx_pin_activity_"+owner.id:null;
+ const manualKey=()=>owner?"olfx_pin_manual_lock_"+owner.id:null;
+ function manualPending(){try{return !!manualKey()&&sessionStorage.getItem(manualKey())==="1";}catch{return false;}}
+ function markManual(on){try{if(manualKey()){if(on)sessionStorage.setItem(manualKey(),"1");else sessionStorage.removeItem(manualKey());}}catch{}}
  function stamp(){if(!owner||locked||doc.hidden)return;last=Date.now();try{sessionStorage.setItem(stampKey(),String(last));}catch{}}
  function restoreStamp(){try{return Number(sessionStorage.getItem(stampKey()));}catch{return 0;}}
  function clearStamp(){try{if(stampKey())sessionStorage.removeItem(stampKey());}catch{}}
  function protect(){locked=true;clearStamp();const p=portal();if(p){p.inert=true;p.classList.add("olfxPinLocked");}}
- function release(){locked=false;const p=portal();if(p){p.inert=false;p.classList.remove("olfxPinLocked");}stamp();}
+ function release(){markManual(false);locked=false;const p=portal();if(p){p.inert=false;p.classList.remove("olfxPinLocked");}stamp();}
  async function rpc(action,pin){const {data,error}=await api().rpc("olfx_smart_pin",{p_action:action,p_pin:pin||null});if(error)throw error;return data;}
  function node(tag,text,parent){const el=doc.createElement(tag);if(text)el.textContent=text;if(parent)parent.append(el);return el;}
  function input(parent,label,type="password"){const l=node("label",label,parent),i=node("input","",l);i.type=type;i.required=true;i.autocomplete="off";if(type==="password"&&label!=="Contraseña de tu cuenta"){i.inputMode="numeric";i.maxLength=6;i.pattern="[0-9]{6}";}return i;}
@@ -34,7 +38,7 @@
    await root.olonPush?.beforeLogout();
    const {error}=await api().auth.signOut({scope:"local"});
    if(error)throw error;
-   clearStamp();
+   clearStamp();markManual(false);
    try{sessionStorage.removeItem("olon_verified_session");localStorage.removeItem("olon_current_user");}catch{}
    root.location.reload();
   }catch{root.alert("No se pudo cerrar la sesión. Comprueba tu conexión e inténtalo de nuevo.");}
@@ -155,16 +159,18 @@
  function lockNow(){
   if(!enabled||!owner)return false;
   if(locked||flight)return true;
+  if(owner.manual)markManual(true);
   clearStamp();last=0;void gate(true);return true;
  }
- function check(){if(!enabled||!owner||locked||doc.hidden)return;if(expired(last,Date.now()))void gate(true);}
- function activity(){if(!enabled||!owner||locked||doc.hidden)return;if(expired(last,Date.now())){void gate(true);return;}stamp();}
+ function check(){if(!enabled||!owner||owner.manual||locked||doc.hidden)return;if(expired(last,Date.now()))void gate(true);}
+ function activity(){if(!enabled||!owner||owner.manual||locked||doc.hidden)return;if(expired(last,Date.now())){void gate(true);return;}stamp();}
  function stop(){clearStamp();owner=null;last=0;clearInterval(timer);timer=null;close();locked=false;const p=portal();if(p){p.inert=false;p.classList.remove("olfxPinLocked");}}
- async function requireAccount(user){
+ async function requireAccount(user,verifiedProfile){
   if(!enabled)return true;
   if(!user?.id||!user?.email)return false;
   if(owner&&owner.id!==user.id)stop();
-  owner={id:user.id,email:user.email};
+  owner={id:user.id,email:user.email,manual:verifiedProfile?.id===user.id&&manualOnly(verifiedProfile.role)};
+  if(owner.manual){clearInterval(timer);timer=null;if(manualPending())return gate(true);release();return true;}
   last=restoreStamp();
   const ok=await gate(false);
   if(ok&&!timer)timer=setInterval(check,1000);
@@ -175,5 +181,5 @@
  root.addEventListener("pageshow",check);
  root.addEventListener("focus",check);
  for(const name of ["pointerdown","keydown","touchstart","scroll"])doc.addEventListener(name,activity,{capture:true,passive:true});
- root.olfxSmartPin={enabled,requireAccount,stop,lockNow,clearAccount(user){try{if(user?.id)sessionStorage.removeItem("olfx_pin_activity_"+user.id);}catch{}}};
+ root.olfxSmartPin={enabled,requireAccount,stop,lockNow,clearAccount(user){try{if(user?.id){sessionStorage.removeItem("olfx_pin_activity_"+user.id);sessionStorage.removeItem("olfx_pin_manual_lock_"+user.id);}}catch{}}};
 })(typeof window==="undefined"?globalThis:window);
