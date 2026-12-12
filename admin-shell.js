@@ -78,13 +78,32 @@
           }
           if(version!==requestVersion||!isAdmin()||currentUser.id!==uid)return;
           recipients=rows.filter(u=>u.email).sort((a,b)=>(a.full_name||a.email).localeCompare(b.full_name||b.email));recipientOwner=uid;renderRecipients();
-          $("olfxCommStatus").textContent=recipients.length+" estudiantes disponibles. Envío real pendiente de configuración.";
+          $("olfxCommStatus").textContent=recipients.length+" estudiantes disponibles.";
         }catch{if(version===requestVersion)$("olfxCommStatus").textContent="No se pudo cargar el directorio de estudiantes.";}
         finally{if(version===requestVersion)student.disabled=false;}
       }
       audience.addEventListener("change",()=>{individual.hidden=audience.value!=="individual";if(!individual.hidden)void loadRecipients();else{++requestVersion;recipients=[];recipientOwner=null;search.value="";renderRecipients();}});
       search.addEventListener("input",()=>{if(isAdmin()&&recipientOwner===currentUser.id)renderRecipients();});
       
+      const send=$("olfxCommSend");
+      if(send)send.addEventListener("click",async()=>{
+        if(!isAdmin())return;
+        const status=$("olfxCommStatus"), payload={audience:["all","active","expired","individual"][audience.selectedIndex],student:student.value,subject:subject.value,message:body.value};
+        send.disabled=true;
+        try{
+          const {data:{session}}=await supabaseClient.auth.getSession();
+          if(!session)throw Error("Inicia sesión nuevamente.");
+          const call=async(action,extra={})=>{
+            const res=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olfx-communication-ai",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({...payload,action,...extra})});
+            const result=await res.json();if(!res.ok)throw Error(result.error||"Error del servicio");return result;
+          };
+          const preview=await call("preview");
+          if(!confirm("¿Autorizar el envío de este comunicado a "+preview.count+" estudiantes?")){status.textContent="Envío cancelado.";return;}
+          status.textContent="Enviando comunicado…";
+          const result=await call("send",{confirm:true,digest:preview.digest});
+          status.textContent="Aceptados por Resend: "+result.sent+" · Fallidos: "+result.failed;
+        }catch(e){status.textContent=e.message||"No se pudo completar el envío.";}finally{send.disabled=false;}
+      });
       $("olfxCommTemplate").addEventListener("click",()=>{if(!isAdmin())return;subject.value="Nuevo dominio oficial del Portal del Trader";body.value="Estimado estudiante:\n\nNuestro Portal del Trader cuenta con un nuevo dominio oficial: https://portal.olonsocietyacademy.com\n\nGracias por formar parte de Olon Society Academy.\nErick Delgado — NOLO";preview();});
       $("olfxCommCopy").addEventListener("click",async()=>{if(!isAdmin())return;try{await navigator.clipboard.writeText("Asunto: "+subject.value+"\n\n"+body.value);$("olfxCommStatus").textContent="Borrador copiado. No se ha enviado ningún correo.";}catch{$("olfxCommStatus").textContent="No se pudo copiar el borrador.";}});preview();
     }
