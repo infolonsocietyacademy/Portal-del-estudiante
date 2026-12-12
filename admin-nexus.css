@@ -1,0 +1,382 @@
+/* OLFX Nexus. The first layer overrides only the legacy presentation rules
+   in the active admin workspace. Routes, visibility and data belong to the portal. */
+@layer olfxNexus {
+  #portal.admin-mode.admin-workspace-active,
+  body:has(#portal.admin-mode.admin-workspace-active:not(.hidden)) :is(#profileDialog,#appearanceDialog,#adminAccountDialog,.adminCredentialDialog,.olonLicenseCalendarDialog) {
+    --nx-bg:#030609; --nx-panel:#090f15; --nx-soft:#0d1923; --nx-ink:#f3f8ff;
+    --nx-muted:#a2b6c9; --nx-line:#203343; --nx-blue:#4cdaff; --nx-green:#47e8af;
+    --nx-font:Inter,"Segoe UI",sans-serif; --nx-mono:"JetBrains Mono",Consolas,monospace;
+    --nx-pad:clamp(14px,1.55vw,24px); --nx-gap:clamp(12px,1.2vw,18px);
+    --olfx-bg:var(--nx-bg)!important; --olfx-surface:var(--nx-panel)!important;
+    --olfx-soft:#0c2938!important; --olfx-line:var(--nx-line)!important;
+    --olfx-ink:var(--nx-ink)!important; --olfx-muted:var(--nx-muted)!important;
+    --olfx-blue:var(--nx-blue)!important; --olfx-on:#041521!important;
+    --agh-bg:var(--nx-bg)!important; --agh-subtle:var(--nx-soft)!important;
+    --agh-border:var(--nx-line)!important; --agh-hover:#102c3d!important;
+    --agh-link:var(--nx-blue)!important; --agh-text:var(--nx-ink)!important;
+    --agh-muted:var(--nx-muted)!important; --agh-font:var(--nx-font)!important;
+    --agh-primary:#086c8b!important; --agh-primary-hover:#087d9a!important;
+    --agh-green:var(--nx-green)!important; --agh-success-bg:#0b2a25!important;
+    --agh-danger:#ff879a!important; --agh-warning:#ffca74!important; --agh-warning-bg:#322715!important;
+    --line:var(--nx-line)!important; --panel:var(--nx-panel)!important; --panel2:var(--nx-soft)!important;
+    --bg:var(--nx-bg)!important; --text:var(--nx-ink)!important; --ink:var(--nx-ink)!important;
+    --muted:var(--nx-muted)!important; --trader-accent:var(--nx-blue)!important;
+    --trader-accent-ink:var(--nx-blue)!important; --trader-soft:#0d2b3b!important;
+    --trader-accent-on:#031621!important; --trader-font:var(--nx-font)!important;
+    background:var(--nx-bg)!important; color:var(--nx-ink)!important; color-scheme:dark!important;
+  }
+  body:has(#portal.admin-mode.admin-workspace-active:not(.hidden)) {background:#030609!important}
+  #portal.admin-mode.admin-workspace-active {
+    & :is(.portalTopbar,.olAdminRepositoryHeader,.olAdminSidebar,.olAdminMobileBar) {
+      background:var(--nx-panel)!important; border-color:var(--nx-line)!important;
+    }
+    & .portalTopbar {min-height:62px!important}
+    & .olAdminShell {gap:0!important; background:var(--nx-bg)!important}
+    & .olAdminRepositoryHeader {
+      padding:15px var(--nx-pad) 0!important; border-bottom:1px solid var(--nx-line)!important;
+      background:radial-gradient(ellipse at 6% 0%,#0b3245,transparent 54%),var(--nx-panel)!important;
+    }
+    & .olAdminRepositoryIdentity {gap:10px!important; font-size:16px!important; letter-spacing:-.025em!important}
+    & .olAdminRepositoryIdentity strong {color:var(--nx-ink)!important}
+    & .olAdminRepositoryOwner {color:var(--nx-blue)!important; font-weight:700!important}
+    & .olAdminRepositoryMark {
+      background:#0b3548 url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22m10.586%205.414-5.172%205.172%22/%3E%3Cpath%20d=%22m18.586%2013.414-5.172%205.172%22/%3E%3Cpath%20d=%22M6%2012h12%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2220%22%20r=%222%22/%3E%3Ccircle%20cx=%2212%22%20cy=%224%22%20r=%222%22/%3E%3Ccircle%20cx=%2220%22%20cy=%2212%22%20r=%222%22/%3E%3Ccircle%20cx=%224%22%20cy=%2212%22%20r=%222%22/%3E%3C/svg%3E") center / 21px no-repeat!important;
+      background-blend-mode:screen; width:36px!important; height:36px!important;
+      border:1px solid #205568!important; border-radius:11px!important; font-size:0!important;
+    }
+    & .olAdminRepositoryIdentity::after {
+      content:"OLFX NEXUS"; color:var(--nx-blue); font:600 11px var(--nx-mono); letter-spacing:.16em;
+      margin-left:auto; padding-left:10px;
+    }
+    & .olAdminRepositoryTabs {margin:12px -5px 0!important; gap:5px!important; scrollbar-color:#1e4356 transparent}
+    & .olAdminRepositoryTab {color:var(--nx-muted)!important; font-size:13px!important}
+    & .olAdminRepositoryTab.active, & .olAdminRepositoryTab.active svg {color:var(--nx-blue)!important}
+    & .olAdminRepositoryTab.active::after {background:var(--nx-blue)!important; box-shadow:0 -3px 16px #4cdaff75}
+    & .olAdminSidebar {scrollbar-color:#254151 transparent; padding:18px 14px!important}
+    & .olAdminFinder {
+      min-height:42px!important; padding:0 10px!important; border:1px solid var(--nx-line)!important;
+      border-radius:11px!important; background:var(--nx-bg)!important;
+    }
+    & .olAdminFinder input {padding:0!important; background:transparent!important; border:0!important; min-height:32px!important}
+    & .olAdminFinder:focus-within {border-color:var(--nx-blue)!important}
+    & .olAdminNavGroup, & .olAdminBreadcrumb, & .olAdminPageHost :is(.adminSectionEyebrow,.billingEyebrow,.rebateEyebrow,.olonLicenseHeroKicker,.metaapi-kicker) {
+      color:var(--nx-blue)!important; font:600 .67rem/1.55 var(--nx-mono)!important;
+      text-transform:uppercase!important; letter-spacing:.1em!important;
+    }
+    & .olAdminNavItem {min-height:42px!important; border-radius:10px!important; font-size:.83rem!important; padding:10px!important}
+    & .olAdminNavIcon {color:#87a5ba!important}
+    & .olAdminNavItem:hover {background:var(--nx-soft)!important; color:var(--nx-ink)!important}
+    & .olAdminNavItem.active {
+      background:linear-gradient(92deg,#0e3749,#0a1f2b)!important;
+      box-shadow:inset 3px 0 var(--nx-blue),inset 0 0 0 1px #15485e!important;
+    }
+    & .olAdminNavItem.active :is(.olAdminNavIcon,.olAdminNavName,.olAdminNavCounter) {color:var(--nx-blue)!important}
+    & .olAdminMain {background:var(--nx-bg)!important; min-width:0!important}
+    & .olAdminWorkspaceTopbar {padding:22px 0 18px!important; border-bottom:0!important}
+    & .olAdminWorkspaceHeading h2 {
+      color:var(--nx-ink)!important; font:750 clamp(1.5rem,2.5vw,2.2rem)/1.18 var(--nx-font)!important;
+      letter-spacing:-.045em!important; margin:8px 0 6px!important; overflow-wrap:anywhere;
+    }
+    & .olAdminWorkspaceHeading p {font-size:.86rem!important; color:var(--nx-muted)!important}
+    & :is(.olAdminView,.olAdminPageHost,.adminWorkspacePanels) {gap:var(--nx-gap)!important; background:transparent!important}
+    & .olAdminView {grid-template-columns:minmax(0,1fr)!important}
+    & .olAdminPageHost :is(.adminWorkspaceCard,.adminWorkspaceHero,.academyCard,.academyHero,.metaapi-panel,.ch-card,.indicatorAccessCard,#adminMt5AccountsBlock,#adminChat>.card) {
+      background:var(--nx-panel)!important; border:1px solid var(--nx-line)!important;
+      border-radius:16px!important; padding:var(--nx-pad)!important; box-shadow:0 8px 26px #0002!important;
+      min-width:0!important; color:var(--nx-ink)!important;
+    }
+    & :is(.adminWorkspaceHero,.academyHero,#olonOwnAdminPage .metaapi-head) {
+      background:linear-gradient(110deg,#0b2231 0%,#0a151f 56%,#07121a 100%)!important;
+      border:1px solid #1d4156!important; border-radius:16px!important; padding:var(--nx-pad)!important;
+    }
+    & .adminWorkspaceActivity {font:500 .73rem/1.6 var(--nx-mono)!important; flex-wrap:wrap}
+    & :is(.adminWorkspaceMetrics,.billingMetrics,.rebateMetrics,.olonLicenseStats,.olfxAccountMetrics,.amtMetrics) {
+      gap:12px!important; border:0!important; margin-block:14px!important; background:transparent!important;
+    }
+    & .adminWorkspaceMetrics {margin-block:0!important}
+    & :is(.adminMetric,.billingMetric,.rebateMetric,.olonLicenseStats>div,.olfxAccountMetric,.amtMetrics>div) {
+      background:linear-gradient(130deg,#0d1b27,#090f15)!important; border:1px solid var(--nx-line)!important;
+      border-radius:14px!important; padding:16px!important; min-width:0!important; overflow-wrap:anywhere;
+    }
+    & :is(.adminMetric,.billingMetric,.rebateMetric,.olfxAccountMetric) b {
+      font:700 clamp(1.3rem,2.2vw,1.85rem)/1.2 var(--nx-font)!important;
+      letter-spacing:-.04em!important; color:var(--nx-ink)!important; font-variant-numeric:tabular-nums!important;
+    }
+    & :is(.adminMetricBtn,.adminMetric[role=button]):hover {border-color:var(--nx-blue)!important}
+    & .olAdminPageHost :is(h3,h4) {font-family:var(--nx-font)!important; font-size:1.08rem!important; color:var(--nx-ink)!important}
+    & .olAdminPageHost p {font-size:.84rem!important; line-height:1.6!important}
+    & .olAdminPageHost :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea) {
+      border:1px solid #294153!important; background-color:#060d13!important; color:var(--nx-ink)!important;
+      border-radius:9px!important; font-size:.84rem!important; min-height:40px!important;
+    }
+    & .olAdminPageHost :is(input,textarea)::placeholder {color:#8da2b3!important}
+    & :is(input,select,textarea,button,summary,a):focus-visible {outline:2px solid var(--nx-blue)!important; outline-offset:3px!important}
+    & .olAdminPageHost :is(.adminBtn,.btn,.billingButton,.rebateButton,.adminSmallButton,.ch-btn,.oc-actions button,.metaapi-primary) {
+      border-radius:9px!important; font-size:.8rem!important; min-height:39px!important; font-weight:650!important;
+    }
+    & .olAdminPageHost :is(.adminBtnOutline,.btn.secondary,.oc-actions #ocPause) {
+      border:1px solid #294153!important; background:var(--nx-soft)!important; color:var(--nx-ink)!important;
+    }
+    & .olAdminPageHost :is(.adminBtnGold,.billingButton.primary,.rebateButton.primary,.metaapi-primary,.olonLicenseGenerateBtn,.olfxAccountPrimary,#ocRefresh) {
+      background:var(--nx-blue)!important; color:#021722!important; border:1px solid transparent!important;
+    }
+    & .olAdminPageHost :is(.adminBtnGold,.billingButton.primary,.rebateButton.primary,.metaapi-primary,.olonLicenseGenerateBtn,.olfxAccountPrimary,#ocRefresh) :is(span,svg) {color:inherit!important}
+    & .olAdminPageHost :is(button,a):not(:disabled):hover {border-color:#3289ad!important}
+    & .olAdminPageHost :is(.adminBtnGold,.billingButton.primary,.rebateButton.primary,.metaapi-primary,#ocRefresh):hover:not(:disabled) {background:#89eaff!important}
+    & .olAdminPageHost :is(.adminDeleteStudent,.rebateDeleteAction,.billingArchive,.olonLicenseDelete,.academyClassDelete,.deleteConversationBtn) {color:var(--agh-danger)!important; background:#31171e!important}
+    & .olAdminPageHost :is(table,th,td) {border-color:var(--nx-line)!important}
+    & .olAdminPageHost :is(th,.billingTableLabels,.olonLicenseTableHead,.rebatePeriodHeader) {
+      background:var(--nx-soft)!important; color:#b3ccdc!important; font:600 .7rem/1.45 var(--nx-mono)!important;
+    }
+    & .olAdminPageHost :is(td,.adminStudent b,.billingInvoiceRow strong,.rebateClient strong,.olonLicenseRow strong) {font-size:.8rem!important}
+    & .olAdminPageHost :is(.adminStudent small,.billingInvoiceRow small,.rebateClient small,.olonLicenseRow small,.metaapi-muted) {font-size:.75rem!important}
+    & .olAdminPageHost :is(.adminChatBox,.adminChatList,.chatMessages,.adminRequestNotice,.rebateUploadHint,.adminDirectoryFooter,.olonLicenseFooterNote) {
+      border-color:var(--nx-line)!important; border-radius:11px!important; background:var(--nx-soft)!important;
+    }
+    & #olfxChallengeAdminPage {--ch-ink:var(--nx-ink)!important; --ch-muted:var(--nx-muted)!important; --ch-surface:var(--nx-panel)!important; --ch-gold:var(--nx-blue)!important; --ch-emerald:var(--nx-green)!important}
+    & #academyAdminClassesPage>.card+.card, & #olonOwnAdminPage .metaapi-panel+.metaapi-panel {margin-top:var(--nx-gap)!important}
+    /* The email preview keeps the exact light background of the sent message. */
+    & #olfxCommPreviewSubject {font:700 24px/1.3 Arial,sans-serif!important; color:#101828!important; margin:12px 0 20px!important}
+    & #olfxCommPreviewBody {font:400 15px/1.7 Arial,sans-serif!important; color:#334155!important}
+    & .adminMarketSwitch[aria-checked=true] .adminMarketSwitchTrack {background:#07859a!important}
+  }
+
+  /* The data renderer retains ownership of #ocFlow and its six interactive buttons. */
+  #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock {
+    --oc-panel:var(--nx-panel); --oc-line:var(--nx-line); --oc-blue:var(--nx-blue);
+    --oc-muted:var(--nx-muted); --oc-ink:var(--nx-ink); --oc-green:var(--nx-green);
+    container: nxMonitor / inline-size; background:transparent!important; padding:0!important;
+    grid-template-columns:minmax(0,1fr); gap:var(--nx-gap)!important; min-width:0;
+    & .oc-head {
+      border-radius:16px!important; border:1px solid #1d4156!important;
+      background:radial-gradient(ellipse at 0% 0%,#0d2c3e,transparent 70%),#09121b!important;
+      padding:var(--nx-pad)!important; align-items:center;
+    }
+    & .oc-head h3 {font-size:clamp(1.45rem,2.2vw,2rem)!important; margin:4px 0!important; letter-spacing:-.045em!important}
+    & :is(.oc-head,.oc-panel) header small, & .oc-head small {font:600 .66rem/1.4 var(--nx-mono)!important; color:var(--nx-blue)!important}
+    & .oc-status {font:500 .74rem/1.5 var(--nx-mono)!important; border:0; padding:0; gap:10px 16px}
+    & .oc-panel, & .oc-kpi {background:var(--nx-panel)!important; border:1px solid var(--nx-line)!important; border-radius:16px!important; box-shadow:none!important}
+    & .oc-panel:not(#ocMatrix) {padding:var(--nx-pad)!important}
+    & .oc-panel h4 {font-size:1.13rem!important; line-height:1.3!important; margin:5px 0!important}
+    & p {font-size:.78rem!important; line-height:1.5!important; color:var(--nx-muted)!important}
+    & .nx-monitor {display:grid; grid-template-columns:minmax(0,1fr); gap:var(--nx-gap); align-items:stretch}
+    & #ocFlowPanel {min-width:0; container:nxFlow / inline-size; background:radial-gradient(ellipse at 50% 50%,#092438,transparent 68%),var(--nx-panel)!important}
+    & #ocFlowPanel header {gap:10px; flex-wrap:wrap}
+    & .oc-filter {margin-top:12px; font-size:12px!important}
+    & #ocTrace {flex:1 1 170px; min-width:0!important; width:auto!important; max-width:100%!important}
+    & .nx-map {isolation:isolate; position:relative; min-width:0; margin:16px 0}
+    & .nx-traces, & .nx-core {position:absolute; pointer-events:none; display:block; z-index:0}
+    & .nx-traces {inset:0; width:100%!important; height:180px!important; opacity:.88}
+    & .nx-core {width:155px!important; height:auto!important; top:90px; left:50%; transform:translate(-50%,-50%); filter:drop-shadow(0 0 20px #05baff5e)}
+    & .nx-light {filter:drop-shadow(0 0 3px #07eeff)}
+    & .nx-packet {opacity:0; stroke-dasharray:16 292; filter:drop-shadow(0 0 3px #67faff)}
+    & #ocFlow {
+      display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; grid-auto-rows:1fr;
+      align-items:stretch!important; justify-items:stretch!important; gap:10px!important;
+      position:relative; min-width:0; padding:190px 0 0!important; margin:0!important;
+      background:transparent!important; border:0!important; border-radius:0!important;
+    }
+    & #ocFlow .oc-wire {display:none!important}
+    & #ocFlow .oc-node {
+      --nx-state:#a0b4c6; display:grid!important; position:relative; width:100%!important;
+      min-height:108px!important; min-width:0!important; padding:12px!important;
+      grid-template-columns:minmax(0,1fr)!important; grid-template-rows:auto auto auto auto!important;
+      gap:4px!important; justify-items:start!important; align-items:center!important; align-content:center;
+      background:linear-gradient(115deg,#102332,#09141e)!important;
+      border:1px solid #244257!important; border-radius:13px!important; text-align:left!important;
+      color:var(--nx-ink)!important; cursor:pointer; box-shadow:0 6px 14px #0002!important;
+    }
+    & #ocFlow .oc-node[data-state=ok] {--nx-state:var(--nx-green)}
+    & #ocFlow .oc-node[data-state=live] {--nx-state:var(--nx-blue)}
+    & #ocFlow .oc-node[data-state=warn] {--nx-state:var(--oc-warn); border-color:#926424!important}
+    & #ocFlow .oc-node[data-state=error] {--nx-state:var(--oc-red); border-color:#b34459!important}
+    & #ocFlow .oc-node:is(:hover,[aria-pressed=true]) {outline:1px solid var(--nx-state)!important; outline-offset:1px; box-shadow:0 0 18px #00cbff1c!important}
+    & #ocFlow .oc-node:focus-visible {outline:3px solid white!important; outline-offset:2px!important}
+    & #ocFlow .oc-node::after {
+      content:""!important; position:absolute; inset:13px 12px auto auto!important;
+      display:block!important; width:7px; height:7px; background:var(--nx-state)!important;
+      border-radius:50%; box-shadow:0 0 9px color-mix(in srgb,var(--nx-state) 55%,transparent);
+    }
+    & #ocFlow .oc-node-index {inset:9px 26px auto auto!important; font:500 10px var(--nx-mono)!important; color:var(--nx-muted)!important}
+    & #ocFlow .oc-node :is(i,b,em,.oc-node-value) {grid-column:auto!important; grid-row:auto!important; margin:0!important; min-width:0; overflow-wrap:anywhere; max-width:100%!important; text-align:left!important}
+    & #ocFlow .oc-node i {width:31px!important; height:31px!important; font-size:0!important; background:#0a3347!important; border:none; border-radius:9px; animation:none!important}
+    & #ocFlow .oc-node i::before {content:""; display:block; width:20px; height:20px; background:var(--nx-blue); -webkit-mask:var(--nx-icon) center/contain no-repeat; mask:var(--nx-icon) center/contain no-repeat}
+    & #ocFlow [data-node="0"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M9%205v4%22/%3E%3Crect%20width=%224%22%20height=%226%22%20x=%227%22%20y=%229%22%20rx=%221%22/%3E%3Cpath%20d=%22M9%2015v2%22/%3E%3Cpath%20d=%22M17%203v2%22/%3E%3Crect%20width=%224%22%20height=%228%22%20x=%2215%22%20y=%225%22%20rx=%221%22/%3E%3Cpath%20d=%22M17%2013v3%22/%3E%3Cpath%20d=%22M3%203v16a2%202%200%200%200%202%202h16%22/%3E%3C/svg%3E")}
+    & #ocFlow [data-node="1"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M16.247%207.761a6%206%200%200%201%200%208.478%22/%3E%3Cpath%20d=%22M19.075%204.933a10%2010%200%200%201%200%2014.134%22/%3E%3Cpath%20d=%22M4.925%2019.067a10%2010%200%200%201%200-14.134%22/%3E%3Cpath%20d=%22M7.753%2016.239a6%206%200%200%201%200-8.478%22/%3E%3Ccircle%20cx=%2212%22%20cy=%2212%22%20r=%222%22/%3E%3C/svg%3E")}
+    & #ocFlow [data-node="2"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20width=%2220%22%20height=%228%22%20x=%222%22%20y=%222%22%20rx=%222%22%20ry=%222%22/%3E%3Crect%20width=%2220%22%20height=%228%22%20x=%222%22%20y=%2214%22%20rx=%222%22%20ry=%222%22/%3E%3Cline%20x1=%226%22%20x2=%226.01%22%20y1=%226%22%20y2=%226%22/%3E%3Cline%20x1=%226%22%20x2=%226.01%22%20y1=%2218%22%20y2=%2218%22/%3E%3C/svg%3E")}
+    & #ocFlow [data-node="3"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cellipse%20cx=%2212%22%20cy=%225%22%20rx=%229%22%20ry=%223%22/%3E%3Cpath%20d=%22M3%205V19A9%203%200%200%200%2021%2019V5%22/%3E%3Cpath%20d=%22M3%2012A9%203%200%200%200%2021%2012%22/%3E%3C/svg%3E")}
+    & #ocFlow [data-node="4"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M12%2020v2%22/%3E%3Cpath%20d=%22M12%202v2%22/%3E%3Cpath%20d=%22M17%2020v2%22/%3E%3Cpath%20d=%22M17%202v2%22/%3E%3Cpath%20d=%22M2%2012h2%22/%3E%3Cpath%20d=%22M2%2017h2%22/%3E%3Cpath%20d=%22M2%207h2%22/%3E%3Cpath%20d=%22M20%2012h2%22/%3E%3Cpath%20d=%22M20%2017h2%22/%3E%3Cpath%20d=%22M20%207h2%22/%3E%3Cpath%20d=%22M7%2020v2%22/%3E%3Cpath%20d=%22M7%202v2%22/%3E%3Crect%20x=%224%22%20y=%224%22%20width=%2216%22%20height=%2216%22%20rx=%222%22/%3E%3Crect%20x=%228%22%20y=%228%22%20width=%228%22%20height=%228%22%20rx=%221%22/%3E%3C/svg%3E")}
+    & #ocFlow [data-node="5"] {--nx-icon:url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2024%2024%22%20fill=%22none%22%20stroke=%22%234cdaff%22%20stroke-width=%221.8%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Crect%20width=%2218%22%20height=%2218%22%20x=%223%22%20y=%223%22%20rx=%222%22/%3E%3Cpath%20d=%22M3%209h18%22/%3E%3Cpath%20d=%22M9%2021V9%22/%3E%3C/svg%3E")}
+    & #ocFlow .oc-node b {font:700 .82rem/1.25 var(--nx-font)!important; color:var(--nx-ink)!important}
+    & #ocFlow .oc-node em {font:600 .69rem/1.3 var(--nx-font)!important; color:var(--nx-state)!important}
+    & #ocFlow .oc-node .oc-node-value {font:400 .67rem/1.45 var(--nx-mono)!important; color:var(--nx-muted)!important}
+    & .oc-legend {gap:8px 14px; line-height:1.5}
+    & .oc-diagnostic {border:1px solid var(--nx-line); border-left:3px solid var(--nx-blue); background:#060e16; padding:12px 14px; line-height:1.55}
+    & .oc-diagnostic::first-line {color:var(--nx-ink); font-weight:700}
+    & #ocMatrix {min-width:0; padding:0!important}
+    & #ocMatrix header {gap:8px; border-color:var(--nx-line); padding:16px}
+    & .oc-matrix-grid {grid-template-columns:minmax(0,1fr)!important}
+    & .oc-matrix-metrics {display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px}
+    & .oc-matrix-metrics>div:nth-child(2) {grid-row:1; grid-column:1/-1}
+    & .oc-matrix-metrics b {font:700 1.15rem/1.25 var(--nx-mono)!important; overflow-wrap:anywhere}
+    & #ocRtt {font:750 clamp(2rem,3vw,3rem)/1.18 var(--nx-font)!important; letter-spacing:-.045em!important; color:var(--nx-ink)!important}
+    & .oc-wave-svg {height:96px!important; margin:8px 0!important}
+    & .oc-wave-foot {font:500 .64rem/1.5 var(--nx-mono)!important; color:var(--nx-muted)!important}
+    & .oc-console {border-left:none!important; border-top:1px solid var(--nx-line)!important; background:#050c13!important; padding:14px!important}
+    & .oc-console-logs {height:170px!important; scrollbar-color:#20445a transparent}
+    & .oc-console-row {grid-template-columns:62px 32px minmax(0,1fr); font:400 10.5px/1.6 var(--nx-mono)!important}
+    & .oc-console-row :is(time,span,b) {font:inherit!important}
+    & .oc-matrix-note {font-size:.69rem!important; padding:6px 14px 10px}
+    & .oc-health div {flex-wrap:wrap; gap:6px 12px!important; font-size:.78rem!important}
+    & .oc-health dd {overflow-wrap:anywhere; max-width:100%; margin-left:auto!important; font-family:var(--nx-mono)!important; text-align:right}
+    & .oc-kpis, & .oc-grid {gap:var(--nx-gap)}
+    & .oc-kpi {background:linear-gradient(135deg,#0e202c,#090f15)!important}
+    & .oc-kpi b {font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+    & .oc-table-wrap {border:1px solid var(--nx-line)!important; border-radius:12px!important}
+    & .oc-table-wrap :is(th,td) {white-space:nowrap; font-family:var(--nx-mono)!important}
+    & .oc-table-wrap :is(th,td):first-child {white-space:normal; background:var(--nx-soft)!important}
+    & .oc-table-wrap tbody tr:hover {background:#0e2230!important}
+  }
+
+  /* Account for the width left by the administrator's sidebar, including on tablets. */
+  @container nxMonitor (min-width: 970px) {
+    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock .nx-monitor {
+      grid-template-columns:minmax(0,1.85fr) minmax(335px,1fr);
+    }
+  }
+  @container nxMonitor (min-width: 700px) and (max-width: 969.99px) {
+    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock .oc-matrix-grid {grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)!important}
+    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock .oc-console-logs {height:225px!important}
+  }
+  @container nxFlow (min-width: 566px) {
+    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock {
+      & .nx-traces {height:100%!important; mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+      & .nx-core {width:30%!important; max-width:252px; top:50%}
+      & .nx-pin {display:none}
+      & #ocFlow {
+        padding:8px 0!important; grid-template-columns:32% 1fr 32%!important; grid-template-rows:repeat(3,minmax(101px,1fr))!important;
+        row-gap:16px!important; column-gap:0!important; grid-auto-flow:column;
+      }
+      & #ocFlow .oc-node {min-height:96px!important; grid-template-columns:32px minmax(0,1fr)!important; grid-template-rows:auto auto auto!important; column-gap:9px!important; padding:11px 10px!important}
+      & #ocFlow [data-node="0"], & #ocFlow [data-node="1"], & #ocFlow [data-node="2"] {grid-column:1}
+      & #ocFlow [data-node="3"], & #ocFlow [data-node="4"], & #ocFlow [data-node="5"] {grid-column:3}
+      & #ocFlow [data-node="0"], & #ocFlow [data-node="3"] {grid-row:1}
+      & #ocFlow [data-node="1"], & #ocFlow [data-node="4"] {grid-row:2}
+      & #ocFlow [data-node="2"], & #ocFlow [data-node="5"] {grid-row:3}
+      & #ocFlow .oc-node i {grid-column:1!important; grid-row:1/4!important}
+      & #ocFlow .oc-node :is(b,em,.oc-node-value) {grid-column:2!important}
+      & #ocFlow .oc-node b {padding-right:8px; letter-spacing:-.025em!important}
+      & #ocFlow .oc-node-index {inset:6px auto auto 12px!important; font-size:9px!important}
+      & #ocFlow .oc-node::after {inset:10px 8px auto auto!important}
+    }
+  }
+  @container nxFlow (min-width: 800px) {
+    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock {
+      & #ocFlow {grid-template-columns:29% 1fr 29%!important}
+      & #ocFlow .oc-node {grid-template-columns:38px minmax(0,1fr)!important; padding:14px 16px!important}
+      & #ocFlow .oc-node i {width:38px!important; height:38px!important}
+      & #ocFlow .oc-node b {font-size:.9rem!important}
+    }
+  }
+  @container nxFlow (max-width: 315px) {
+    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock #ocFlow .oc-node {padding:9px!important}
+    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock #ocFlow .oc-node b {font-size:.74rem!important}
+  }
+  @container nxMonitor (max-width: 500px) {
+    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock {
+      & .oc-actions {width:100%}
+      & .oc-actions button {flex:1 1 auto; min-height:44px!important}
+      & .oc-console-row {grid-template-columns:65px minmax(0,1fr)!important; gap:2px 8px!important}
+      & .oc-console-row span:last-child {grid-column:1/-1}
+      & .oc-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+      & .oc-kpi {padding:12px!important}
+    }
+  }
+
+  @container nxFlow (max-width: 565.99px) {
+    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock #ocFlow {
+      grid-template-rows:repeat(3,minmax(0,1fr))!important;
+      grid-auto-flow:column!important;
+    }
+  }
+
+  /* A trace lights up only for the corresponding existing live state. */
+  @media (prefers-reduced-motion:no-preference) {
+    #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock[data-matrix-run=live] {
+      & .nx-map:has([data-node="0"][data-state=live]) .nx-path-0 .nx-packet,
+      & .nx-map:has([data-node="1"][data-state=live]) .nx-path-1 .nx-packet,
+      & .nx-map:has([data-node="2"][data-state=live]) .nx-path-2 .nx-packet,
+      & .nx-map:has([data-node="3"][data-state=live]) .nx-path-3 .nx-packet,
+      & .nx-map:has([data-node="4"][data-state=live]) .nx-path-4 .nx-packet,
+      & .nx-map:has([data-node="5"][data-state=live]) .nx-path-5 .nx-packet {
+        opacity:1; animation:nxSignal 2.4s linear infinite;
+      }
+    }
+  }
+  @keyframes nxSignal {to {stroke-dashoffset:-308}}
+  @media (max-width:980px) {
+    #portal.admin-mode.admin-workspace-active {
+      & .olAdminMobileBar {border-bottom:1px solid var(--nx-line)!important; font-size:.8rem!important}
+      & .olAdminWorkspaceTopbar {padding:17px 0!important}
+      & .olAdminSidebar {background:#080f16!important}
+      & .olAdminPageHost :is(input:not([type=radio],[type=checkbox]),select,textarea), & .olAdminFinder input {font-size:16px!important}
+      & .olAdminNavItem {min-height:44px!important}
+    }
+  }
+  @media (max-width:600px) {
+    #portal.admin-mode.admin-workspace-active {
+      & .olAdminRepositoryIdentity {gap:7px!important; font-size:14px!important}
+      & .olAdminRepositoryIdentity::after {content:"NEXUS"; font-size:10px; padding:0}
+      & .olAdminRepositoryMark {width:29px!important; height:29px!important; background-size:18px!important}
+      & .olAdminRepositoryTab {padding-inline:10px!important; min-height:44px!important}
+      & .olAdminWorkspaceHeading h2 {font-size:1.48rem!important}
+      & :is(.adminMetric,.billingMetric,.rebateMetric,.olonLicenseStats>div,.olfxAccountMetric,.amtMetrics>div) {padding:12px!important}
+      & :is(.adminWorkspaceMetrics,.billingMetrics,.rebateMetrics,.olonLicenseStats,.olfxAccountMetrics,.amtMetrics) {gap:8px!important}
+    }
+  }
+}
+/*
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+---
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
