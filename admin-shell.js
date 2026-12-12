@@ -96,12 +96,14 @@
           const items=await res.json();if(!Array.isArray(items))throw Error("Respuesta inválida");
           updates.replaceChildren();
           for(const item of items.slice(0,3)){
-            const title=String(item.commit?.message||"Actualización").split("\n")[0].slice(0,180);
+            const raw=String(item.commit?.message||"").split("\n")[0].slice(0,180);
+            const rules=[[/communication|campaign|email|recipient|resend|comunicaci|correo/i,"Mejoras en el centro de comunicaciones"],[/pin|security|auth|seguridad|login/i,"Mejoras de seguridad y acceso al portal"],[/connect|latency|sync|command center|virginia|latencia/i,"Mejoras en la conexión y sincronización del portal"],[/calendar|calendario/i,"Actualización del calendario"],[/ranking|top trader|winrate|performance/i,"Actualización de estadísticas de trading"],[/billing|payment|invoice|factur/i,"Mejoras en facturación y pagos"],[/student|estudiante|membership/i,"Mejoras en la gestión de estudiantes"],[/domain|dominio/i,"Actualización del dominio del portal"],[/design|layout|style|ui|diseño/i,"Mejoras en el diseño del portal"]];
+            const title=rules.find(([pattern])=>pattern.test(raw))?.[1]||"Actualización técnica del Portal del Trader";
             const card=document.createElement("div");card.className="adminWorkspaceCard";
             const heading=document.createElement("strong");heading.textContent=title;
             const date=document.createElement("p");date.textContent=new Date(item.commit?.committer?.date).toLocaleString("es-PR");
             const btn=document.createElement("button");btn.type="button";btn.className="btn secondary";btn.textContent="Preparar comunicado";
-            btn.onclick=()=>{if(!isAdmin())return;subject.value="Actualización del Portal del Trader";body.value="Estimados estudiantes:\n\nHemos publicado una actualización del Portal del Trader relacionada con: "+title+".\n\nLes invitamos a acceder al portal para conocer los cambios.\n\nGracias por formar parte de Olon Society Academy.\nErick Delgado — NOLO";preview();};
+            btn.onclick=()=>{if(!isAdmin())return;subject.value="Actualización del Portal del Trader";body.value="Estimados estudiantes:\n\nHemos publicado una actualización del Portal del Trader correspondiente a la siguiente categoría: "+title+".\n\nLes invitamos a acceder al portal para conocer los cambios.\n\nGracias por formar parte de Olon Society Academy.\nErick Delgado — NOLO";preview();};
             card.append(heading,date,btn);updates.append(card);
           }
           lastScan=Date.now();
