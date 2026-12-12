@@ -13,7 +13,8 @@ const time=x=>Number.isFinite(Date.parse(x))?Date.parse(x):0;
 const sum=(rows,k)=>{const vals=rows.map(a=>num(a[k])).filter(x=>x!==null);return vals.length?vals.reduce((a,b)=>a+b,0):null};
 const unique=rows=>{const m=new Map();for(const a of rows){const k=a.vault_id||a.id;if(!m.has(k))m.set(k,a)}return [...m.values()]};
 const totals=(rows,k)=>{const m=new Map();for(const a of rows){const v=num(a[k]);if(v===null||!a.currency)continue;m.set(a.currency,(m.get(a.currency)||0)+v)}return [...m].map(([c,v])=>money(v,c)).join(" · ")||"—"};
-let snapshot=null,previous=null,accountOwner=null,pending=false,paused=false,activeNode=0,selectedAccount="",events=[],history=[],lastRtt=null,failed=false,changedAccounts=new Set(),heartbeatChanged=false,controller=null;
+let snapshot=null,previous=null,accountOwner=null,pending=false,activeNode=0,selectedAccount="",events=[],history=[],lastRtt=null,failed=false,changedAccounts=new Set(),heartbeatChanged=false,controller=null;
+const paused=false; // Automatic monitor. Transport guards remain unchanged.
 let samples=[],pollCount=0,matrixLogs=[],nextAt=0,lastKpiValues=new Map(),busValue="";
 let apiRevision=null,apiKeys=null,confirmedAccounts=null,lastFullAt=0,lastFullRtt=null,lastFastRtt=null,lastDeltaRtt=null,lastApiMode="Sin consulta",fastHits=0,fullHits=0,deltaHits=0,lastApiBytes=null;
 let modeSamples={full:[],light:[],delta:[]},modeDbSamples={full:[],light:[],delta:[]};
@@ -25,7 +26,7 @@ const PRIVATE_TOPIC="olfx-command-admin-v2",COMPARE_MS=30000,STALL_MS=35000;
 const TRANSPORT_STALL_MS=75000; // The AXI busy poll interval is 30s; idle source silence is not proof of socket failure.
 let networkOffline=navigator.onLine===false,networkEpoch=0,recoveryCount=0,recoveryAt=0,recoveryMs=null,lastReceiveAt=0,duplicateEvents=0,coalescedRequests=0,dbSamples=[],seenEvents=new Map(),watchdogReason="Inicializando";
 function resetClock(){clockOffset=clockUncertainty=null;}
-function networkChange(reason,offline){if(networkOffline===offline&&offline)return;networkOffline=offline;networkEpoch++;resetClock();stopLive();controller?.abort();reconnectAt=0;pgRetryAt=0;transport="broadcast";reconnectDelay=1000;lastReceiveAt=0;recoveryAt=offline?0:Date.now();watchdogReason=reason;if(offline){nextAt=0;if(snapshot&&visible()){state($("ocConnection"),"warn").textContent="● Sin conexión · datos anteriores";$("ocUpdated").textContent="Sin conexión · "+date(snapshot.server_at);paint();}}else{recoveryCount++;dirty=true;nextAt=Date.now();if(visible()&&!paused){startLive();if(!pending)void refresh();}}}
+function networkChange(reason,offline){if(networkOffline===offline&&offline)return;networkOffline=offline;networkEpoch++;resetClock();stopLive();if(visible())flow();controller?.abort();reconnectAt=0;pgRetryAt=0;transport="broadcast";reconnectDelay=1000;lastReceiveAt=0;recoveryAt=offline?0:Date.now();watchdogReason=reason;if(offline){nextAt=0;if(snapshot&&visible()){state($("ocConnection"),"warn").textContent="● Sin conexión · datos anteriores";$("ocUpdated").textContent="Sin conexión · "+date(snapshot.server_at);paint();}}else{recoveryCount++;dirty=true;nextAt=Date.now();if(visible()&&!paused){startLive();if(!pending)void refresh();}}}
 function watchdog(){if(networkOffline)return "Sin conexión";if(accessDenied)return "Acceso no autorizado";if(failed)return "Recuperando HTTP";if(!snapshot)return "Esperando datos";if(liveStatus!=="SUBSCRIBED")return "Conectando canal";if(recoveryAt)return "Reconciliando conexión";if(agentState(heartbeatAgents(),Date.now()).s!=="ok")return "Heartbeat Virginia pendiente";if(lastReceiveAt&&Date.now()-lastReceiveAt>TRANSPORT_STALL_MS)return "Sin eventos recientes";if((snapshot.accounts||[]).some(a=>a.has_error||a.status==="error"))return "Error de sincronización MT5";if((snapshot.accounts||[]).some(a=>a.status==="waiting"||a.status==="registered"))return "Sincronización pendiente";return "Operativo · bajo demanda";}
 let shadowChannel=null,transport="broadcast",transportStarted=0,lastBroadcastAt=0,pgRetryAt=0,startingLive=false,joinEpoch=0,accessDenied=false,shadowStatus="OFFLINE",broadcastCount=0,pgCount=0,pairedSamples=[],arrivalPairs=new Map(),broadcastSamples=[],pgSamples=[];
 function dropShadow(){const ch=shadowChannel;shadowChannel=null;shadowStatus="OFFLINE";if(ch)void supabaseClient.removeChannel(ch).catch(()=>{});}
@@ -106,17 +107,17 @@ root.querySelectorAll("[data-nx-show]").forEach(b=>b.addEventListener("click",()
 }));
 $("nxMore").addEventListener("click",()=>{if(visible())showNexusDetail("nxTechnical")});
 function resetNexusView(){
+ resetRoutes();
  nexusPanel("connection",false);
  $("nxTrace").open=$("nxTechnical").open=false;
  for(const id of ["nxBeat","nxVps","nxOregon","nxAgent","nxTime"])setText($(id),"—");
  $("nxAgent").removeAttribute("data-state");
  setText($("nxTotal"),"Sin verificar");
+ setText($("nxAuto"),"Automático");$("nxAuto").dataset.state="auto";
  setText($("ocDiagnostic"),"Selecciona un nodo para consultar la evidencia.");
 }
 function renderNexusSummary(){
  const valid=!!snapshot&&!failed&&!networkOffline;
- root.dataset.nexusSignal=valid&&!paused&&visible()?"on":"off";
- if(!valid||paused)setText($("nxTotal"),paused?"En pausa":networkOffline?"Sin conexión":failed?"Sin actualizar":"Sin verificar");
  setText($("nxSamples"),samples.length?samples.length+(samples.length===1?" muestra":" muestras"):"Sin muestras");
  const ms=value=>samples.length?Math.round(value)+" ms":"—";
  setText($("nxMin"),ms(Math.min(...samples)));
@@ -127,30 +128,61 @@ function renderNexusSummary(){
  for(const [id,key] of [["nxGood","ok"],["nxWaiting","warn"],["nxErrors","error"]])setText($(id),valid?String(counts[key]).padStart(2,"0"):"—");
  $("nxUnknown").hidden=!counts.unknown;
  setText($("nxUnknown"),counts.unknown?counts.unknown+" sin verificar":"");
- if(!snapshot||networkOffline||failed){
+ if(!snapshot||networkOffline){
   for(const id of ["nxBeat","nxVps","nxOregon","nxAgent"])setText($(id),"—");
   $("nxAgent").removeAttribute("data-state");
  }
 }
+// The diagram has independent read-only feeds. Only an accepted reading can
+// produce a delivery pulse. A re-render, tab selection or timer cannot do it.
+let nxEpoch=-1,nxHttpEpoch=-1,nxReceived=0,nxHasDelta=false;
+let nxHeartbeatError=false;
+const nxIsOpen=s=>s==="ok"||s==="live";
+const nxFresh=(stamp,now)=>stamp>0&&now>=stamp&&now-stamp<=60000;
+function resetRoutes(){
+ nxEpoch=nxHttpEpoch=-1;nxReceived=0;nxHasDelta=false;nxHeartbeatError=false;
+ root.dataset.nexusSignal="off";
+ for(let i=0;i<6;i++)root.dataset["n"+i]="unknown";
+}
 function renderNexusRoutes(nodes){
- const ready=!!snapshot&&!failed&&!networkOffline&&!paused;
- root.dataset.nexusSignal=ready&&visible()?"on":"off";
- if(!ready)setText($("nxTotal"),paused?"En pausa":networkOffline?"Sin conexión":failed?"Sin actualizar":"Sin verificar");
- if(ready){
-  const active=nodes.filter(n=>n[2]==="ok"||n[2]==="live").length;
-  setText($("nxTotal"),active+" / "+nodes.length+" activos");
- }
+ const enabled=visible()&&!networkOffline&&!accessDenied;
+ const count=enabled?nodes.filter(n=>nxIsOpen(n[2])).length:0;
+ const errors=nodes.filter(n=>n[2]==="error").length;
+ const signal=count?"on":"off";
+ if(root.dataset.nexusSignal!==signal)root.dataset.nexusSignal=signal;
+ setText($("nxTotal"),networkOffline?"Sin conexión":accessDenied?"Sin acceso":count+" / "+nodes.length+" activos");
+ setText($("nxAuto"),errors?errors+(errors===1?" fallo":" fallos"):"Automático");
+ $("nxAuto").dataset.state=errors?"error":"auto";
  for(let i=0;i<nodes.length;i++){
   const key="n"+i;
   if(root.dataset[key]!==nodes[i][2])root.dataset[key]=nodes[i][2];
  }
 }
+function nxDelivery(i){
+ if(!visible()||networkOffline||accessDenied||root.dataset.nexusSignal!=="on"||!nxIsOpen(root.dataset["n"+i]))return;
+ const key="rx"+i;
+ root.dataset[key]=String((Number(root.dataset[key])||0)+1);
+}
+function nxAccountReceipts(accounts,source){
+ const choice=$("ocTrace").value;
+ const synced=accounts.filter(a=>(!choice||choice===a.id)&&changedAccounts.has(a.id)&&accountState(a)==="ok");
+ if(synced.length)nxDelivery(0);
+ if(synced.some(a=>num(a.synced_deals)!==null||a.backfill_done===true))nxDelivery(4);
+ if(source==="http")nxDelivery(3);
+ nxDelivery(5);
+}
+function nxHeartbeatReceipts(agents,prior){
+ const choice=$("ocTrace").value;
+ const rows=agents.filter(a=>!choice||snapshot?.accounts.some(row=>row.id===choice&&row.agent_id===a.id));
+ if(rows.some(a=>time(a.last_seen_at)>(prior.get(a.id)?.seen||0)))nxDelivery(1);
+ if(rows.some(a=>time(a.monitor_sample?.at)>(prior.get(a.id)?.sample||0)&&monitorValue([a],"ram_pct"," %",90000)!=="Sin muestra reciente"))nxDelivery(2);
+}
 function renderNexusHealth(health,agent){
- if(!snapshot||failed||networkOffline)return;
+ if(!snapshot||networkOffline)return;
  const fields=new Map(health);
  setText($("nxBeat"),fields.get("RTT heartbeat"));
- setText($("nxAgent"),fields.get("Estado agente"));
- $("nxAgent").dataset.state=agent.s;
+ setText($("nxAgent"),nxHeartbeatError?"Error de lectura":fields.get("Estado agente"));
+ $("nxAgent").dataset.state=nxHeartbeatError?"error":agent.s;
  const clean=value=>value==="Sin muestra reciente"?"—":value;
  setText($("nxVps"),clean(fields.get("CPU VPS"))+" / "+clean(fields.get("RAM VPS")));
  const last=vaRouteSamples.Oregon.at(-1);
@@ -158,10 +190,10 @@ function renderNexusHealth(health,agent){
 }
 
 function paintMatrix(){
- const running=visible()&&!paused&&!failed&&!!snapshot,mode=failed?"error":paused?"paused":running?"live":"idle";root.dataset.matrixRun=mode;$("ocMatrix").dataset.run=mode;
- const label=failed?"● ERROR DE CONSULTA":paused?"Ⅱ PAUSADO":running?"● MONITOREO ACTIVO":"● SIN VERIFICAR";
+ const running=visible()&&!networkOffline&&!failed&&!!snapshot,mode=failed||networkOffline?"error":running?"live":"idle";root.dataset.matrixRun=mode;$("ocMatrix").dataset.run=mode;
+ const label=networkOffline?"● SIN CONEXIÓN":failed?"● ERROR DE CONSULTA":running?"● MONITOREO ACTIVO":"● SIN VERIFICAR";
  renderNexusSummary();
- $("ocMatrixBadge").textContent=label;$("ocConsoleState").textContent=failed?"ERROR":paused?"PAUSED":running?"LIVE / RX":"STANDBY";
+ $("ocMatrixBadge").textContent=label;$("ocConsoleState").textContent=failed||networkOffline?"ERROR":running?"LIVE / RX":"STANDBY";
  $("ocPolls").textContent=snapshot?String(pollCount).padStart(4,"0"):"—";setText($("ocRtt"),lastRtt===null?"—":lastRtt);
  const max=Math.max(1,...samples),min=samples.length?Math.min(...samples):0;
  const points=samples.map((v,i)=>[samples.length===1?600:600*i/(samples.length-1),108-96*v/max]);
@@ -174,11 +206,11 @@ function paintMatrix(){
  const key=parts.join("|");if(key!==busValue){busValue=key;const track=$("ocBus");track.replaceChildren();for(let i=0;i<2;i++){const group=el("div","","oc-bus-group");if(i)group.setAttribute("aria-hidden","true");for(const item of parts)group.append(el("span",item));track.append(group)}}
  tickMatrix();
 }
-function tickMatrix(){if(!allowed()||!visible())return;updateNexusClock();const mode=paused?"PAUSA":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
+function tickMatrix(){if(!allowed()||!visible())return;updateNexusClock();const mode=networkOffline?"—":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
 // The heartbeat is read from Virginia only, never from the Oregon account snapshot.
 let vaHeartbeatAgents=[],vaHeartbeatOwner=null,vaHeartbeatReceivedAt=0,vaHeartbeatNext=0,vaHeartbeatFlight=null,vaHeartbeatRtt=null;
 function heartbeatAgents(){return allowed()&&vaHeartbeatOwner===currentUser.id&&vaHeartbeatReceivedAt&&Date.now()-vaHeartbeatReceivedAt<40000?vaHeartbeatAgents:[];}
-function resetVirginiaHeartbeat(){vaHeartbeatDueSince=null;vaHeartbeatFlight?.abort();vaHeartbeatFlight=null;vaHeartbeatAgents=[];vaHeartbeatOwner=null;vaHeartbeatReceivedAt=vaHeartbeatNext=0;vaHeartbeatRtt=null;}
+function resetVirginiaHeartbeat(){nxHeartbeatError=false;vaHeartbeatDueSince=null;vaHeartbeatFlight?.abort();vaHeartbeatFlight=null;vaHeartbeatAgents=[];vaHeartbeatOwner=null;vaHeartbeatReceivedAt=vaHeartbeatNext=0;vaHeartbeatRtt=null;}
 function deferHeartbeatForApi({now,due,pending,next,first}){
  const overdue=now-due;
  return overdue>=0&&overdue<1250&&(pending||(next>0&&next>=now&&next-now<=(first?1000:350)));
@@ -190,7 +222,15 @@ async function readVirginiaHeartbeat(){
  if(deferHeartbeatForApi({now,due:vaHeartbeatDueSince,pending,next:nextAt,first:!snapshot})){vaHeartbeatDeferrals++;return;}
  vaHeartbeatDueSince=null;
  const owner=currentUser.id,abort=new AbortController();vaHeartbeatFlight=abort;vaHeartbeatNext=now+10000;
- const timer=setTimeout(()=>abort.abort(),4000);
+ let timedOut=false;
+ const failHeartbeat=()=>{
+  if(vaHeartbeatFlight!==abort||!allowed()||!visible()||networkOffline||currentUser.id!==owner)return;
+  if(!nxHeartbeatError)matrixLog("Heartbeat Virginia sin confirmar · enlace interrumpido","error");
+  nxHeartbeatError=true;heartbeatChanged=false;vaHeartbeatReceivedAt=0;vaHeartbeatRtt=null;
+  vaHeartbeatNext=Date.now()+5000;
+  flow();if(snapshot)refreshHealth();paintMatrix();
+ };
+ const timer=setTimeout(()=>{timedOut=true;abort.abort();failHeartbeat()},4000);
  try{
   const ticket=await ensureVirginiaTicket(owner);
   if(abort.signal.aborted||!visible()||paused||currentUser.id!==owner)return;
@@ -200,30 +240,47 @@ async function readVirginiaHeartbeat(){
   const data=await res.json();
   if(abort.signal.aborted||!visible()||paused||currentUser.id!==owner||vaHeartbeatFlight!==abort)return;
   if(data?.region!=="Virginia"||!time(data.server_at)||!Array.isArray(data.agents)||data.agents.some(a=>!a.id||a.status!=="paired"))throw Error("Heartbeat Virginia inválido");
-  const old=new Map(vaHeartbeatAgents.map(a=>[a.id,time(a.last_seen_at)]));
-  heartbeatChanged=data.agents.some(a=>time(a.last_seen_at)>(old.get(a.id)||0));
+  const old=new Map(vaHeartbeatAgents.map(a=>[a.id,{seen:time(a.last_seen_at),sample:time(a.monitor_sample?.at)}]));
+  nxHeartbeatError=false;
+  heartbeatChanged=data.agents.some(a=>time(a.last_seen_at)>(old.get(a.id)?.seen||0));
   vaHeartbeatAgents=data.agents;vaHeartbeatOwner=owner;vaHeartbeatReceivedAt=Date.now();vaHeartbeatRtt=Math.round(performance.now()-start);
   if(heartbeatChanged){addEvent("Heartbeat Virginia confirmado","live",data.server_at);matrixLog("Heartbeat OLFX Connect · Virginia","live",data.server_at);}
-  if(snapshot)paint();
- }catch(e){if(!abort.signal.aborted&&allowed()&&visible()&&currentUser.id===owner)vaHeartbeatNext=Date.now()+5000;}
+  if(snapshot)paint();else flow();
+  nxHeartbeatReceipts(data.agents,old);
+ }catch(e){if(!timedOut&&!abort.signal.aborted)failHeartbeat();}
  finally{clearTimeout(timer);if(vaHeartbeatFlight===abort)vaHeartbeatFlight=null;}
 }
 function agentState(agents,at){const seen=Math.max(0,...agents.map(a=>time(a.last_seen_at)));if(!seen)return {s:"unknown",seen};const age=Math.max(0,(at-seen)/1000);return {s:age>90?"warn":"ok",seen,age}}
 const accountState=a=>a.has_error||a.status==="error"?"error":a.status==="waiting"||a.status==="registered"?"warn":a.status==="active"&&time(a.last_success_at||a.last_sync_at)?"ok":"unknown";
 function describeFlow(){
- const all=snapshot?.accounts||[],choice=$("ocTrace").value,rows=choice?all.filter(a=>a.id===choice):all,agents=heartbeatAgents().filter(a=>!choice||rows.some(r=>r.agent_id===a.id)),at=Math.max(time(snapshot?.server_at),Date.now()),agent=agentState(agents,at),latest=Math.max(0,...rows.map(a=>time(a.last_success_at||a.last_sync_at))),anyErr=rows.some(a=>accountState(a)==="error"),waiting=rows.some(a=>accountState(a)==="warn"),fresh=rows.some(a=>changedAccounts.has(a.id)),good=rows.filter(a=>accountState(a)==="ok").length,processed=rows.filter(a=>num(a.synced_deals)!==null||a.backfill_done===true).length;
+ const choice=$("ocTrace").value,all=snapshot?.accounts||[],rows=choice?all.filter(a=>a.id===choice):all;
+ const agents=heartbeatAgents().filter(a=>!choice||rows.some(r=>r.agent_id===a.id));
+ const now=Date.now(),agent=agentState(agents,Math.max(time(snapshot?.server_at),now));
+ const apiOk=!failed&&nxHttpEpoch===networkEpoch&&nxFresh(lastHttpAt,now);
+ const current=!!snapshot&&nxEpoch===networkEpoch&&nxFresh(nxReceived,now)&&(!failed||nxHasDelta);
+ const good=rows.filter(a=>accountState(a)==="ok");
+ const processed=good.filter(a=>num(a.synced_deals)!==null||a.backfill_done===true);
+ const latest=Math.max(0,...processed.map(a=>time(a.last_success_at||a.last_sync_at)));
+ const mt5=rows.some(a=>accountState(a)==="error")?"error":rows.some(a=>accountState(a)==="warn")?"warn":good.length&&good.length===rows.length?"ok":"unknown";
+ const processing=processed.length?processed.some(a=>changedAccounts.has(a.id))?"live":"ok":"unknown";
+ const ram=monitorValue(agents,"ram_pct"," %",90000);
  const n=[
- ["▤","Cuentas MT5",anyErr?"error":waiting?"warn":good?"ok":"unknown",good+" de "+rows.length+" sincronizadas","Sincronización bajo demanda: último resultado registrado, no confirma sesión MT5 en vivo. La antigüedad se muestra por separado."],
- ["ϟ","OLFX Connect",agent.s==="ok"&&heartbeatChanged?"live":agent.s,agent.seen?date(new Date(agent.seen).toISOString()):"Sin heartbeat","Heartbeat directo de Virginia. Umbral de aviso: 90 segundos; no mide latencia de MT5."],
- ["⌁","VPS Miami",monitorValue(agents,"ram_pct"," %",90000)==="Sin muestra reciente"?"unknown":"ok","RAM · "+monitorValue(agents,"ram_pct"," %",90000),"Uso de memoria física comunicado por el agente de Windows."],
- ["▧","Supabase",failed?"error":snapshot?"ok":"unknown",lastRtt===null?"Sin consulta":lastRtt+" ms · consulta","Tiempo de ida y vuelta navegador ↔ API; no es latencia de ejecución."],
- ["◎","Procesamiento",fresh?"live":anyErr?"error":processed?"ok":"unknown",latest?date(new Date(latest).toISOString()):"Sin sincronización","Evidencia: último éxito registrado y estadísticas disponibles. No rastrea cada paquete."],
- ["▦","Portal Admin",failed?"error":snapshot?(paused?"ok":"live"):"unknown",failed?"Consulta fallida":snapshot?"Snapshot recibido":"Sin datos","Datos recibidos por este navegador; consulta automática de solo lectura."]];
- if(failed){for(let i of [0,1,4]){n[i][2]="unknown";n[i][4]+=" Datos anteriores; no se pudieron actualizar."}}
+  ["▤","Cuentas MT5",current?mt5:"unknown",good.length+" de "+rows.length+" sincronizadas","El pulso requiere una nueva sincronización confirmada. Una cuenta con error corta el enlace del grupo seleccionado."],
+  ["ϟ","OLFX Connect",nxHeartbeatError?"error":agent.s==="ok"&&heartbeatChanged?"live":agent.s,agent.seen?date(new Date(agent.seen).toISOString()):"Sin heartbeat","Heartbeat directo de Virginia. Una consulta fallida corta el enlace. El agente pasa a aviso si supera 90 segundos sin reportarse."],
+  ["⌁","VPS Miami",agent.s==="ok"&&ram!=="Sin muestra reciente"?"ok":"unknown","RAM · "+ram,"Requiere un heartbeat válido y una muestra de memoria de los últimos 90 segundos."],
+  ["▧","Supabase",failed?"error":apiOk?"ok":"unknown",apiOk&&lastRtt!==null?lastRtt+" ms · consulta":"Sin lectura válida","El pulso se genera al recibir una respuesta verificada de la API."],
+  ["◎","Procesamiento",current?processing:"unknown",latest?date(new Date(latest).toISOString()):"Sin sincronización","Solo se aceptan resultados de cuentas sincronizadas y sin error."],
+  ["▦","Portal Admin",current?"live":failed?"error":"unknown",current?"Datos recibidos":"Esperando datos","Última recepción validada en este navegador, por API o Realtime."]];
+ if(networkOffline||accessDenied){
+  for(const d of n){d[2]="unknown";d[3]=accessDenied?"Sin acceso":"Sin conexión";d[4]="Flujo suspendido hasta recibir información válida.";}
+ }else{
+  if(!current)for(const i of [0,4]){n[i][3]="Sin lectura vigente";n[i][4]+=" Datos suspendidos hasta la próxima lectura válida."}
+  if(nxHeartbeatError){n[1][3]="Consulta fallida";n[2][4]+=" Sin telemetría por fallo de la consulta de Virginia."}
+ }
  return n;
 }
 function flow(){const n=describeFlow(),box=$("ocFlow");renderNexusRoutes(n);if(!changedSection("flow",[n,activeNode,paused,failed])){diagnostic(n);return}box.replaceChildren();n.forEach((d,i)=>{if(i){const w=el("div","","oc-wire");let s="unknown";if(i===5&&!failed&&snapshot)s=paused?"ok":"live";else if(i===4&&!failed&&changedAccounts.size&&d[2]==="live")s="live";else if(d[2]==="error")s="error";else if(d[2]==="warn")s="warn";state(w,s);w.setAttribute("aria-hidden","true");const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 34");svg.setAttribute("preserveAspectRatio","none");for(const cls of ["oc-wire-base","oc-wire-glow"]){const p=document.createElementNS(ns,"path");p.setAttribute("d","M0 17 H32 L40 8 51 26 60 17 H100");p.setAttribute("pathLength","100");p.setAttribute("class",cls);svg.append(p)}w.append(svg);box.append(w)}const b=state(el("button","","oc-node"),d[2]);b.type="button";b.dataset.node=String(i);b.setAttribute("aria-pressed",String(i===activeNode));b.append(el("small",String(i+1).padStart(2,"0"),"oc-node-index"),el("i",d[0]),el("b",d[1]),el("em",stateText[d[2]]),el("span",d[3],"oc-node-value"));box.append(b)});diagnostic(n)}
-function diagnostic(n=describeFlow()){const d=n[activeNode];$("ocDiagnostic").textContent=d[1]+" · "+stateText[d[2]]+"\n"+d[3]+"\n"+d[4]}
+function diagnostic(n=describeFlow()){const d=n[activeNode];setText($("ocDiagnostic"),d[1]+" · "+stateText[d[2]]+"\n"+d[3]+"\n"+d[4])}
 const winRate=(rows,w="wins",l="losses")=>{const wins=sum(rows,w),losses=sum(rows,l);return wins===null||losses===null||wins+losses===0?"—":fmt(100*wins/(wins+losses))+"%";};
 function kpis(){const a=unique(snapshot?.accounts||[]),active=a.filter(x=>x.student_status==="active"),known=a.filter(x=>x.status==="active").length,tiles=[["Estudiantes activos",new Set(active.map(x=>x.student_id)).size,"Con cuenta vinculada"],["Cuentas MT5",a.length,known+" con estado activo"],["Trades cerrados",fmt(sum(a,"closed_trades")),"Histórico de cuentas visibles"],["PNL hoy · Puerto Rico",totals(a,"pr_today_net"),"Día calendario · cierres registrados"],["Trades hoy · Puerto Rico",fmt(sum(a,"pr_today_closes")),"Cierres MT5 · no entradas"],["WinRate hoy · Puerto Rico",winRate(a,"pr_today_wins","pr_today_losses"),"Ganados / (ganados + perdidos) · BE excluidos"],["WinRate histórico",winRate(a),"Ganados / (ganados + perdidos)"],["PNL día operativo",totals(a,"today_net"),"Horario de cada bróker"],["Trades día operativo",fmt(sum(a,"broker_today_closes")),"Cierres de la sesión vigente"],["WinRate día operativo",winRate(a,"broker_today_wins","broker_today_losses"),"BE excluidos"],["Balance total",totals(a,"balance"),"Última sincronización por moneda"],["Equity total",totals(a,"equity"),"Último valor registrado"],["Deals sincronizados",fmt(sum(a,"synced_deals")),"Registros, no posiciones abiertas"],["Consulta API",lastRtt===null?"—":lastRtt+" ms","Mediana: "+(median()===null?"—":median()+" ms")+" · P95: "+(p95()===null?"—":p95()+" ms")],["Lotes hoy",fmt(sum(a,"lots_today")),"Volumen cerrado · día operativo"],["Lotes semana",fmt(sum(a,"lots_week")),"Semana operativa del bróker"],["Lotes mes",fmt(sum(a,"lots_month")),"Mes operativo del bróker"],["Lotes históricos",fmt(sum(a,"lots_total")),"Historial sincronizado · solo cierres"]];const box=$("ocKpis");for(let i=0;i<tiles.length;i++){const [label,v,note]=tiles[i],now=String(v);let card=box.children[i];if(!card){card=el("div","","oc-kpi");card.append(el("small",label),el("b",v),el("span",note));box.append(card)}else{if(card.children[0].textContent!==label)card.children[0].textContent=label;if(card.children[1].textContent!==now){card.children[1].textContent=now;card.classList.remove("oc-value-flash");requestAnimationFrame(()=>{if(card.isConnected)card.classList.add("oc-value-flash")})}if(card.children[2].textContent!==note)card.children[2].textContent=note;}lastKpiValues.set(label,now)}}
 function accounts(){const a=snapshot?.accounts||[],q=$("ocSearch").value.trim().toLowerCase(),f=$("ocFilter").value,list=a.filter(r=>(f==="all"||f==="alert"&&["warn","error"].includes(accountState(r))||r.status===f)&&[r.name,r.login,r.broker].join(" ").toLowerCase().includes(q));$("ocCount").textContent=list.length+" / "+a.length+" cuentas";const rows=$("ocRows"),key=JSON.stringify(list.map(r=>[r.id,r.name,r.login,r.broker,r.balance,r.equity,r.currency,r.today_net,r.closed_trades,r.lots_today,r.lots_week,r.lots_month,r.lots_total,r.status,accountState(r),r.last_success_at,r.last_sync_at]));if(key!==accountRenderKey){accountRenderKey=key;const wanted=new Set(list.map(r=>r.id));for(const [id,tr] of rowCache)if(!wanted.has(id)){tr.remove();rowCache.delete(id)}const empty=rows.querySelector("[data-empty]");if(empty)empty.remove();for(let i=0;i<list.length;i++){const r=list[i];let tr=rowCache.get(r.id);if(!tr){tr=el("tr");const td=el("td"),b=el("button"),small=el("small");b.type="button";b.dataset.account=r.id;b.append(document.createTextNode(""),small);td.append(b);tr.append(td);for(let j=0;j<10;j++)tr.append(el("td"));rowCache.set(r.id,tr)}const button=tr.children[0].firstChild;const name=r.name||"Estudiante";if(button.firstChild.nodeValue!==name)button.firstChild.nodeValue=name;setText(button.lastChild,(r.login||"—")+" · "+(r.broker||"—"));const s=accountState(r),values=[money(r.balance,r.currency),money(r.equity,r.currency),money(r.today_net,r.currency),fmt(r.closed_trades),fmt(r.lots_today),fmt(r.lots_week),fmt(r.lots_month),fmt(r.lots_total),r.status+" · "+stateText[s],date(r.last_success_at||r.last_sync_at)];values.forEach((v,j)=>setText(tr.children[j+1],v));state(tr.children[9],s);if(rows.children[i]!==tr)rows.insertBefore(tr,rows.children[i]||null)}if(!list.length){const tr=el("tr"),td=el("td","No hay cuentas para este filtro.");tr.dataset.empty="true";td.colSpan=11;tr.append(td);rows.append(tr)}}const r=a.find(x=>x.id===selectedAccount),d=$("ocAccount");d.hidden=!r;d.textContent=r?(r.name||"Estudiante")+" · "+(r.login||"—")+"\nBalance: "+money(r.balance,r.currency)+" · Equity: "+money(r.equity,r.currency)+"\nTrades cerrados: "+fmt(r.closed_trades)+" · Ganados: "+fmt(r.wins)+" · Perdidos: "+fmt(r.losses)+" · WinRate histórico: "+winRate([r])+"\nHoy Puerto Rico: "+fmt(r.pr_today_closes)+" cierres · WinRate: "+winRate([r],"pr_today_wins","pr_today_losses")+" · PNL: "+money(r.pr_today_net,r.currency)+"\nDía operativo: "+fmt(r.broker_today_closes)+" cierres · WinRate: "+winRate([r],"broker_today_wins","broker_today_losses")+"\nLotes cerrados · Hoy: "+fmt(r.lots_today)+" · Semana: "+fmt(r.lots_week)+" · Mes: "+fmt(r.lots_month)+" · Histórico: "+fmt(r.lots_total)+"\nDía operativo: "+(r.broker_day||"—")+" · Inicio: "+date(r.session_start_at)+"\nPNL realizado hoy (bróker): "+money(r.today_net,r.currency)+" · Última sincronización: "+date(r.last_success_at||r.last_sync_at)+"\nPNL histórico: "+money(r.net_profit,r.currency)+" · Último trade: "+date(r.last_closed_trade_at)+"\nHistorial completo: "+(r.backfill_done===true?"Sí":r.backfill_done===false?"En proceso":"No verificado"):"";}
@@ -256,9 +313,11 @@ function paint(){const renderStart=performance.now(),a=snapshot?.accounts||[],tr
  refreshHealth();const ag=agentState(heartbeatAgents(),Date.now());
  const max=Math.max(1,...history.map(x=>x));if(changedSection("history",history))$("ocHistory").replaceChildren(...history.map(x=>{const b=el("i");b.style.height=(x?Math.max(12,x/max*100):4)+"%";b.title=x+" cambios de cuenta observados";return b}));$("ocHistoryNote").textContent=history.length+" actualizaciones observadas · barras: cuentas con sincronización nueva";
  if(changedSection("events",events))$("ocEvents").replaceChildren(...(events.length?events.map(e=>state(el("div",date(e.stamp)+" · "+e.msg,"oc-event"),e.s)):[el("p","Sin cambios observados todavía.")]));
- const alerts=[];if(networkOffline)alerts.push(["warn","Sin conexión de red. Se muestran los últimos datos recibidos."]);if(failed)alerts.push(["error","No se pudo actualizar Supabase. Datos anteriores."]);if(paused)alerts.push(["warn","Actualización pausada; los datos no están en vivo."]);if(ag.s!=="ok")alerts.push([ag.s,"Heartbeat "+stateText[ag.s].toLowerCase()]);for(const r of a.filter(x=>["warn","error"].includes(accountState(x))))alerts.push([accountState(r),(r.name||"Estudiante")+" · "+(r.login||"—")+" · "+r.status]);if(changedSection("alerts",alerts))$("ocAlerts").replaceChildren(...(alerts.length?alerts.map(([s,msg])=>state(el("div",msg,"oc-event"),s)):[state(el("div","Sin alertas registradas en este snapshot." ,"oc-event"),"ok")]));lastRenderMs=performance.now()-renderStart;
+ const alerts=[];if(networkOffline)alerts.push(["warn","Sin conexión de red. Se muestran los últimos datos recibidos."]);if(failed)alerts.push(["error","No se pudo actualizar Supabase. Datos anteriores."]);if(ag.s!=="ok")alerts.push([ag.s,"Heartbeat "+stateText[ag.s].toLowerCase()]);for(const r of a.filter(x=>["warn","error"].includes(accountState(x))))alerts.push([accountState(r),(r.name||"Estudiante")+" · "+(r.login||"—")+" · "+r.status]);if(changedSection("alerts",alerts))$("ocAlerts").replaceChildren(...(alerts.length?alerts.map(([s,msg])=>state(el("div",msg,"oc-event"),s)):[state(el("div","Sin alertas registradas en este snapshot." ,"oc-event"),"ok")]));lastRenderMs=performance.now()-renderStart;
 }
-function acceptSnapshot(data,source){changedAccounts=new Set();heartbeatChanged=false;if(previous){const m=new Map(previous.accounts.map(a=>[a.id,a]));for(const a of data.accounts){const old=m.get(a.id);if(time(a.last_success_at||a.last_sync_at)>time(old?.last_success_at||old?.last_sync_at)){changedAccounts.add(a.id);addEvent((a.name||"Estudiante")+" · "+(a.login||"—")+" · sincronización registrada","live",data.server_at);matrixLog("Cuenta "+(a.login||"—")+" · sincronización nueva","live",data.server_at)}else if(!old||a.status!==old.status||a.has_error!==old.has_error)addEvent((a.name||"Estudiante")+" · estado: "+a.status,accountState(a),data.server_at)}}else addEvent("Primera consulta verificada de Supabase","ok",data.server_at);if(failed&&source==="http")addEvent("Consulta restablecida","ok",data.server_at);snapshot=previous=data;if(source==="http")failed=false;history.push(changedAccounts.size);history=history.slice(-24);if(!failed)state($("ocConnection"),"ok").textContent=source==="realtime"?"● Realtime Oregon · API "+apiRegion:"● API "+apiRegion+" conectada";$("ocUpdated").textContent=(source==="realtime"?"Delta recibido: ":"Última consulta: ")+date(data.server_at);paint();}
+function acceptSnapshot(data,source){changedAccounts=new Set();heartbeatChanged=false;if(previous){const m=new Map(previous.accounts.map(a=>[a.id,a]));for(const a of data.accounts){const old=m.get(a.id);if(time(a.last_success_at||a.last_sync_at)>time(old?.last_success_at||old?.last_sync_at)){changedAccounts.add(a.id);addEvent((a.name||"Estudiante")+" · "+(a.login||"—")+" · sincronización registrada","live",data.server_at);matrixLog("Cuenta "+(a.login||"—")+" · sincronización nueva","live",data.server_at)}else if(!old||a.status!==old.status||a.has_error!==old.has_error)addEvent((a.name||"Estudiante")+" · estado: "+a.status,accountState(a),data.server_at)}}else addEvent("Primera consulta verificada de Supabase","ok",data.server_at);if(failed&&source==="http")addEvent("Consulta restablecida","ok",data.server_at);snapshot=previous=data;
+ nxEpoch=networkEpoch;nxReceived=Date.now();nxHasDelta=source==="realtime";
+ if(source==="http"){failed=false;nxHttpEpoch=networkEpoch;}history.push(changedAccounts.size);history=history.slice(-24);if(!failed)state($("ocConnection"),"ok").textContent=source==="realtime"?"● Realtime Oregon · API "+apiRegion:"● API "+apiRegion+" conectada";$("ocUpdated").textContent=(source==="realtime"?"Delta recibido: ":"Última consulta: ")+date(data.server_at);paint();nxAccountReceipts(data.accounts,source);}
 function mergeVirginiaDelta(data,base,known){
  if(!["full","delta","light"].includes(data?.mode)||!data.keys||Array.isArray(data.keys)||typeof data.keys!=="object"||!Array.isArray(data.accounts))throw Error("Respuesta delta Virginia inválida");
  const keys=Object.keys(data.keys),has=(obj,k)=>Object.prototype.hasOwnProperty.call(obj,k);
@@ -426,7 +485,7 @@ vaNetworkTiming=region==="Virginia"?data.networkTiming:null;vaRequestPhases=regi
 if(mode==="light"){lastFastRtt=lastRtt;fastHits++;}else if(mode==="delta"){lastDeltaRtt=lastRtt;deltaHits++;}else{lastFullRtt=lastRtt;fullHits++;lastFullAt=Date.now();}
 apiKeys=region==="Oregon"&&modern?data.keys:null;apiRevision=region==="Oregon"&&!modern&&typeof data.revision==="string"?data.revision:null;confirmedAccounts=data.accounts.map(a=>({...a}));
 dbMs=num(data.database_ms);sampleMode(modeSamples,mode,lastRtt);sampleMode(modeDbSamples,mode,dbMs);if(dbMs!==null){dbSamples.push(dbMs);dbSamples=dbSamples.slice(-60)}if(recoveryAt){recoveryMs=Date.now()-recoveryAt;recoveryAt=0;watchdogReason="Conexión reconciliada"}const wallEnd=Date.now(),serverStart=time(data.server_at),serverEnd=time(data.server_finished_at);if(region==="Oregon"&&serverStart&&serverEnd>=serverStart){const lower=serverEnd-wallEnd,upper=serverStart-wallStart,uncertainty=(upper-lower)/2;if(uncertainty>=0&&(clockUncertainty===null||uncertainty<=clockUncertainty*1.2)){clockOffset=(upper+lower)/2;clockUncertainty=uncertainty;}}samples.push(lastRtt);samples=samples.slice(-30);pollCount++;matrixLog("Consulta "+region+" "+mode+" OK · "+lastRtt+" ms · "+data.accounts.length+" cuentas"+(region==="Virginia"&&vaRequestPhases?" · auth "+vaRequestPhases.auth+" / HTTP "+vaRequestPhases.http+" / merge "+vaRequestPhases.merge+" ms":"")+(region==="Oregon"&&fallback?" · "+fallback:""),"ok");lastHttpAt=Date.now();lastHttpServerAt=time(data.server_at);const replayedVersions=new Map(liveVersions);liveVersions.clear();if(region==="Virginia"){if(initialVirginia)vaOriginRequired=dirty||liveStatus!=="SUBSCRIBED";for(const [key,row] of vaReplay){if(time(row.changed_at)>lastHttpServerAt){const queued=liveQueue.get(key);if(!queued||time(row.changed_at)>=time(queued.changed_at))liveQueue.set(key,row);}}}else{vaOriginRequired=dirty||liveStatus!=="SUBSCRIBED";vaReplayOverflow=false;}for(const [key,row] of vaReplay){if(time(row.changed_at)<=lastHttpServerAt)vaReplay.delete(key);}/* Replay newer live events into the authoritative HTTP base before painting; do not double-count already delivered events. */for(const [key,row] of liveDuringHttp){const queued=liveQueue.get(key);if(!queued||time(row.changed_at)>=time(queued.changed_at))liveQueue.set(key,row);}acceptSnapshot(flushLive(data,replayedVersions)||data,"http");
-}catch(e){if(requestEpoch===networkEpoch&&!networkOffline&&!paused&&allowed()&&currentUser.id===owner&&visible()){httpFailures++;if(!failed)addEvent("No se pudo consultar el snapshot","error");matrixLog("Consulta fallida · sin datos nuevos","error");failed=true;state($("ocConnection"),"error").textContent="● Error de consulta";$("ocUpdated").textContent=snapshot?"Datos anteriores: "+date(snapshot.server_at):"Sin datos verificados";changedAccounts.clear();heartbeatChanged=false;if(snapshot)paint();else flow()}}finally{if(phaseStarted&&requestEpoch===networkEpoch&&allowed()&&currentUser.id===owner&&visible()&&!paused&&!networkOffline){recordSpike(phaseOutcome==="OK"?lastRtt:performance.now()-start,phaseVa,phaseOr,phaseRegion,phaseReason,phaseOutcome);}clearTimeout(timer);liveDuringHttp.clear();controller=null;pending=false;nextAt=networkOffline?0:requestEpoch!==networkEpoch?Date.now():dirty&&!failed?Math.max(Date.now()+100,lastStarted+MIN_QUERY_MS):Date.now()+(initialVirginia&&apiRegion==="Virginia"&&!failed?Math.min(15000,backupDelay()):backupDelay());scheduleLive();$("ocRefresh").disabled=false;if(visible())paintMatrix();}}
+}catch(e){if(requestEpoch===networkEpoch&&!networkOffline&&!paused&&allowed()&&currentUser.id===owner&&visible()){httpFailures++;if(!failed)addEvent("No se pudo consultar el snapshot","error");matrixLog("Consulta fallida · sin datos nuevos","error");nxHasDelta=false;failed=true;state($("ocConnection"),"error").textContent="● Error de consulta";$("ocUpdated").textContent=snapshot?"Datos anteriores: "+date(snapshot.server_at):"Sin datos verificados";changedAccounts.clear();heartbeatChanged=false;if(snapshot)paint();else flow()}}finally{if(phaseStarted&&requestEpoch===networkEpoch&&allowed()&&currentUser.id===owner&&visible()&&!paused&&!networkOffline){recordSpike(phaseOutcome==="OK"?lastRtt:performance.now()-start,phaseVa,phaseOr,phaseRegion,phaseReason,phaseOutcome);}clearTimeout(timer);liveDuringHttp.clear();controller=null;pending=false;nextAt=networkOffline?0:requestEpoch!==networkEpoch?Date.now():dirty&&!failed?Math.max(Date.now()+100,lastStarted+MIN_QUERY_MS):Date.now()+(initialVirginia&&apiRegion==="Virginia"&&!failed?Math.min(15000,backupDelay()):backupDelay());scheduleLive();$("ocRefresh").disabled=false;if(visible())paintMatrix();}}
 
 /* Virginia shadow benchmark: direct REST, short-lived admin ticket, no production state mutation. */
 const vaProbe=document.createElement("button");vaProbe.type="button";vaProbe.id="ocVirginiaProbe";vaProbe.textContent="Virginia · RTT";vaProbe.title="Medición directa de Virginia sin modificar los datos mostrados";$("nxProbes").append(vaProbe);
@@ -498,11 +557,11 @@ async function probeVirginia(){
 }
 vaProbe.addEventListener("click",()=>void probeVirginia());
 
-$("ocRefresh").addEventListener("click",()=>void refresh(true));$("ocPause").addEventListener("click",()=>{paused=!paused;$("ocPause").textContent=paused?"▶ Reanudar":"Ⅱ Pausar";$("ocPause").setAttribute("aria-pressed",String(paused));if(paused){stopLive();controller?.abort();changedAccounts.clear();heartbeatChanged=false;flow();$("ocUpdated").textContent="Pausado · "+date(snapshot?.server_at);paintMatrix()}else{startLive();paintMatrix();void refresh(true)}});$("ocFlow").addEventListener("click",e=>{const b=e.target.closest("[data-node]");if(b){activeNode=Number(b.dataset.node);flow();showNexusDetail("nxTrace")}});$("ocTrace").addEventListener("change",flow);$("ocSearch").addEventListener("input",accounts);$("ocFilter").addEventListener("change",accounts);$("ocRows").addEventListener("click",e=>{const b=e.target.closest("[data-account]");if(b){selectedAccount=b.dataset.account;$("ocTrace").value=selectedAccount;accounts();flow()}});document.addEventListener("visibilitychange",()=>{if(visible()&&!paused&&!networkOffline){void window.olfxCommandCenter?.activate()}else stopLive()});window.addEventListener("offline",()=>networkChange("Red desconectada",true));window.addEventListener("online",()=>networkChange("Red recuperada",false));const net=navigator.connection;if(net?.addEventListener){let networkType=net.type;net.addEventListener("change",()=>{if(net.type&&networkType!==net.type){networkType=net.type;if(visible()&&!paused&&!networkOffline)networkChange("Cambio de conexión",false)}})}
+$("ocRefresh").addEventListener("click",()=>void refresh(true));$("ocFlow").addEventListener("click",e=>{const b=e.target.closest("[data-node]");if(b){activeNode=Number(b.dataset.node);flow();showNexusDetail("nxTrace")}});$("ocTrace").addEventListener("change",flow);$("ocSearch").addEventListener("input",accounts);$("ocFilter").addEventListener("change",accounts);$("ocRows").addEventListener("click",e=>{const b=e.target.closest("[data-account]");if(b){selectedAccount=b.dataset.account;$("ocTrace").value=selectedAccount;accounts();flow()}});document.addEventListener("visibilitychange",()=>{if(visible()&&!paused&&!networkOffline){void window.olfxCommandCenter?.activate()}else stopLive()});window.addEventListener("offline",()=>networkChange("Red desconectada",true));window.addEventListener("online",()=>networkChange("Red recuperada",false));const net=navigator.connection;if(net?.addEventListener){let networkType=net.type;net.addEventListener("change",()=>{if(net.type&&networkType!==net.type){networkType=net.type;if(visible()&&!paused&&!networkOffline)networkChange("Cambio de conexión",false)}})}
 const startupIntent=e=>{if(e.target instanceof Element&&e.target.closest('[data-admin-open="olfxCommandCenterBlock"]'))warmStartup(true);};
 document.addEventListener("pointerover",startupIntent,{passive:true});
 document.addEventListener("pointerdown",startupIntent,{passive:true,capture:true});
 document.addEventListener("focusin",startupIntent);
-setInterval(()=>{if(!allowed()||accountOwner&&currentUser.id!==accountOwner||startupWarmOwner&&currentUser.id!==startupWarmOwner){if(accountOwner||liveChannel||startingLive||vaTicket||vaTicketFlight||startupWarmOwner){controller?.abort();clear()}return}if(!canPrewarmPortal()){if(vaTicket||vaTicketFlight||liveChannel||startingLive||vaHeartbeatFlight||pending){controller?.abort();stopLive();}startupWarmOwner=null;startupWarmAt=0;return}if(!visible()||paused){if(liveChannel||startingLive){stopLive(!paused);controller?.abort();}if(!paused)warmStartup();return}if(!networkOffline){watchTransport();startLive();prewarmVirginiaTicket();if(!pending&&Date.now()>=nextAt)void refresh();void readVirginiaHeartbeat()}if(snapshot&&Date.now()-lastHealthTick>=1000){lastHealthTick=Date.now();const healthState=[agentState(heartbeatAgents(),Date.now()).s,...snapshot.accounts.map(accountState)];if(changedSection("health-states",healthState))paint();else refreshHealth()}tickMatrix()},250);
+setInterval(()=>{if(!allowed()||accountOwner&&currentUser.id!==accountOwner||startupWarmOwner&&currentUser.id!==startupWarmOwner){if(accountOwner||liveChannel||startingLive||vaTicket||vaTicketFlight||startupWarmOwner){controller?.abort();clear()}return}if(!canPrewarmPortal()){if(vaTicket||vaTicketFlight||liveChannel||startingLive||vaHeartbeatFlight||pending){controller?.abort();stopLive();}startupWarmOwner=null;startupWarmAt=0;return}if(!visible()||paused){if(liveChannel||startingLive){stopLive(!paused);controller?.abort();}if(!paused)warmStartup();return}if(!networkOffline){watchTransport();startLive();prewarmVirginiaTicket();if(!pending&&Date.now()>=nextAt)void refresh();void readVirginiaHeartbeat()}if((snapshot||vaHeartbeatReceivedAt||nxHeartbeatError)&&Date.now()-lastHealthTick>=1000){lastHealthTick=Date.now();const healthState=[agentState(heartbeatAgents(),Date.now()).s,...(snapshot?.accounts||[]).map(accountState)];if(snapshot&&changedSection("health-states",healthState))paint();else{flow();if(snapshot)refreshHealth()}}tickMatrix()},250);
 window.olfxCommandCenter={activate:()=>{if(!visible()||paused||networkOffline)return;if(!snapshot&&startupOpenedAt===null)startupOpenedAt=performance.now();warmStartup(true);startLive();if(!activateNeedsHttp({hasSnapshot:!!snapshot,sameOwner:accountOwner===currentUser.id,subscribed:liveStatus==="SUBSCRIBED",hasFailed:failed,recovering:!!recoveryAt,dirtyState:dirty,httpAge:Date.now()-lastHttpAt,eventAge:Date.now()-lastReceiveAt})){paint();return;}return refresh();}};
 })();

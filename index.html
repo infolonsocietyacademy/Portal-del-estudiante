@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://xanhhfashgkyrvphprts.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="//ucmfiqvppsemplfarqme.supabase.co">
 <link rel="preconnect" href="https://ucmfiqvppsemplfarqme.supabase.co" crossorigin>
-<link rel="stylesheet" href="./admin-nexus.css?v=20261212-data-center-3">
+<link rel="stylesheet" href="./admin-nexus.css?v=20261212-auto-routes-4">
 <link rel="stylesheet" href="./history-compact.css?v=20261210-flat-date-2">
 <link rel="stylesheet" href="./portal-copy-engine.css?v=20261209-contour-9">
 <link rel="stylesheet" href="./portal-fintech.css?v=20261209-contour-9">
@@ -1590,12 +1590,12 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
   <div><div class="nx-eyebrow">OLFX CONNECT <span>/</span> COMMAND CENTER</div>
     <div class="nx-title"><h3 id="ocTitle" tabindex="-1">Flujo de conexión</h3><span id="ocConnection" data-state="unknown">Sin verificar</span></div>
   </div>
-  <div class="oc-actions"><button type="button" id="ocPause" aria-pressed="false">Ⅱ Pausar</button><button type="button" id="ocRefresh"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> Actualizar</button></div>
+  <div class="oc-actions"><button type="button" id="ocRefresh"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> Actualizar</button></div>
 </div>
 <div id="nxConnection" data-nx-panel="connection">
 <div class="nx-hero">
   <section id="ocFlowPanel" class="nx-box" aria-labelledby="nxMapTitle">
-    <div class="nx-head"><h4 id="nxMapTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg> Centro de cómputos</h4><div class="nx-map-options"><span id="nxTotal">Sin verificar</span><button type="button" id="nxMotion" aria-controls="nxDataCenter" aria-label="Animación del flujo de datos" aria-pressed="true">Ⅱ Pausar flujo</button></div></div>
+    <div class="nx-head"><h4 id="nxMapTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg> Centro de cómputos</h4><div class="nx-map-options"><span id="nxTotal">Sin verificar</span><span id="nxAuto" role="status">Automático</span></div></div>
     <div class="nx-map">
       <canvas id="nxDataCenter" width="1000" height="550" aria-hidden="true"></canvas>
       <div id="ocFlow" class="oc-flow" role="group" aria-label="Componentes de la conexión"></div>
@@ -1637,7 +1637,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
   <summary>Rastrear cuenta y consultar nodos</summary>
   <label class="oc-filter">Rastrear cuenta <select id="ocTrace"><option value="">Todas las cuentas</option></select></label>
 <div class="oc-legend"><span data-state="ok">Confirmado</span><span data-state="live">Actualización</span><span data-state="warn">Retraso / aviso</span><span data-state="error">Error</span><span data-state="unknown">Sin telemetría</span></div><div id="ocDiagnostic" class="oc-diagnostic" aria-live="polite">Selecciona un nodo para consultar la evidencia.</div>
-  <p>Los pulsos hacia el chip ilustran el estado del enlace. No representan paquetes rastreados ni operaciones de MT5.</p>
+  <p>La línea iluminada indica un enlace confirmado. Cada pulso que llega al chip corresponde a una lectura nueva. Una X roja marca un fallo. Una línea interrumpida indica que faltan datos válidos.</p>
 </details>
 <div class="oc-kpis" id="ocKpis" aria-label="Estadísticas y lotes"></div>
 <details class="nx-box nx-details" id="nxTechnical">
@@ -2168,8 +2168,8 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./olfx-telegram-manager.js?v=1" defer></script>
 <script src="./admin-shell.js?v=20261212-nexus-flow-2" defer></script>
-<script src="./olfx-command-center.js?v=20261212-nexus-flow-2" defer></script>
-<script src="./olfx-nexus-map.js?v=20261212-data-center-3" defer></script>
+<script src="./olfx-command-center.js?v=20261212-auto-routes-4" defer></script>
+<script src="./olfx-nexus-map.js?v=20261212-auto-routes-4" defer></script>
 <link rel="stylesheet" href="./leadership/leadership.css?v=2">
 <script src="./leadership/leadership.js?v=5" defer></script>
 <script src="./admin-billing.js?v=20261110-student-billing-nav-1" defer></script>

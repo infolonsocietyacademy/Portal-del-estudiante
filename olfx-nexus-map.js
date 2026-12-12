@@ -151,6 +151,19 @@ function scene(canvas,compact,states,makeCanvas){
   // Paired luminous traces enter the processor. Short dots are separate from the head.
   lanes.forEach(({points,size,at},i)=>{
     const col=colors[states[i]]||colors.unknown;
+    if(!active(states[i])){
+      // Leave a visible gap. No lit contact on the processor side.
+      c.save();
+      wire(points,"#020810",14);
+      c.setLineDash([6,8]);wire(points,col+"82",2.5);c.restore();
+      const [x,y]=at(size*.52);
+      oval(x,y,19,19,"#051324");oval(x,y,13,13,"#061424",col,2);
+      if(states[i]==="error"){
+        wire([[x-5,y-5],[x+5,y+5]],col,3);
+        wire([[x+5,y-5],[x-5,y+5]],col,3);
+      }else wire([[x-5,y],[x+5,y]],col,3);
+      return;
+    }
     wire(points,"#020810",22);wire(points,col+"40",16);wire(points,"#041c32",12);
     wire(points,col+"7a",5);wire(points,col,1.65);
     for(const delta of [-1,1]){
@@ -217,7 +230,7 @@ function scene(canvas,compact,states,makeCanvas){
     if(i===3)database();
     c.restore();
     const pins=[[-2,-8],[22,-16],[-17,-38],[18,-44],[20,-22],[0,-8]];
-    lights.push([x+pins[i][0],y+pins[i][1],i*.9,color]);
+    if(active(states[i]))lights.push([x+pins[i][0],y+pins[i][1],i*.9,color]);
   });
   // Chamfered package, contacts, silicon layers and light pipes.
   c.save();c.translate(cx,cy);c.scale(scale,scale);
@@ -244,6 +257,11 @@ function scene(canvas,compact,states,makeCanvas){
   c.textAlign="center";c.textBaseline="middle";c.fillStyle="#f2ffff";c.shadowColor="#00ccff";c.shadowBlur=12;c.fillText("OLFX",0,1);c.restore();c.restore();
   lanes.forEach(({points},i)=>{
     const color=colors[states[i]]||colors.unknown;
+    if(!active(states[i])){
+      oval(...points[0],5,5,"#051324",color,2);
+      oval(...points[points.length-1],5,5,"#04111c","#385068",1.5);
+      return;
+    }
     for(const p of [points[0],points[points.length-1]]){
       glow(...p,17,color,.86);
       oval(...p,6.2,6.2,"#05223e",color,1.9);oval(...p,2.8,2.8,"#e0ffff");
@@ -272,29 +290,37 @@ function scene(canvas,compact,states,makeCanvas){
     }
     c.globalAlpha=1;
   }
-  return function draw(seconds,flow){
+  return function draw(seconds,deliveries){
     c.setTransform(1,0,0,1,0,0);c.drawImage(base,0,0);
     setup();
-    if(!flow)return;
+    if(!deliveries)return;
     c.save();c.globalCompositeOperation="lighter";
+    let arrival=0;
     lanes.forEach((lane,i)=>{
       if(!active(states[i]))return;
-      const color=colors[states[i]],speed=[1.45,1.24,1.54,1.32,1.57,1.38][i];
-      const phase=(seconds/speed+[.09,.75,.39,.62,.18,.85][i])%1;
+      const color=colors[states[i]],queue=deliveries[i];
+      const duration=1.08+i*.045;
+      // Soft carrier waves show link availability, never a fabricated receipt.
       for(let j=0;j<2;j++){
-        const p=(phase+j*.5)%1;
-        pulse(lane,color,p*(lane.size+78),j?.76:1,seconds*42+i*7);
+        const phase=(seconds*.68+i*.137+j*.5)%1;
+        const amount=Math.sin(Math.PI*phase);
+        const mid=lane.size*(.13+.74*phase);
+        const dots=[];
+        for(let k=-4;k<=4;k++)dots.push(lane.at(mid+k*2.5));
+        c.globalAlpha=amount*.72;
+        wire(dots,color,5);wire(dots.slice(-5),"#abfcff",2);
+        glow(...dots[8],12,color,.8);
       }
-      for(let j=0;j<3;j++){
-        const p=(phase*2+j/3)%1;
-        const xy=lane.at(p*lane.size);
-        xy[compact?0:1]+=j%2?8:-8;
-        oval(...xy,1.85,1.85,"#acffff");
+      c.globalAlpha=1;
+      while(queue.length&&seconds-queue[0]>duration)queue.shift();
+      for(const start of queue){
+        const distance=(seconds-start)/duration*(lane.size+78);
+        pulse(lane,color,distance,1,seconds*42+i*7);
+        if(distance>=lane.size)arrival=Math.max(arrival,1-(distance-lane.size)/78);
       }
     });
     if(states.some(active)){
-      const q=.5+.5*Math.sin(seconds*4);
-      glow(cx,cy+26*scale,72,"#18caff",.22+q*.38,.42);
+      if(arrival>0)glow(cx,cy+26*scale,92,"#18caff",arrival*.92,.52);
       for(const [x,y,offset,color] of lights){
         const a=.5+Math.sin(seconds*5.2+offset)*.48;
         glow(x,y,8,color,a);oval(x,y,1.8,1.5,color);
@@ -308,26 +334,22 @@ function scene(canvas,compact,states,makeCanvas){
     c.restore();
   };
 }
-// Browser integration. No requests, profile data or account credentials.
+// Only a verified, new reading from the command center schedules a delivery.
+// The ambient signal stays inside the trace; it cannot reach the chip.
 const root=document.getElementById("olfxCommandCenterBlock");
 const canvas=document.getElementById("nxDataCenter");
-const toggle=document.getElementById("nxMotion");
-if(!root||!canvas||!toggle||!canvas.getContext("2d"))return;
+if(!root||!canvas||!canvas.getContext("2d"))return;
 const map=canvas.parentElement;
 const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
-let enabled=!reduce.matches,manual=false,shown=false,frame=0,draw=null,signature="",last=0,elapsed=0;
-function updateButton(){
-  toggle.setAttribute("aria-pressed",String(enabled));
-  toggle.textContent=enabled?"Ⅱ  Pausar flujo":"▶  Activar flujo";
-  toggle.title=enabled?"Pausar solo la animación del mapa":"Activar la animación de las rutas confirmadas";
-}
+const deliveries=Array.from({length:6},()=>[]);
+const sequence=deliveries.map((_,i)=>root.dataset["rx"+i]);
+let shown=false,frame=0,draw=null,signature="",last=0;
 function render(now){
   frame=0;
   if(!shown||document.hidden||!draw)return;
   if(now-last>=1000/30-1){
-    elapsed+=Math.min(80,now-last)/1000;
     last=now;
-    draw(elapsed,true);
+    draw(performance.now()/1000,deliveries);
   }
   frame=requestAnimationFrame(render);
 }
@@ -337,16 +359,28 @@ const makeLayer=(width,height)=>{
   return layer;
 };
 function sync(){
-  if(!shown||document.hidden||!map.clientWidth||!map.clientHeight||root.closest("[hidden],.page.hidden")){
-    cancelAnimationFrame(frame);frame=0;return;
-  }
+  const ready=shown&&!document.hidden&&map.clientWidth&&map.clientHeight&&!root.closest("[hidden],.page.hidden");
+  const now=performance.now()/1000;
+  const permitted=root.dataset.nexusSignal==="on";
+  const states=deliveries.map((queue,i)=>{
+    const state=root.dataset["n"+i]||"unknown";
+    const received=root.dataset["rx"+i];
+    if(!ready||reduce.matches||!permitted||!active(state))queue.length=0;
+    else if(received&&sequence[i]!==received){
+      queue.push(now);
+      if(queue.length>6)queue.shift();
+    }
+    sequence[i]=received;
+    return !permitted&&active(state)?"unknown":state;
+  });
+  if(!ready){cancelAnimationFrame(frame);frame=0;return}
   const compact=map.clientWidth<650;
   const geo=layout(compact);
   const ratio=Math.min(window.devicePixelRatio||1,2,1680/map.clientWidth);
   const width=Math.round(map.clientWidth*ratio),height=Math.round(map.clientHeight*ratio);
-  const states=geo.units.map((_,i)=>root.dataset["n"+i]||"unknown");
   const key=[width,height,compact,...states.map(s=>active(s)?"ok":s)].join("|");
-  if(key!==signature){
+  const rebuild=key!==signature;
+  if(rebuild){
     signature=key;
     canvas.width=width;canvas.height=height;
     geo.units.forEach(([x,y],i)=>{
@@ -358,25 +392,20 @@ function sync(){
     map.classList.toggle("nx-portrait",compact);
     draw=scene(canvas,compact,states,makeLayer);
   }
-  const moving=enabled&&root.dataset.nexusSignal==="on"&&states.some(active)&&root.dataset.matrixRun!=="paused"&&root.dataset.matrixRun!=="error";
+  const moving=!reduce.matches&&permitted&&states.some(active);
   if(!moving){
-    cancelAnimationFrame(frame);frame=0;draw(elapsed,false);
-  }else if(!frame){
-    last=performance.now();draw(elapsed,true);frame=requestAnimationFrame(render);
+    cancelAnimationFrame(frame);frame=0;draw(now,null);
+  }else{
+    if(rebuild||!frame)draw(now,deliveries);
+    if(!frame){last=performance.now();frame=requestAnimationFrame(render)}
   }
 }
-toggle.addEventListener("click",()=>{
-  enabled=!enabled;manual=true;updateButton();sync();
-});
-reduce.addEventListener("change",()=>{
-  if(!manual){enabled=!reduce.matches;updateButton();sync()}
-});
+reduce.addEventListener("change",sync);
 const observer=new MutationObserver(sync);
-observer.observe(root,{attributes:true,attributeFilter:["data-nexus-signal","data-matrix-run","data-n0","data-n1","data-n2","data-n3","data-n4","data-n5"]});
+observer.observe(root,{attributes:true,attributeFilter:["data-nexus-signal",...deliveries.flatMap((_,i)=>["data-n"+i,"data-rx"+i])]});
 new ResizeObserver(sync).observe(map);
 new IntersectionObserver(entries=>{
   shown=entries[entries.length-1].isIntersecting;sync();
 }).observe(map);
 document.addEventListener("visibilitychange",sync);
-updateButton();
 })();
