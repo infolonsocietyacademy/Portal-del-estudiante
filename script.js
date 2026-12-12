@@ -2066,7 +2066,7 @@ document.addEventListener("DOMContentLoaded", function(){
   }
   async function openVerifiedProfile(profile,user){
     recoveryNotice(false);
-    if(window.olfxSmartPin?.enabled){hidePortalLoader();if(!(await window.olfxSmartPin.requireAccount(user)))return;}
+    if(window.olfxSmartPin?.enabled){hidePortalLoader();if(!(await window.olfxSmartPin.requireAccount(user,profile)))return;}
     currentUser = profile;
     window.olonAppearance?.setAccount(user);
     // Aislar la distribución del administrador de la interfaz del estudiante.
