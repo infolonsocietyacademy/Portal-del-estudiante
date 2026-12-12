@@ -64,7 +64,7 @@
     icon.innerHTML='<svg viewBox="0 0 48 48" fill="none"><path d="M24 4 41 11v13c0 10-7 17-17 21C14 41 7 34 7 24V11L24 4Z" stroke="currentColor" stroke-width="2"/><rect x="17" y="22" width="14" height="11" rx="2" stroke="currentColor" stroke-width="2"/><path d="M20 22v-4a4 4 0 0 1 8 0v4M24 26v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
    }
    const head=node("p","OLFX SECURITY CENTER",stage);head.className="olfxPinEyebrow";
-   const title=node("h2",mode==="enroll"?"Configura tu PIN":mode==="reset"?"Restablecer PIN":"Bienvenido de nuevo",stage);title.id="olfxPinTitle";if(focus)title.tabIndex=-1;
+   const title=node("h2",mode==="enroll"?"Configura tu PIN":mode==="reset"?"Restablecer PIN":owner?.firstName?"Hola de nuevo,":"Hola de nuevo",stage);title.id="olfxPinTitle";if(focus){title.tabIndex=-1;if(owner?.firstName){const name=node("span",owner.firstName,title);name.className="olfxFocusName";}}
    node("p",mode==="enroll"?"Crea tu PIN de seis dígitos. Se guarda de forma segura en tu cuenta.":mode==="reset"?"Confirma tu contraseña y crea un nuevo PIN.":(desktop?"Escribe tu PIN de seis dígitos para ingresar automáticamente.":"Introduce tu PIN de seis dígitos para continuar."),stage);
    const password=mode==="reset"?input(dialog,"Contraseña de tu cuenta"):null;if(password)password.autocomplete="current-password";
    const pin=input(stage,focus?"PIN de seguridad":"Nuevo PIN");
@@ -189,7 +189,8 @@
   if(!enabled)return true;
   if(!user?.id||!user?.email)return false;
   if(owner&&owner.id!==user.id)stop();
-  owner={id:user.id,email:user.email,manual:verifiedProfile?.id===user.id&&manualOnly(verifiedProfile.role)};
+  const firstName=verifiedProfile?.id===user.id&&typeof verifiedProfile.full_name==="string"?verifiedProfile.full_name.trim().split(/\s+/)[0].slice(0,80):"";
+  owner={id:user.id,email:user.email,firstName,manual:verifiedProfile?.id===user.id&&manualOnly(verifiedProfile.role)};
   if(owner.manual){clearInterval(timer);timer=null;if(manualPending())return gate(true);release();return true;}
   last=restoreStamp();
   const ok=await gate(false);

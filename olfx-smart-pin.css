@@ -45,3 +45,18 @@
 .olfxPinFocus button:focus-visible{outline:2px solid #9bd3ff;outline-offset:3px;}
 @media(max-height:640px){.olfxPinDialog.olfxPinFocus{padding-top:14px;padding-bottom:12px;}.olfxPinFocus .olfxFocusStage{padding:10px 0 0;}.olfxPinFocus .olfxFocusSymbol{width:64px;height:64px;margin-bottom:8px;}.olfxPinFocus .olfxFocusSymbol svg{width:42px;height:42px;}.olfxPinFocus .olfxFocusDigits{margin-top:12px;}.olfxPinFocus .olfxFocusKeypad .olfxFocusKey{height:44px;}.olfxPinFocus h2{margin:8px 0;}}
 @media(prefers-reduced-motion:reduce){.olfxPinFocus *{transition:none!important;animation:none!important;}}
+
+/* OLON Welcome — original academy mark, no additional network origin. */
+.olfxPinDialog.olfxPinFocus{isolation:isolate;}
+.olfxPinFocus::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:url("./assets/logo.png") center center / min(92vw,760px) auto no-repeat;opacity:.065;mix-blend-mode:screen;}
+.olfxPinFocus .olfxFocusShell{position:relative;z-index:1;}
+.olfxPinFocus .olfxFocusName{display:block;margin-top:3px;color:#90caff;overflow-wrap:anywhere;animation:olfxWelcomeReveal .7s ease-out both;}
+.olfxPinFocus .olfxFocusSymbol{position:relative;animation:olfxWelcomeGlow 4s ease-in-out infinite;}
+.olfxPinFocus .olfxFocusSymbol::after{content:"";position:absolute;inset:-7px;border:1px solid #28517b;border-top-color:#82c7ff;border-radius:32px;pointer-events:none;animation:olfxWelcomeRing 6s linear infinite;}
+.olfxPinFocus .olfxFocusDot.filled{animation:olfxWelcomeDigit .25s ease-out both;}
+@keyframes olfxWelcomeReveal{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes olfxWelcomeGlow{0%,100%{box-shadow:0 0 28px #257fd220}50%{box-shadow:0 0 48px #257fd250}}
+@keyframes olfxWelcomeRing{to{transform:rotate(360deg)}}
+@keyframes olfxWelcomeDigit{from{transform:scale(.8)}to{transform:scale(1)}}
+@media(max-height:640px){.olfxPinFocus .olfxFocusSymbol::after{border-radius:26px}.olfxPinFocus .olfxFocusName{margin-top:0}}
+@media(prefers-reduced-motion:reduce){.olfxPinFocus::before,.olfxPinFocus .olfxFocusSymbol::after,.olfxPinFocus .olfxFocusName{animation:none!important;}}
