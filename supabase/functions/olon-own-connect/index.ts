@@ -83,10 +83,31 @@ Deno.serve(async(req:Request)=>{
    const {data,error}=await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:sample}).eq("token_hash",hash).eq("status","paired").select("id").maybeSingle();
    if(error)return fail("No se pudo confirmar el heartbeat AXI",503);
    if(!data)return fail("Agente no autorizado",401);
+   console.info("OLFX heartbeat confirmed busy");
    return respond({accounts:[],startupQueued:0});
   }
   if(action.startsWith("agent-") && action!=="agent-ready"){
-   const agent=await agentAuth(req);
+   // Queue authentication and heartbeat are a single confirmed database write.
+   // Never acknowledge a queue poll when its heartbeat could not be stored.
+   let agent;
+   let queueHeartbeatConfirmed=false;
+   const pollReader=req.headers.get("user-agent")||"";
+   const supportedPoll=["OLFXConnect/20261210-parallel-v6","OLFXConnect/20261210-health-v5","OLFXConnect/20261210-live-v4","OLFXConnect/20261119-history-v2"].includes(pollReader);
+   if(action==="agent-queue"&&supportedPoll){
+    const token=req.headers.get("x-olfx-agent-token")||"";
+    if(token.length<40||token.length>200)return fail("Agente no autorizado",401);
+    const seen=new Date().toISOString(),hash=await sha256(token);
+    const v6=pollReader==="OLFXConnect/20261210-parallel-v6";
+    const capacity=v6?Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0))):null;
+    const busy=v6&&Array.isArray(input.busyAccounts)&&input.busyAccounts.length<=20&&input.busyAccounts.every(validUuid)?input.busyAccounts.length:null;
+    const sample={...monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen),...(v6?{queue_capacity:capacity,busy_workers:busy,...(input.agentBuild==="AXI-V78"?{build:"AXI-V78"}:{})}:{})};
+    const {data,error}=await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:sample}).eq("token_hash",hash).eq("status","paired").select("id,status,created_by,last_seen_at").maybeSingle();
+    if(error){console.error("OLFX heartbeat write failed",error.code);return fail("No se pudo confirmar el heartbeat AXI",503);}
+    if(!data)return fail("Agente no autorizado",401);
+    if(!data.last_seen_at)return fail("Heartbeat no confirmado",503);
+    agent=data;queueHeartbeatConfirmed=true;
+    console.info("OLFX heartbeat confirmed queue");
+   }else{agent=await agentAuth(req);}
    if(!agent)return fail("Agente no autorizado",401);
    // Retired readers can still poll after an automatic restart left another
    // Windows console open. Only the full-history reader may consume or finish
@@ -104,7 +125,7 @@ Deno.serve(async(req:Request)=>{
     const queueCapacity=v6Reader?Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0))):null;
     const reportedBusy=v6Reader&&Array.isArray(input.busyAccounts)&&input.busyAccounts.length<=20&&input.busyAccounts.every(validUuid)?input.busyAccounts as string[]:null;
     const sample={...monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen),...(v6Reader?{queue_capacity:queueCapacity,busy_workers:reportedBusy?.length??null,...(input.agentBuild==="AXI-V78"?{build:"AXI-V78"}:{})}:{})};
-    await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:sample}).eq("id",agent.id);
+    if(!queueHeartbeatConfirmed)return fail("Heartbeat no confirmado",503);
     // Startup refresh is an explicit, authenticated request from the dedicated AXI reader.
     // Only this agent's eligible native accounts are queued. Preserve errors/history and in-flight leases.
     let startupQueued=0;
