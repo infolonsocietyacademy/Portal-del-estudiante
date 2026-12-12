@@ -113,3 +113,93 @@
  #portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-compact-amount{display:inline!important}
  }
 }
+
+/* OLFX Institutional Terminal — responsive, live ledger unchanged. */
+@layer portalVisibility {
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .olSummaryBlockHeader{display:flex!important;align-items:center!important;gap:12px!important;border:0!important;margin-bottom:16px!important;padding:0!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .olSummaryBlockHeader>div{display:grid!important;grid-template-columns:42px minmax(0,1fr)!important;column-gap:11px!important;align-items:center!important;min-width:0!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .olSummaryBlockHeader>div::before{content:""!important;grid-row:1/3!important;width:42px!important;height:42px!important;border:1px solid #2e82bf!important;border-radius:10px!important;background:#0b2843 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238ed9ff' stroke-width='1.7' stroke-linecap='round'%3E%3Crect x='4' y='5' width='16' height='16' rx='2'/%3E%3Cpath d='M8 3v4m8-4v4M4 11h16'/%3E%3C/svg%3E") center/24px no-repeat!important;box-shadow:inset 0 0 14px #168ee333!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .olSummaryBlockHeader h3{grid-column:2!important;font:750 clamp(19px,2vw,26px)/1.15 Inter,system-ui,sans-serif!important;letter-spacing:-.035em!important;color:#f3f8ff!important;margin:0!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .olSummaryBlockHeader p{grid-column:2!important;font-size:12px!important;color:#a9bfd6!important;line-height:1.4!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .olSummaryDetail{color:#8bd5ff!important;background:#081827!important;border:1px solid #244967!important;border-radius:8px!important;min-height:36px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-board{display:flex!important;flex-direction:column!important;gap:0!important;background:#030911!important;border:1px solid #24517a!important;border-radius:13px!important;box-shadow:0 0 20px #0879cb12!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary{order:-2!important;gap:10px!important;padding:12px!important;background:#030911!important;border-bottom:0!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary>div{position:relative!important;display:grid!important;grid-template-columns:28px minmax(0,1fr)!important;column-gap:9px!important;row-gap:5px!important;align-content:center!important;padding:13px 10px!important;min-height:86px!important;background:linear-gradient(145deg,#0c2945,#06111f 80%)!important;border:1px solid #28567c!important;border-radius:9px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary>div:first-child{border-color:#368dc6!important;box-shadow:inset 0 0 12px #158cdc1a!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary .olfxCalMetricIcon{grid-column:1!important;grid-row:1/4!important;align-self:start!important;width:25px!important;height:25px!important;color:#64c9ff!important;margin-top:5px!important;flex:none!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary>div>:is(span,strong,small):not(.olfxCalMetricIcon){grid-column:2!important;min-width:0!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary>div>span{font-size:11px!important;line-height:1.3!important;color:#c3d6e9!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary strong{font-size:clamp(18px,2.1vw,25px)!important;line-height:1.15!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-toolbar{padding:15px 16px!important;background:linear-gradient(110deg,#0a2035,#06111f)!important;border-top:1px solid #234663!important;border-bottom:1px solid #234663!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar #calendarMonthLabel{font-size:clamp(20px,2.2vw,28px)!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-controls button{min-height:40px!important;border-color:#2a5275!important;background:#0a1d31!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar #calendar-today{background:linear-gradient(180deg,#1479b9,#0b3f72)!important;border-color:#55c6ff!important;color:#fff!important;box-shadow:0 0 12px #1997ee35!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-controls button:disabled{opacity:.45!important;box-shadow:none!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-empty{padding:9px 12px!important;margin:0 0 12px!important;border:1px solid #234760!important;border-radius:7px!important;background:#0a1c2d!important;gap:9px!important;justify-content:flex-start!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-empty::before{content:"i"!important;display:grid!important;place-items:center!important;border:1px solid #5bc7ff!important;color:#5bc7ff!important;border-radius:50%!important;width:18px!important;height:18px!important;flex:none!important;font-size:12px!important;font-weight:750!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-empty p{margin:0!important;font-size:12px!important;line-height:1.5!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-layout{padding:12px!important;gap:12px!important;align-items:start!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-main{padding:0!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar :is(.calendar-weekdays,.calendar-week-row){grid-template-columns:repeat(7,minmax(0,1fr)) minmax(60px,.85fr)!important;gap:5px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-day-cell{height:76px!important;padding:8px 6px!important;background:linear-gradient(155deg,#0b1a29,#07111d)!important;border-color:#24435d!important;border-radius:7px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-day-cell[data-tone=positive]{background:linear-gradient(145deg,#0c3329,#092019)!important;border-color:#267457!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-day-cell[data-tone=negative]{background:linear-gradient(145deg,#381b29,#24121d)!important;border-color:#8b3f52!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-day-cell[data-tone=flat]{background:#101e2b!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-day-cell[aria-pressed=true]{border-color:#64d0ff!important;box-shadow:inset 0 0 0 1px #64d0ff,0 0 8px #2aa7ff44!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-day-cell:focus-visible{outline:2px solid #91dcff!important;outline-offset:1px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-day-cell.is-today .calendar-day-number{background:#168edc!important;box-shadow:0 0 7px #168edc70!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-week-total{background:linear-gradient(145deg,#0d2a44,#081a2a)!important;border-color:#29577b!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session{border:1px solid #2c6590!important;border-radius:10px!important;padding:14px!important;background:linear-gradient(145deg,#0a233a,#06111e 75%)!important;min-width:0!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session details{min-width:0!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session details>summary{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;list-style:none!important;cursor:pointer!important;color:#8cdbff!important;font-size:11px!important;font-weight:750!important;letter-spacing:.06em!important;padding:0 0 12px!important;border-bottom:1px solid #27455e!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session details>summary::-webkit-details-marker{display:none!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session details>summary::after{content:"⌄"!important;font-size:18px!important;line-height:1!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session details[open]>summary::after{transform:rotate(180deg)!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session details>summary:focus-visible{outline:2px solid #8cdbff!important;outline-offset:3px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session header{margin-top:12px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session h3{font-size:18px!important;line-height:1.25!important;max-width:none!important;font-weight:750!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session-total{margin-top:18px!important;padding-bottom:16px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session-total>strong{font-size:29px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session-empty:not([hidden]){margin-top:12px!important;padding:12px!important;background:#0a2237!important;border:1px solid #245478!important;border-radius:8px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session-empty>span{display:grid!important;width:26px!important;height:26px!important;border-color:#4fbfff!important;color:#80d4ff!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session-empty h4{font-size:15px!important;font-weight:750!important;margin:8px 0 5px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session-empty p{font-size:12px!important;line-height:1.45!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session-note{font-size:11px!important;line-height:1.5!important;margin-top:13px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-board-footer{padding:11px 15px!important;font-size:10px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-legend{margin-top:15px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-insight{margin-top:12px!important;padding-top:10px!important}
+@container(min-width:820px){
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-layout{grid-template-columns:minmax(0,1fr) minmax(205px,24%)!important}
+}
+@container(max-width:819px){
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-layout{grid-template-columns:minmax(0,1fr)!important}
+}
+@container(max-width:570px){
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;padding:9px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary>div{min-height:70px!important;padding:9px 7px!important;grid-template-columns:22px minmax(0,1fr)!important;column-gap:6px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary .olfxCalMetricIcon{width:20px!important;height:20px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary strong{font-size:19px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-month-summary small{font-size:10px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-toolbar{padding:10px!important;gap:8px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-controls{width:100%!important;justify-content:space-between!important;gap:5px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-controls button{min-height:44px!important;padding:5px 7px!important;font-size:11px!important;flex:1 1 auto!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-layout{padding:9px 6px!important;gap:12px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar :is(.calendar-weekdays,.calendar-week-row){grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:3px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-weekdays>span:last-child{display:none!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-week-total{grid-column:1/-1!important;flex-direction:row!important;justify-content:flex-end!important;min-height:27px!important;padding:3px 6px!important;gap:10px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-day-cell{height:60px!important;padding:5px 2px!important;border-radius:5px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-day-amount{font-size:10px!important;letter-spacing:-.055em!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-day-count{font-size:9px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-wide-amount{display:none!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-compact-amount{display:inline!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session{padding:12px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session h3{font-size:16px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .calendar-session details>summary{font-size:12px!important;padding:5px 0 12px!important}
+}
+@media(max-width:620px){
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .olSummaryBlockHeader>div{grid-template-columns:34px minmax(0,1fr)!important;column-gap:8px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .olSummaryBlockHeader>div::before{width:34px!important;height:34px!important;background-size:20px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .olSummaryBlockHeader p{font-size:11px!important}
+#portal.app:not(.admin-mode) #dashboard #olonSummaryCalendar .olSummaryDetail{font-size:10px!important;padding:5px 7px!important}
+}
+}
