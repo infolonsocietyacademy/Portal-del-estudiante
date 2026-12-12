@@ -58,6 +58,33 @@
     if(subject&&body){
       const preview=()=>{ $("olfxCommPreviewSubject").textContent=subject.value||"Asunto del correo"; $("olfxCommPreviewBody").textContent=body.value||"Tu mensaje aparecerá aquí."; };
       subject.addEventListener("input",preview);body.addEventListener("input",preview);
+      const audience=$("olfxCommAudience"), individual=$("olfxCommIndividual"), search=$("olfxCommSearch"), student=$("olfxCommStudent");
+      let recipients=[], recipientOwner=null, requestVersion=0;
+      function renderRecipients(){
+        const selected=student.value,q=search.value.trim().toLowerCase();
+        student.replaceChildren(new Option("Selecciona un estudiante",""));
+        for(const u of recipients){const label=(u.full_name||"Sin nombre")+" · "+u.email;if(label.toLowerCase().includes(q))student.add(new Option(label,u.id));}
+        if([...student.options].some(o=>o.value===selected))student.value=selected;
+      }
+      async function loadRecipients(){
+        if(!isAdmin())return;
+        const uid=currentUser.id, version=++requestVersion;
+        recipients=[];recipientOwner=null;renderRecipients();student.disabled=true;
+        try{
+          const rows=[];
+          for(let start=0;;start+=500){
+            const {data,error}=await supabaseClient.from("profiles").select("id,full_name,email").eq("role","student").not("email","is",null).order("id").range(start,start+499);
+            if(error)throw error;rows.push(...(data||[]));if(!data||data.length<500)break;
+          }
+          if(version!==requestVersion||!isAdmin()||currentUser.id!==uid)return;
+          recipients=rows.filter(u=>u.email).sort((a,b)=>(a.full_name||a.email).localeCompare(b.full_name||b.email));recipientOwner=uid;renderRecipients();
+          $("olfxCommStatus").textContent=recipients.length+" estudiantes disponibles. Envío real pendiente de configuración.";
+        }catch{if(version===requestVersion)$("olfxCommStatus").textContent="No se pudo cargar el directorio de estudiantes.";}
+        finally{if(version===requestVersion)student.disabled=false;}
+      }
+      audience.addEventListener("change",()=>{individual.hidden=audience.value!=="individual";if(!individual.hidden)void loadRecipients();else{++requestVersion;recipients=[];recipientOwner=null;search.value="";renderRecipients();}});
+      search.addEventListener("input",()=>{if(isAdmin()&&recipientOwner===currentUser.id)renderRecipients();});
+      
       $("olfxCommTemplate").addEventListener("click",()=>{if(!isAdmin())return;subject.value="Nuevo dominio oficial del Portal del Trader";body.value="Estimado estudiante:\n\nNuestro Portal del Trader cuenta con un nuevo dominio oficial: https://portal.olonsocietyacademy.com\n\nGracias por formar parte de Olon Society Academy.\nErick Delgado — NOLO";preview();});
       $("olfxCommCopy").addEventListener("click",async()=>{if(!isAdmin())return;try{await navigator.clipboard.writeText("Asunto: "+subject.value+"\n\n"+body.value);$("olfxCommStatus").textContent="Borrador copiado. No se ha enviado ningún correo.";}catch{$("olfxCommStatus").textContent="No se pudo copiar el borrador.";}});preview();
     }
@@ -256,6 +283,7 @@
       closeMenu();
       if(options.scroll!==false)shell.scrollIntoView({behavior:"auto",block:"start"});
       if(options.focus)$("olAdminWorkspaceTitle").focus({preventScroll:true});
+      if(id==="olfxCommunicationBlock"&&$("olfxCommAudience")?.value==="individual")$("olfxCommAudience").dispatchEvent(new Event("change"));
       if(id==="olfxCommandCenterBlock")void window.olfxCommandCenter?.activate?.();
       if(id==="adminMt5AccountsBlock")void window.olonAdminMt5?.activate?.();
       if(id==="adminBillingBlock")window.olonBilling?.activate?.();
