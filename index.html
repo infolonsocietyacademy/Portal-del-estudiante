@@ -1773,15 +1773,15 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
         <p id="adminRequestsFeedback" class="adminActionFeedback" role="status" aria-live="polite" hidden></p>
       </section>
       <section class="adminWorkspaceCard" id="olfxCommunicationBlock" aria-labelledby="olfxCommunicationTitle">
-        <div class="adminWorkspaceCardHead"><div><span class="adminSectionEyebrow">OLFX / GLOBAL MESSAGING</span><h4 id="olfxCommunicationTitle">OLFX Communication Center</h4><p>Prepara comunicaciones institucionales para los estudiantes.</p></div><span class="adminHeadIndicator">CONFIGURACIÓN PENDIENTE</span></div>
+        <div class="adminWorkspaceCardHead"><div><span class="adminSectionEyebrow">OLFX / GLOBAL MESSAGING</span><h4 id="olfxCommunicationTitle">OLFX Communication Center</h4><p>Prepara comunicaciones institucionales para los estudiantes.</p></div><span class="adminHeadIndicator">RESEND · VIRGINIA</span></div>
         <div style="display:grid;gap:16px;max-width:850px">
           <label class="field"><span>Destinatarios</span><select id="olfxCommAudience" class="adminSelect"><option>Todos los estudiantes registrados</option><option>Estudiantes activos</option><option>Membresías vencidas</option><option value="individual">Estudiante individual</option></select></label>
           <div id="olfxCommIndividual" hidden><label class="field"><span>Buscar estudiante por nombre o correo</span><input id="olfxCommSearch" type="search" autocomplete="off"></label><label class="field"><span>Estudiante</span><select id="olfxCommStudent" class="adminSelect"><option value="">Selecciona un estudiante</option></select></label></div>
           <label class="field"><span>Asunto</span><input id="olfxCommSubject" maxlength="180" placeholder="Asunto del correo"></label>
           <label class="field"><span>Mensaje</span><textarea id="olfxCommBody" rows="8" maxlength="12000" placeholder="Escribe tu anuncio"></textarea></label>
           <div class="adminWorkspaceCard"><span class="adminSectionEyebrow">VISTA PREVIA</span><h3>OLFX · TRADER PORTAL</h3><strong id="olfxCommPreviewSubject"></strong><p id="olfxCommPreviewBody" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><a href="https://portal.olonsocietyacademy.com" target="_blank" rel="noopener">Acceder al portal</a><p>OLON Society Academy</p></div>
-          <div class="adminActions"><button class="btn secondary" type="button" id="olfxCommTemplate">Plantilla: nuevo dominio</button><button class="btn secondary" type="button" id="olfxCommCopy">Copiar borrador</button><button class="btn" type="button" disabled>Enviar campaña</button></div>
-          <p role="status" id="olfxCommStatus">El envío real estará disponible cuando se configure y verifique el servicio de correo seguro.</p>
+          <div class="adminActions"><button class="btn secondary" type="button" id="olfxCommTemplate">Plantilla: nuevo dominio</button><button class="btn secondary" type="button" id="olfxCommCopy">Copiar borrador</button><button class="btn" type="button" id="olfxCommSend">Enviar campaña</button></div>
+          <p role="status" id="olfxCommStatus">El envío requiere autorización. Servicio pendiente de prueba real.</p>
         </div>
       </section>
       <section class="adminWorkspaceCard" id="olfxTelegramAdminBlock" aria-labelledby="olfxTgTitle">
@@ -2101,7 +2101,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./admin-workspace.js?v=20261203-copy-access-1-20261204-gex-matrix-1" defer></script>
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./olfx-telegram-manager.js?v=1" defer></script>
-<script src="./admin-shell.js?v=20261211-communication-2" defer></script>
+<script src="./admin-shell.js?v=20261211-communication-3" defer></script>
 <script src="./olfx-command-center.js?v=20261211-virginia-direct-heartbeat-v6.3" defer></script>
 <link rel="stylesheet" href="./leadership/leadership.css?v=2">
 <script src="./leadership/leadership.js?v=5" defer></script>
