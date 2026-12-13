@@ -245,7 +245,7 @@ function regionalCategory(path){
  if(/olon_classes|olon_.*class/.test(path))return "Clases";
  if(/olon-own-connect|olon_own_|olon_mt_|olon_metaapi_/.test(path))return "MT5 / OLFX Connect";
  if(/olfx_chart|olfx_market_|gex|macro/.test(path))return "Market Data";
- if(path.startsWith("/functions/v1/"))return "Otros servicios Edge";
+ if(path.startsWith("/functions/v1/")){const slug=path.split("/")[3];return /^[a-zA-Z0-9_-]{1,80}$/.test(slug||"")?"Edge · "+slug:"Edge · sin identificar";}
  if(path.startsWith("/rest/v1/"))return "API del portal";
  return null;
 }
@@ -256,7 +256,7 @@ function recordRegionalResource(entry){
  const m=regionalRows[region],at=performance.timeOrigin+entry.responseEnd,old=m.get(name);
  if(!Number.isFinite(at)||at<=0||Date.now()-at>600000)return;
  const duration=Math.round(entry.duration),status=Number(entry.responseStatus)||null;
- m.set(name,{ms:duration,at,status,count:(old?.count||0)+1});
+ m.set(name,{ms:duration,at,status,count:(old?.count||0)+1,errors:(old?.errors||0)+(status!==null&&status>=400?1:0)});
 }
 if(typeof PerformanceObserver==="function"){try{
  const observer=new PerformanceObserver(list=>{for(const entry of list.getEntries())recordRegionalResource(entry);});
@@ -304,7 +304,7 @@ function renderRegionalTelemetry(){
    if(isVa&&["API Command Center","Heartbeat","Tickets","MT5 / OLFX Connect"].includes(name))continue;
    if(now-v.at>=600000)continue;
    const age=Math.max(0,Math.floor((now-v.at)/1000)),status=v.status===null?"Estado HTTP no expuesto":v.status>=400?"HTTP "+v.status:"HTTP "+v.status;
-   add(name,regionMs(v.ms),status+" · "+age+" s"+(age>=120?" · anterior":""));
+   add(name,regionMs(v.ms),status+" · "+age+" s"+(age>=120?" · anterior":"")+(name.startsWith("Edge · ")?" · "+v.count+" lecturas · "+v.errors+" errores HTTP observados":""));
   }
   if(!isVa&&!rows.size)add("API / otros servicios","Sin muestra","Sin solicitudes observadas en esta sesión");
   const sig=JSON.stringify(items);if(target.dataset.signature===sig)continue;target.dataset.signature=sig;
@@ -345,7 +345,7 @@ let infraOwner=null,infraNext=0,infraFlight=null,infraEpoch=0;
 const infraCpuSamples=new Map();
 function resetInfrastructure(){
  infraEpoch++;infraFlight?.abort();infraFlight=null;infraOwner=null;infraNext=0;infraCpuSamples.clear();
- for(const region of ["Va","Or"]){const target=$("nxInfra"+region),state=$("nxInfra"+region+"State");if(target)target.replaceChildren(el("p","Esperando lectura autorizada…","nx-region-note"));if(state)setText(state,"Sin verificar");}
+ for(const region of ["Va"]){const target=$("nxInfra"+region),state=$("nxInfra"+region+"State");if(target)target.replaceChildren(el("p","Esperando lectura autorizada…","nx-region-note"));if(state)setText(state,"Sin verificar");}
 }
 function infrastructureVisible(){const section=$("nxInfraPanel");return visible()&&section&&!section.closest("[hidden],.page.hidden");}
 function infraMB(value){return num(value)===null?"No disponible":fmt(Number(value)/1000000)+" MB";}
@@ -379,7 +379,7 @@ async function tickInfrastructure(){
  if(!infrastructureVisible())return;
  const owner=currentUser.id;
  if(infraOwner!==owner){resetInfrastructure();infraOwner=owner;}
- if(infraFlight||networkOffline||Date.now()<infraNext)return;
+ if(infraFlight||networkOffline||Date.now()<infraNext||pending)return;
  infraNext=Date.now()+60000;
  const abort=new AbortController(),epoch=infraEpoch;infraFlight=abort;
  const timeout=setTimeout(()=>abort.abort(),12000);
@@ -397,7 +397,7 @@ async function tickInfrastructure(){
    if(valid())paintInfrastructure(region,data,Math.round(performance.now()-start),"");
   }catch(e){if(valid())paintInfrastructure(region,null,null,abort.signal.aborted?"Tiempo agotado":String(e.message||"Sin lectura"));}
  }
- try{await Promise.all([read("Virginia",nativeVirginiaClient()),read("Oregon",supabaseClient)]);}
+ try{await read("Virginia",nativeVirginiaClient());}
  finally{clearTimeout(timeout);if(infraFlight===abort)infraFlight=null;}
 }
 
