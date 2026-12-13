@@ -1,5 +1,5 @@
 {
-  "release": "olfx-va-20261213-email-2",
+  "release": "olfx-va-20261213-gate-4",
   "phase": "pilot",
   "target": "Virginia",
   "primaryReady": false,
@@ -7,5 +7,6 @@
   "pilotEmails": [
     "erickinventus@gmail.com",
     "nolotraderfx@gmail.com"
-  ]
+  ],
+  "requiredPilot": true
 }
