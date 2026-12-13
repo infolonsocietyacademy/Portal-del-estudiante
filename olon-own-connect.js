@@ -595,9 +595,9 @@ function selectPlatform(platform){
 }
 async function adminStatus(){
  const el=$("olonOwnAdminStatus");if(!el)return;
- try{let data,region="Oregón · origen";
-  if(window.olfxVirginiaMt5?.readAdminStatus){try{data=await window.olfxVirginiaMt5.readAdminStatus();region="Virginia · réplica";}catch{}}
-  if(!data)data=await invoke({action:"admin-status"});
+ try{
+  if(!window.olfxVirginiaMt5?.readAdminStatus)throw Error("Lectura Virginia no disponible. Actualiza el portal.");
+  const data=await window.olfxVirginiaMt5.readAdminStatus(),region="Virginia · lectura administrativa";
   const agent=data.agents?.find(x=>x.status==="paired");
   const accounts=data.accounts||[];
   const active=accounts.filter(x=>x.status==="active").length;
