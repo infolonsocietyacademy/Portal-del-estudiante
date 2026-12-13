@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://xanhhfashgkyrvphprts.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="//ucmfiqvppsemplfarqme.supabase.co">
 <link rel="preconnect" href="https://ucmfiqvppsemplfarqme.supabase.co" crossorigin>
-<link rel="stylesheet" href="./admin-nexus.css?v=20261213-pure-black-v1">
+<link rel="stylesheet" href="./admin-nexus.css?v=20261213-flow-v1">
 <link rel="stylesheet" href="./history-compact.css?v=20261210-flat-date-2">
 <link rel="stylesheet" href="./portal-copy-engine.css?v=20261209-contour-9">
 <link rel="stylesheet" href="./portal-fintech.css?v=20261209-contour-9">
@@ -1571,6 +1571,12 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
   <div class="oc-actions"><button type="button" id="ocRefresh"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> Actualizar</button></div>
 </div>
 <div id="nxConnection" data-nx-panel="connection">
+<div class="nx-flow-metrics" aria-label="Latencia observada">
+  <div class="nx-flow-metric"><small>RTT actual</small><div id="ocRtt">—</div><em>Última lectura API</em></div>
+  <div class="nx-flow-metric"><small>Promedio</small><strong id="nxAvg">—</strong><em>Ventana de muestras</em></div>
+  <div class="nx-flow-metric"><small>Mínimo</small><strong id="nxMin">—</strong><em>Menor RTT observado</em></div>
+  <div class="nx-flow-metric"><small>Máximo</small><strong id="nxMax">—</strong><em>Mayor RTT observado</em></div>
+</div>
 <div class="nx-hero">
   <section id="ocFlowPanel" class="nx-box" aria-labelledby="nxMapTitle">
     <div class="nx-head"><h4 id="nxMapTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg> Centro de cómputos</h4><div class="nx-map-options"><span id="nxTotal">Sin verificar</span><span id="nxAuto" role="status">Automático</span></div></div>
@@ -1581,27 +1587,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
     <div class="nx-strip"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></svg> <span id="ocUpdated">Sin datos todavía</span></span><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg> Próxima consulta <b id="ocNext">—</b></span></div>
   </section>
   <div class="nx-side">
-    <section class="nx-box" id="ocMatrix" data-run="idle" aria-labelledby="ocMatrixTitle">
-      <div class="nx-head"><h4 id="ocMatrixTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg> Latencia API</h4><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg> <span id="nxSamples">Sin muestras</span></span></div>
-      <div id="ocRtt">—</div>
-      <svg class="oc-wave-svg" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Latencia de las consultas Supabase observadas en esta sesión"><defs><linearGradient id="ocMatrixGradient" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4cdaff" stop-opacity=".4"/><stop offset="1" stop-color="#4cdaff" stop-opacity="0"/></linearGradient></defs><path id="ocWaveArea" fill="url(#ocMatrixGradient)"/><path id="ocWaveLine" fill="none" stroke="#4cd5ff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle id="ocWaveDot" r="3.5" fill="#c9f5ff" visibility="hidden"/></svg>
-      <div class="nx-stats"><span>Mín. <b id="nxMin">—</b></span><span>Media <b id="nxAvg">—</b></span><span>Máx. <b id="nxMax">—</b></span></div>
-    </section>
-    <section class="nx-box nx-syncbox">
-      <div class="nx-head"><h4><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg> Sincronización</h4><button type="button" data-nx-show="accounts">MT5 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button></div>
-      <div class="nx-sync"><div><b id="nxGood">—</b>Sincronizadas</div><div><b id="nxWaiting">—</b>Pendientes</div><div><b id="nxErrors">—</b>Con error</div></div>
-      <small id="nxUnknown" hidden></small>
-    </section>
-  </div>
-</div>
-<div class="nx-pair">
-  <div id="nxConsoleHome">
-    <section class="nx-box" id="nxConsole">
-      <div class="nx-head"><h4><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg> Consola de eventos</h4><button type="button" data-nx-show="events">Ver todos <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button></div>
-      <div id="ocMatrixLogs" class="oc-console-logs"><p>Esperando primera consulta…</p></div>
-    </section>
-  </div>
-  <section class="nx-box">
+    <section class="nx-box">
     <div class="nx-head"><h4><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></svg> Infraestructura</h4><button type="button" id="nxMore">Detalles <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button></div>
     <dl class="nx-facts">
       <div><dt>Heartbeat · Virginia</dt><dd id="nxBeat">—</dd></div>
@@ -1610,6 +1596,26 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
       <div><dt>Última consulta · Oregón</dt><dd id="nxOregon">—</dd></div>
     </dl>
   </section>
+    <section class="nx-box nx-syncbox">
+      <div class="nx-head"><h4><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg> Sincronización</h4><button type="button" data-nx-show="accounts">MT5 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button></div>
+      <div class="nx-sync"><div><b id="nxGood">—</b>Sincronizadas</div><div><b id="nxWaiting">—</b>Pendientes</div><div><b id="nxErrors">—</b>Con error</div></div>
+      <small id="nxUnknown" hidden></small>
+    </section>
+  </div>
+</div>
+<div class="nx-pair">
+  <section class="nx-box" id="ocMatrix" data-run="idle" aria-labelledby="ocMatrixTitle">
+      <div class="nx-head"><h4 id="ocMatrixTitle"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg> Latencia API</h4><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg> <span id="nxSamples">Sin muestras</span></span></div>
+      
+      <svg class="oc-wave-svg" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Latencia de las consultas Supabase observadas en esta sesión"><defs><linearGradient id="ocMatrixGradient" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#4cdaff" stop-opacity=".4"/><stop offset="1" stop-color="#4cdaff" stop-opacity="0"/></linearGradient></defs><path id="ocWaveArea" fill="url(#ocMatrixGradient)"/><path id="ocWaveLine" fill="none" stroke="#4cd5ff" stroke-width="2" vector-effect="non-scaling-stroke"/><circle id="ocWaveDot" r="3.5" fill="#c9f5ff" visibility="hidden"/></svg>
+      
+    </section>
+  <div id="nxConsoleHome">
+    <section class="nx-box" id="nxConsole">
+      <div class="nx-head"><h4><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></svg> Consola de eventos</h4><button type="button" data-nx-show="events">Ver todos <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button></div>
+      <div id="ocMatrixLogs" class="oc-console-logs"><p>Esperando primera consulta…</p></div>
+    </section>
+  </div>
 </div>
 <section class="nx-box" aria-labelledby="nxRegionTitle">
   <div class="nx-head"><h4 id="nxRegionTitle">Conexión por región · LIVE</h4><span>Mediciones reales / navegador</span></div>
@@ -1645,7 +1651,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <div id="nxAccounts" data-nx-panel="accounts" hidden><section class="oc-panel"><header><div><small>STUDENT INTELLIGENCE</small><h4>Cuentas MT5</h4><p>Balances y equity de la última sincronización; no son cotizaciones tick a tick.</p></div><span id="ocCount" class="oc-label">—</span></header><div class="oc-controls"><input id="ocSearch" type="search" placeholder="Buscar estudiante o cuenta…" aria-label="Buscar estudiante o cuenta"><select id="ocFilter" aria-label="Filtrar estado"><option value="all">Todos</option><option value="active">Sincronizadas</option><option value="waiting">En espera</option><option value="alert">Con alertas</option></select></div><p class="oc-swipe">Desliza la tabla para ver los lotes y demás datos →</p><div class="oc-table-wrap" tabindex="0" aria-label="Tabla de cuentas; desplazamiento horizontal"><table><thead><tr><th>Estudiante / MT5</th><th>Balance</th><th>Equity</th><th>PNL hoy</th><th>Trades cerrados</th><th>Lotes hoy</th><th>Lotes semana</th><th>Lotes mes</th><th>Lotes históricos</th><th>Estado</th><th>Última sincronización</th></tr></thead><tbody id="ocRows"></tbody></table></div><div id="ocAccount" class="oc-diagnostic" hidden></div></section>
 </div>
 <div id="nxEvents" data-nx-panel="events" hidden><div id="nxConsoleFull"></div><div class="oc-grid"><section class="oc-panel"><header><div><small>LIVE ACTIVITY</small><h4>Eventos observados</h4></div></header><div id="ocEvents" class="oc-events" role="log"></div></section><section class="oc-panel"><header><div><small>ALERT CENTER</small><h4>Alertas</h4></div></header><div id="ocAlerts" class="oc-events"></div></section></div></div>
-<footer class="nx-foot"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg> Solo lectura · Hora de Puerto Rico · Sin cambios en MT5</span><span>OLFX / NEXUS</span></footer>
+<footer class="nx-foot"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg> Solo lectura · Hora de Puerto Rico · Sin cambios en MT5</span><span>OLFX / FLOW</span></footer>
 </section>
 <section id="adminMt5AccountsBlock" aria-labelledby="adminMt5Title">
   <header><h3 id="adminMt5Title">Cuentas MT5 por estudiante</h3><p>Identifica al dueño de cada cuenta y revisa su conexión.</p></header>
