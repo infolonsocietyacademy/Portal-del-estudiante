@@ -5,7 +5,7 @@
 <link rel="preconnect" href="https://xanhhfashgkyrvphprts.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="//ucmfiqvppsemplfarqme.supabase.co">
 <link rel="preconnect" href="https://ucmfiqvppsemplfarqme.supabase.co" crossorigin>
-<link rel="stylesheet" href="./admin-nexus.css?v=20261213-flow-exact-v2">
+<link rel="stylesheet" href="./admin-nexus.css?v=20261213-flow-exact-v3">
 <link rel="stylesheet" href="./history-compact.css?v=20261210-flat-date-2">
 <link rel="stylesheet" href="./portal-copy-engine.css?v=20261209-contour-9">
 <link rel="stylesheet" href="./portal-fintech.css?v=20261209-contour-9">
@@ -1588,11 +1588,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
   </section>
   <div class="nx-side">
     <section class="nx-box flow-services"><div class="nx-head"><h4>Servicios</h4><button type="button" id="nxMore">Detalles</button></div><div class="flow-service"><div><b>OLFX Connect</b><small>Heartbeat directo · Virginia</small></div><div><strong id="nxBeat">—</strong><small id="nxAgent">—</small></div></div><div class="flow-service"><div><b>Motor de sincronización</b><small>Virginia · cuentas MT5</small></div><div><strong id="flowSync">—</strong><small id="flowSyncState">Sin verificar</small></div></div><div class="flow-service"><div><b>Agent Push</b><small>Escritura · estado administrativo</small></div><div><strong id="flowPush">—</strong><small>Sin latencia independiente</small></div></div><div class="flow-service"><div><b>Monitor de infraestructura</b><small>Virginia · CPU / RAM VPS Miami</small></div><div><strong id="nxVps">—</strong><small id="flowInfra">Sin verificar</small></div></div><div class="flow-service"><div><b>Realtime</b><small>WebSocket · Virginia</small></div><div><strong id="flowRealtime">—</strong><small>Estado de suscripción</small></div></div><div hidden><span id="nxOregon">—</span></div></section>
-    <section class="nx-box nx-syncbox">
-      <div class="nx-head"><h4><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg> Sincronización</h4><button type="button" data-nx-show="accounts">MT5 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button></div>
-      <div class="nx-sync"><div><b id="nxGood">—</b>Sincronizadas</div><div><b id="nxWaiting">—</b>Pendientes</div><div><b id="nxErrors">—</b>Con error</div></div>
-      <small id="nxUnknown" hidden></small>
-    </section>
+    
   </div>
 </div>
 <div class="nx-pair">
@@ -1608,6 +1604,11 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
     </section>
   </div>
 </div>
+<section class="nx-box nx-syncbox">
+      <div class="nx-head"><h4><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg> Sincronización</h4><button type="button" data-nx-show="accounts">MT5 <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></button></div>
+      <div class="nx-sync"><div><b id="nxGood">—</b>Sincronizadas</div><div><b id="nxWaiting">—</b>Pendientes</div><div><b id="nxErrors">—</b>Con error</div></div>
+      <small id="nxUnknown" hidden></small>
+    </section>
 <section class="nx-box" aria-labelledby="nxRegionTitle">
   <div class="nx-head"><h4 id="nxRegionTitle">Conexión por región · LIVE</h4><span>Mediciones reales / navegador</span></div>
   <div class="nx-region-grid">
@@ -2158,7 +2159,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./olfx-telegram-manager.js?v=1" defer></script>
 <script src="./admin-shell.js?v=20261212-nexus-flow-2" defer></script>
-<script src="./olfx-command-center.js?v=20261213-flow-exact-v2" defer></script>
+<script src="./olfx-command-center.js?v=20261213-flow-exact-v3" defer></script>
 
 <link rel="stylesheet" href="./leadership/leadership.css?v=2">
 <script src="./leadership/leadership.js?v=5" defer></script>
