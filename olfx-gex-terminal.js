@@ -44,12 +44,21 @@
   function scheduleProfile() {if (!frame) frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{frame=0;drawProfile();});});}
   function drawProfile() {
     const box=$('gexChart'), width=box.clientWidth, height=box.clientHeight, ratio=window.devicePixelRatio||1;
+    if (!chart || !data || !width || !height) return;
+    // Preserve physical-pixel detail and avoid reallocating the backing buffers every redraw.
+    const pixelWidth=Math.max(1,Math.round(width*ratio)),pixelHeight=Math.max(1,Math.round(height*ratio));
     const context=id=>{
-      const canvas=$(id);canvas.width=width*ratio;canvas.height=height*ratio;
-      const ctx=canvas.getContext('2d');ctx.scale(ratio,ratio);ctx.clearRect(0,0,width,height);return ctx;
+      const canvas=$(id);
+      if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
+      if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
+      const ctx=canvas.getContext('2d');
+      if(!ctx)return null;
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,pixelWidth,pixelHeight);
+      ctx.setTransform(pixelWidth/width,0,0,pixelHeight/height,0,0);
+      return ctx;
     };
     const ctx=context('gexProfile'), heat=context('gexHeatmap');
-    if (!chart || !data || !width || !height) return;
+    if(!ctx||!heat)return;
     const rows=overlayRows;
     $('gexExposureNote').textContent=rows.length?'Exposición GEX de la actualización seleccionada por precio. Burbujas: calls verdes / puts rojas.':'Esta selección no tiene exposición por strike disponible para el mapa y las burbujas.';
     const plotWidth=width-chart.priceScale('right').width(), plotHeight=chart.paneSize?.().height||height-28;
