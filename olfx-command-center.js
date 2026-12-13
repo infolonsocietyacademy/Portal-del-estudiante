@@ -150,21 +150,37 @@ let modeSamples={full:[],light:[],delta:[]},modeDbSamples={full:[],light:[],delt
 const sampleMode=(store,mode,value)=>{if(value!==null){store[mode].push(value);if(store[mode].length>60)store[mode].shift();}};
 const modePercentiles=(store,mode)=>store[mode].length?percentile(store[mode],.5)+" / "+percentile(store[mode],.95)+" ms · "+store[mode].length+" muestras":"Sin muestras";
 let liveChannel=null,liveStatus="OFFLINE",dirty=false,dirtyReason="",lastStarted=0,dbMs=null,accountRenderKey="";
-/* Native Virginia private Realtime. Separate tab-scoped Auth, never reuse an Oregon JWT. */
+/* Native Virginia private Realtime. Persist only the administrator's session across browser restarts; students remain tab-scoped. Never reuse an Oregon JWT. */
 const VA_RT_STORAGE="olfx-va-realtime-session-v1";
 let vaRealtimeClient=null,vaRealtimeOwner=null,vaRealtimeBlockUntil=0,vaRealtimeEpoch=0,liveClient=null,liveRegion="Sin conexión";
 function nativeVirginiaClient(create=false){
  if(vaRealtimeClient)return vaRealtimeClient;
- try{if(!create&&!sessionStorage.getItem(VA_RT_STORAGE))return null;
-  vaRealtimeClient=window.supabase.createClient("https://ucmfiqvppsemplfarqme.supabase.co","sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE",{auth:{storage:sessionStorage,storageKey:VA_RT_STORAGE,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+ try{
+  const admin=allowed();
+  let storage=sessionStorage;
+  if(admin){
+   try{
+    const tabSession=sessionStorage.getItem(VA_RT_STORAGE);
+    if(!localStorage.getItem(VA_RT_STORAGE)&&tabSession)localStorage.setItem(VA_RT_STORAGE,tabSession);
+    storage=localStorage;
+    if(tabSession)sessionStorage.removeItem(VA_RT_STORAGE);
+   }catch{/* Keep tab storage if persistent storage is unavailable. */}
+  }
+  if(!create&&!storage.getItem(VA_RT_STORAGE))return null;
+  vaRealtimeClient=window.supabase.createClient("https://ucmfiqvppsemplfarqme.supabase.co","sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE",{auth:{storage,storageKey:VA_RT_STORAGE,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
   return vaRealtimeClient;
  }catch{return null;}
 }
 async function clearVirginiaRealtimeSession(){
  vaRealtimeEpoch++;vaRealtimeOwner=null;vaRealtimeBlockUntil=0;
- const client=nativeVirginiaClient();if(!client)return;
- if(liveClient===client)stopLive();
- try{await client.auth.signOut({scope:"local"});}catch{}finally{try{sessionStorage.removeItem(VA_RT_STORAGE);}catch{}}
+ const client=vaRealtimeClient;
+ if(client&&liveClient===client)stopLive();
+ try{if(client)await client.auth.signOut({scope:"local"});}catch{}finally{
+  try{sessionStorage.removeItem(VA_RT_STORAGE);}catch{}
+  try{localStorage.removeItem(VA_RT_STORAGE);}catch{}
+  if(client)try{client.auth.stopAutoRefresh();}catch{}
+  if(vaRealtimeClient===client)vaRealtimeClient=null;
+ }
 }
 async function signInVirginiaRealtime(email,password,owner){
  const client=nativeVirginiaClient(true);if(!client)return false;
