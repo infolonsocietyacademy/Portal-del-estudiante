@@ -2081,6 +2081,7 @@ document.addEventListener("DOMContentLoaded", function(){
     return !!profile && ["active","approved"].includes(String(profile.status||"").toLowerCase()); // VIP expiry is handled by OLFX License Manager while data are retained.
   }
   async function openVerifiedProfile(profile,user){
+    if(await window.olfxMigrationGate?.beforePortal(profile,user))return;
     recoveryNotice(false);
     if(window.olfxSmartPin?.enabled){hidePortalLoader();if(!(await window.olfxSmartPin.requireAccount(user,profile)))return;}
     currentUser = profile;
@@ -2370,6 +2371,7 @@ document.addEventListener("DOMContentLoaded", function(){
     }
   });
   async function restoreSupabaseSession(){
+    if(await window.olfxMigrationGate?.startup())return;
     // A background or repeated request must never restart an active session.
     if(currentUser || authBusy || logoutInProgress || !document.getElementById("portal")?.classList.contains("hidden"))return;
     if(restoreInFlight)return restoreInFlight;
