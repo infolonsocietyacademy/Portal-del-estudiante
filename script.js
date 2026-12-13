@@ -811,7 +811,7 @@ function logout(){
   document.getElementById("auth").classList.remove("hidden");
 }
 function showPage(id,btn){
-  if(id === 'copyTradePage'){if(!currentUser||isAdminUser(currentUser))return;window.location.assign('./copy-trade.html');return;}
+  if(id === 'copyTradePage')return;
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   const targetPage = document.getElementById(id);
   if(targetPage) targetPage.classList.remove("hidden");
@@ -1475,7 +1475,7 @@ function showWelcome(user){
   }
   function statusOf(u){ return clean(u?.status).toLowerCase() || 'active'; }
   function activatePage(id){
-    if(id === 'copyTradePage'){if(!currentUser||isAdminUser(currentUser))return;window.location.assign('./copy-trade.html');return;}
+    if(id === 'copyTradePage')return;
     document.querySelectorAll('.page').forEach(p=>{p.classList.add('hidden'); p.classList.remove('forceActive'); p.style.display='none';});
     const page = el(id);
     if(page){ page.classList.remove('hidden'); page.classList.add('forceActive'); page.style.display='block'; }
@@ -1587,7 +1587,6 @@ function showWelcome(user){
 
   const subtitles = {
     dashboard:"Tu actividad y progreso en la academia.",
-    copyTradePage:"Copia entre tus cuentas · Ajustes de maestra y receptoras.",
     registro:"Registra depósito, ganancia, pérdida y notas del día.",
     historial:"Revisa tus resultados y movimientos de capital.",
     comparacion:"Compara tu mes actual con el mes anterior.",
@@ -1605,7 +1604,7 @@ function showWelcome(user){
   };
 
   window.showPage = function(id, btn){
-    if(id === 'copyTradePage'){if(!currentUser||isAdminUser(currentUser))return;window.location.assign('./copy-trade.html');return;}
+    if(id === 'copyTradePage')return;
     try{
       const page = $(id);
       if(!page){
@@ -1620,7 +1619,7 @@ function showWelcome(user){
       if(btn) btn.classList.add("active");
 
       const title = $("pageTitle");
-      if(title) title.innerText = id === "dashboard" ? "Resumen de rendimiento" : id === "copyTradePage" ? "Copy Trade" : btn ? clean(btn.querySelector(".portalNavText")?.textContent || btn.textContent) : id === "academyJournalPage" ? "Diario visual" : clean(id);
+      if(title) title.innerText = id === "dashboard" ? "Resumen de rendimiento" : btn ? clean(btn.querySelector(".portalNavText")?.textContent || btn.textContent) : id === "academyJournalPage" ? "Diario visual" : clean(id);
 
       const sub = $("pageSubtitle");
       if(sub && subtitles[id]) sub.innerText = subtitles[id];
