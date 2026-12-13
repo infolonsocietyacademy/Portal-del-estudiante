@@ -281,11 +281,26 @@
       }
       if(event.key==="Escape"){search.value="";filterNavigation();}
     });
-    let selected="adminOverviewBlock",restoredFor=null;
+    let selected="olfxCommandCenterBlock",restoredFor=null;
     const toggle=mobileBar.querySelector("button");
     // Keep the existing navigation and keyboard shortcuts available in the wide monitor.
-    const mobile=()=>window.innerWidth<=980||shell.classList.contains("nx-command");
+    let flowSidebarOpen=true;
+    const flowMode=()=>shell.classList.contains("nx-command");
+    const mobile=()=>window.innerWidth<=(flowMode()?700:980);
     function setMenu(opening,restoreFocus=false){
+      if(flowMode()&&!mobile()){
+        flowSidebarOpen=!!opening;
+        shell.classList.toggle("flow-sidebar-visible",flowSidebarOpen);
+        shell.classList.remove("olAdminMenuOpen");
+        toggle.setAttribute("aria-expanded",String(flowSidebarOpen));
+        backdrop.hidden=true;
+        sidebar.inert=!flowSidebarOpen;
+        sidebar.setAttribute("aria-hidden",String(!flowSidebarOpen));
+        content.inert=false;repo.inert=false;
+        if(restoreFocus)toggle.focus();
+        return;
+      }
+      shell.classList.remove("flow-sidebar-visible");
       opening=opening&&mobile();
       shell.classList.toggle("olAdminMenuOpen",opening);
       toggle.setAttribute("aria-expanded",String(opening));
@@ -298,15 +313,14 @@
       if(opening)sidebar.querySelector(".olAdminCloseMenu").focus();
       else if(restoreFocus&&mobile())toggle.focus();
     }
-    function closeMenu(restoreFocus=false){setMenu(false,restoreFocus);}
+    function closeMenu(restoreFocus=false){if(flowMode()&&!mobile()&&!restoreFocus)return;setMenu(false,restoreFocus);}
     function select(item){
       const key=item.id||item.route;
       const monitor=key==="olfxCommandCenterBlock" && !!$("nxMenuSlot");
       if(shell.classList.contains("nx-command")!==monitor){
         shell.classList.toggle("nx-command",monitor);
-        if(monitor)$("nxMenuSlot").append(toggle);
-        else mobileBar.prepend(toggle);
-        closeMenu();
+        if(monitor){$("nxMenuSlot").append(toggle);setMenu(!mobile()&&flowSidebarOpen);}
+        else {mobileBar.prepend(toggle);setMenu(false);}
       }
       menuButtons.forEach((button,id)=>{
         button.classList.toggle("active",id===key);
@@ -363,7 +377,7 @@
       shell.scrollIntoView({behavior:"auto",block:"start"});
       $("olAdminWorkspaceTitle").focus({preventScroll:true});
     });
-    toggle.addEventListener("click",()=>setMenu(!shell.classList.contains("olAdminMenuOpen")));
+    toggle.addEventListener("click",()=>setMenu(!(flowMode()&&!mobile()?flowSidebarOpen:shell.classList.contains("olAdminMenuOpen"))));
     sidebar.querySelector(".olAdminCloseMenu").addEventListener("click",()=>closeMenu(true));
     backdrop.addEventListener("click",()=>closeMenu(true));
     document.addEventListener("keydown",event=>{
@@ -383,7 +397,7 @@
     window.addEventListener("resize",()=>{
       if(window.innerWidth===previousWidth)return;
       previousWidth=window.innerWidth;
-      closeMenu();
+      if(flowMode()&&!mobile())setMenu(flowSidebarOpen);else setMenu(false);
     },{passive:true});
     function ensureWorkspace(){
       const visible=[admin,...routePages].find(page=>!page.classList.contains("hidden"));
@@ -394,7 +408,7 @@
       if(visible===admin){
         if(restoredFor!==currentUser.id){
           restoredFor=currentUser.id;
-          selected="adminOverviewBlock";
+          selected="olfxCommandCenterBlock";
           try{const saved=sessionStorage.getItem("olon_admin_view_"+currentUser.id);if(views.has(saved))selected=saved;}catch{}
         }
         if(views.get(selected).hidden)open(selected,{scroll:false});
