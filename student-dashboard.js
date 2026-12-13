@@ -105,6 +105,8 @@
       node.classList.toggle("negative",Boolean(negative));
     }
     async function load(force=false,provided=null){
+      const u=typeof currentUser!=="undefined"?currentUser:null;
+      if(u?.role!=="student"||u.status!=="active"||byId("portal")?.classList.contains("hidden")||byId("dashboard")?.classList.contains("hidden"))return;
       if(loading||document.visibilityState==="hidden")return;
       if(!force&&Date.now()-lastRequest<25000)return;
       if(!window.olonOwnAccountStatus){
