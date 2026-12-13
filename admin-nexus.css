@@ -926,3 +926,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
  }
 }
+
+@layer olfxNexus {
+ #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command #olfxCommandCenterBlock {
+  & .flow-status-dot {display:inline-block;width:7px;height:7px;border-radius:50%;background:#68777f;margin-right:4px;flex:none}
+  &[data-nexus-signal=on] .flow-status-dot {background:#68e4a8;box-shadow:0 0 12px #68e4a8}
+  & .nx-strip {display:flex;flex-wrap:wrap;justify-content:space-between}
+  & .nx-strip .flow-updated {width:100%;font-size:9px!important}
+  & .nx-flow-metric em {color:#68e4a8!important}
+  & #ocRtt::after {margin-left:5px;color:#82919c;font:13px var(--nx-mono)}
+  & .nx-map-options .flow-region-label {font:10px var(--nx-mono)!important;letter-spacing:.7px}
+  & #nxConsoleHome .nx-head button {font:10px var(--nx-mono)!important;color:#82919c!important;text-transform:uppercase}
+ }
+}
