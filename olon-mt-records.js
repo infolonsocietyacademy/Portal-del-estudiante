@@ -158,19 +158,19 @@
     if(request!==requestNumber||id!==owner)return [];
     if(failure){
       if(region!=="Virginia"&&["PGRST202","42883"].includes(String(failure.code)))return legacyFetch(id);
-      throw failure;
+      throw Object.assign(new Error(failure.message||"Lectura MT5 no disponible"),{code:failure.code,region});
     }
-    if(data?.fallback){if(region==="Virginia")throw Error("Historial Virginia requiere paginación");return legacyFetch(id);}
+    if(data?.fallback){if(region==="Virginia")throw Object.assign(new Error("Historial Virginia requiere paginación"),{region});return legacyFetch(id);}
     if(!data?.linked){
       account=null;syncState=null;lastRows=[];rawDeals=[];rawScope=null;fastRevision=null;completedSnapshot=null;currentVault=null;setLinked(false);
       return [];
     }
     const own=data.account,st=data.state;
-    if(!own?.id||!own.provider_account_id||!data.revision)throw Error("Respuesta MT5 incompleta");
+    if(!own?.id||!own.provider_account_id||!data.revision)throw Object.assign(new Error("Respuesta MT5 incompleta"),{region});
     if(data.unchanged!==true){
-      if(!Array.isArray(data.deals))throw Error("Historial MT5 incompleto");
+      if(!Array.isArray(data.deals))throw Object.assign(new Error("Historial MT5 incompleto"),{region});
       rawDeals=data.deals;lastRows=normalize(rawDeals);
-    }else if(data.revision!==fastRevision)throw Error("Revisión MT5 incorrecta");
+    }else if(data.revision!==fastRevision)throw Object.assign(new Error("Revisión MT5 incorrecta"),{region});
     account={source:"olfx-own",account_id:own.id,vault_account_id:own.vault_account_id,provider_account_id:own.provider_account_id,status:own.status,broker_server:own.broker_server,login_masked:own.login_masked||"MT5",archived:false,source_version:Number(st?.source_version||1)};
     syncState=st;currentVault=own.vault_account_id?{id:own.vault_account_id}:null;viewingArchive=false;rawScope=[id,account.vault_account_id,account.provider_account_id,account.source_version].join("|");
     fastRevision=data.revision;completedSnapshot=st?.last_success_at||own.last_sync_at;fetchedAt=Date.now();error=null;setLinked(true);showStatus();
@@ -184,7 +184,9 @@
       if(owner!==id)return [];
       console.warn("[OLFX] Lectura rápida no disponible",e?.code||e?.name||"error");
       if(linked&&lastRows.length){error="No se pudo verificar una lectura nueva; mostrando historial guardado.";showStatus();return lastRows.slice();}
-      return legacyFetch(id);
+      if(e?.region==="Oregon · sesión anterior"||!window.olfxVirginiaMt5?.readStudentRpc)return legacyFetch(id);
+      error="Lectura Virginia no confirmada; no se consulta Oregón automáticamente.";
+      throw e;
     }).finally(()=>{if(fastFlight===task)fastFlight=null;});
     fastFlight=task;return task;
   }
