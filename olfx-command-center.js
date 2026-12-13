@@ -1,6 +1,41 @@
 /* OLFX Command Center. Read-only, server-authorized snapshots; no simulated metrics. */
 (()=>{"use strict";
 const $=id=>document.getElementById(id),root=$("olfxCommandCenterBlock");if(!root)return;
+/* Isolate the approved SVG from portal-wide rules for SVG, paths and text.
+   The monitor still owns every state; the shadow root only owns presentation. */
+const flowMapHost=root.querySelector(".nx-map");
+const flowGraphicSvg=flowMapHost?.querySelector(".flow-original-svg");
+const flowGraphic=flowMapHost&&flowGraphicSvg?flowMapHost.attachShadow({mode:"open"}):root;
+if(flowGraphic!==root){
+ const style=document.createElement("style");
+ style.textContent=`
+ :host{display:block;min-width:0;overflow:hidden;color:#f1f6f8}
+ svg{display:block;width:100%;height:auto;max-height:320px;border:0;outline:0;background:#000;overflow:hidden}
+ svg text{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;font-weight:400;fill:#aabdc7;stroke:none;letter-spacing:normal;text-shadow:none}
+ .flow-corelabel{fill:#dcf8ff;font-size:18px;font-weight:700}
+ .flow-core-sub{fill:#68e4a8;font-size:9px}
+ .flow-chip{fill:#020b10;stroke:#4bc8e9;stroke-width:1.4;filter:drop-shadow(0 0 10px #0c5468)}
+ .flow-wire{fill:none;stroke:#26343b;stroke-width:1.4;stroke-dasharray:4 7}
+ .flow-pulse{fill:none;stroke:#6be4ff;stroke-width:2.4;stroke-dasharray:13 135;opacity:0;animation:none;filter:drop-shadow(0 0 5px #63dfff)}
+ .flow-terminal{fill:#000;stroke:#61727b}
+ .flow-node-state{fill:#82919c;font-size:9px}
+ .flow-lane:is([data-state=ok],[data-state=live]) .flow-wire{stroke:#1b4b59;stroke-dasharray:none}
+ .flow-lane:is([data-state=ok],[data-state=live]) .flow-terminal{stroke:#4dcce7}
+ .flow-lane:is([data-state=ok],[data-state=live]) .flow-node-state{fill:#68e4a8}
+ .flow-lane:is([data-state=ok],[data-state=live]) .flow-pulse{opacity:1;animation:flow 2.3s linear infinite}
+ .flow-lane[data-state=warn] .flow-wire{stroke:#584537}
+ .flow-lane[data-state=warn] .flow-node-state{fill:#e7be74}
+ .flow-lane[data-state=error] .flow-wire{stroke:#85394b}
+ .flow-lane[data-state=error] .flow-node-state{fill:#ff879a}
+ @keyframes flow{to{stroke-dashoffset:-296}}
+ @media(max-width:700px){svg{max-height:none}}
+ @media(prefers-reduced-motion:reduce){.flow-pulse{animation:none!important;opacity:0!important}}
+ `;
+ flowGraphic.append(style,flowGraphicSvg);
+}
+const flowGraphicText=i=>flowGraphic.querySelector("#flowState"+i);
+const flowGraphicLane=i=>flowGraphic.querySelector('[data-flow-node="'+i+'"]');
+
 const allowed=()=>typeof currentUser!=="undefined"&&currentUser?.status==="active"&&typeof isAdminUser==="function"&&isAdminUser(currentUser);
 const visible=()=>{const portal=document.getElementById("portal");return allowed()&&!document.hidden&&!!portal&&!portal.inert&&!portal.classList.contains("olfxPinLocked")&&!!root.closest("#olAdminView-olfxCommandCenterBlock")&&!root.closest("[hidden],.page.hidden")&&portal.classList.contains("admin-mode");};
 const el=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value===undefined?"":String(value??"—");if(cls)e.className=cls;return e};
@@ -193,7 +228,7 @@ const nxFresh=(stamp,now)=>stamp>0&&now>=stamp&&now-stamp<=60000;
 function resetRoutes(){
  nxEpoch=nxHttpEpoch=-1;nxReceived=0;nxHasDelta=false;nxHeartbeatError=false;
  root.dataset.nexusSignal="off";
- for(let i=0;i<6;i++){root.dataset["n"+i]="unknown";const lane=root.querySelector('[data-flow-node="'+i+'"]');if(lane)lane.dataset.state="unknown";setText($("flowState"+i),"● SIN DATOS");}
+ for(let i=0;i<6;i++){root.dataset["n"+i]="unknown";const lane=flowGraphicLane(i);if(lane)lane.dataset.state="unknown";setText(flowGraphicText(i),"● SIN DATOS");}
 }
 function renderNexusRoutes(nodes){
  const enabled=visible()&&!networkOffline&&!accessDenied;
@@ -209,9 +244,9 @@ function renderNexusRoutes(nodes){
   if(root.dataset[key]!==status)root.dataset[key]=status;
   const apiValid=enabled&&!failed&&nxHttpEpoch===networkEpoch&&nxFresh(lastHttpAt,Date.now());
   const visualStatus=i===3?(apiValid&&dbMs!==null?"ok":enabled&&failed?"error":"unknown"):i===4?(apiValid?"ok":enabled&&failed?"error":"unknown"):i===1?(enabled&&liveStatus==="SUBSCRIBED"?"live":enabled&&networkOffline?"error":"unknown"):status;
-  const lane=root.querySelector('[data-flow-node="'+i+'"]');if(lane&&lane.dataset.state!==visualStatus)lane.dataset.state=visualStatus;
+  const lane=flowGraphicLane(i);if(lane&&lane.dataset.state!==visualStatus)lane.dataset.state=visualStatus;
   const liveLabels={0:"CONNECT",2:"HEARTBEAT",5:"CLIENT",3:"VIRGINIA",4:"DIRECT",1:"STREAM"};
-  setText($("flowState"+i),"● "+(nxIsOpen(visualStatus)?liveLabels[i]:({warn:"AVISO",error:"ERROR",unknown:"SIN DATOS"}[visualStatus]||"SIN DATOS")));
+  setText(flowGraphicText(i),"● "+(nxIsOpen(visualStatus)?liveLabels[i]:({warn:"AVISO",error:"ERROR",unknown:"SIN DATOS"}[visualStatus]||"SIN DATOS")));
   if(i===4){setText($("flowSync"),enabled&&nxIsOpen(status)?"Confirmado":"—");setText($("flowSyncState"),enabled?stateText[status]:"Sin verificar");}
   if(i===2)setText($("flowInfra"),enabled?stateText[status]:"Sin verificar");
  }
