@@ -787,7 +787,7 @@ window.addEventListener("load", () => {
           <div class="field"><label for="loginPass">Contraseña</label><div class="cyberPasswordField"><input id="loginPass" type="password" placeholder="Tu contraseña" autocomplete="current-password"><button class="togglePassword" id="toggleLoginPassword" type="button" aria-label="Mostrar contraseña" aria-pressed="false" onclick="var p=document.getElementById('loginPass');var visible=p.type==='password';p.type=visible?'text':'password';this.setAttribute('aria-pressed',String(visible));this.setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
           <div class="recoveryShortcut"><a href="./recuperar.html">¿Olvidaste tu contraseña?</a></div>
           <button id="loginSubmitBtn" class="btn full" type="button" onclick="login()">Entrar al Portal del Trader</button>
-<button id="olfxInlineEntry" class="btn full" type="button" hidden>Verificar traslado a Virginia</button>
+
           <div id="membershipExpiredNotice" class="membershipExpiredNotice" role="alert" hidden>
             <strong>Tu membresía expiró</strong>
             <p>Tu acceso al Portal del Trader ha expirado. Para volver a entrar, debes renovar tu membresía VIP.</p>
@@ -2485,21 +2485,34 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <label for="olfxInlineCode">Código de seguridad</label><input id="olfxInlineCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000">
 <p id="olfxInlineStatus" role="status" aria-live="polite"></p>
 <button id="olfxInlineSend" type="button">Enviar código de seguridad</button><button id="olfxInlineVerify" type="button" disabled>Confirmar código</button><button id="olfxInlineContinue" type="button" hidden>Continuar al portal</button>
-<p style="font-size:11px;text-align:center;color:#8295ac">OLFX SECURITY · VIRGINIA · V8</p></dialog>
-<script>/* OLFX integrated pilot, UI verification only. Existing server authorization remains required. */
+<p style="font-size:11px;text-align:center;color:#8295ac">OLFX SECURITY · VIRGINIA · V9</p></dialog>
+<script>/* OLFX student migration: server-recorded email confirmation; existing portal authorization remains required. */
 (()=>{
 "use strict";
 const target="https://ucmfiqvppsemplfarqme.supabase.co", publishableKey="sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE";
-const allowed=new Map([["erickinventus@gmail.com","admin"],["nolotraderfx@gmail.com","student"]]);
-const release="olfx-va-inline-7", previousPending="olfx_va_gate_pending_v4";
+const previousPending="olfx_va_gate_pending_v4";
 const norm=v=>String(v||"").trim().toLowerCase();
-const accountEmail=v=>norm(v)==="admin"?"erickinventus@gmail.com":norm(v);
 let active=null,checking=false;
-const completed=(email,id)=>{try{return localStorage.getItem(release+":"+email)===id;}catch{return false;}};
-const mark=(email,id)=>{try{localStorage.setItem(release+":"+email,id);sessionStorage.removeItem(previousPending);}catch{}};
+const checked=new Set(),statusFlights=new Map();
+async function migrationStatus(p,u){
+ if(checked.has(p.id))return {eligible:true,verified:true};
+ if(statusFlights.has(p.id))return statusFlights.get(p.id);
+ const flight=(async()=>{
+  const session=await supabaseClient.auth.getSession();
+  if(session.error||session.data?.session?.user?.id!==u.id||!session.data.session.access_token)throw Error("Sesión habitual no disponible");
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6500);
+  try{
+   const r=await fetch(target+"/functions/v1/olfx-student-migration-status",{method:"POST",headers:{"Authorization":"Bearer "+session.data.session.access_token,"apikey":publishableKey,"Content-Type":"application/json"},body:"{}",signal:controller.signal});
+   if(!r.ok)throw Error("Estado de traslado no disponible");
+   const result=await r.json();if(result.eligible===true&&result.verified===true)checked.add(p.id);
+   return result;
+  }finally{clearTimeout(timer);}
+ })();
+ statusFlights.set(p.id,flight);try{return await flight;}finally{statusFlights.delete(p.id);}
+}
 function notice(text,ok=false){const e=document.getElementById("olfxInlineStatus");e.textContent=text;e.style.color=ok?"#7ce4b1":"#b8c8dc";}
 const el=id=>document.getElementById(id);
-function client(){return window.supabase.createClient(target,publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"olfx-va-inline-pilot-memory-7"}});}
+function client(){return window.supabase.createClient(target,publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"olfx-va-student-migration-memory-v9"}});}
 function refresh(){
  const a=active;if(!a)return;const n=Math.max(0,Math.ceil((a.cooldown-Date.now())/1000));
  el("olfxInlineSend").disabled=a.busy||n>0||a.verified;
@@ -2527,13 +2540,16 @@ async function verify(){
   if(!opened||!u?.id||norm(u.email)!==a.email||(a.id&&u.id!==a.id))throw Error("identity");
   const validated=await a.db.auth.getUser();if(validated.error||validated.data?.user?.id!==u.id||norm(validated.data.user.email)!==a.email)throw Error("identity");
   const p=await a.db.from("profiles").select("id,role,status").eq("id",u.id).single();
-  if(p.error||p.data?.id!==u.id||p.data?.role!==allowed.get(a.email)||!["active","approved"].includes(norm(p.data.status)))throw Error("profile");
-  if(p.data.role==="admin"){const t=await a.db.rpc("olfx_va_native_command_ticket");if(t.error||t.data?.auth_region!=="Virginia"||t.data?.issuer_region!=="Virginia")throw Error("permissions");}
+  if(p.error||p.data?.id!==u.id||p.data?.role!=="student"||!["active","approved"].includes(norm(p.data.status)))throw Error("profile");
   if(a.id){const o=await supabaseClient.auth.getUser();if(o.error||o.data?.user?.id!==a.id||norm(o.data.user.email)!==a.email)throw Error("origin session changed");}
   if(active!==a)return;
-  mark(a.email,u.id);a.verified=true;notice("Correo verificado en Virginia. "+(a.id?"Continuando al portal con tu sesión actual.":"Ya puedes iniciar sesión normalmente en el portal."),true);
+  const receipt=await a.db.from("olfx_student_email_migration_receipts").insert({user_id:u.id});
+  if(receipt.error&&receipt.error.code!=="23505")throw Error("receipt:"+receipt.error.code);
+  const confirmed=await a.db.from("olfx_student_email_migration_receipts").select("user_id").eq("user_id",u.id).single();
+  if(confirmed.error||confirmed.data?.user_id!==u.id)throw Error("receipt not confirmed");
+  checked.add(u.id);a.verified=true;notice("Tu correo fue verificado y guardado en Virginia. No tendrás que volver a realizar este paso.",true);
   el("olfxInlineContinue").hidden=false;el("olfxInlineSend").hidden=true;el("olfxInlineVerify").hidden=true;el("olfxInlineCode").disabled=true;
- }catch(e){if(active===a)notice(opened?"No se pudo confirmar el perfil o la sesión. Solicita otro código.":"Código incorrecto, vencido o no disponible. Verifica el correo.");}
+ }catch(e){if(active===a)notice(opened?"El código es válido, pero no se pudo registrar la confirmación. Solicita otro código o contacta al administrador.":"Código incorrecto, vencido o no disponible. Verifica el correo.");}
  finally{if(opened){try{await a.db.auth.signOut({scope:"local"});}catch{}}a.busy=false;if(active===a)refresh();}
 }
 function finish(){
@@ -2542,8 +2558,7 @@ function finish(){
  a.resolve(false);
 }
 function open(email,id,auto){
- if(!allowed.has(email))return Promise.resolve(false);
- if(id&&completed(email,id))return Promise.resolve(false);
+ if(!email||!id||checked.has(id))return Promise.resolve(false);
  if(active)return active.email===email?active.promise:Promise.resolve(true);
  const d=el("olfxInlineMigration");if(!d||!window.supabase)return Promise.resolve(false);
  let resolve;const promise=new Promise(r=>{resolve=r;});
@@ -2554,19 +2569,24 @@ function open(email,id,auto){
  try{d.showModal();}catch{active=null;resolve(false);return promise;}
  refresh();if(auto)void send();return promise;
 }
-function beforePortal(p,u){if(!p?.id||p.id!==u?.id||!["active","approved"].includes(norm(p.status))||allowed.get(norm(u.email))!==p.role)return Promise.resolve(false);return open(norm(u.email),p.id,true);}
+async function beforePortal(p,u){
+ if(!p?.id||p.id!==u?.id||p.role!=="student"||!["active","approved"].includes(norm(p.status))||!u.email)return false;
+ if(checked.has(p.id))return false;
+ try{
+  const result=await migrationStatus(p,u);
+  if(result.eligible!==true||result.verified===true)return false;
+  return await open(norm(u.email),p.id,true);
+ }catch(e){console.warn("[OLFX] Estado de traslado no disponible; se conserva el acceso habitual.");return false;}
+}
 async function startup(){
- let pending;try{pending=JSON.parse(sessionStorage.getItem(previousPending)||"null");}catch{}
- if(pending?.id&&allowed.has(norm(pending.email))&&!completed(norm(pending.email),pending.id)){
-  // Previous version may have logged out. Confirm identity independently; never grant portal access using a browser hint.
-  void open(norm(pending.email),null,true);return true;
- }
+ try{sessionStorage.removeItem(previousPending);}catch{}
  return false;
 }
 window.olfxMigrationGate={beforePortal,startup};
 async function checkOpenPortal(){
- if(active||checking||document.hidden)return;const p=typeof currentUser!=="undefined"?currentUser:null;
- if(!p?.id||!allowed.has(norm(p.email))||completed(norm(p.email),p.id))return;
+ if(active||checking||document.hidden)return;
+ const p=typeof currentUser!=="undefined"?currentUser:null;
+ if(!p?.id||p.role!=="student"||checked.has(p.id))return;
  checking=true;try{const r=await supabaseClient.auth.getUser();if(!r.error&&r.data?.user?.id===p.id)await beforePortal(p,r.data.user);}catch{}finally{checking=false;}
 }
 function init(){
@@ -2576,15 +2596,12 @@ function init(){
  el("olfxInlineContinue").addEventListener("click",finish);
  el("olfxInlineCode").addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,8);});
  el("olfxInlineCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();void verify();}});
- const login=el("loginCode"),button=el("olfxInlineEntry");
- const update=()=>{button.hidden=!allowed.has(accountEmail(login.value));};login.addEventListener("input",update);login.addEventListener("change",update);update();
- button.addEventListener("click",()=>{const email=accountEmail(login.value);if(allowed.has(email))void open(email,null,true);});
  const portal=el("portal");if(portal)new MutationObserver(()=>{if(!portal.classList.contains("hidden"))void checkOpenPortal();}).observe(portal,{attributes:true,attributeFilter:["class"]});
  setInterval(refresh,1000);void checkOpenPortal();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();</script>
-<script src="./script.js?v=20261213-migration-inline-7" defer></script>
+<script src="./script.js?v=20261213-student-migration-9" defer></script>
 <script src="./olfx-smart-pin.js?v=20261212-olon-welcome-v1" defer></script>
 <script src="./olfx-games-lobby.js?v=20261212-regional-live-v1" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
