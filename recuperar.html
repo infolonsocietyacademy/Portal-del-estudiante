@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101622">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Recuperar contraseña | Portal del Trader</title>
   <link rel="icon" href="./assets/favicon.png">
@@ -15,6 +16,51 @@
 *{box-sizing:border-box}body{margin:0;min-width:280px;min-height:100svh;background:radial-gradient(ellipse at 50% 30%,#4178ed12,transparent 65%),var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.6}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}[hidden]{display:none!important}
 .recoveryHeader{display:flex;justify-content:space-between;align-items:center;gap:16px;max-width:1200px;margin:auto;padding:24px clamp(20px,4vw,48px)}.recoveryBrand{display:flex;align-items:center;gap:12px;color:var(--ink);font-weight:750;font-size:15px}.recoveryBrand img{object-fit:contain;border-radius:10px}.recoveryBrand em{font-style:normal}.recoveryBack{font-size:14px;padding:10px 0}
 .recoveryMain{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(24px,6vh,72px) 20px 36px}.recoveryCard{width:100%;max-width:480px;padding:clamp(24px,5vw,40px);border:1px solid var(--line);border-radius:24px;background:var(--card);box-shadow:var(--shadow)}.recoveryMark{display:grid;place-items:center;width:56px;height:56px;border:1px solid var(--line);border-radius:16px;color:var(--blue);background:var(--field);margin-bottom:24px}.recoveryMark svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7}.recoveryEyebrow{font-size:12px;font-weight:750;letter-spacing:.12em;color:var(--blue);text-transform:uppercase}h1{font-size:clamp(27px,5vw,32px);line-height:1.2;letter-spacing:-.045em;margin:12px 0 16px}.recoveryDescription{color:var(--muted);margin:0 0 28px;font-size:16px}form{display:grid;gap:12px}label{font-size:14px;font-weight:650}input,textarea{width:100%;min-width:0;min-height:52px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:14px 16px;color:var(--ink);font:inherit;font-size:16px}input::placeholder,textarea::placeholder{color:var(--muted)}button{font:inherit;cursor:pointer}.recoveryPrimary{width:100%;min-height:52px;padding:14px 18px;border:0;border-radius:12px;background:#2459e8;color:#fff;font-size:15px;font-weight:700;line-height:1.5;margin-top:6px}.recoveryPrimary:hover{background:#1745c5}.recoveryPrimary:disabled{opacity:.6;cursor:wait}.recoveryHelp,.recoveryFoot{font-size:13px;color:var(--muted)}.recoveryHelp{margin:4px 0 0}.recoveryFoot{max-width:420px;text-align:center;padding:0 12px;margin:24px 0 0}.recoveryBottomLink{display:flex;justify-content:center;align-items:center;min-height:44px;margin-top:20px;font-size:14px;font-weight:650}.recoveryFallback{border-top:1px solid var(--line);padding-top:20px;margin-top:24px;font-size:14px;color:var(--muted)}.recoveryFallback summary{cursor:pointer;color:var(--ink);font-weight:600}.recoveryFallback p{font-size:14px}.recoveryMessage{border:1px solid var(--line);background:var(--field);padding:14px 16px;border-radius:12px;font-size:14px;overflow-wrap:anywhere}.recoveryMessage[data-status=error]{color:#b32943;border-color:#d68696}.recoveryMessage[data-status=success]{color:#16724d;border-color:#65aa8a}@media(prefers-color-scheme:dark){.recoveryMessage[data-status=error]{color:#ffacbc}.recoveryMessage[data-status=success]{color:#83dfb6}}:is(input,textarea,button,a,summary):focus-visible{outline:3px solid var(--blue);outline-offset:4px}@media(max-width:480px){.recoveryHeader{padding:16px 20px}.recoveryBrand{font-size:13px;gap:8px}.recoveryBack{display:none}.recoveryMain{padding-top:20px}.recoveryCard{border-radius:20px}.recoveryMark{margin-bottom:20px}}
+
+/* OLFX Pure Black — recovery and new password, all devices */
+:root{color-scheme:dark;--bg:#000000;--card:#000000;--field:#000000;--ink:#f0f3ff;--muted:#a9b6cb;--line:#303030;--blue:#8ba9fb;--shadow:none;--green:#7dd9ae}
+html,body{background:#000000}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;min-height:100dvh;line-height:1.5}
+.recoveryHeader{max-width:1080px;padding:max(24px,env(safe-area-inset-top)) 31px 4px}
+.recoveryBrand{color:#aeb6c5;font-weight:700;gap:13px;font-size:14px}
+.recoveryBrand img{width:26px;height:32px;border-radius:0}
+.recoveryMain{padding:40px 19px max(24px,env(safe-area-inset-bottom))}
+.recoveryCard{max-width:480px;padding:23px;border-radius:19px;background:#000000;box-shadow:none}
+.recoveryMark{width:54px;height:54px;margin-bottom:20px;background:#000000;border-radius:16px}
+.recoveryEyebrow{letter-spacing:.105em;font-weight:750}
+h1{font-size:clamp(26px,6.4vw,34px);font-weight:780;line-height:1.15;margin:10px 0 17px}
+.recoveryDescription{margin:0 0 24px;line-height:1.55;font-size:15.5px}
+form{gap:10px}
+input,textarea{min-height:53px;background:#000000;border-color:#303030;padding:15px}
+input:focus,textarea:focus{border-color:var(--blue)}
+.recoveryPrimary{background:#3155da;font-weight:750;min-height:49px;margin-top:7px}
+.recoveryPrimary:hover{background:#4065ec}
+.recoveryPrimary:active{transform:scale(.99)}
+.recoveryHelp{margin:5px 0 0;font-size:13px}
+.recoveryFoot{font-size:12.5px;line-height:1.6;margin-top:22px}
+.recoveryBottomLink{margin-top:27px;margin-bottom:9px;font-weight:700}
+.recoveryFallback{margin-top:24px;padding-top:19px}
+.recoveryMessage[data-status=error]{color:#ff9d9d;border-color:#a44949}
+.recoveryMessage[data-status=success]{color:#7dd9ae;border-color:#427b61}
+.olfxPasswordField{position:relative;min-width:0}
+.olfxPasswordField input{padding-right:55px}
+.olfxEye{position:absolute;right:5px;top:4px;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--muted);border-radius:8px;padding:0}
+.olfxEye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.olfxEye:hover{color:var(--ink)}
+.olfxStrength{display:flex;gap:4px;margin:2px 0 6px}
+.olfxStrength span{height:3px;flex:1;background:#303030;border-radius:3px}
+.olfxStrength span.active{background:var(--blue)}
+.olfxRules{display:grid;gap:5px;font-size:12px;color:var(--muted);margin:2px 0 6px}
+.olfxRule{display:flex;align-items:center;gap:7px}
+.olfxRule i{font-style:normal;width:15px;height:15px;display:grid;place-items:center;border:1px solid #666;border-radius:50%;font-size:10px;line-height:1}
+.olfxRule.ok{color:var(--green)}
+.olfxRule.ok i{border-color:var(--green)}
+.recoveryCard.olfxPasswordSuccess{text-align:center}
+.olfxPasswordSuccess .recoveryMark{margin:0 auto 20px;color:var(--green)}
+@media(min-width:700px){.recoveryHeader{padding:24px 32px 4px}.recoveryCard{padding:32px}.recoveryDescription{font-size:16px}}
+@media(max-width:480px){.recoveryHeader{padding:max(24px,env(safe-area-inset-top)) 31px 4px}.recoveryMain{padding-top:40px}.recoveryCard{border-radius:19px}}
+@media(prefers-reduced-motion:reduce){.recoveryPrimary{transition:none;transform:none}}
+
 </style>
 </head>
 <body class="olonRecoveryPage">
@@ -49,9 +95,11 @@
       </details>
       <form id="recoveryNewPasswordForm" autocomplete="off" hidden>
         <label for="recoveryPassword">Contraseña nueva</label>
-        <input type="password" id="recoveryPassword" name="new-password" autocomplete="new-password" placeholder="Mínimo 12 caracteres" minlength="12" maxlength="256" required>
+        <div class="olfxPasswordField"><input type="password" id="recoveryPassword" name="new-password" autocomplete="new-password" placeholder="Mínimo 12 caracteres" minlength="12" maxlength="256" required><button type="button" class="olfxEye" data-password-target="recoveryPassword" aria-label="Mostrar contraseña nueva" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button></div>
+        <div class="olfxStrength" aria-hidden="true"><span></span><span></span><span></span></div>
         <label for="recoveryPasswordConfirm">Confirmar contraseña</label>
-        <input type="password" id="recoveryPasswordConfirm" name="confirm-password" autocomplete="new-password" placeholder="Repite tu contraseña" minlength="12" maxlength="256" required>
+        <div class="olfxPasswordField"><input type="password" id="recoveryPasswordConfirm" name="confirm-password" autocomplete="new-password" placeholder="Repite tu contraseña" minlength="12" maxlength="256" required><button type="button" class="olfxEye" data-password-target="recoveryPasswordConfirm" aria-label="Mostrar confirmación de contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button></div>
+        <div class="olfxRules" aria-live="polite"><div id="olfxLength" class="olfxRule"><i aria-hidden="true">·</i><span>Al menos 12 caracteres</span></div><div id="olfxMatch" class="olfxRule"><i aria-hidden="true">·</i><span>Las contraseñas coinciden</span></div></div>
         <button type="submit" id="recoveryUpdateBtn" class="recoveryPrimary">Guardar nueva contraseña</button>
         <p class="recoveryHelp">Utiliza una contraseña larga y única que no hayas usado antes.</p>
       </form>
@@ -204,6 +252,53 @@
     }finally{btn.disabled=false;btn.textContent="Guardar nueva contraseña";}
   });
   checkRecoveryLink().catch(e=>{console.error("Recovery initialization:",e);showStatus("No se pudo verificar el enlace. Inténtalo nuevamente.","error");});
+})();
+</script>
+
+<script id="olfx-password-visuals">
+(function(){
+  "use strict";
+  const p=document.getElementById("recoveryPassword"), q=document.getElementById("recoveryPasswordConfirm");
+  const form=document.getElementById("recoveryNewPasswordForm");
+  const title=document.getElementById("recoveryTitle");
+  const mark=document.querySelector(".recoveryMark");
+  const card=document.querySelector(".recoveryCard");
+  const eye='<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/>';
+  const eyeOff='<path d="m3 3 18 18M10.6 6.1 12 6c6.5 0 10 6 10 6a16 16 0 0 1-3.2 3.5M6.2 7.2C3.5 9 2 12 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.9"/>';
+  function setVisible(b,visible){
+    const input=document.getElementById(b.dataset.passwordTarget);
+    input.type=visible?"text":"password";
+    b.querySelector("svg").innerHTML=visible?eyeOff:eye;
+    b.setAttribute("aria-pressed",String(visible));
+    b.setAttribute("aria-label",(visible?"Ocultar ":"Mostrar ")+(input===p?"contraseña nueva":"confirmación de contraseña"));
+  }
+  const eyes=Array.from(form.querySelectorAll(".olfxEye"));
+  eyes.forEach(b=>b.addEventListener("click",()=>setVisible(b,b.getAttribute("aria-pressed")!=="true")));
+  function rule(id,ok){
+    const row=document.getElementById(id);
+    row.classList.toggle("ok",ok);
+    row.querySelector("i").textContent=ok?"✓":"·";
+  }
+  function refresh(){
+    const value=p.value;
+    rule("olfxLength",value.length>=12);
+    rule("olfxMatch",value.length>0&&value===q.value);
+    const score=Number(value.length>0)+Number(value.length>=12)+Number(value.length>=16);
+    form.querySelectorAll(".olfxStrength span").forEach((bar,index)=>bar.classList.toggle("active",index<score));
+  }
+  p.addEventListener("input",refresh);q.addEventListener("input",refresh);
+  form.addEventListener("submit",()=>eyes.forEach(b=>setVisible(b,false)));
+  const originalMark=mark.innerHTML;
+  function updateView(){
+    if(form.hidden){eyes.forEach(b=>setVisible(b,false));}
+    refresh();
+    const success=title.textContent.trim()==="Contraseña actualizada";
+    card.classList.toggle("olfxPasswordSuccess",success);
+    mark.innerHTML=success?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>':originalMark;
+  }
+  new MutationObserver(updateView).observe(form,{attributes:true,attributeFilter:["hidden"]});
+  new MutationObserver(updateView).observe(title,{childList:true,characterData:true,subtree:true});
+  updateView();
 })();
 </script>
 </body>
