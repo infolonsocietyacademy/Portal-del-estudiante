@@ -5,7 +5,6 @@
   const form = document.getElementById("appearanceForm");
   const feedback = document.getElementById("appearanceFeedback");
   const password = document.getElementById("olonChangePasswordBtn");
-  const sounds = document.getElementById("soundSwitch");
   const guestKey = "olon_trader_guest_appearance";
   const defaultStyle = {mode:"dark",accent:"#075bff",text:null,font:"inter",fontSize:100};
   const fonts = {
@@ -134,7 +133,6 @@
     draft = {...saved};
     populate();
     password.hidden = !owner;
-    sounds.checked = localStorage.getItem("olon_sound_enabled") !== "false";
     note();
     dialog.showModal();
   }
@@ -163,29 +161,6 @@
   document.getElementById("appearanceReset").addEventListener("click", () => {
     draft = {...defaultStyle,mode:draft.mode};
     populate();
-  });
-
-  sounds.addEventListener("change", () => {
-    localStorage.setItem("olon_sound_enabled",String(sounds.checked));
-    if(sounds.checked) note("Sonidos activados. El efecto de teclado está suspendido temporalmente.");
-    else note("Sonidos desactivados.");
-  });
-
-  document.getElementById("soundTestBtn")?.addEventListener("click", () => {
-    if(!sounds.checked){
-      note("Activa «Sonidos del portal» para escuchar el teclado.",true);
-      return;
-    }
-    if(typeof window.testOlonKeyboardSound !== "function"){
-      note("El audio todavía no está disponible. Actualiza la página.",true);
-      return;
-    }
-    // La función reproduce directamente durante el gesto del usuario (incluido iPhone).
-    if(window.testOlonKeyboardSound() === false){
-      note("El sonido de teclado está suspendido temporalmente.");
-      return;
-    }
-    note("Si no lo escuchas, revisa el volumen del dispositivo y el modo silencio.");
   });
 
   form.addEventListener("submit", async event => {
