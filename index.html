@@ -2574,20 +2574,51 @@ paint();
   let model=ipad?'iPad':iphone?'iPhone':android?(tablet?'Tablet Android':'Teléfono Android'):mobile?'Dispositivo móvil':os;
   let gpu='',started=false,resizeTimer=0,ratioQuery=null;
   const clean=value=>String(value||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,140);
-  function readGPU(){
-    let gl;
+  let gpuSource='',gpuPending=true;
+  const software=/swiftshader|llvmpipe|software rasterizer|microsoft basic render|software adapter/i;
+  const generic=/^(WebKit WebGL|Mozilla|ANGLE|WebGL|Unknown|Google Inc\.?)$/i;
+  function normalizeGPU(value){
+    let renderer=clean(value);
+    const angle=renderer.match(/^ANGLE\s*\([^,]+,\s*(.+?)(?:\s+Direct3D\d+|\s+Vulkan|\s+OpenGL|,\s*D3D|,\s*Metal|,\s*OpenGL)/i);
+    if(angle)renderer=angle[1].trim();
+    return renderer;
+  }
+  function readGL(){
+    let fallback='';
+    for(const api of ['webgl2','webgl','experimental-webgl']){
+      let gl;
+      try{
+        gl=document.createElement('canvas').getContext(api);
+        if(!gl)continue;
+        const ext=gl.getExtension('WEBGL_debug_renderer_info');
+        const raw=normalizeGPU(ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+        const masked=normalizeGPU(gl.getParameter(gl.RENDERER));
+        for(const value of [raw,masked]){
+          if(!value||generic.test(value))continue;
+          if(software.test(value)){fallback='Renderizado por software';continue;}
+          return {name:value,source:api};
+        }
+      }catch{}finally{try{gl?.getExtension('WEBGL_lose_context')?.loseContext();}catch{}}
+    }
+    return {name:fallback,source:fallback?'WebGL (software)':''};
+  }
+  async function readGPU(){
+    const gl=readGL();
+    if(gl.name&&!software.test(gl.name)&&gl.name!=='Renderizado por software')return gl;
     try{
-      const canvas=document.createElement('canvas');
-      gl=canvas.getContext('webgl',{powerPreference:'default',failIfMajorPerformanceCaveat:true});
-      if(!gl)return '';
-      const ext=gl.getExtension('WEBGL_debug_renderer_info');
-      if(!ext)return '';
-      let renderer=clean(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
-      if(/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(renderer))return 'Renderizado por software';
-      const angle=renderer.match(/^ANGLE\s*\([^,]+,\s*(.+?)(?:\s+Direct3D\d+|\s+Vulkan|\s+OpenGL|,\s*D3D|,\s*Metal|,\s*OpenGL)/i);
-      if(angle)renderer=angle[1].trim();
-      return renderer;
-    }catch{return '';}finally{try{gl?.getExtension('WEBGL_lose_context')?.loseContext();}catch{}}
+      if(navigator.gpu?.requestAdapter){
+        const adapter=await Promise.race([navigator.gpu.requestAdapter(),new Promise(resolve=>setTimeout(()=>resolve(null),1800))]);
+        const info=adapter?.info;
+        if(info){
+          const description=normalizeGPU(info.description);
+          if(description&&!generic.test(description)&&!software.test(description)&&!adapter.isFallbackAdapter&&!info.isFallbackAdapter)return {name:description,source:'WebGPU'};
+          const vendor=clean(info.vendor),arch=clean(info.architecture);
+          const label=[vendor,arch].filter(Boolean).join(' ');
+          if(label&&!software.test(label)&&!adapter.isFallbackAdapter&&!info.isFallbackAdapter)return {name:'GPU '+label+' · modelo no expuesto',source:'WebGPU (parcial)'};
+        }
+      }
+    }catch{}
+    return gl;
   }
   function render(){
     const dpr=Number(window.devicePixelRatio)||1;
@@ -2596,10 +2627,10 @@ paint();
     const label=long>=7680&&short>=4320?'8K aprox.':long>=3840&&short>=2160?'4K aprox.':long>=2560&&short>=1440?'QHD aprox.':long>=1920&&short>=1080?'FHD aprox.':dpr>=2?'HiDPI':'Nativa';
     document.documentElement.dataset.olfxDensity=dpr>=1.5?'hidpi':'standard';
     document.documentElement.style.setProperty('--olfx-render-dpr',String(dpr));
-    const title=kind==='desktop'&&gpu?gpu:model;
+    const title=kind==='desktop'?(gpu||model+' · '+(gpuPending?'detectando GPU':'GPU no identificada')):model;
     name.textContent=title;
     display.textContent=(w&&h?w+' × '+h+' · ':'')+label+' · '+dpr.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'×';
-    status.title=title+' | '+(kind==='desktop'?(gpu?'GPU reportada por WebGL':'GPU no disponible en este navegador'):'Modelo reportado o familia del dispositivo')+' | Resolución estimada (puede variar con zoom y escalado). Calidad adaptada a la densidad de pantalla.';
+    status.title=title+' | '+(kind==='desktop'?(gpu?'GPU reportada por '+gpuSource:gpuPending?'Detección en curso':'El navegador no expone el modelo de GPU'):'Modelo reportado o familia del dispositivo')+' | Resolución estimada (puede variar con zoom y escalado). Calidad adaptada a la densidad de pantalla.';
     icon.setAttribute('d',kind==='phone'?'M7 2h10v20H7zM11 19h2':kind==='tablet'?'M4 3h16v18H4zM11 18h2':'M3 4h18v12H3zM8 20h8m-4-4v4');
     status.hidden=false;
   }
@@ -2624,7 +2655,7 @@ paint();
       render();
     }
     if(kind==='desktop'){
-      const inspect=()=>{gpu=readGPU();render();};
+      const inspect=async()=>{try{const result=await readGPU();gpu=result.name;gpuSource=result.source;}catch{}finally{gpuPending=false;render();}};
       if(window.requestIdleCallback)window.requestIdleCallback(inspect,{timeout:1800});else setTimeout(inspect,400);
     }
   }
