@@ -787,6 +787,7 @@ window.addEventListener("load", () => {
           <div class="field"><label for="loginPass">Contraseña</label><div class="cyberPasswordField"><input id="loginPass" type="password" placeholder="Tu contraseña" autocomplete="current-password"><button class="togglePassword" id="toggleLoginPassword" type="button" aria-label="Mostrar contraseña" aria-pressed="false" onclick="var p=document.getElementById('loginPass');var visible=p.type==='password';p.type=visible?'text':'password';this.setAttribute('aria-pressed',String(visible));this.setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
           <div class="recoveryShortcut"><a href="./recuperar.html">¿Olvidaste tu contraseña?</a></div>
           <button id="loginSubmitBtn" class="btn full" type="button" onclick="login()">Entrar al Portal del Trader</button>
+<button id="olfxInlineEntry" class="btn full" type="button" hidden>Verificar traslado a Virginia</button>
           <div id="membershipExpiredNotice" class="membershipExpiredNotice" role="alert" hidden>
             <strong>Tu membresía expiró</strong>
             <p>Tu acceso al Portal del Trader ha expirado. Para volver a entrar, debes renovar tu membresía VIP.</p>
@@ -2473,8 +2474,117 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./trading-calendar-model.js?v=20261210-market-clock-v70" defer></script>
 <script src="./trading-calendar.js?v=20261210-broker-today-v72" defer></script>
 <script src="./history-range.js?v=20261210-flat-date-2" defer></script>
-<script src="./olfx-migration-gate-fast-v5.js" defer></script>
-<script src="./script.js?v=20261213-migration-gate-4" defer></script>
+<style>
+#olfxInlineMigration{box-sizing:border-box;width:min(480px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:#080d15;color:#edf4ff;border:1px solid #28415e;border-radius:22px;padding:26px;font:14px/1.55 system-ui,sans-serif;box-shadow:0 20px 90px #0009;text-align:left}#olfxInlineMigration::backdrop{background:#03070df2}#olfxInlineMigration h2{font-size:24px;line-height:1.25;color:#fff;margin:14px 0 8px}#olfxInlineMigration p{color:#aebfd3}#olfxInlineMigration .olfx-route{padding:14px;background:#111d2b;border-radius:12px;display:flex;justify-content:space-between;margin:16px 0}#olfxInlineMigration .olfx-route b{color:#7ce4b1}#olfxInlineMigration label{display:block;margin:12px 0 6px}#olfxInlineMigration input,#olfxInlineMigration button{box-sizing:border-box;width:100%;padding:12px;border:1px solid #34577e;border-radius:10px;background:#0c1725;color:#edf4ff;font:inherit}#olfxInlineMigration input[inputmode=numeric]{letter-spacing:8px;font-size:24px;text-align:center}#olfxInlineMigration button{background:#163e70;margin-top:10px;cursor:pointer}#olfxInlineMigration button:disabled{opacity:.5;cursor:default}#olfxInlineMigration [hidden],#olfxInlineEntry[hidden]{display:none!important}
+</style>
+<dialog id="olfxInlineMigration" aria-labelledby="olfxInlineHeading">
+<div style="display:flex;align-items:center;gap:12px;color:#9cacc3;font-size:11px;letter-spacing:1px"><img src="./assets/icon-192.png" alt="OLON" style="width:44px;height:44px;object-fit:contain">OLON SOCIETY ACADEMY · OLFX</div>
+<h2 id="olfxInlineHeading">Traslado de infraestructura</h2><p>Verifica tu correo para confirmar tu acceso al servidor de Virginia.</p>
+<div class="olfx-route"><span>Oregón</span><span>→</span><b>Virginia</b></div>
+<label for="olfxInlineEmail">Correo electrónico</label><input id="olfxInlineEmail" type="email" readonly>
+<label for="olfxInlineCode">Código de seguridad</label><input id="olfxInlineCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+<p id="olfxInlineStatus" role="status" aria-live="polite"></p>
+<button id="olfxInlineSend" type="button">Enviar código de seguridad</button><button id="olfxInlineVerify" type="button" disabled>Confirmar código</button><button id="olfxInlineContinue" type="button" hidden>Continuar al portal</button>
+<p style="font-size:11px;text-align:center;color:#8295ac">OLFX SECURITY · VIRGINIA · V7</p></dialog>
+<script>/* OLFX integrated pilot, UI verification only. Existing server authorization remains required. */
+(()=>{
+"use strict";
+const target="https://ucmfiqvppsemplfarqme.supabase.co", publishableKey="sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE";
+const allowed=new Map([["erickinventus@gmail.com","admin"],["nolotraderfx@gmail.com","student"]]);
+const release="olfx-va-inline-7", previousPending="olfx_va_gate_pending_v4";
+const norm=v=>String(v||"").trim().toLowerCase();
+const accountEmail=v=>norm(v)==="admin"?"erickinventus@gmail.com":norm(v);
+let active=null,checking=false;
+const completed=(email,id)=>{try{return localStorage.getItem(release+":"+email)===id;}catch{return false;}};
+const mark=(email,id)=>{try{localStorage.setItem(release+":"+email,id);sessionStorage.removeItem(previousPending);}catch{}};
+function notice(text,ok=false){const e=document.getElementById("olfxInlineStatus");e.textContent=text;e.style.color=ok?"#7ce4b1":"#b8c8dc";}
+const el=id=>document.getElementById(id);
+function client(){return window.supabase.createClient(target,publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:"olfx-va-inline-pilot-memory-7"}});}
+function refresh(){
+ const a=active;if(!a)return;const n=Math.max(0,Math.ceil((a.cooldown-Date.now())/1000));
+ el("olfxInlineSend").disabled=a.busy||n>0||a.verified;
+ el("olfxInlineSend").textContent=n?"Reenviar en "+n+" s":a.sent?"Reenviar código":"Enviar código de seguridad";
+ el("olfxInlineVerify").disabled=a.busy||!a.sent||a.verified;
+}
+async function send(){
+ const a=active;if(!a||a.busy||a.verified||Date.now()<a.cooldown)return;
+ a.busy=true;a.cooldown=Date.now()+60000;refresh();notice("Solicitando código directamente a Virginia…");
+ try{
+  const {error}=await a.db.auth.signInWithOtp({email:a.email,options:{shouldCreateUser:false}});
+  if(error)throw error;if(active!==a)return;a.sent=true;
+  notice("Solicitud aceptada. Revisa tu correo y escribe los seis dígitos.");el("olfxInlineCode").focus();
+ }catch(e){if(active===a)notice(Number(e?.status)===429?"Límite de envíos. Espera el contador antes de reenviar.":"No se pudo enviar el correo ("+String(e?.code||e?.status||"conexión")+"). Reintenta cuando termine el contador.");}
+ finally{a.busy=false;if(active===a)refresh();}
+}
+async function verify(){
+ const a=active;if(!a||a.busy||a.verified||!a.sent)return;
+ const token=el("olfxInlineCode").value;if(!/^\d{6}$/.test(token)){notice("Introduce los seis dígitos.");return;}
+ a.busy=true;refresh();notice("Validando código y perfil en Virginia…");el("olfxInlineCode").value="";
+ let opened=false;
+ try{
+  const {data,error}=await a.db.auth.verifyOtp({email:a.email,token,type:"email"});if(error)throw error;
+  opened=!!data?.session;const u=data?.user;
+  if(!opened||!u?.id||norm(u.email)!==a.email||(a.id&&u.id!==a.id))throw Error("identity");
+  const validated=await a.db.auth.getUser();if(validated.error||validated.data?.user?.id!==u.id||norm(validated.data.user.email)!==a.email)throw Error("identity");
+  const p=await a.db.from("profiles").select("id,role,status").eq("id",u.id).single();
+  if(p.error||p.data?.id!==u.id||p.data?.role!==allowed.get(a.email)||!["active","approved"].includes(norm(p.data.status)))throw Error("profile");
+  if(p.data.role==="admin"){const t=await a.db.rpc("olfx_va_native_command_ticket");if(t.error||t.data?.auth_region!=="Virginia"||t.data?.issuer_region!=="Virginia")throw Error("permissions");}
+  if(a.id){const o=await supabaseClient.auth.getUser();if(o.error||o.data?.user?.id!==a.id||norm(o.data.user.email)!==a.email)throw Error("origin session changed");}
+  if(active!==a)return;
+  mark(a.email,u.id);a.verified=true;notice("Correo verificado en Virginia. "+(a.id?"Continuando al portal con tu sesión actual.":"Ya puedes iniciar sesión normalmente en el portal."),true);
+  el("olfxInlineContinue").hidden=false;el("olfxInlineSend").hidden=true;el("olfxInlineVerify").hidden=true;el("olfxInlineCode").disabled=true;
+ }catch(e){if(active===a)notice(opened?"No se pudo confirmar el perfil o la sesión. Solicita otro código.":"Código incorrecto, vencido o no disponible. Verifica el correo.");}
+ finally{if(opened){try{await a.db.auth.signOut({scope:"local"});}catch{}}a.busy=false;if(active===a)refresh();}
+}
+function finish(){
+ const a=active;if(!a?.verified||a.busy)return;active=null;
+ try{el("olfxInlineMigration").close();}catch{}
+ a.resolve(false);
+}
+function open(email,id,auto){
+ if(!allowed.has(email))return Promise.resolve(false);
+ if(id&&completed(email,id))return Promise.resolve(false);
+ if(active)return active.email===email?active.promise:Promise.resolve(true);
+ const d=el("olfxInlineMigration");if(!d||!window.supabase)return Promise.resolve(false);
+ let resolve;const promise=new Promise(r=>{resolve=r;});
+ try{active={email,id,db:client(),resolve,promise,busy:false,sent:false,verified:false,cooldown:0};}catch{return Promise.resolve(false);}
+ el("olfxInlineEmail").value=email;el("olfxInlineCode").value="";el("olfxInlineCode").disabled=false;el("olfxInlineSend").hidden=false;el("olfxInlineVerify").hidden=false;el("olfxInlineContinue").hidden=true;
+ notice("Confirma tu correo para verificar tu acceso a Virginia.");
+ if(typeof hidePortalLoader==="function")hidePortalLoader();
+ try{d.showModal();}catch{active=null;resolve(false);return promise;}
+ refresh();if(auto)void send();return promise;
+}
+function beforePortal(p,u){if(!p?.id||p.id!==u?.id||!["active","approved"].includes(norm(p.status))||allowed.get(norm(u.email))!==p.role)return Promise.resolve(false);return open(norm(u.email),p.id,true);}
+async function startup(){
+ let pending;try{pending=JSON.parse(sessionStorage.getItem(previousPending)||"null");}catch{}
+ if(pending?.id&&allowed.has(norm(pending.email))&&!completed(norm(pending.email),pending.id)){
+  // Previous version may have logged out. Confirm identity independently; never grant portal access using a browser hint.
+  void open(norm(pending.email),null,true);return true;
+ }
+ return false;
+}
+window.olfxMigrationGate={beforePortal,startup};
+async function checkOpenPortal(){
+ if(active||checking||document.hidden)return;const p=typeof currentUser!=="undefined"?currentUser:null;
+ if(!p?.id||!allowed.has(norm(p.email))||completed(norm(p.email),p.id))return;
+ checking=true;try{const r=await supabaseClient.auth.getUser();if(!r.error&&r.data?.user?.id===p.id)await beforePortal(p,r.data.user);}catch{}finally{checking=false;}
+}
+function init(){
+ el("olfxInlineMigration").addEventListener("cancel",e=>e.preventDefault());
+ el("olfxInlineSend").addEventListener("click",()=>void send());
+ el("olfxInlineVerify").addEventListener("click",()=>void verify());
+ el("olfxInlineContinue").addEventListener("click",finish);
+ el("olfxInlineCode").addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,6);});
+ el("olfxInlineCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();void verify();}});
+ const login=el("loginCode"),button=el("olfxInlineEntry");
+ const update=()=>{button.hidden=!allowed.has(accountEmail(login.value));};login.addEventListener("input",update);login.addEventListener("change",update);update();
+ button.addEventListener("click",()=>{const email=accountEmail(login.value);if(allowed.has(email))void open(email,null,true);});
+ const portal=el("portal");if(portal)new MutationObserver(()=>{if(!portal.classList.contains("hidden"))void checkOpenPortal();}).observe(portal,{attributes:true,attributeFilter:["class"]});
+ setInterval(refresh,1000);void checkOpenPortal();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();</script>
+<script src="./script.js?v=20261213-migration-inline-7" defer></script>
 <script src="./olfx-smart-pin.js?v=20261212-olon-welcome-v1" defer></script>
 <script src="./olfx-games-lobby.js?v=20261212-regional-live-v1" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
