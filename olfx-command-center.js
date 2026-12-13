@@ -134,7 +134,7 @@ function showNexusDetail(id){
  panel.scrollIntoView({block:"nearest"});
 }
 function nexusPanel(name,focus){
- const titles={connection:"Flujo de conexión",accounts:"Cuentas MT5",events:"Eventos observados"};
+ const titles={connection:"Centro de operaciones",accounts:"Cuentas MT5",events:"Eventos observados"};
  if(!Object.hasOwn(titles,name))return;
  const target=$(name==="events"?"nxConsoleFull":"nxConsoleHome");
  if($("nxConsole").parentElement!==target)target.append($("nxConsole"));
@@ -164,6 +164,11 @@ function resetNexusView(){
 }
 function renderNexusSummary(){
  const valid=!!snapshot&&!failed&&!networkOffline;
+ const agents=heartbeatAgents(),now=Date.now();
+ setText($("flowAgents"),agents.length?String(agents.filter(a=>agentState([a],now).s==="ok").length).padStart(2,"0")+" / "+String(agents.length).padStart(2,"0"):"—");
+ setText($("flowAccounts"),valid?String(unique(snapshot.accounts||[]).length).padStart(2,"0"):"—");
+ setText($("flowRealtime"),valid?(liveStatus==="SUBSCRIBED"?"Conectado":"Sin confirmar"):"—");
+ if(!valid){for(const id of ["flowSync","flowPush"])setText($(id),"—");setText($("flowSyncState"),"Sin verificar");setText($("flowInfra"),"Sin verificar");}
  setText($("nxSamples"),samples.length?samples.length+(samples.length===1?" muestra":" muestras"):"Sin muestras");
  const ms=value=>samples.length?Math.round(value)+" ms":"—";
  setText($("nxMin"),ms(Math.min(...samples)));
@@ -188,7 +193,7 @@ const nxFresh=(stamp,now)=>stamp>0&&now>=stamp&&now-stamp<=60000;
 function resetRoutes(){
  nxEpoch=nxHttpEpoch=-1;nxReceived=0;nxHasDelta=false;nxHeartbeatError=false;
  root.dataset.nexusSignal="off";
- for(let i=0;i<6;i++)root.dataset["n"+i]="unknown";
+ for(let i=0;i<6;i++){root.dataset["n"+i]="unknown";const lane=root.querySelector('[data-flow-node="'+i+'"]');if(lane)lane.dataset.state="unknown";setText($("flowState"+i),"● SIN DATOS");}
 }
 function renderNexusRoutes(nodes){
  const enabled=visible()&&!networkOffline&&!accessDenied;
@@ -200,8 +205,12 @@ function renderNexusRoutes(nodes){
  setText($("nxAuto"),errors?errors+(errors===1?" fallo":" fallos"):"Automático");
  $("nxAuto").dataset.state=errors?"error":"auto";
  for(let i=0;i<nodes.length;i++){
-  const key="n"+i;
-  if(root.dataset[key]!==nodes[i][2])root.dataset[key]=nodes[i][2];
+  const key="n"+i, status=enabled?nodes[i][2]:"unknown";
+  if(root.dataset[key]!==status)root.dataset[key]=status;
+  const lane=root.querySelector('[data-flow-node="'+i+'"]');if(lane&&lane.dataset.state!==status)lane.dataset.state=status;
+  setText($("flowState"+i),"● "+({ok:"CONFIRMADO",live:"ACTIVO",warn:"AVISO",error:"ERROR",unknown:"SIN DATOS"}[status]||"SIN DATOS"));
+  if(i===4){setText($("flowSync"),enabled&&nxIsOpen(status)?"Confirmado":"—");setText($("flowSyncState"),enabled?stateText[status]:"Sin verificar");}
+  if(i===2)setText($("flowInfra"),enabled?stateText[status]:"Sin verificar");
  }
 }
 function nxDelivery(i){
@@ -293,6 +302,7 @@ function renderRegionalTelemetry(){
    add("Heartbeat OLFX Connect",regionMs(vaHeartbeatRtt),vaHeartbeatReceivedAt?"Última respuesta directa":"Sin confirmación");
    add("Tickets · autorización",regionMs(vaAuthMs),vaTicket?.auth_region==="Virginia"?"RPC nativa":"Última emisión registrada");
    const mt=mt5RegionSample;
+   setText($("flowPush"),mt&&mt.owner===currentUser.id&&now-mt.at<120000?(mt.data.write_region||"Sin verificar"):"—");
    if(mt&&mt.owner===currentUser.id&&now-mt.at<120000){const age=Math.max(0,Math.floor((now-mt.at)/1000));add("MT5 / OLFX Connect",regionMs(mt.ms),"Lectura administrativa Virginia · "+mt.data.accounts.length+" cuentas · "+age+" s · escritura "+mt.data.write_region);}
    else add("MT5 / OLFX Connect","Sin muestra","Lectura administrativa Virginia pendiente");
   }
