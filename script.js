@@ -12,6 +12,8 @@ document.addEventListener("DOMContentLoaded", function(){
 // ===== OLON AUDIO ENGINE — REAL KEYBOARD SAMPLE (November 2026) =====
 (function(){
   "use strict";
+  // Temporarily disabled globally until administration requests reactivation.
+  const KEYBOARD_SOUND_ENABLED = false;
   const KEYBOARD_URL = "./assets/keyboard-click.mp3?v=20261107-keyboard-fix-2";
   let audioContext = null;
   let lastClick = 0;
@@ -65,7 +67,7 @@ document.addEventListener("DOMContentLoaded", function(){
   }
 
   function createKeyboardSamples(){
-    if(keyboardPool.length) return;
+    if(!KEYBOARD_SOUND_ENABLED || keyboardPool.length) return;
     if(typeof window.Audio !== "function") return;
     for(let i=0;i<5;i++){
       const audio = new Audio(KEYBOARD_URL);
@@ -77,7 +79,7 @@ document.addEventListener("DOMContentLoaded", function(){
   }
 
   function playKeyboardSample(volume=.80){
-    if(!soundEnabled()) return false;
+    if(!KEYBOARD_SOUND_ENABLED || !soundEnabled()) return false;
     try{
       createKeyboardSamples();
       if(!keyboardPool.length){
