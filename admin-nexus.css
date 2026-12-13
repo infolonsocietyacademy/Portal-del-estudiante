@@ -3,7 +3,7 @@
 @layer olfxNexus {
   #portal.admin-mode.admin-workspace-active,
   body:has(#portal.admin-mode.admin-workspace-active:not(.hidden)) :is(#profileDialog,#appearanceDialog,#adminAccountDialog,.adminCredentialDialog,.olonLicenseCalendarDialog) {
-    --nx-bg:#030609; --nx-panel:#090f15; --nx-soft:#0d1923; --nx-ink:#f3f8ff;
+    --nx-bg:#000000; --nx-panel:#090f15; --nx-soft:#0d1923; --nx-ink:#f3f8ff;
     --nx-muted:#a2b6c9; --nx-line:#203343; --nx-blue:#4cdaff; --nx-green:#47e8af;
     --nx-font:Inter,"Segoe UI",sans-serif; --nx-mono:"JetBrains Mono",Consolas,monospace;
     --nx-pad:clamp(14px,1.55vw,24px); --nx-gap:clamp(12px,1.2vw,18px);
@@ -25,7 +25,7 @@
     --trader-accent-on:#031621!important; --trader-font:var(--nx-font)!important;
     background:var(--nx-bg)!important; color:var(--nx-ink)!important; color-scheme:dark!important;
   }
-  body:has(#portal.admin-mode.admin-workspace-active:not(.hidden)) {background:#030609!important}
+  body:has(#portal.admin-mode.admin-workspace-active:not(.hidden)) {background:#000000!important}
   #portal.admin-mode.admin-workspace-active {
     & :is(.portalTopbar,.olAdminRepositoryHeader,.olAdminSidebar,.olAdminMobileBar) {
       background:var(--nx-panel)!important; border-color:var(--nx-line)!important;
@@ -157,7 +157,7 @@
     --oc-blue:#4cdaff; --oc-ink:#f3f8ff; --oc-panel:#090f15; --oc-muted:#9caebe; --oc-line:#1d2a36;
     --nx-display:NexusSpace,Inter,sans-serif; --nx-num:NexusMono,"JetBrains Mono",monospace;
     --gap:18px; --pad:24px; --nx-gap:18px;
-    container:nxMonitor / inline-size; isolation:isolate; background:#030609!important; color:var(--oc-ink)!important;
+    container:nxMonitor / inline-size; isolation:isolate; background:#000000!important; color:var(--oc-ink)!important;
     display:grid!important; grid-template-columns:minmax(0,1fr)!important; padding:0!important; gap:0!important;
     margin:0 auto!important; width:100%!important; max-width:1340px!important; min-width:0!important; font-family:var(--nx-font)!important;
     & [hidden] {display:none!important}
