@@ -478,6 +478,67 @@ html.olfxReloadRestoring body:not(.olonMaintenanceBlocked):not(.olonMaintenanceA
 html.olfxReloadRestoring.olfxReloadSlow body:not(.olonMaintenanceBlocked):not(.olonMaintenanceAdminLogin):not(:has(.olfxPinDialog[open])) #olfxReloadExit:not([hidden]){display:block}
 html.olfxReloadRestoring body:has(.olfxPinDialog[open]) #olfxReloadWaiting{display:none!important}
 @media(prefers-reduced-motion:reduce){#olfxReloadWaiting .olfxReloadTrack::after{animation:none;width:100%}}
+/* Static, non-interactive portal shell: no cached identity, balances or account data.
+   The real portal stays hidden until the existing authentication/PIN gates allow it. */
+#olfxReloadShell{display:none}
+html.olfxReloadRestoring body:not(.olonMaintenanceBlocked):not(.olonMaintenanceAdminLogin):not(:has(.olfxPinDialog[open])) #olfxReloadShell{
+  display:block!important;position:relative;min-height:100vh;min-height:100dvh;
+  background:#000;color:#e5ecf5;pointer-events:none;user-select:none;
+  box-sizing:border-box;font-family:Inter,"Segoe UI",Arial,sans-serif;
+  padding:0 0 24px;
+}
+#olfxReloadShell *,#olfxReloadShell *::before{box-sizing:border-box}
+#olfxReloadShell .ors-header{
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  padding:18px clamp(16px,3vw,48px);border-bottom:1px solid #1d2735;min-height:76px;
+}
+#olfxReloadShell .ors-brand{display:flex;align-items:center;gap:10px}
+#olfxReloadShell .ors-brand img{width:36px;height:36px;object-fit:contain}
+#olfxReloadShell .ors-brand strong{font-size:13px;font-weight:800;letter-spacing:.06em;display:block}
+#olfxReloadShell .ors-brand small{display:block;color:#8195ae;font-size:9px;letter-spacing:.2em}
+#olfxReloadShell .ors-wordmark{font:700 clamp(11px,1.5vw,18px) Inter,sans-serif;letter-spacing:.08em;color:#c4cfdd}
+#olfxReloadShell .ors-profile{display:flex;align-items:center;gap:8px}
+#olfxReloadShell .ors-profile i{width:32px;height:32px;border-radius:50%}
+#olfxReloadShell .ors-dock{
+  display:flex;align-items:center;gap:clamp(16px,4vw,60px);
+  padding:14px clamp(16px,3vw,48px);border-bottom:1px solid #171f2a
+}
+#olfxReloadShell .ors-dock i{height:12px;width:clamp(46px,9vw,110px)}
+#olfxReloadShell .ors-body{padding:24px clamp(16px,3vw,48px);max-width:1800px;margin:auto}
+#olfxReloadShell .ors-kicker{font-size:10px;color:#7890aa;letter-spacing:.14em;font-weight:700;margin:0 0 12px}
+#olfxReloadShell .ors-heading{height:27px;width:min(320px,70%);margin-bottom:9px}
+#olfxReloadShell .ors-sub{height:10px;width:min(230px,55%);margin-bottom:24px}
+#olfxReloadShell .ors-hero{
+  min-height:150px;border:1px solid #1b2938;border-radius:10px;background:#080d14;
+  display:flex;align-items:center;padding:24px;gap:20px;margin-bottom:16px;
+}
+#olfxReloadShell .ors-avatar{height:62px;width:62px;border-radius:50%;flex-shrink:0}
+#olfxReloadShell .ors-lines{flex:1}
+#olfxReloadShell .ors-lines i{display:block;height:12px;margin:12px 0;width:70%;max-width:260px}
+#olfxReloadShell .ors-lines i:first-child{height:22px;width:90%}
+#olfxReloadShell .ors-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#olfxReloadShell .ors-tile{padding:16px;border:1px solid #1b2938;background:#080d14;border-radius:8px;min-height:100px}
+#olfxReloadShell .ors-tile i{display:block;width:65%;height:10px;margin-bottom:14px}
+#olfxReloadShell .ors-tile i:last-child{width:45%;height:23px}
+#olfxReloadShell .ors-panel{min-height:clamp(140px,28vh,320px);border:1px solid #1b2938;border-radius:10px;padding:18px;background:#080d14}
+#olfxReloadShell .ors-panel i{display:block;height:11px;width:min(180px,60%);margin-bottom:18px}
+#olfxReloadShell .ors-panel .ors-blank{height:clamp(90px,18vh,220px);border-radius:5px;width:100%}
+#olfxReloadShell .ors-placeholder{
+  display:block;border-radius:4px;background:#172331;
+  background-image:linear-gradient(100deg,transparent 25%,#253b53 48%,transparent 70%);
+  background-size:220% 100%;animation:orsSweep 1.8s linear infinite
+}
+@keyframes orsSweep{from{background-position:180% 0}to{background-position:-120% 0}}
+@media(max-width:700px){
+  #olfxReloadShell .ors-header{min-height:64px;padding:12px 16px}
+  #olfxReloadShell .ors-wordmark{display:none}
+  #olfxReloadShell .ors-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #olfxReloadShell .ors-hero{min-height:116px;padding:16px}
+  #olfxReloadShell .ors-dock{justify-content:space-between;gap:8px}
+  #olfxReloadShell .ors-dock i{width:15%}
+  #olfxReloadShell .ors-body{padding-top:20px}
+}
+@media(prefers-reduced-motion:reduce){#olfxReloadShell .ors-placeholder{animation:none;background-image:none}}
 </style>
 </head>
 <body class="trader-themed atlas-dark olonMaintenancePending">
@@ -495,6 +556,21 @@ html.olfxReloadRestoring body:has(.olfxPinDialog[open]) #olfxReloadWaiting{displ
 </div>
 <div id="olfxReloadWaiting" role="status" aria-live="polite"><span class="olfxReloadTrack" aria-hidden="true"></span><p>Recuperando tu sesión…</p></div>
 <button type="button" id="olfxReloadExit" hidden>Volver al inicio de sesión</button>
+<div id="olfxReloadShell" aria-hidden="true" inert>
+  <div class="ors-header">
+    <div class="ors-brand"><img src="./assets/favicon.png" alt="" width="36" height="36"><span><strong>OLON SOCIETY</strong><small>ACADEMY</small></span></div>
+    <div class="ors-wordmark">TERMINAL DEL TRADER</div>
+    <div class="ors-profile"><i class="ors-placeholder"></i><span class="ors-placeholder" style="height:10px;width:64px"></span></div>
+  </div>
+  <div class="ors-dock"><i class="ors-placeholder"></i><i class="ors-placeholder"></i><i class="ors-placeholder"></i><i class="ors-placeholder"></i><i class="ors-placeholder"></i></div>
+  <div class="ors-body">
+    <p class="ors-kicker">TU ESPACIO OLFX</p>
+    <div class="ors-heading ors-placeholder"></div><div class="ors-sub ors-placeholder"></div>
+    <div class="ors-hero"><i class="ors-avatar ors-placeholder"></i><div class="ors-lines"><i class="ors-placeholder"></i><i class="ors-placeholder"></i></div></div>
+    <div class="ors-grid"><div class="ors-tile"><i class="ors-placeholder"></i><i class="ors-placeholder"></i></div><div class="ors-tile"><i class="ors-placeholder"></i><i class="ors-placeholder"></i></div><div class="ors-tile"><i class="ors-placeholder"></i><i class="ors-placeholder"></i></div><div class="ors-tile"><i class="ors-placeholder"></i><i class="ors-placeholder"></i></div></div>
+    <div class="ors-panel"><i class="ors-placeholder"></i><i class="ors-blank ors-placeholder"></i></div>
+  </div>
+</div>
 <script>
 /* A maintenance check or Smart PIN can hide the startup loader before the
    authenticated portal opens. Never use loader.hidden as a login decision. */
