@@ -171,8 +171,21 @@ function nativeVirginiaClient(create=false){
   return vaRealtimeClient;
  }catch{return null;}
 }
+// Share only an active SDK session lookup; never cache a JWT or a completed result.
+let vaSessionReadFlight=null;
+function readNativeVirginiaSession(client,owner){
+ const epoch=vaRealtimeEpoch,existing=vaSessionReadFlight;
+ if(existing&&existing.client===client&&existing.owner===owner&&existing.epoch===epoch)return existing.promise;
+ const flight={client,owner,epoch,promise:null};
+ flight.promise=Promise.resolve().then(()=>client.auth.getSession()).then(result=>{
+  if(epoch!==vaRealtimeEpoch||client!==vaRealtimeClient||currentUser?.id!==owner)throw Error("Sesión Virginia modificada");
+  return result;
+ }).finally(()=>{if(vaSessionReadFlight===flight)vaSessionReadFlight=null;});
+ vaSessionReadFlight=flight;
+ return flight.promise;
+}
 async function clearVirginiaRealtimeSession(){
- vaRealtimeEpoch++;vaRealtimeOwner=null;vaRealtimeBlockUntil=0;
+ vaRealtimeEpoch++;vaSessionReadFlight=null;vaRealtimeOwner=null;vaRealtimeBlockUntil=0;
  const client=vaRealtimeClient;
  if(client&&liveClient===client)stopLive();
  try{if(client)await client.auth.signOut({scope:"local"});}catch{}finally{
@@ -184,7 +197,7 @@ async function clearVirginiaRealtimeSession(){
 }
 async function signInVirginiaRealtime(email,password,owner){
  const client=nativeVirginiaClient(true);if(!client)return false;
- const epoch=++vaRealtimeEpoch;
+ const epoch=++vaRealtimeEpoch;vaSessionReadFlight=null;
  try{
   const {data,error}=await client.auth.signInWithPassword({email,password});
   const origin=await supabaseClient.auth.getSession();
@@ -198,7 +211,7 @@ async function verifiedVirginiaRealtime(owner){
  if(Date.now()<vaRealtimeBlockUntil)return null;
  const client=nativeVirginiaClient();if(!client)return null;
  try{
-  const {data,error}=await client.auth.getSession();
+  const {data,error}=await readNativeVirginiaSession(client,owner);
   if(error||data?.session?.user?.id!==owner||!data.session.access_token){vaRealtimeOwner=null;vaRealtimeBlockUntil=Date.now()+60000;return null;}
   // Start only the transport handshake while the administrator ticket is verified.
   // No channel is joined and no private events are accepted before authorization.
@@ -840,7 +853,7 @@ function eligibleVirginia(initial=false){return canReadVirginia({hasSnapshot:!!s
 async function requestVirginiaTicket(owner,signal){
  const client=nativeVirginiaClient();
  if(!client)throw Error("Inicia sesión nuevamente para activar Virginia");
- const {data:sessionData,error:sessionError}=await client.auth.getSession();
+ const {data:sessionData,error:sessionError}=await readNativeVirginiaSession(client,owner);
  const session=sessionData?.session;
  if(sessionError||!session?.access_token||session.user?.id!==owner||signal.aborted)throw Error("Sesión Virginia no disponible");
  const query=client.rpc("olfx_va_native_command_ticket");
@@ -855,7 +868,7 @@ async function readVirginiaNative(owner,signal,known){
  const client=nativeVirginiaClient();
  if(!client)throw Error("Inicia sesión nuevamente para activar Virginia");
  const authStart=performance.now();
- const {data,error}=await client.auth.getSession();
+ const {data,error}=await readNativeVirginiaSession(client,owner);
  if(error||data?.session?.user?.id!==owner||!data.session.access_token||signal.aborted)throw Error("Sesión Virginia no disponible");
  const ticket=await ensureVirginiaTicket(owner);
  if(ticket?.auth_region!=="Virginia"||ticket?.issuer_region!=="Virginia"||signal.aborted||!visible()||currentUser.id!==owner)throw Error("Sesión Virginia no disponible");
