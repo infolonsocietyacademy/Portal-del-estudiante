@@ -786,7 +786,7 @@ window.addEventListener("load", () => {
           <div class="field"><label for="loginCode">Usuario o correo electrónico</label><input id="loginCode" type="text" placeholder="correo@ejemplo.com" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
           <div class="field"><label for="loginPass">Contraseña</label><div class="cyberPasswordField"><input id="loginPass" type="password" placeholder="Tu contraseña" autocomplete="current-password"><button class="togglePassword" id="toggleLoginPassword" type="button" aria-label="Mostrar contraseña" aria-pressed="false" onclick="var p=document.getElementById('loginPass');var visible=p.type==='password';p.type=visible?'text':'password';this.setAttribute('aria-pressed',String(visible));this.setAttribute('aria-label',visible?'Ocultar contraseña':'Mostrar contraseña')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
           <div class="recoveryShortcut"><a href="./recuperar.html">¿Olvidaste tu contraseña?</a></div>
-          <button id="loginSubmitBtn" class="btn full" type="button" onclick="login()">Entrar al Portal del Trader</button>
+          <button id="loginSubmitBtn" class="btn full" type="button" onclick="login()">Continuar</button>
 
           <div id="membershipExpiredNotice" class="membershipExpiredNotice" role="alert" hidden>
             <strong>Tu membresía expiró</strong>
@@ -2485,7 +2485,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <label for="olfxInlineCode">Código de seguridad</label><input id="olfxInlineCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000">
 <p id="olfxInlineStatus" role="status" aria-live="polite"></p>
 <button id="olfxInlineSend" type="button">Enviar código de seguridad</button><button id="olfxInlineVerify" type="button" disabled>Confirmar código</button><button id="olfxInlineContinue" type="button" hidden>Continuar al portal</button>
-<p style="font-size:11px;text-align:center;color:#8295ac">OLFX SECURITY · VIRGINIA · V9</p></dialog>
+<p style="font-size:11px;text-align:center;color:#8295ac">OLFX SECURITY · VIRGINIA · V10</p></dialog>
 <script>/* OLFX student migration: server-recorded email confirmation; existing portal authorization remains required. */
 (()=>{
 "use strict";
@@ -2494,6 +2494,18 @@ const previousPending="olfx_va_gate_pending_v4";
 const norm=v=>String(v||"").trim().toLowerCase();
 let active=null,checking=false;
 const checked=new Set(),statusFlights=new Map();
+/* Presentation cache only; never grants access or skips server status checks. */
+const labelPrefix="olfx_va_student_ui_v10:";
+function loginEmail(){const raw=norm(document.getElementById("loginCode")?.value);return raw==="admin"?"erickinventus@gmail.com":raw;}
+function rememberedLabel(email){try{return localStorage.getItem(labelPrefix+email);}catch{return null;}}
+function updateLoginLabel(){
+ const btn=document.getElementById("loginSubmitBtn");if(!btn)return;
+ const email=loginEmail(),state=rememberedLabel(email);
+ const normal=email==="erickinventus@gmail.com"||state==="verified"||state==="not-student";
+ btn.textContent=normal?"Entrar al Portal del Trader":email?"Verificar traslado":"Continuar";
+}
+function rememberLabel(email,state){if(!email)return;try{localStorage.setItem(labelPrefix+norm(email),state);}catch{}updateLoginLabel();}
+
 async function migrationStatus(p,u){
  if(checked.has(p.id))return {eligible:true,verified:true};
  if(statusFlights.has(p.id))return statusFlights.get(p.id);
@@ -2547,7 +2559,7 @@ async function verify(){
   if(receipt.error&&receipt.error.code!=="23505")throw Error("receipt:"+receipt.error.code);
   const confirmed=await a.db.from("olfx_student_email_migration_receipts").select("user_id").eq("user_id",u.id).single();
   if(confirmed.error||confirmed.data?.user_id!==u.id)throw Error("receipt not confirmed");
-  checked.add(u.id);a.verified=true;notice("Tu correo fue verificado y guardado en Virginia. No tendrás que volver a realizar este paso.",true);
+  checked.add(u.id);rememberLabel(a.email,"verified");a.verified=true;notice("Tu correo fue verificado y guardado en Virginia. No tendrás que volver a realizar este paso.",true);
   el("olfxInlineContinue").hidden=false;el("olfxInlineSend").hidden=true;el("olfxInlineVerify").hidden=true;el("olfxInlineCode").disabled=true;
  }catch(e){if(active===a)notice(opened?"El código es válido, pero no se pudo registrar la confirmación. Solicita otro código o contacta al administrador.":"Código incorrecto, vencido o no disponible. Verifica el correo.");}
  finally{if(opened){try{await a.db.auth.signOut({scope:"local"});}catch{}}a.busy=false;if(active===a)refresh();}
@@ -2570,11 +2582,14 @@ function open(email,id,auto){
  refresh();if(auto)void send();return promise;
 }
 async function beforePortal(p,u){
- if(!p?.id||p.id!==u?.id||p.role!=="student"||!["active","approved"].includes(norm(p.status))||!u.email)return false;
- if(checked.has(p.id))return false;
+ if(!p?.id||p.id!==u?.id||!["active","approved"].includes(norm(p.status))||!u.email)return false;
+ if(p.role!=="student"){rememberLabel(u.email,"not-student");return false;}
+ if(checked.has(p.id)){rememberLabel(u.email,"verified");return false;}
  try{
   const result=await migrationStatus(p,u);
-  if(result.eligible!==true||result.verified===true)return false;
+  if(result.eligible!==true){rememberLabel(u.email,"not-student");return false;}
+  if(result.verified===true){rememberLabel(u.email,"verified");return false;}
+  rememberLabel(u.email,"pending");
   return await open(norm(u.email),p.id,true);
  }catch(e){console.warn("[OLFX] Estado de traslado no disponible; se conserva el acceso habitual.");return false;}
 }
@@ -2590,6 +2605,11 @@ async function checkOpenPortal(){
  checking=true;try{const r=await supabaseClient.auth.getUser();if(!r.error&&r.data?.user?.id===p.id)await beforePortal(p,r.data.user);}catch{}finally{checking=false;}
 }
 function init(){
+ const login=el("loginCode");
+ if(login){login.addEventListener("input",updateLoginLabel);login.addEventListener("change",updateLoginLabel);login.addEventListener("focus",updateLoginLabel);}
+ window.addEventListener("pageshow",updateLoginLabel);
+ window.addEventListener("storage",e=>{if(e.key?.startsWith(labelPrefix))updateLoginLabel();});
+ updateLoginLabel();
  el("olfxInlineMigration").addEventListener("cancel",e=>e.preventDefault());
  el("olfxInlineSend").addEventListener("click",()=>void send());
  el("olfxInlineVerify").addEventListener("click",()=>void verify());
