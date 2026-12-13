@@ -275,7 +275,7 @@ function activateNeedsHttp({hasSnapshot,sameOwner,subscribed,hasFailed,recoverin
 function bindPostgres(ch,owner,isShadow){ch.on("postgres_changes",{event:"*",schema:"public",table:"olfx_command_live"},event=>{if((isShadow?shadowChannel:liveChannel)!==ch||!visible()||paused||currentUser.id!==owner||accessDenied)return;if(event.eventType==="DELETE")invalidate("Cuenta o agente eliminado");else queueLive(event.new,"postgres")});}
 function startShadow(owner){if(shadowChannel||transport!=="broadcast")return;if(!liveClient||liveRegion!=="Virginia")return;const ch=liveClient.channel("olfx-command-shadow-"+owner);shadowChannel=ch;bindPostgres(ch,owner,true);ch.subscribe(status=>{if(shadowChannel!==ch)return;shadowStatus=status;if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status))dropShadow()});}
 async function startLive(){if(networkOffline||startingLive||liveChannel||accessDenied||!visible()||paused||Date.now()<reconnectAt||!nativeVirginiaClient())return;const owner=currentUser.id,epoch=++joinEpoch;startingLive=true;liveStatus="CONNECTING";if(!snapshot)startupJoinStarted=performance.now();if(!initialJoinDeadline)initialJoinDeadline=Date.now()+900;/* Overlap the Virginia authorization round trip with the private Realtime handshake on cold start. Never bypass ticket or snapshot validation. */if(!snapshot&&!accessDenied&&allowed()&&!ticketUsable(vaTicket,vaTicketOwner,owner)&&!vaTicketFlight&&Date.now()>=Math.max(vaTicketRetryAt,vaCircuitUntil))void ensureVirginiaTicket(owner,true).catch(()=>{});let selected=null;try{selected=await verifiedVirginiaRealtime(owner);if(epoch!==joinEpoch||!visible()||paused||currentUser.id!==owner)return;if(!selected){liveStatus="OFFLINE";reconnectAt=Date.now()+15000;return;}const client=selected;if(transport==="broadcast"||selected){if(typeof client.realtime?.setAuth!=="function")throw Error("private channel unavailable");
- if(typeof client.realtime.connect==="function"){try{client.realtime.connect();}catch{}}await client.realtime.setAuth();}if(epoch!==joinEpoch||!visible()||paused||currentUser.id!==owner)return;const mode=transport,ch=mode==="broadcast"?client.channel(PRIVATE_TOPIC,{config:{private:true}}):client.channel("olfx-command-fallback-"+owner);liveClient=client;liveRegion="Virginia";liveChannel=ch;transportStarted=Date.now();lastBroadcastAt=0;deliverySamples=mode==="broadcast"?broadcastSamples:pgSamples;if(mode==="broadcast"){ch.on("broadcast",{event:"delta"},event=>{if(liveChannel===ch&&visible()&&!paused&&currentUser.id===owner&&!accessDenied)queueLive(event.payload,"broadcast")});/* Avoid duplicate production subscriptions; use Postgres only on fallback. */}else bindPostgres(ch,owner,false);ch.subscribe(observeRegionalJoin("Virginia","Command Center",status=>{if(liveChannel!==ch)return;liveStatus=status;if(status==="SUBSCRIBED"){matrixLog("Realtime "+liveRegion+" · "+(mode==="broadcast"?"Broadcast privado":"Postgres")+" confirmado","ok");initialJoinDeadline=0;reconnectAt=0;reconnectDelay=1000;if(startupJoinMs===null&&startupJoinStarted!==null)startupJoinMs=Math.round(performance.now()-startupJoinStarted);if(snapshot||pending)invalidate("Realtime restablecido");else{nextAt=Date.now();if(visible()&&!paused&&!networkOffline)void refresh();}if(snapshot)paint()}else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status))retryLive(ch,status);}));}catch(e){if(epoch!==joinEpoch)return;if(selected)vaRealtimeBlockUntil=Date.now()+60000;if(transport==="broadcast"){fallbackPostgres();return}stopLive(true);reconnectAt=Date.now()+reconnectDelay;reconnectDelay=Math.min(30000,reconnectDelay*2);}finally{if(epoch===joinEpoch)startingLive=false;}}
+ if(typeof client.realtime.connect==="function"&&!client.realtime.isConnected?.()){try{client.realtime.connect();}catch{}}await client.realtime.setAuth();}if(epoch!==joinEpoch||!visible()||paused||currentUser.id!==owner)return;const mode=transport,ch=mode==="broadcast"?client.channel(PRIVATE_TOPIC,{config:{private:true}}):client.channel("olfx-command-fallback-"+owner);liveClient=client;liveRegion="Virginia";liveChannel=ch;transportStarted=Date.now();lastBroadcastAt=0;deliverySamples=mode==="broadcast"?broadcastSamples:pgSamples;if(mode==="broadcast"){ch.on("broadcast",{event:"delta"},event=>{if(liveChannel===ch&&visible()&&!paused&&currentUser.id===owner&&!accessDenied)queueLive(event.payload,"broadcast")});/* Avoid duplicate production subscriptions; use Postgres only on fallback. */}else bindPostgres(ch,owner,false);ch.subscribe(observeRegionalJoin("Virginia","Command Center",status=>{if(liveChannel!==ch)return;liveStatus=status;if(status==="SUBSCRIBED"){matrixLog("Realtime "+liveRegion+" · "+(mode==="broadcast"?"Broadcast privado":"Postgres")+" confirmado","ok");initialJoinDeadline=0;reconnectAt=0;reconnectDelay=1000;if(startupJoinMs===null&&startupJoinStarted!==null)startupJoinMs=Math.round(performance.now()-startupJoinStarted);if(snapshot||pending)invalidate("Realtime restablecido");else{nextAt=Date.now();if(visible()&&!paused&&!networkOffline)void refresh();}if(snapshot)paint()}else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status))retryLive(ch,status);}));}catch(e){if(epoch!==joinEpoch)return;if(selected)vaRealtimeBlockUntil=Date.now()+60000;if(transport==="broadcast"){fallbackPostgres();return}stopLive(true);reconnectAt=Date.now()+reconnectDelay;reconnectDelay=Math.min(30000,reconnectDelay*2);}finally{if(epoch===joinEpoch)startingLive=false;}}
 function watchTransport(){const now=Date.now();if(transport==="broadcast"&&liveChannel){if(liveStatus==="SUBSCRIBED"&&snapshot&&agentState(snapshot.agents||[],now).s==="ok"&&now-(lastBroadcastAt||transportStarted)>TRANSPORT_STALL_MS){fallbackPostgres();return}if(shadowChannel&&lastBroadcastAt&&now-transportStarted>=COMPARE_MS)dropShadow()}else if(transport==="postgres"&&pgRetryAt&&now>=pgRetryAt&&!pending){stopLive(true);transport="broadcast";pgRetryAt=0;reconnectAt=0;startLive();}}
 
 const stateText={ok:"Confirmado",live:"Actualización",warn:"Aviso / retraso",error:"Error",unknown:"No verificado"};
@@ -581,7 +581,7 @@ async function tickInfrastructure(){
  async function read(region,client){
   try{
    if(!client)throw Error("Sesión regional pendiente");
-   const session=await client.auth.getSession();
+   const session=await readNativeVirginiaSession(client,owner);
    if(session.error||session.data?.session?.user?.id!==owner||!session.data.session.access_token)throw Error("Inicia sesión nuevamente");
    if(!valid()||abort.signal.aborted)return;
    const start=performance.now();
@@ -674,7 +674,7 @@ function auxiliaryWindow({hasSnapshot,busy,heartbeatBusy,ticketBusy,now,nextQuer
  return hasSnapshot&&!busy&&!heartbeatBusy&&!ticketBusy&&nextQuery>now+750&&nextHeartbeat>now+750;
 }
 function auxiliaryReadAllowed(){
- return auxiliaryWindow({hasSnapshot:!!snapshot,busy:pending,heartbeatBusy:!!vaHeartbeatFlight,ticketBusy:!!vaTicketFlight,now:Date.now(),nextQuery:nextAt,nextHeartbeat:vaHeartbeatNext});
+ return !startingLive&&liveStatus!=="CONNECTING"&&auxiliaryWindow({hasSnapshot:!!snapshot,busy:pending,heartbeatBusy:!!vaHeartbeatFlight,ticketBusy:!!vaTicketFlight,now:Date.now(),nextQuery:nextAt,nextHeartbeat:vaHeartbeatNext});
 }
 // Prioritize the first real network response over secondary UI work.
 // Bound the deferral to two seconds so slow requests never freeze diagnostics.
@@ -891,10 +891,33 @@ function canPrewarmPortal(){
  const portal=$("portal");
  return canWarmStartup({admin:allowed(),portalReady:!!portal&&portal.classList.contains("admin-mode")&&portal.classList.contains("portalReady")&&!portal.classList.contains("hidden"),hidden:document.hidden,locked:!!portal&&(portal.inert||portal.classList.contains("olfxPinLocked")),paused,offline:networkOffline,denied:accessDenied});
 }
+// Open only the socket on navigation intent; never join a private channel here.
+let vaSocketWarmFlight=null,vaSocketWarmAt=0,vaSocketWarmOwner=null;
+function warmVirginiaSocket(owner,now){
+ if(visible()||!canPrewarmPortal()||vaSocketWarmFlight||
+    (vaSocketWarmOwner===owner&&now-vaSocketWarmAt<5000))return;
+ const client=nativeVirginiaClient(),epoch=vaRealtimeEpoch;
+ if(!client||client.realtime?.isConnected?.()||Date.now()<vaRealtimeBlockUntil)return;
+ vaSocketWarmAt=now;vaSocketWarmOwner=owner;
+ const task=(async()=>{
+  const result=await readNativeVirginiaSession(client,owner);
+  if(result.error||result.data?.session?.user?.id!==owner||!result.data.session.access_token||
+     epoch!==vaRealtimeEpoch||!canPrewarmPortal()||currentUser.id!==owner||client!==vaRealtimeClient||
+     visible()||startingLive||liveChannel||client.realtime?.isConnected?.())return;
+  client.realtime?.connect?.();
+  setTimeout(()=>{
+   if(client===vaRealtimeClient&&!visible()&&!startingLive&&!liveChannel&&
+      typeof client.getChannels==="function"&&client.getChannels().length===0)client.realtime?.disconnect?.();
+  },4000);
+ })().catch(()=>{});
+ vaSocketWarmFlight=task;
+ void task.finally(()=>{if(vaSocketWarmFlight===task)vaSocketWarmFlight=null;});
+}
 function warmStartup(intent=false){
  if(!canPrewarmPortal())return;
  const owner=currentUser.id,now=Date.now();
  if(startupWarmOwner!==owner){startupWarmOwner=owner;startupWarmAt=0;}
+ if(intent)warmVirginiaSocket(owner,now);
  if(vaTicketFlight||ticketUsable(vaTicket,vaTicketOwner,owner,now+5000)||now<vaTicketRetryAt)return;
  if(!intent&&startupWarmAt&&now-startupWarmAt<15000)return;
  startupWarmAt=now;
