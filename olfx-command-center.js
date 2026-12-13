@@ -584,7 +584,25 @@ async function readMt5VirginiaStatus(){
  mt5RegionFlight={owner,promise};
  try{return await promise;}finally{if(mt5RegionFlight?.promise===promise)mt5RegionFlight=null;}
 }
-window.olfxVirginiaMt5={readAdminStatus:readMt5VirginiaStatus};
+// Keep the native student read scope separate from the admin monitor.
+async function studentMt5ReadClient(){
+ const u=typeof currentUser!=="undefined"?currentUser:null;
+ if(u?.role!=="student"||u.status!=="active")return null;
+ const c=nativeVirginiaClient();if(!c)return null;
+ const {data,error}=await c.auth.getSession();
+ if(error||data?.session?.user?.id!==u.id||!data.session.access_token||currentUser?.id!==u.id)return null;
+ return c;
+}
+const mt5StudentReadNames=new Set(["olfx_student_ledger_snapshot","olfx_live_calendar_revision","olon_student_rank"]);
+async function readMt5StudentRpc(name,args){
+ if(!mt5StudentReadNames.has(name))throw Error("RPC MT5 no autorizado");
+ const c=await studentMt5ReadClient();
+ // Transitional compatibility for sessions opened before native Virginia login.
+ // No fallback on a Virginia RPC rejection or server error.
+ const result=await (c||supabaseClient).rpc(name,args||{});
+ return {...result,region:c?"Virginia":"Oregon · sesión anterior"};
+}
+window.olfxVirginiaMt5={readAdminStatus:readMt5VirginiaStatus,readStudentRpc:readMt5StudentRpc};
 function tickMt5Region(){
  if(!infrastructureVisible()||networkOffline||mt5RegionFlight||Date.now()<mt5RegionNext)return;
  mt5RegionNext=Date.now()+60000;
