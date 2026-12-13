@@ -84,11 +84,11 @@
 
   // Independent read-only mail monitor; no requests while hidden or locked.
   function installEmailIntelligence(admin,portal){
-    const panel=document.createElement("section");
+    const panel=document.getElementById("olfxEmailIntelligenceBlock")||document.createElement("section");
     panel.id="olfxEmailIntelligenceBlock";
     panel.className="adminWorkspaceCard";
     panel.setAttribute("aria-labelledby","olfxEmailHeading");
-    panel.innerHTML=`<style>
+    if(!panel.querySelector("#eiRefresh"))panel.innerHTML=`<style>
 #olfxEmailIntelligenceBlock{background:#000;color:#e9eef7;border:1px solid #292d36;border-radius:15px;padding:clamp(13px,2.5vw,24px)}
 #olfxEmailIntelligenceBlock .ei-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 #olfxEmailIntelligenceBlock .ei-head h3{color:#f4f6fb;font-size:clamp(19px,3vw,26px);margin:6px 0}
