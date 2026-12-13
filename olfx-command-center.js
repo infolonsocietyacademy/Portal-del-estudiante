@@ -149,6 +149,7 @@ root.querySelectorAll("[data-nx-show]").forEach(b=>b.addEventListener("click",()
 $("nxMore").addEventListener("click",()=>{if(visible())showNexusDetail("nxTechnical")});
 function resetNexusView(){
  resetInfrastructure();
+ mt5RegionEpoch++;mt5RegionSample=null;mt5RegionNext=0;mt5RegionFlight=null;
  for(const id of ["nxRegionVa","nxRegionOr"]){const node=$(id);if(node){node.replaceChildren();delete node.dataset.signature;}}
  for(const id of ["nxRegionVaState","nxRegionOrState"]){const node=$(id);if(node)setText(node,"Sin verificar");}
  regionalSecond=-1;
@@ -291,13 +292,16 @@ function renderRegionalTelemetry(){
    add("API Command Center",regionMs(lastRtt),lastHttpAt?"Última consulta completa · "+Math.max(0,Math.floor((now-lastHttpAt)/1000))+" s":"Aún sin lectura");
    add("Heartbeat OLFX Connect",regionMs(vaHeartbeatRtt),vaHeartbeatReceivedAt?"Última respuesta directa":"Sin confirmación");
    add("Tickets · autorización",regionMs(vaAuthMs),vaTicket?.auth_region==="Virginia"?"RPC nativa":"Última emisión registrada");
+   const mt=mt5RegionSample;
+   if(mt&&mt.owner===currentUser.id&&now-mt.at<120000){const age=Math.max(0,Math.floor((now-mt.at)/1000));add("MT5 / OLFX Connect",regionMs(mt.ms),"Lectura administrativa Virginia · "+mt.data.accounts.length+" cuentas · "+age+" s · escritura "+mt.data.write_region);}
+   else add("MT5 / OLFX Connect","Sin muestra","Lectura administrativa Virginia pendiente");
   }
   const joined=[...joins.entries()].sort((a,b)=>b[1].at-a[1].at);
   add("WebSocket",conn.connected?(conn.count+" canal(es)"):"Sin conexión activa",conn.connected?"Estado del cliente regional":"No se abre una conexión de prueba");
   for(const [name,v] of joined)add("Suscripción · "+name,regionMs(v.ms),"Tiempo real de unión · hace "+Math.max(0,Math.floor((now-v.at)/1000))+" s");
   if(!joined.length)add("Tiempo de suscripción","Sin muestra","No es ping WebSocket");
   for(const [name,v] of [...rows.entries()].sort((a,b)=>b[1].at-a[1].at)){
-   if(isVa&&["API Command Center","Heartbeat","Tickets"].includes(name))continue;
+   if(isVa&&["API Command Center","Heartbeat","Tickets","MT5 / OLFX Connect"].includes(name))continue;
    if(now-v.at>=600000)continue;
    const age=Math.max(0,Math.floor((now-v.at)/1000)),status=v.status===null?"Estado HTTP no expuesto":v.status>=400?"HTTP "+v.status:"HTTP "+v.status;
    add(name,regionMs(v.ms),status+" · "+age+" s"+(age>=120?" · anterior":""));
@@ -397,7 +401,38 @@ async function tickInfrastructure(){
  finally{clearTimeout(timeout);if(infraFlight===abort)infraFlight=null;}
 }
 
-function tickMatrix(){if(!allowed()||!visible())return;updateNexusClock();renderRegionalTelemetry();void tickInfrastructure();const mode=networkOffline?"—":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
+// Actual Virginia MT5 administration read, not a synthetic ping or production-writer claim.
+let mt5RegionEpoch=0,mt5RegionSample=null,mt5RegionNext=0,mt5RegionFlight=null;
+async function readMt5VirginiaStatus(){
+ if(!allowed())throw Error("Acceso administrativo requerido");
+ const owner=currentUser.id,epoch=mt5RegionEpoch;
+ if(mt5RegionFlight?.owner===owner)return mt5RegionFlight.promise;
+ const client=nativeVirginiaClient();
+ if(!client)throw Error("Inicia sesión de nuevo para activar Virginia");
+ const promise=(async()=>{
+  const {data:session,error:authError}=await client.auth.getSession();
+  if(authError||session?.session?.user?.id!==owner)throw Error("Sesión Virginia no disponible");
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+  try{
+   const start=performance.now();
+   const {data,error}=await client.rpc("olon_mt_connect_status_va").abortSignal(abort.signal);
+   if(error||data?.region!=="Virginia"||!Array.isArray(data.accounts)||!Array.isArray(data.agents)||!data.source_at)throw Error("Réplica MT5 no disponible");
+   if(!allowed()||currentUser.id!==owner||epoch!==mt5RegionEpoch)throw Error("Sesión modificada");
+   mt5RegionSample={owner,at:Date.now(),ms:Math.round(performance.now()-start),data};
+   return data;
+  }finally{clearTimeout(timer);}
+ })();
+ mt5RegionFlight={owner,promise};
+ try{return await promise;}finally{if(mt5RegionFlight?.promise===promise)mt5RegionFlight=null;}
+}
+window.olfxVirginiaMt5={readAdminStatus:readMt5VirginiaStatus};
+function tickMt5Region(){
+ if(!infrastructureVisible()||networkOffline||mt5RegionFlight||Date.now()<mt5RegionNext)return;
+ mt5RegionNext=Date.now()+60000;
+ void readMt5VirginiaStatus().catch(()=>{if(allowed()&&mt5RegionSample?.owner!==currentUser.id)mt5RegionSample=null;});
+}
+
+function tickMatrix(){if(!allowed()||!visible())return;updateNexusClock();renderRegionalTelemetry();void tickInfrastructure();tickMt5Region();const mode=networkOffline?"—":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
 // The heartbeat is read from Virginia only, never from the Oregon account snapshot.
 let vaHeartbeatAgents=[],vaHeartbeatOwner=null,vaHeartbeatReceivedAt=0,vaHeartbeatNext=0,vaHeartbeatFlight=null,vaHeartbeatRtt=null;
 function heartbeatAgents(){return allowed()&&vaHeartbeatOwner===currentUser.id&&vaHeartbeatReceivedAt&&Date.now()-vaHeartbeatReceivedAt<40000?vaHeartbeatAgents:[];}
