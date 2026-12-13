@@ -1642,12 +1642,11 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
   <p class="nx-region-note">HTTP: duración de solicitudes reales. WebSocket: estado y tiempo de suscripción, no ping continuo. Sin muestra = sin medición disponible. El estado administrativo MT5 de Virginia se consulta cada 60 s; su latencia se mide por separado y no representa la ejecución de trading.</p>
 </section>
 <section class="nx-box" id="nxInfraPanel" aria-labelledby="nxInfraTitle">
-  <div class="nx-head"><h4 id="nxInfraTitle">SUPABASE INFRASTRUCTURE MONITOR</h4><span>Lectura real · cada 60 s</span></div>
-  <div class="nx-region-grid">
+  <div class="nx-head"><h4 id="nxInfraTitle">SUPABASE INFRASTRUCTURE MONITOR</h4><span>Virginia exclusiva · cada 60 s</span></div>
+  <div class="nx-region-grid" style="grid-template-columns:minmax(0,1fr)">
     <section class="nx-box nx-region-card" data-region="Virginia"><div class="nx-head"><h4><i class="nx-region-dot" aria-hidden="true"></i> Virginia · US East</h4><span id="nxInfraVaState">Sin verificar</span></div><div id="nxInfraVa"><p class="nx-region-note">Esperando lectura autorizada…</p></div></section>
-    <section class="nx-box nx-region-card" data-region="Oregon"><div class="nx-head"><h4><i class="nx-region-dot" aria-hidden="true"></i> Oregón · US West</h4><span id="nxInfraOrState">Sin verificar</span></div><div id="nxInfraOr"><p class="nx-region-note">Esperando lectura autorizada…</p></div></section>
   </div>
-  <p class="nx-region-note">Solo administradores. Actualiza únicamente con Conexión visible. Umbrales de referencia: aviso ≥70%, alto ≥85%, crítico ≥95%. La cuota Free de base de datos se verificó el 12 dic 2026; CPU y RAM: Metrics API de Supabase cuando esté disponible; CPU requiere dos lecturas. Storage facturado y métricas globales requieren acceso adicional. Estas consultas no forman parte del RTT de trading.</p>
+  <p class="nx-region-note">Solo administradores. El monitor consulta únicamente Virginia con Conexión visible; las solicitudes de otros servicios de Oregón se muestran por separado. Umbrales de referencia: aviso ≥70%, alto ≥85%, crítico ≥95%. La cuota Free de base de datos se verificó el 12 dic 2026; CPU y RAM: Metrics API de Supabase cuando esté disponible; CPU requiere dos lecturas. Storage facturado y métricas globales requieren acceso adicional. Estas consultas no forman parte del RTT de trading.</p>
 </section>
 <details class="nx-box nx-details" id="nxTrace">
   <summary>Rastrear cuenta y consultar nodos</summary>
@@ -2184,7 +2183,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./olfx-telegram-manager.js?v=1" defer></script>
 <script src="./admin-shell.js?v=20261212-nexus-flow-2" defer></script>
-<script src="./olfx-command-center.js?v=20261213-mt5-va-status-v1" defer></script>
+<script src="./olfx-command-center.js?v=20261213-infra-va-edge-v1" defer></script>
 <script src="./olfx-nexus-map.js?v=20261212-corriente-5" defer></script>
 <link rel="stylesheet" href="./leadership/leadership.css?v=2">
 <script src="./leadership/leadership.js?v=5" defer></script>
@@ -2192,7 +2191,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./admin-rebates.js?v=20261211-visible-load-v5" defer></script>
 <script src="./leaderboard.js?v=20261210-market-rank-v70" defer></script>
 <script src="./admin-performance.js?v=20261115-real-trader-ranking-2" defer></script>
-<script src="./admin-registration.js?v=20261207-referral-directory" defer></script><script src="./license-ui.js?v=20261118-vip-active-2" defer></script>
+<script src="./admin-registration.js?v=20261213-edge-poll-v1" defer></script><script src="./license-ui.js?v=20261118-vip-active-2" defer></script>
 <script src="./password-settings.js?v=20261107-security-hardening" defer></script>
 
 <script>
