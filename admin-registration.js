@@ -7,6 +7,17 @@ const API=SUPABASE_URL+"/functions/v1/registration-gateway";
 let busy=false;
 let loading=false;
 let last=[];
+let automaticOwner=null,automaticAt=0,requestSectionWasOpen=false;
+function autoRefresh(force=false){
+ if(!isAdmin()||document.hidden||$("admin")?.classList.contains("hidden")||$("portal")?.classList.contains("hidden")||$("portal")?.inert||$("portal")?.classList.contains("olfxPinLocked"))return;
+ const owner=currentUser.id,open=window.olonAdminSections?.current?.()==="adminRequestsBlock";
+ if(automaticOwner!==owner){automaticOwner=owner;automaticAt=0;requestSectionWasOpen=false;}
+ const entering=open&&!requestSectionWasOpen;requestSectionWasOpen=open;
+ if(busy||loading)return;
+ const period=open?15000:120000;
+ if(!force&&!entering&&automaticAt&&Date.now()-automaticAt<period)return;
+ automaticAt=Date.now();void refresh();
+}
 const safe=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function isAdmin(){
  try{return !!currentUser&&String(currentUser.role).toLowerCase()==="admin"&&String(currentUser.status).toLowerCase()==="active";}
@@ -187,7 +198,10 @@ async function refresh(){
  if(!isAdmin()||busy||loading)return;
  loading=true;
  try{
+  const owner=currentUser.id;
   const result=await call("list");
+  if(!isAdmin()||currentUser.id!==owner)return;
+  automaticOwner=owner;automaticAt=Date.now();
   last=Array.isArray(result.requests)?result.requests:[];
   render();
 
@@ -327,12 +341,12 @@ function install(){
  $("olfxReferralSearch")?.addEventListener("input",renderReferrals);
  const section=$("admin");
  if(!section)return;
- const observer=new MutationObserver(()=>{if(!section.classList.contains("hidden")&&isAdmin())void refresh();});
+ const observer=new MutationObserver(()=>{if(!section.classList.contains("hidden")&&isAdmin())autoRefresh();});
  observer.observe(section,{attributes:true,attributeFilter:["class"]});
- if(!section.classList.contains("hidden"))void refresh();
- document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!section.classList.contains("hidden"))void refresh();});
+ if(!section.classList.contains("hidden"))autoRefresh();
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!section.classList.contains("hidden"))autoRefresh();});
  // Keep new access requests visible without requiring an admin page reload.
- setInterval(()=>{if(!isAdmin()||referralOwner!==currentUser.id){referralGroups=[];referralOwner=null;$("olfxReferralReport")?.replaceChildren();if($("olfxReferralSummary"))$("olfxReferralSummary").textContent="";}if(!document.hidden&&!section.classList.contains("hidden")&&isAdmin()){void refresh();if(window.olonAdminSections?.current?.()==="olfxReferralAdminBlock"&&Date.now()-referralLoadedAt>30000)void loadReferrals();}},6000);
+ setInterval(()=>{if(!isAdmin()||referralOwner!==currentUser.id){referralGroups=[];referralOwner=null;$("olfxReferralReport")?.replaceChildren();if($("olfxReferralSummary"))$("olfxReferralSummary").textContent="";}if(!document.hidden&&!section.classList.contains("hidden")&&isAdmin()){autoRefresh();if(window.olonAdminSections?.current?.()==="olfxReferralAdminBlock"&&Date.now()-referralLoadedAt>30000)void loadReferrals();}},6000);
 }
 window.olonRequests={refresh,go,manageAccount,createStudent,loadReferrals};
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install);else install();
