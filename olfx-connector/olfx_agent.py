@@ -12,7 +12,7 @@ import time
 import shutil
 import hashlib
 import sqlite3
-from contextlib import contextmanager
+from contextlib import contextmanager, closing
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -28,7 +28,7 @@ SERVER_URL = "https://xanhhfashgkyrvphprts.supabase.co/functions/v1/olon-own-con
 POLL_SECONDS = 5  # Prioriza nuevas solicitudes y sincronización automática; no implica 5 s por cuenta.
 DAILY_SECONDS = 86400  # Reconciliación completa diaria; incrementales entre reconciliaciones.
 ERROR_RETRY_SECONDS = 1800  # Los errores no se reintentan automáticamente sin control.
-AGENT_VERSION = "20261210-health-v5"
+AGENT_VERSION = "20261213-memory-v6"
 HISTORY_START = datetime(1970, 1, 1, tzinfo=timezone.utc)
 HISTORY_RETRY_DELAYS = (2, 4, 8, 8)
 MAX_DEALS_PER_BATCH = 150
@@ -251,6 +251,8 @@ def read_complete_history(mt5, login: str, server: str):
                 raise RuntimeError("MT5 devolvió historial vacío con balance disponible. La importación no se confirmó; abre Todo el historial en el MT5 del VPS y reintenta.")
         else:
             previous = None
+        # Release the normalized batch and MT5 response before the next read.
+        raw = history = signature = None
         if attempt < len(HISTORY_RETRY_DELAYS):
             time.sleep(HISTORY_RETRY_DELAYS[attempt])
     raise RuntimeError("MT5 no terminó de cargar un historial estable. La importación no se confirmó; reintenta la sincronización.")
@@ -259,7 +261,7 @@ def read_complete_history(mt5, login: str, server: str):
 def full_checkpoint(account_id: str, save: bool = False) -> float:
     # Guarda solo la fecha de la última lectura completa confirmada, nunca credenciales.
     HOME.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(HOME / "live_sync.sqlite3", timeout=10) as db:
+    with closing(sqlite3.connect(HOME / "live_sync.sqlite3", timeout=10)) as db, db:
         db.execute("CREATE TABLE IF NOT EXISTS full_checkpoint (account_id TEXT PRIMARY KEY, confirmed REAL NOT NULL)")
         if save:
             db.execute("INSERT INTO full_checkpoint(account_id,confirmed) VALUES (?,?) ON CONFLICT(account_id) DO UPDATE SET confirmed=excluded.confirmed", (account_id, time.time()))
@@ -297,6 +299,8 @@ def read_incremental_history(mt5, login: str, server: str, start):
             previous = signature
         else:
             previous = None
+        # Keep only the previous comparison signature between attempts.
+        raw = history = signature = None
         if attempt < 2:
             time.sleep(2)
     # No se certifica como completa una lectura reciente inestable.
@@ -325,7 +329,12 @@ def _sync_account_locked(mt5, item: dict, cfg: dict):
         # Un solo lote incremental: nunca avanza el cursor a mitad de una lectura.
         # Carga inicial, petición manual, atraso, lectura inestable o lote grande => reconciliar todo.
         full = recent is None or len(recent[0]) > MAX_DEALS_PER_BATCH
-        raw, account = read_complete_history(mt5, login, server) if full else recent
+        if full:
+            recent = None  # Do not retain the incremental batch during full reconciliation.
+            raw, account = read_complete_history(mt5, login, server)
+        else:
+            raw, account = recent
+            recent = None
         print(f"  Cuenta ****{login[-4:]} · {'COMPLETO' if full else 'LIVE'} · {len(raw)} movimientos", flush=True)
         for offset in range(0,max(len(raw),1),MAX_DEALS_PER_BATCH):
             account = verified_account(mt5, login, server)
