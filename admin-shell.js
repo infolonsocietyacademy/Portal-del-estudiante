@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const VIEW_IDS = ["olfxCommunicationBlock", "adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "olfxCommandCenterBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olfxTelegramAdminBlock", "olonMaintenanceAdminBlock"];
+  const VIEW_IDS = ["olfxEmailIntelligenceBlock","olfxCommunicationBlock", "adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "olfxCommandCenterBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olfxTelegramAdminBlock", "olonMaintenanceAdminBlock"];
   const MENU = [
     {group:"General",id:"adminOverviewBlock",icon:"overview",name:"Resumen",desc:"Actividad y prioridades de la academia",tab:"overview"},
     {group:"Academia",id:"adminStudentsBlock",icon:"people",name:"Estudiantes",desc:"Directorio, membresías y acceso",tab:"people"},
@@ -22,6 +22,7 @@
     {id:"olonRankingAdmin",icon:"star",name:"Ranking",desc:"Clasificaciones semanales, mensuales y anuales",tab:"trading"},
     {group:"Comunicación",route:"adminChat",icon:"message",name:"Mensajes",desc:"Conversaciones privadas con estudiantes",counter:"adminNavUnread",tab:"overview"},
     {id:"olfxCommunicationBlock",icon:"message",name:"OLFX Communication Center",desc:"Comunicaciones globales y borradores de correo",tab:"overview"},
+    {id:"olfxEmailIntelligenceBlock",icon:"chart",name:"OLFX Email Intelligence",desc:"Consumo de Resend y actividad Auth en Virginia",tab:"overview"},
     {id:"olfxTelegramAdminBlock",icon:"message",name:"OLFX Telegram Manager",desc:"Conexión del bot y permisos de grupos",tab:"overview"},
     {id:"adminReminderBlock",icon:"bell",name:"Recordatorios",desc:"Publica avisos y da seguimiento",tab:"overview"},
     {group:"Sistema",id:"olonMaintenanceAdminBlock",icon:"settings",name:"Mantenimiento",desc:"Controla la disponibilidad del portal",tab:"settings"}
@@ -80,10 +81,115 @@
     window.addEventListener("pagehide",()=>{clearInterval(retry);retry=null;release();});
     void sync();
   }
+
+  // Independent read-only mail monitor; no requests while hidden or locked.
+  function installEmailIntelligence(admin,portal){
+    const panel=document.createElement("section");
+    panel.id="olfxEmailIntelligenceBlock";
+    panel.className="adminWorkspaceCard";
+    panel.setAttribute("aria-labelledby","olfxEmailHeading");
+    panel.innerHTML=`<style>
+#olfxEmailIntelligenceBlock{background:#000;color:#e9eef7;border:1px solid #292d36;border-radius:15px;padding:clamp(13px,2.5vw,24px)}
+#olfxEmailIntelligenceBlock .ei-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+#olfxEmailIntelligenceBlock .ei-head h3{color:#f4f6fb;font-size:clamp(19px,3vw,26px);margin:6px 0}
+#olfxEmailIntelligenceBlock .ei-kicker{color:#8daaff;letter-spacing:.14em;font-size:10px;font-weight:800}
+#olfxEmailIntelligenceBlock .ei-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+#olfxEmailIntelligenceBlock .ei-card{background:#000;border:1px solid #292d36;border-radius:12px;padding:16px;min-width:0}
+#olfxEmailIntelligenceBlock .ei-card h4{font-size:14px;color:#f4f6fb;margin:0 0 14px}
+#olfxEmailIntelligenceBlock .ei-row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:9px 0;font-size:13px}
+#olfxEmailIntelligenceBlock .ei-row span,#olfxEmailIntelligenceBlock .ei-muted{color:#9ba8bc;font-size:12px;overflow-wrap:anywhere;line-height:1.5}
+#olfxEmailIntelligenceBlock .ei-row strong{color:#eaf0ff;text-align:right;font-variant-numeric:tabular-nums}
+#olfxEmailIntelligenceBlock .ei-total{font-size:clamp(23px,4vw,32px)!important;font-weight:800;letter-spacing:-.04em}
+#olfxEmailIntelligenceBlock .ei-track{height:7px;background:#1b2029;border-radius:10px;overflow:hidden;margin:12px 0}
+#olfxEmailIntelligenceBlock .ei-bar{display:block;height:100%;background:#50d6a5;width:0;transition:width .5s ease;border-radius:10px}
+#olfxEmailIntelligenceBlock .ei-state{font-size:11px;color:#9ba8bc;border:1px solid #292d36;padding:5px 10px;border-radius:8px;display:inline-block}
+#olfxEmailIntelligenceBlock .ei-state[data-status=ok]{color:#50d6a5;border-color:#265745}
+#olfxEmailIntelligenceBlock .ei-state[data-status=unavailable],#olfxEmailIntelligenceBlock .ei-state[data-status=no_records]{color:#ffcc75;border-color:#684f26}
+#olfxEmailIntelligenceBlock .ei-history{display:flex;gap:5px;align-items:flex-end;height:86px;margin:10px 0}
+#olfxEmailIntelligenceBlock .ei-col{flex:1;min-width:0;text-align:center;display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:4px;font-size:10px;color:#9ba8bc}
+#olfxEmailIntelligenceBlock .ei-col i{display:block;background:#688cfa;border-radius:3px 3px 0 0}
+#olfxEmailIntelligenceBlock .ei-sync{background:#111b30;color:#b3c7ff;border:1px solid #364d80;border-radius:8px;padding:10px 14px;font:inherit;font-size:12px;cursor:pointer}
+#olfxEmailIntelligenceBlock .ei-sync:disabled{opacity:.5;cursor:wait}
+@media(prefers-reduced-motion:reduce){#olfxEmailIntelligenceBlock .ei-bar{transition:none}}
+</style><div class="ei-head"><div><div class="ei-kicker">OLFX / NEXUS · VIRGINIA</div><h3 id="olfxEmailHeading">OLFX Email Intelligence</h3><div class="ei-muted">Cuotas reales y actividad de autenticación · Solo lectura</div></div><button class="ei-sync" type="button" id="eiRefresh">Sincronizar ahora</button></div>
+<div class="ei-head"><span class="ei-state" id="eiStatus" role="status">Sin verificar</span><span class="ei-muted" id="eiUpdated">Última sincronización: —</span></div>
+<div class="ei-grid">
+<div class="ei-card"><h4>RESEND · HOY</h4><div class="ei-row"><span>Consumo de cuota</span><strong class="ei-total" id="eiDaily">—</strong></div><div class="ei-track" aria-hidden="true"><i class="ei-bar" id="eiDailyBar"></i></div><div class="ei-row"><span>Enviados</span><strong id="eiDailySent">—</strong></div><div class="ei-row"><span>Recibidos</span><strong id="eiDailyReceived">—</strong></div><div class="ei-row"><span>Disponibles</span><strong id="eiDailyLeft">—</strong></div><div class="ei-muted" id="eiDailyReset">Reinicio: —</div></div>
+<div class="ei-card"><h4>RESEND · ESTE MES</h4><div class="ei-row"><span>Consumo de cuota</span><strong class="ei-total" id="eiMonthly">—</strong></div><div class="ei-track" aria-hidden="true"><i class="ei-bar" id="eiMonthlyBar"></i></div><div class="ei-row"><span>Enviados</span><strong id="eiMonthlySent">—</strong></div><div class="ei-row"><span>Recibidos</span><strong id="eiMonthlyReceived">—</strong></div><div class="ei-row"><span>Disponibles</span><strong id="eiMonthlyLeft">—</strong></div><div class="ei-row"><span>Consumo</span><strong id="eiMonthlyPct">—</strong></div><div class="ei-muted" id="eiMonthlyReset">Reinicio: —</div></div>
+<div class="ei-card"><h4>RESEND · ENTREGABILIDAD</h4><div class="ei-row"><span>Entregados</span><strong id="eiDelivered">—</strong></div><div class="ei-row"><span>Fallidos</span><strong id="eiFailed">—</strong></div><div class="ei-row"><span>Rebotados</span><strong id="eiBounced">—</strong></div><div class="ei-history" id="eiChart" aria-label="Envíos diarios"></div><div class="ei-muted" id="eiMetricsPeriod">Sin métricas verificadas.</div></div>
+<div class="ei-card"><h4>SUPABASE AUTH · VIRGINIA</h4><div class="ei-row"><span>Auditoría</span><strong id="eiAuthState">—</strong></div><div class="ei-row"><span>Recuperación (hoy / mes)</span><strong id="eiRecovery">—</strong></div><div class="ei-row"><span>Confirmación (hoy / mes)</span><strong id="eiConfirm">—</strong></div><div class="ei-row"><span>Reautenticación (hoy / mes)</span><strong id="eiReauth">—</strong></div><div class="ei-row"><span>Invitaciones (hoy / mes)</span><strong id="eiInvite">—</strong></div><div class="ei-muted" id="eiAuthNote">Son eventos de Auth, no pruebas de correos entregados.</div><div id="eiAuthHistory"></div></div>
+</div><p class="ei-muted" style="margin:16px 0 0">Resend informa consumo a nivel de cuenta. Los eventos de Supabase no se suman a la cuota de Resend para evitar duplicar envíos SMTP. Actualización cada 5 minutos únicamente con este panel visible. Fechas de Auth: Puerto Rico.</p>`;
+    admin.append(panel);
+    const get=id=>panel.querySelector("#"+id),fmt=n=>typeof n==="number"&&Number.isFinite(n)?n.toLocaleString("es-PR"):"—";
+    const write=(id,v)=>{get(id).textContent=v;};
+    let running=false,timer=null,controller=null,lastOwner=null,lastRead=0;
+    const visible=()=>isAdmin()&&!document.hidden&&!portal.classList.contains("hidden")&&!portal.inert&&!portal.classList.contains("olfxPinLocked")&&!panel.closest("[hidden],.hidden,[inert]")&&panel.getClientRects().length>0;
+    const time=v=>{if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":d.toLocaleString("es-PR",{timeZone:"America/Puerto_Rico"});};
+    function quota(prefix,q){
+      const has=!!q&&typeof q.used==="number", cap=has&&typeof q.limit==="number", pct=cap&&q.limit>0?q.used/q.limit*100:null;
+      write(prefix,has?fmt(q.used)+" / "+(cap?fmt(q.limit):"Sin límite"):"—");
+      write(prefix+"Sent",fmt(q?.sent));write(prefix+"Received",fmt(q?.received));write(prefix+"Left",cap?fmt(Math.max(0,q.limit-q.used)):has?"Sin límite":"—");
+      write(prefix+"Reset","Reinicio: "+time(q?.resets_at));
+      if(prefix==="eiMonthly")write("eiMonthlyPct",pct===null?"—":pct.toFixed(1)+"%");
+      const bar=get(prefix+"Bar");bar.style.width=pct===null?"0%":Math.min(100,pct)+"%";
+      bar.style.background=pct>=100?"#f36c73":pct>=90?"#f39a50":pct>=70?"#f2ce6e":"#50d6a5";
+    }
+    function render(result){
+      const res=result?.resend,auth=result?.auth,m=res?.metrics;
+      quota("eiDaily",res?.daily);quota("eiMonthly",res?.monthly);
+      write("eiDelivered",fmt(m?.delivered));write("eiFailed",fmt(m?.failed));write("eiBounced",fmt(m?.bounced));
+      const chart=get("eiChart");chart.replaceChildren();
+      const days=(m?.daily||[]).filter(x=>typeof x.sent==="number").slice(-14);
+      const max=Math.max(1,...days.map(x=>x.sent));
+      for(const x of days){const d=document.createElement("div"),b=document.createElement("i"),t=document.createElement("span");d.className="ei-col";const day=String(x.period).slice(8,10);d.title=String(x.period)+": "+fmt(x.sent)+" enviados";b.style.height=Math.max(x.sent?3:0,x.sent/max*60)+"px";t.textContent=day;d.append(b,t);chart.append(d);}
+      write("eiMetricsPeriod",m?time(m.start)+" — "+time(m.end):"Sin métricas verificadas.");
+      const status=get("eiStatus");status.dataset.status=res?.state||"unavailable";
+      const p=res?.monthly?.limit>0?res.monthly.used/res.monthly.limit*100:0,dp=res?.daily?.limit>0?res.daily.used/res.daily.limit*100:0;
+      const high=Math.max(p,dp);write("eiStatus",res?.state==="ok"?(high>=100?"Límite alcanzado":high>=90?"Consumo crítico":high>=70?"Consumo elevado":"Resend conectado"):res?.reason||"Sin datos de Resend");
+      if(res?.state==="ok"&&high>=70)status.dataset.status="unavailable";
+      write("eiAuthState",auth?.state==="ok"?"Registros disponibles":auth?.state==="no_records"?"Sin registros":"No disponible");
+      const rows=auth?.rows||[];
+      for(const [id,key] of [["eiRecovery","user_recovery_requested"],["eiConfirm","user_confirmation_requested"],["eiReauth","user_reauthenticate_requested"],["eiInvite","user_invited"]]){
+        const row=rows.find(x=>x.action===key);
+        write(id,auth?.state==="ok"?fmt(row?.today??0)+" / "+fmt(row?.month??0):"—");
+      }
+      write("eiAuthNote",auth?.state==="ok"?"Cobertura desde "+time(auth.coverage?.oldest)+". Solicitudes, no correos entregados; confirmación también puede incluir teléfono.":auth?.reason||"Sin datos de auditoría.");
+      const history=get("eiAuthHistory");history.replaceChildren();
+      if(auth?.state==="ok"&&Array.isArray(auth.history)){for(const item of auth.history){const row=document.createElement("div"),label=document.createElement("span"),count=document.createElement("strong");row.className="ei-row";label.textContent=String(item.month);count.textContent=fmt(item.count);row.append(label,count);history.append(row);}}
+      write("eiUpdated","Última sincronización: "+time(result?.updated_at));
+    }
+    async function refresh(){
+      if(!visible()||running)return;
+      const owner=currentUser.id;running=true;get("eiRefresh").disabled=true;
+      controller=new AbortController();
+      try{
+        const {data:{session}}=await supabaseClient.auth.getSession();
+        if(!session||!visible()||currentUser.id!==owner)return;
+        const res=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olfx-email-intelligence",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:"{}",signal:controller.signal});
+        const result=await res.json();if(!res.ok)throw Error(result.error||"Error de conexión");
+        if(visible()&&currentUser.id===owner){render(result);lastRead=Date.now();}
+      }catch(e){if(visible()&&currentUser.id===owner&&e.name!=="AbortError"){render(null);write("eiStatus",e.message||"Consulta no disponible");lastRead=Date.now();}}
+      finally{running=false;controller=null;get("eiRefresh").disabled=false;sync();}
+    }
+    function sync(){
+      clearTimeout(timer);timer=null;
+      if(!visible()){controller?.abort();return;}
+      if(lastOwner!==currentUser.id){lastOwner=currentUser.id;lastRead=0;render(null);}
+      if(running)return;
+      const delay=Math.max(0,300000-(Date.now()-lastRead));
+      timer=setTimeout(()=>void refresh(),delay);
+    }
+    get("eiRefresh").addEventListener("click",()=>void refresh());
+    document.addEventListener("visibilitychange",sync);
+    window.addEventListener("pagehide",()=>{clearTimeout(timer);controller?.abort();});
+    return sync;
+  }
+
   function init() {
     const admin=$("admin"), portal=$("portal"), nav=admin?.querySelector(".adminWorkspaceNav");
     if(!admin || !portal || !nav || $("olAdminWorkspace"))return;
     installAdminAlwaysOn();
+    const syncEmail=installEmailIntelligence(admin,portal);
     const original=Array.from(admin.children);
     const subject=$("olfxCommSubject"), body=$("olfxCommBody");
     if(subject&&body){
@@ -398,6 +504,7 @@
       closeMenu();
       if(options.scroll!==false)shell.scrollIntoView({behavior:"auto",block:"start"});
       if(options.focus)$(id==="olfxCommandCenterBlock"?"ocTitle":"olAdminWorkspaceTitle").focus({preventScroll:true});
+      syncEmail();
       if(id==="olfxCommunicationBlock")$("olfxCommScan")?.click();
       if(id==="olfxCommunicationBlock"&&$("olfxCommAudience")?.value==="individual")$("olfxCommAudience").dispatchEvent(new Event("change"));
       if(id==="olfxCommandCenterBlock")void window.olfxCommandCenter?.activate?.();
@@ -452,7 +559,7 @@
       const active=!!visible&&isAdmin();
       shell.hidden=!active;
       if(portal.classList.contains("admin-workspace-active")!==active)portal.classList.toggle("admin-workspace-active",active);
-      if(!active){closeMenu();return;}
+      if(!active){closeMenu();syncEmail();return;}
       if(visible===admin){
         if(restoredFor!==currentUser.id){
           restoredFor=currentUser.id;
@@ -462,6 +569,7 @@
         if(views.get(selected).hidden)open(selected,{scroll:false});
         else select(MENU.find(item=>item.id===selected));
       }else select(MENU.find(item=>item.route===visible.id));
+      syncEmail();
     }
     const observer=new MutationObserver(ensureWorkspace);
     for(const page of [admin,...routePages])observer.observe(page,{attributes:true,attributeFilter:["class"]});
