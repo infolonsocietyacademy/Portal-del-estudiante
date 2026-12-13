@@ -167,7 +167,7 @@
 
   sounds.addEventListener("change", () => {
     localStorage.setItem("olon_sound_enabled",String(sounds.checked));
-    if(sounds.checked) note("Sonidos activados. Pulsa «Probar sonido» para escucharlo.");
+    if(sounds.checked) note("Sonidos activados. El efecto de teclado está suspendido temporalmente.");
     else note("Sonidos desactivados.");
   });
 
@@ -181,7 +181,10 @@
       return;
     }
     // La función reproduce directamente durante el gesto del usuario (incluido iPhone).
-    window.testOlonKeyboardSound();
+    if(window.testOlonKeyboardSound() === false){
+      note("El sonido de teclado está suspendido temporalmente.");
+      return;
+    }
     note("Si no lo escuchas, revisa el volumen del dispositivo y el modo silencio.");
   });
 
