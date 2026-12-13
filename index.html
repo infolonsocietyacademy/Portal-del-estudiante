@@ -1639,7 +1639,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
     <section class="nx-box nx-region-card" data-region="Virginia"><div class="nx-head"><h4><i class="nx-region-dot" aria-hidden="true"></i> Virginia · US East</h4><span id="nxRegionVaState">Sin verificar</span></div><div id="nxRegionVa"><p class="nx-region-note">Esperando mediciones…</p></div></section>
     <section class="nx-box nx-region-card" data-region="Oregon"><div class="nx-head"><h4><i class="nx-region-dot" aria-hidden="true"></i> Oregón · US West</h4><span id="nxRegionOrState">Sin verificar</span></div><div id="nxRegionOr"><p class="nx-region-note">Esperando mediciones…</p></div></section>
   </div>
-  <p class="nx-region-note">HTTP: duración de solicitudes reales. WebSocket: estado y tiempo de suscripción, no ping continuo. Sin muestra = sin medición disponible. No se generan consultas adicionales.</p>
+  <p class="nx-region-note">HTTP: duración de solicitudes reales. WebSocket: estado y tiempo de suscripción, no ping continuo. Sin muestra = sin medición disponible. El estado administrativo MT5 de Virginia se consulta cada 60 s; su latencia se mide por separado y no representa la ejecución de trading.</p>
 </section>
 <section class="nx-box" id="nxInfraPanel" aria-labelledby="nxInfraTitle">
   <div class="nx-head"><h4 id="nxInfraTitle">SUPABASE INFRASTRUCTURE MONITOR</h4><span>Lectura real · cada 60 s</span></div>
@@ -2184,7 +2184,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
 <script src="./olfx-telegram-manager.js?v=1" defer></script>
 <script src="./admin-shell.js?v=20261212-nexus-flow-2" defer></script>
-<script src="./olfx-command-center.js?v=20261212-infra-monitor-v2" defer></script>
+<script src="./olfx-command-center.js?v=20261213-mt5-va-status-v1" defer></script>
 <script src="./olfx-nexus-map.js?v=20261212-corriente-5" defer></script>
 <link rel="stylesheet" href="./leadership/leadership.css?v=2">
 <script src="./leadership/leadership.js?v=5" defer></script>
@@ -2265,7 +2265,7 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <script src="./olfx-gex-core.js?v=20261204-gex-matrix-1" defer></script>
 <script src="./olfx-gex-terminal.js?v=20261205-charts-tab-1" defer></script>
 <script src="./charts/portal.js?v=20261207-student-tools" defer></script>
-<script src="./olon-own-connect.js?v=20261210-entry-v61" defer></script>
+<script src="./olon-own-connect.js?v=20261213-mt5-va-status-v1" defer></script>
 <script src="./mt5-live.js?v=20261210-live-close-v71" defer></script>
 <script src="./student-dashboard.js?v=20261210-diagnostic-v69" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261205-portal-review-1" defer></script><script src="./portal-copy-layout.js?v=20261210-goals-brand-3" defer></script><script id="olfx-institutional-motion-init">
 (function(){
