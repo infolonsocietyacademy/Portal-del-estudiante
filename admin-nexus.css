@@ -766,7 +766,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   & .nx-pair {grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:8px}
   & .nx-head {margin:14px 0 9px}
   & .nx-head h4 {font-size:17px!important;font-weight:550!important}
-  & .nx-map {aspect-ratio:580/285!important;max-height:320px;max-width:100%;width:100%;margin:0 auto!important;overflow:hidden;background:#000!important;container-type:normal}
+  & .nx-map {aspect-ratio:580/285!important;max-height:320px;max-width:min(100%,651.23px);width:100%;margin:0 auto!important;overflow:hidden;background:#000!important;container-type:normal}
   & .flow-original-svg {display:block;width:100%!important;height:100%!important;max-height:320px;overflow:visible}
   & .flow-original-svg text {font:10px var(--nx-mono);fill:#aabdc7}
   & .flow-original-svg .flow-corelabel {font-size:18px;font-weight:700;fill:#dcf8ff}
