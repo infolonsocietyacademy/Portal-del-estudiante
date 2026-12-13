@@ -2482,10 +2482,10 @@ html.olfxPoolOpen,html.olfxPoolOpen body{overflow:hidden!important;overscroll-be
 <h2 id="olfxInlineHeading">Traslado de infraestructura</h2><p>Verifica tu correo para confirmar tu acceso al servidor de Virginia.</p>
 <div class="olfx-route"><span>Oregón</span><span>→</span><b>Virginia</b></div>
 <label for="olfxInlineEmail">Correo electrónico</label><input id="olfxInlineEmail" type="email" readonly>
-<label for="olfxInlineCode">Código de seguridad</label><input id="olfxInlineCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+<label for="olfxInlineCode">Código de seguridad</label><input id="olfxInlineCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000">
 <p id="olfxInlineStatus" role="status" aria-live="polite"></p>
 <button id="olfxInlineSend" type="button">Enviar código de seguridad</button><button id="olfxInlineVerify" type="button" disabled>Confirmar código</button><button id="olfxInlineContinue" type="button" hidden>Continuar al portal</button>
-<p style="font-size:11px;text-align:center;color:#8295ac">OLFX SECURITY · VIRGINIA · V7</p></dialog>
+<p style="font-size:11px;text-align:center;color:#8295ac">OLFX SECURITY · VIRGINIA · V8</p></dialog>
 <script>/* OLFX integrated pilot, UI verification only. Existing server authorization remains required. */
 (()=>{
 "use strict";
@@ -2512,13 +2512,13 @@ async function send(){
  try{
   const {error}=await a.db.auth.signInWithOtp({email:a.email,options:{shouldCreateUser:false}});
   if(error)throw error;if(active!==a)return;a.sent=true;
-  notice("Solicitud aceptada. Revisa tu correo y escribe los seis dígitos.");el("olfxInlineCode").focus();
+  notice("Solicitud aceptada. Revisa tu correo y escribe los ocho dígitos.");el("olfxInlineCode").focus();
  }catch(e){if(active===a)notice(Number(e?.status)===429?"Límite de envíos. Espera el contador antes de reenviar.":"No se pudo enviar el correo ("+String(e?.code||e?.status||"conexión")+"). Reintenta cuando termine el contador.");}
  finally{a.busy=false;if(active===a)refresh();}
 }
 async function verify(){
  const a=active;if(!a||a.busy||a.verified||!a.sent)return;
- const token=el("olfxInlineCode").value;if(!/^\d{6}$/.test(token)){notice("Introduce los seis dígitos.");return;}
+ const token=el("olfxInlineCode").value;if(!/^\d{8}$/.test(token)){notice("Introduce los ocho dígitos.");return;}
  a.busy=true;refresh();notice("Validando código y perfil en Virginia…");el("olfxInlineCode").value="";
  let opened=false;
  try{
@@ -2574,7 +2574,7 @@ function init(){
  el("olfxInlineSend").addEventListener("click",()=>void send());
  el("olfxInlineVerify").addEventListener("click",()=>void verify());
  el("olfxInlineContinue").addEventListener("click",finish);
- el("olfxInlineCode").addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,6);});
+ el("olfxInlineCode").addEventListener("input",e=>{e.target.value=e.target.value.replace(/[^0-9]/g,"").slice(0,8);});
  el("olfxInlineCode").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();void verify();}});
  const login=el("loginCode"),button=el("olfxInlineEntry");
  const update=()=>{button.hidden=!allowed.has(accountEmail(login.value));};login.addEventListener("input",update);login.addEventListener("change",update);update();
