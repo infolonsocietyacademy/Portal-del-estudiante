@@ -233,7 +233,7 @@ function regionalScope(){
  return owner;
 }
 function regionalCategory(path){
- if(path.includes("/rpc/olfx_infrastructure_read_v1"))return "Monitor infraestructura";
+ if(path.includes("/rpc/olfx_infrastructure_read_v1")||path.includes("/functions/v1/olfx-infrastructure-monitor"))return "Monitor infraestructura";
  if(path.startsWith("/auth/v1/"))return "Autenticación";
  if(path.startsWith("/storage/v1/"))return "Storage";
  if(/olfx_va_native_command_ticket|olfx_va_issue_read_ticket|olfx-command-ticket/.test(path))return "Tickets";
@@ -338,8 +338,9 @@ function paintMatrix(){
 }
 /* Independent read-only infrastructure samples; never feed these into trading RTT. */
 let infraOwner=null,infraNext=0,infraFlight=null,infraEpoch=0;
+const infraCpuSamples=new Map();
 function resetInfrastructure(){
- infraEpoch++;infraFlight?.abort();infraFlight=null;infraOwner=null;infraNext=0;
+ infraEpoch++;infraFlight?.abort();infraFlight=null;infraOwner=null;infraNext=0;infraCpuSamples.clear();
  for(const region of ["Va","Or"]){const target=$("nxInfra"+region),state=$("nxInfra"+region+"State");if(target)target.replaceChildren(el("p","Esperando lectura autorizada…","nx-region-note"));if(state)setText(state,"Sin verificar");}
 }
 function infrastructureVisible(){const section=$("nxInfraPanel");return visible()&&section&&!section.closest("[hidden],.page.hidden");}
@@ -360,7 +361,14 @@ function paintInfrastructure(region,data,ms,message){
    ["Tablas públicas",fmt(data.public_tables),"Catálogo PostgreSQL"],
    ["Última lectura",date(data.sampled_at),"Hora Puerto Rico"]);
  }
- for(const name of ["CPU Supabase","RAM Supabase","Disco físico / IOPS","Edge Functions / consumo","API / errores globales","Egress / cuota facturada","WebSockets globales"])items.push([name,"No disponible","Requiere métricas de plataforma autorizadas"]);
+ const memory=data?.host?.memory,cpu=data?.host?.cpu,at=Date.parse(data?.host_sampled_at||"");
+ const old=infraCpuSamples.get(region);let cpuPct=null;
+ if(cpu&&Number.isFinite(at)&&Number.isFinite(cpu.total)&&Number.isFinite(cpu.idle)&&Number.isInteger(cpu.cores)&&cpu.cores>0){
+  if(old&&old.cores===cpu.cores&&at-old.at>=30000&&at-old.at<=300000){const all=cpu.total-old.total,idle=cpu.idle-old.idle;if(all>0&&idle>=0&&idle<=all)cpuPct=100*(1-idle/all);}
+  infraCpuSamples.set(region,{...cpu,at});
+ }else infraCpuSamples.delete(region);
+ items.push(["CPU Supabase",cpuPct===null?"Sin muestra":fmt(cpuPct)+" %",cpuPct===null?(cpu?"Necesita dos lecturas válidas":"Métrica no disponible"):"Actividad no idle entre muestras · "+infraUse(cpuPct,100)],["RAM Supabase",memory&&num(memory.used_bytes)!==null&&Number(memory.total_bytes)>0?infraUse(memory.used_bytes,memory.total_bytes):"No disponible",memory?infraMB(memory.used_bytes)+" / "+infraMB(memory.total_bytes)+" · MemTotal menos MemAvailable":"Métrica no disponible"]);
+ for(const name of ["Disco físico / IOPS","Edge Functions / consumo","API / errores globales","Egress / cuota facturada","WebSockets globales"])items.push([name,"No disponible","Requiere métricas de plataforma autorizadas"]);
  target.replaceChildren(...items.map(([label,value,note])=>{const row=el("div","","nx-region-row"),left=el("div",""),metric=el("strong",value);left.append(el("span",label),el("small",note));row.append(left,metric);return row;}));
 }
 async function tickInfrastructure(){
@@ -370,7 +378,7 @@ async function tickInfrastructure(){
  if(infraFlight||networkOffline||Date.now()<infraNext)return;
  infraNext=Date.now()+60000;
  const abort=new AbortController(),epoch=infraEpoch;infraFlight=abort;
- const timeout=setTimeout(()=>abort.abort(),8000);
+ const timeout=setTimeout(()=>abort.abort(),12000);
  const valid=()=>epoch===infraEpoch&&infrastructureVisible()&&currentUser.id===owner;
  async function read(region,client){
   try{
@@ -379,7 +387,8 @@ async function tickInfrastructure(){
    if(session.error||session.data?.session?.user?.id!==owner||!session.data.session.access_token)throw Error("Inicia sesión nuevamente");
    if(!valid()||abort.signal.aborted)return;
    const start=performance.now();
-   const {data,error}=await client.rpc("olfx_infrastructure_read_v1").abortSignal(abort.signal);
+   let {data,error}=await client.functions.invoke("olfx-infrastructure-monitor",{body:{},signal:abort.signal,headers:{Authorization:"Bearer "+session.data.session.access_token}});
+   if((error||!data?.sampled_at)&&valid()&&!abort.signal.aborted)({data,error}=await client.rpc("olfx_infrastructure_read_v1").abortSignal(abort.signal));
    if(error||!data||num(data.database_bytes)===null||!data.sampled_at)throw Error("Lectura no autorizada o no disponible");
    if(valid())paintInfrastructure(region,data,Math.round(performance.now()-start),"");
   }catch(e){if(valid())paintInfrastructure(region,null,null,abort.signal.aborted?"Tiempo agotado":String(e.message||"Sin lectura"));}
