@@ -1,0 +1,11 @@
+{
+  "release": "olfx-va-20261213-1",
+  "phase": "pilot",
+  "target": "Virginia",
+  "primaryReady": false,
+  "scope": "pilot",
+  "pilotEmails": [
+    "erickinventus@gmail.com",
+    "nolotraderfx@gmail.com"
+  ]
+}
