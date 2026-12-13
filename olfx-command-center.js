@@ -16,25 +16,45 @@ if(flowGraphic!==root){
  .flow-core-sub{fill:#68e4a8;font-size:9px}
  .flow-chip{fill:#020b10;stroke:#4bc8e9;stroke-width:1.4;filter:drop-shadow(0 0 10px #0c5468)}
  .flow-wire{fill:none;stroke:#26343b;stroke-width:1.4;stroke-dasharray:4 7}
- .flow-pulse{fill:none;stroke:#6be4ff;stroke-width:2.4;stroke-dasharray:13 135;opacity:0;animation:none;filter:drop-shadow(0 0 5px #63dfff)}
+ .flow-pulse{fill:none;stroke:#6be4ff;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:9 16;opacity:0;animation:none;filter:drop-shadow(0 0 3px #63dfff)}
+ .flow-node-metric{fill:#63dfff;font-size:10px;font-variant-numeric:tabular-nums}
+ .flow-lane:not([data-state=ok],[data-state=live]) .flow-node-metric{fill:#82919c}
+ .flow-lane[data-state=error] .flow-node-metric{fill:#ff879a}
+ .flow-lane[data-rx=true] .flow-terminal{fill:#68e4a8;stroke:#d4ffea;filter:drop-shadow(0 0 5px #68e4a8)}
+ .flow-lane[data-flow-node="3"] .flow-pulse,.flow-lane[data-flow-node="4"] .flow-pulse,.flow-lane[data-flow-node="1"] .flow-pulse{animation-direction:reverse!important}
+ :host([data-flow-live="true"]) .flow-chip{filter:drop-shadow(0 0 10px #0c5468) drop-shadow(0 0 4px #63dfff66)}
+ .flow-core-live{fill:#68e4a8;font-size:9px;letter-spacing:.5px}
  .flow-terminal{fill:#000;stroke:#61727b}
  .flow-node-state{fill:#82919c;font-size:9px}
  .flow-lane:is([data-state=ok],[data-state=live]) .flow-wire{stroke:#1b4b59;stroke-dasharray:none}
  .flow-lane:is([data-state=ok],[data-state=live]) .flow-terminal{stroke:#4dcce7}
  .flow-lane:is([data-state=ok],[data-state=live]) .flow-node-state{fill:#68e4a8}
- .flow-lane:is([data-state=ok],[data-state=live]) .flow-pulse{opacity:1;animation:flow 2.3s linear infinite}
+ :host([data-flow-live="true"]) .flow-lane:is([data-state=ok],[data-state=live]) .flow-pulse{opacity:1;animation:flow 1.05s linear infinite}
  .flow-lane[data-state=warn] .flow-wire{stroke:#584537}
  .flow-lane[data-state=warn] .flow-node-state{fill:#e7be74}
  .flow-lane[data-state=error] .flow-wire{stroke:#85394b}
  .flow-lane[data-state=error] .flow-node-state{fill:#ff879a}
- @keyframes flow{to{stroke-dashoffset:-296}}
+ @keyframes flow{from{stroke-dashoffset:0}to{stroke-dashoffset:-25}}
  @media(max-width:700px){svg{max-height:none}}
  @media(prefers-reduced-motion:reduce){.flow-pulse{animation:none!important;opacity:0!important}}
  `;
+ const ns="http://www.w3.org/2000/svg";
+ for(const lane of flowGraphicSvg.querySelectorAll(".flow-lane")){
+  const pulse=lane.querySelector(".flow-pulse");pulse.setAttribute("pathLength","100");
+  const label=lane.querySelector(".flow-node-state"),metric=document.createElementNS(ns,"text");
+  metric.setAttribute("class","flow-node-metric");metric.setAttribute("x",label.getAttribute("x"));metric.setAttribute("y",String(Number(label.getAttribute("y"))+13));metric.setAttribute("text-anchor",Number(label.getAttribute("x"))<290?"end":"start");metric.textContent="—";lane.append(metric);
+  const tip=document.createElementNS(ns,"title");lane.prepend(tip);
+ }
+ const core=document.createElementNS(ns,"text");core.setAttribute("class","flow-core-live");core.setAttribute("x","290");core.setAttribute("y","211");core.setAttribute("text-anchor","middle");core.textContent="SIN LECTURA";flowGraphicSvg.append(core);
  flowGraphic.append(style,flowGraphicSvg);
 }
 const flowGraphicText=i=>flowGraphic.querySelector("#flowState"+i);
 const flowGraphicLane=i=>flowGraphic.querySelector('[data-flow-node="'+i+'"]');
+const flowMetric=(i,value,description)=>{const lane=flowGraphicLane(i);if(!lane)return;const metric=lane.querySelector(".flow-node-metric"),tip=lane.querySelector("title");if(metric)setText(metric,value);if(tip)setText(tip,description);};
+const flowCore=value=>{const core=flowGraphic.querySelector(".flow-core-live");if(core)setText(core,value);};
+let flowReceiptAt=Array(6).fill(0);
+function flashFlowReceipt(i){flowReceiptAt[i]=Date.now();}
+
 
 const allowed=()=>typeof currentUser!=="undefined"&&currentUser?.status==="active"&&typeof isAdminUser==="function"&&isAdminUser(currentUser);
 const visible=()=>{const portal=document.getElementById("portal");return allowed()&&!document.hidden&&!!portal&&!portal.inert&&!portal.classList.contains("olfxPinLocked")&&!!root.closest("#olAdminView-olfxCommandCenterBlock")&&!root.closest("[hidden],.page.hidden")&&portal.classList.contains("admin-mode");};
@@ -227,12 +247,28 @@ const nxIsOpen=s=>s==="ok"||s==="live";
 const nxFresh=(stamp,now)=>stamp>0&&now>=stamp&&now-stamp<=60000;
 function resetRoutes(){
  nxEpoch=nxHttpEpoch=-1;nxReceived=0;nxHasDelta=false;nxHeartbeatError=false;
- root.dataset.nexusSignal="off";
- for(let i=0;i<6;i++){root.dataset["n"+i]="unknown";const lane=flowGraphicLane(i);if(lane)lane.dataset.state="unknown";setText(flowGraphicText(i),"● SIN DATOS");}
+ root.dataset.nexusSignal="off";if(flowMapHost)flowMapHost.dataset.flowLive="false";flowCore("SIN LECTURA");flowReceiptAt.fill(0);
+ for(let i=0;i<6;i++){flowMetric(i,"—","Sin muestra");root.dataset["n"+i]="unknown";const lane=flowGraphicLane(i);if(lane)lane.dataset.state="unknown";setText(flowGraphicText(i),"● SIN DATOS");}
 }
 function renderNexusRoutes(nodes){
  const enabled=visible()&&!networkOffline&&!accessDenied;
- const count=enabled?nodes.filter(n=>nxIsOpen(n[2])).length:0;
+ const now=Date.now(),apiValid=enabled&&!failed&&nxHttpEpoch===networkEpoch&&nxFresh(lastHttpAt,now);
+ const visualStates=nodes.map((n,i)=>!enabled?"unknown":i===3?(apiValid&&dbMs!==null?"ok":failed?"error":"unknown"):i===4?(apiValid?"ok":failed?"error":"unknown"):i===1?(liveStatus==="SUBSCRIBED"?"live":"unknown"):n[2]);
+ const count=visualStates.filter(nxIsOpen).length;
+ if(flowMapHost)flowMapHost.dataset.flowLive=String(enabled&&count>0);
+ const ms=(v,dec=0)=>v!==null&&v!==undefined&&Number.isFinite(v)?v.toFixed(dec)+" ms":"—";
+ const chosen=$("ocTrace").value;
+ const rows=unique((snapshot?.accounts||[]).filter(a=>!chosen||a.id===chosen));
+ const ping=monitorValue(rows,"ping_ms"," ms",180000);
+ const rt=enabled&&liveStatus==="SUBSCRIBED"&&lastReceiveAt&&now-lastReceiveAt<60000?deliverySamples.at(-1):null;
+ const heartbeatFresh=enabled&&!nxHeartbeatError&&vaHeartbeatReceivedAt&&now-vaHeartbeatReceivedAt<40000;
+ flowMetric(0,nxIsOpen(visualStates[0])&&ping!=="Sin muestra reciente"?ping:"—","MT5: último ping informado por el terminal, máximo si hay varias cuentas; no es ejecución");
+ flowMetric(2,heartbeatFresh?"HB "+ms(vaHeartbeatRtt):"—","VPS Miami: RTT del heartbeat OLFX Connect a Virginia; no es ping directo al VPS");
+ flowMetric(5,nxIsOpen(visualStates[5])&&lastRenderMs!==null?"JS "+ms(lastRenderMs,2):"—","Portal: tiempo local del último render JavaScript");
+ flowMetric(3,apiValid?"SQL "+ms(dbMs,1):"—","Database: duración SQL informada por API Virginia");
+ flowMetric(4,apiValid?ms(lastRtt):"—","API Virginia: RTT de la última consulta real, no latencia de una orden");
+ flowMetric(1,rt==null?"—":"~"+ms(rt),"Realtime: última estimación de entrega disponible, no ping WebSocket");
+ flowCore(!enabled?"OFFLINE":apiValid?"RX · "+ms(lastRtt):count?"ENLACE ACTIVO":"SIN LECTURA");
  const errors=nodes.filter(n=>n[2]==="error").length;
  const signal=count?"on":"off";
  if(root.dataset.nexusSignal!==signal)root.dataset.nexusSignal=signal;
@@ -242,9 +278,8 @@ function renderNexusRoutes(nodes){
  for(let i=0;i<nodes.length;i++){
   const key="n"+i, status=enabled?nodes[i][2]:"unknown";
   if(root.dataset[key]!==status)root.dataset[key]=status;
-  const apiValid=enabled&&!failed&&nxHttpEpoch===networkEpoch&&nxFresh(lastHttpAt,Date.now());
-  const visualStatus=i===3?(apiValid&&dbMs!==null?"ok":enabled&&failed?"error":"unknown"):i===4?(apiValid?"ok":enabled&&failed?"error":"unknown"):i===1?(enabled&&liveStatus==="SUBSCRIBED"?"live":enabled&&networkOffline?"error":"unknown"):status;
-  const lane=flowGraphicLane(i);if(lane&&lane.dataset.state!==visualStatus)lane.dataset.state=visualStatus;
+  const visualStatus=visualStates[i];
+  const lane=flowGraphicLane(i);if(lane){if(lane.dataset.state!==visualStatus)lane.dataset.state=visualStatus;const receipt=String(nxIsOpen(visualStatus)&&now-flowReceiptAt[i]<1400);if(lane.dataset.rx!==receipt)lane.dataset.rx=receipt;}
   const liveLabels={0:"CONNECT",2:"HEARTBEAT",5:"CLIENT",3:"VIRGINIA",4:"DIRECT",1:"STREAM"};
   setText(flowGraphicText(i),"● "+(nxIsOpen(visualStatus)?liveLabels[i]:({warn:"AVISO",error:"ERROR",unknown:"SIN DATOS"}[visualStatus]||"SIN DATOS")));
   if(i===4){setText($("flowSync"),enabled&&nxIsOpen(status)?"Confirmado":"—");setText($("flowSyncState"),enabled?stateText[status]:"Sin verificar");}
@@ -254,14 +289,14 @@ function renderNexusRoutes(nodes){
 function nxDelivery(i){
  if(!visible()||networkOffline||accessDenied||root.dataset.nexusSignal!=="on"||!nxIsOpen(root.dataset["n"+i]))return;
  const key="rx"+i;
- root.dataset[key]=String((Number(root.dataset[key])||0)+1);
+ root.dataset[key]=String((Number(root.dataset[key])||0)+1);if(i===0||i===2||i===5)flashFlowReceipt(i);
 }
 function nxAccountReceipts(accounts,source){
  const choice=$("ocTrace").value;
  const synced=accounts.filter(a=>(!choice||choice===a.id)&&changedAccounts.has(a.id)&&accountState(a)==="ok");
  if(synced.length)nxDelivery(0);
  if(synced.some(a=>num(a.synced_deals)!==null||a.backfill_done===true))nxDelivery(4);
- if(source==="http")nxDelivery(3);
+ if(source==="http"){nxDelivery(3);flashFlowReceipt(3);flashFlowReceipt(4);}else if(source==="realtime")flashFlowReceipt(1);
  nxDelivery(5);
 }
 function nxHeartbeatReceipts(agents,prior){
@@ -376,7 +411,7 @@ function paintMatrix(){
  const label=networkOffline?"● SIN CONEXIÓN":failed?"● ERROR DE CONSULTA":running?"● MONITOREO ACTIVO":"● SIN VERIFICAR";
  renderNexusSummary();
  $("ocMatrixBadge").textContent=label;$("ocConsoleState").textContent=failed||networkOffline?"ERROR":running?"LIVE / RX":"STANDBY";
- $("ocPolls").textContent=snapshot?String(pollCount).padStart(4,"0"):"—";setText($("ocRtt"),lastRtt===null?"—":lastRtt);
+ $("ocPolls").textContent=snapshot?String(pollCount).padStart(4,"0"):"—";setText($("ocRtt"),running&&lastRtt!==null&&nxFresh(lastHttpAt,Date.now())?lastRtt:"—");
  const max=Math.max(1,...samples),min=samples.length?Math.min(...samples):0;
  const visibleSamples=samples.slice(-12),chartMin=Math.min(50,...visibleSamples),chartMax=Math.max(150,...visibleSamples);
  const points=visibleSamples.map((v,i)=>[visibleSamples.length===1?460:460*i/(visibleSamples.length-1),135-120*(v-chartMin)/(chartMax-chartMin)]);
