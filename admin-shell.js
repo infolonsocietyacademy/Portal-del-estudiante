@@ -16,7 +16,6 @@
     {id:"adminRebatesBlock",icon:"chart",name:"Volumen y rebates",desc:"Importa y consulta los reportes del bróker",tab:"finance"},
     {group:"Trading",id:"adminIndicatorBlock",icon:"key",name:"OLFX Indicators",desc:"Catálogo, solicitudes, vencimientos y activaciones",tab:"trading"},
     {id:"adminMt5AccountsBlock",icon:"connect",name:"Cuentas MT5",desc:"Identifica al dueño de cada cuenta y revisa su conexión",tab:"trading"},
-    {route:"olonOwnAdminPage",icon:"connect",name:"Configuración avanzada · OLFX Connect",desc:"Emparejamiento del agente Windows y credenciales de conexión",tab:"trading"},
     {id:"olfxCommandCenterBlock",icon:"pulse",name:"OLFX Command Center",desc:"Live data y rastreo eléctrico de sincronización",tab:"trading"},
     {id:"olonPerformanceBlock",icon:"pulse",name:"Rendimiento",desc:"Resultados de los traders por período",tab:"trading"},
     {id:"olonRankingAdmin",icon:"star",name:"Ranking",desc:"Clasificaciones semanales, mensuales y anuales",tab:"trading"},
@@ -36,8 +35,10 @@
     {key:"communication",name:"Communication Center",icon:"message",members:["olfxCommunicationBlock","adminChat","olfxEmailIntelligenceBlock","adminReminderBlock"],labels:["Comunicados","Mensajes","Email Intelligence","Recordatorios"],counter:"adminNavUnread"},
     {key:"challenges",name:"OLFX Challenges",icon:"star",members:["olfxChallengeAdminPage"],labels:["Gestionar Challenge"]}
   ];
+  const ADVANCED_ROUTES = [{route:"olonOwnAdminPage",icon:"connect",name:"Configuración avanzada",desc:"Emparejamiento del agente Windows y credenciales de conexión"}];
+  const ROUTE_ITEMS = [...MENU,...ADVANCED_ROUTES];
   const itemKey=item=>item.id||item.route;
-  const itemByKey=key=>MENU.find(item=>itemKey(item)===key);
+  const itemByKey=key=>ROUTE_ITEMS.find(item=>itemKey(item)===key);
   const groupByKey=key=>GROUPS.find(group=>group.members.includes(key==="olonOwnAdminPage"?"olonMaintenanceAdminBlock":key));
   function setDestination(button,key){
     const item=itemByKey(key);
@@ -404,7 +405,7 @@
     }
     admin.replaceChildren(viewContainer);
     pageHost.append(admin);
-    const routePages=MENU.filter(item=>item.route).map(item=>$(item.route)).filter(Boolean);
+    const routePages=ROUTE_ITEMS.filter(item=>item.route).map(item=>$(item.route)).filter(Boolean);
     for(const page of routePages)pageHost.append(page);
     admin.querySelector(".adminCommandBar")?.setAttribute("hidden","");
     nav.replaceChildren();
@@ -576,8 +577,8 @@
       if(!route||!routePages.some(page=>page.id===route))return;
       if(search.value){search.value="";filterNavigation();}
       closeMenu();
-      if(typeof window.showPage==="function")window.showPage(route,document.querySelector('.portalNavLink[data-page="'+route+'"]'));
-      select(MENU.find(item=>item.route===route));
+      if(typeof window.showPage==="function")window.showPage(route,route==="olonOwnAdminPage"?$("olfxAdvancedConnectOpen"):document.querySelector('.portalNavLink[data-page="'+route+'"]'));
+      select(itemByKey(route));
       shell.scrollIntoView({behavior:"auto",block:"start"});
       $("olAdminWorkspaceTitle").focus({preventScroll:true});
       syncEmail();
@@ -618,7 +619,7 @@
         }
         if(views.get(selected).hidden)open(selected,{scroll:false});
         else select(MENU.find(item=>item.id===selected));
-      }else select(MENU.find(item=>item.route===visible.id));
+      }else select(itemByKey(visible.id));
       syncEmail();
     }
     const observer=new MutationObserver(ensureWorkspace);
