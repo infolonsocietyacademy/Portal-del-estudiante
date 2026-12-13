@@ -154,13 +154,13 @@
       owner=id;account=null;syncState=null;lastRows=[];lastSync=0;error=null;rawDeals=[];rawScope=null;completedSnapshot=null;fastRevision=null;viewingArchive=false;currentVault=null;fetchedAt=0;setLinked(false);requestNumber++;
     }
     const request=++requestNumber;
-    const {data,error:failure}=await supabaseClient.rpc("olfx_student_ledger_snapshot",{p_known:fastRevision});
+    const {data,error:failure,region}=await (window.olfxVirginiaMt5?.readStudentRpc?window.olfxVirginiaMt5.readStudentRpc("olfx_student_ledger_snapshot",{p_known:fastRevision}):supabaseClient.rpc("olfx_student_ledger_snapshot",{p_known:fastRevision}));
     if(request!==requestNumber||id!==owner)return [];
     if(failure){
-      if(["PGRST202","42883"].includes(String(failure.code)))return legacyFetch(id);
+      if(region!=="Virginia"&&["PGRST202","42883"].includes(String(failure.code)))return legacyFetch(id);
       throw failure;
     }
-    if(data?.fallback)return legacyFetch(id);
+    if(data?.fallback){if(region==="Virginia")throw Error("Historial Virginia requiere paginación");return legacyFetch(id);}
     if(!data?.linked){
       account=null;syncState=null;lastRows=[];rawDeals=[];rawScope=null;fastRevision=null;completedSnapshot=null;currentVault=null;setLinked(false);
       return [];
