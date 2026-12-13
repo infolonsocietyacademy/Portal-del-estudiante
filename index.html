@@ -626,6 +626,14 @@ html[data-olfx-graphics="hidpi"] #portal .olfxDeviceChip{border-width:var(--olfx
 html[data-olfx-graphics="efficient"] #portal .cyberBlinkCaret{animation:none!important}
 html[data-olfx-graphics="efficient"] #portal .terminalHeaderShade{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html[data-olfx-graphics="efficient"] #portal .olfxDeviceChip{box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* OLFX Graphics V3.0 — only decorative layers; never trading or connection state. */
+#portal #olfxDevicePerf{font-variant-numeric:tabular-nums;letter-spacing:0;opacity:.84;overflow:hidden;text-overflow:ellipsis;max-width:clamp(140px,58vw,440px)}
+#portal .olfxDeviceInfo{font-kerning:normal;text-rendering:optimizeLegibility}
+#portal :is(.terminalBrand,.cyberWelcomeIdentity,.olfxDeviceChip) :is(svg,img){image-rendering:auto}
+html[data-olfx-graphics="ultra"] #portal .olfxDeviceChip{border-color:rgba(56,165,206,.5);box-shadow:0 0 10px rgba(56,165,206,.08)}
+html[data-olfx-graphics="efficient"] #portal .terminalHeaderShade{filter:none!important}
+html[data-olfx-graphics-visibility="hidden"] #portal .cyberBlinkCaret{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){#portal .cyberBlinkCaret{animation:none!important}}
 </style>
 </head>
 <body class="trader-themed atlas-dark olonMaintenancePending">
@@ -940,7 +948,7 @@ window.addEventListener("load", () => {
     <div id="olfxDeviceStatus" class="olfxDeviceStatus" hidden>
       <div class="olfxDeviceChip" aria-label="Dispositivo y calidad gráfica automática">
         <svg class="olfxDeviceIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="olfxDeviceIconPath" d="M3 4h18v12H3zM8 20h8m-4-4v4"/></svg>
-        <span class="olfxDeviceInfo"><strong id="olfxDeviceName">Dispositivo</strong><small id="olfxDeviceDisplay">Detectando pantalla</small><small id="olfxDeviceMeta"></small></span>
+        <span class="olfxDeviceInfo"><strong id="olfxDeviceName">Dispositivo</strong><small id="olfxDeviceDisplay">Detectando pantalla</small><small id="olfxDeviceMeta"></small><small id="olfxDevicePerf">Midiendo fluidez…</small></span>
         <span class="olfxDeviceAuto">AUTO</span>
       </div>
     </div>
@@ -2696,11 +2704,64 @@ paint();
   const osLabel=reportedOS+(versionMatch?' '+versionMatch[1].replace(/_/g,'.'):'');
   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const root=document.documentElement;
+  const perfNode=document.getElementById('olfxDevicePerf');
+  let observedFPS=null, observedCadence=null, degraded=false, slowWindows=0, healthyWindows=0;
+  let sampleFrame=0, sampleTimer=0, sampleGeneration=0, cadenceBaseline=0;
+  const canMeasure=typeof window.requestAnimationFrame==='function'&&typeof window.cancelAnimationFrame==='function';
+  function activeGraphics(){return !document.hidden&&!portal.classList.contains('hidden');}
+  function stopSampling(){
+    sampleGeneration++;
+    if(sampleFrame)window.cancelAnimationFrame(sampleFrame);
+    if(sampleTimer)clearTimeout(sampleTimer);
+    sampleFrame=0;sampleTimer=0;
+  }
+  function scheduleSample(delay=15000){
+    if(!canMeasure||!activeGraphics())return;
+    if(sampleTimer)clearTimeout(sampleTimer);
+    sampleTimer=setTimeout(()=>{sampleTimer=0;sampleGraphics();},delay);
+  }
+  function sampleGraphics(){
+    if(!activeGraphics()||!canMeasure||sampleFrame)return;
+    const generation=sampleGeneration;let first=null,last=null;const gaps=[];
+    function frame(now){
+      sampleFrame=0;
+      if(generation!==sampleGeneration||!activeGraphics())return;
+      if(first===null)first=now;
+      if(last!==null&&now>last)gaps.push(now-last);
+      last=now;
+      if(now-first<1000&&gaps.length<260){sampleFrame=window.requestAnimationFrame(frame);return;}
+      if(gaps.length>=5&&now>first){
+        const sorted=gaps.slice().sort((a,b)=>a-b);
+        const fast=sorted[Math.floor((sorted.length-1)*.2)];
+        const cadence=1000/fast;
+        observedFPS=Math.round(gaps.length*1000/(now-first));
+        observedCadence=Math.round(cadence);
+        cadenceBaseline=Math.max(cadenceBaseline,Math.min(300,cadence));
+        const goal=Math.max(30,cadenceBaseline);
+        const slow=observedFPS<Math.max(24,goal*.75);
+        if(slow){slowWindows++;healthyWindows=0;}else{healthyWindows++;slowWindows=0;}
+        if(slowWindows>=2)degraded=true;
+        if(healthyWindows>=3)degraded=false;
+        render();
+      }
+      scheduleSample();
+    }
+    sampleFrame=window.requestAnimationFrame(frame);
+  }
+  function visibilityGraphics(){
+    stopSampling();
+    root.dataset.olfxGraphicsVisibility=activeGraphics()?'visible':'hidden';
+    observedFPS=null;observedCadence=null;
+    if(activeGraphics()){render();scheduleSample(1200);}
+    else if(perfNode)perfNode.textContent='Medición en pausa';
+  }
   function adaptiveProfile(dpr){
     const lowMemory=Number(navigator.deviceMemory)>0&&Number(navigator.deviceMemory)<=2;
     const lowCPU=Number(navigator.hardwareConcurrency)>0&&Number(navigator.hardwareConcurrency)<=2;
     const softwareGPU=gpu==='Renderizado por software';
-    return reduced?.matches||lowMemory||lowCPU||softwareGPU?'efficient':dpr>=1.5?'hidpi':'native';
+    const wide=Math.max(window.screen?.width||0,window.screen?.height||0)*dpr;
+    const narrow=Math.min(window.screen?.width||0,window.screen?.height||0)*dpr;
+    return reduced?.matches||lowMemory||lowCPU||softwareGPU||degraded?'efficient':wide>=3840&&narrow>=2160?'ultra':dpr>=1.5?'hidpi':'native';
   }
 
   const clean=value=>String(value||'').replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,140);
@@ -2786,6 +2847,8 @@ paint();
     const label=long>=7680&&short>=4320?'8K aprox.':long>=3840&&short>=2160?'4K aprox.':long>=2560&&short>=1440?'QHD aprox.':long>=1920&&short>=1080?'FHD aprox.':dpr>=2?'HiDPI':'Nativa';
     const profile=adaptiveProfile(dpr);
     root.dataset.olfxGraphics=profile;
+    root.dataset.olfxGraphicsVersion='3.0';
+    root.dataset.olfxGraphicsVisibility=activeGraphics()?'visible':'hidden';
     root.dataset.olfxDensity=dpr>=1.5?'hidpi':'standard';
     root.style.setProperty('--olfx-hairline', (1/Math.max(1,Math.min(4,dpr)))+'px');
     document.documentElement.style.setProperty('--olfx-render-dpr',String(dpr));
@@ -2796,7 +2859,9 @@ paint();
     const meta=document.getElementById('olfxDeviceMeta');
     if(meta)meta.textContent=osLabel+' · '+browser+(kind!=='desktop'&&gpu&&gpu!=='Renderizado por software'?' · '+gpu:'');
     const auto=status.querySelector?.('.olfxDeviceAuto');
-    if(auto)auto.textContent=profile==='efficient'?'AUTO ECO':profile==='hidpi'?'AUTO HD':'AUTO';
+    if(auto)auto.textContent=profile==='efficient'?'AUTO ECO':profile==='ultra'?'AUTO ULTRA':profile==='hidpi'?'AUTO HD':'AUTO';
+    if(perfNode)perfNode.textContent=!activeGraphics()?'Medición en pausa':!canMeasure?'Fluidez no disponible':observedFPS===null?'Midiendo fluidez…':observedFPS+' FPS rAF · '+observedCadence+' Hz rAF est.';
+    if(perfNode)perfNode.title='Cadencia de callbacks del navegador, muestreada durante 1 segundo; no certifica la frecuencia física ni los FPS de GPU.';
     status.title=osLabel+' · '+browser+' | '+title+' | '+(kind==='desktop'?(gpu?'GPU reportada por '+gpuSource:gpuPending?'Detección en curso':'El navegador no expone el modelo de GPU'):(appleDetail||'Modelo reportado o familia del dispositivo'))+' | Resolución estimada (puede variar con zoom y escalado). Calidad adaptada a la densidad de pantalla.';
     icon.setAttribute('d',kind==='phone'?'M7 2h10v20H7zM11 19h2':kind==='tablet'?'M4 3h16v18H4zM11 18h2':'M3 4h18v12H3zM8 20h8m-4-4v4');
     status.hidden=false;
@@ -2809,10 +2874,11 @@ paint();
     if(ratioQuery.addEventListener)ratioQuery.addEventListener('change',ratioChanged);
     else ratioQuery.addListener?.(ratioChanged);
   }
-  function ratioChanged(){render();watchRatio();}
+  function ratioChanged(){cadenceBaseline=0;slowWindows=0;healthyWindows=0;render();watchRatio();visibilityGraphics();}
   function start(){
     if(started||portal.classList.contains('hidden'))return;
-    started=true;observer.disconnect();render();watchRatio();
+    started=true;render();watchRatio();visibilityGraphics();
+    document.addEventListener('visibilitychange',visibilityGraphics);
     window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,160);},{passive:true});
     if(android){
       const value=clean(ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/[^;)]+)?\)/i)?.[1]);
@@ -2827,7 +2893,13 @@ paint();
       if(window.requestIdleCallback)window.requestIdleCallback(inspect,{timeout:1800});else setTimeout(inspect,400);
     }
   }
-  const observer=new MutationObserver(start);observer.observe(portal,{attributes:true,attributeFilter:['class']});start();
+  let wasVisible=activeGraphics();
+  const observer=new MutationObserver(()=>{
+    if(!started){wasVisible=activeGraphics();start();return;}
+    const visible=activeGraphics();
+    if(visible!==wasVisible){wasVisible=visible;visibilityGraphics();}
+  });
+  observer.observe(portal,{attributes:true,attributeFilter:['class']});start();
 })();
 </script>
 </body>
