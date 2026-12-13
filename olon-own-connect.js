@@ -595,7 +595,9 @@ function selectPlatform(platform){
 }
 async function adminStatus(){
  const el=$("olonOwnAdminStatus");if(!el)return;
- try{const data=await invoke({action:"admin-status"});
+ try{let data,region="Oregón · origen";
+  if(window.olfxVirginiaMt5?.readAdminStatus){try{data=await window.olfxVirginiaMt5.readAdminStatus();region="Virginia · réplica";}catch{}}
+  if(!data)data=await invoke({action:"admin-status"});
   const agent=data.agents?.find(x=>x.status==="paired");
   const accounts=data.accounts||[];
   const active=accounts.filter(x=>x.status==="active").length;
@@ -603,7 +605,7 @@ async function adminStatus(){
   const errors=accounts.filter(x=>x.status==="error").length;
   const counters=$("olonOwnAdminCounters");
   if(counters)counters.textContent="Cuentas sincronizadas: "+active+" · pendientes: "+waiting+" · con error: "+errors;
-  el.textContent=agent?("Equipo emparejado · última comunicación: "+(agent.last_seen_at?new Date(agent.last_seen_at).toLocaleString("es-PR"):"sin comunicación todavía")):"Equipo sin emparejar. Puedes realizar la prueba local sin VPS.";
+  el.textContent=agent?("Equipo emparejado · "+region+" · última comunicación: "+(agent.last_seen_at?new Date(agent.last_seen_at).toLocaleString("es-PR"):"sin comunicación todavía")):"Equipo sin emparejar. Puedes realizar la prueba local sin VPS.";
  }catch(e){el.textContent=e.message;}
 }
 async function adminRotateToken(){
