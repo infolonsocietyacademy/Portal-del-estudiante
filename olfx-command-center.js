@@ -451,7 +451,7 @@ function renderRegionalTelemetry(){
    add("Tickets · autorización",regionMs(vaAuthMs),vaTicket?.auth_region==="Virginia"?"RPC nativa":"Última emisión registrada");
    const mt=mt5RegionSample;
    setText($("flowPush"),mt&&mt.owner===currentUser.id&&now-mt.at<120000?(mt.data.write_region||"Sin verificar"):"—");
-   if(mt&&mt.owner===currentUser.id&&now-mt.at<120000){const age=Math.max(0,Math.floor((now-mt.at)/1000));add("MT5 / OLFX Connect",regionMs(mt.ms),"Lectura administrativa Virginia · "+mt.data.accounts.length+" cuentas · "+age+" s · escritura "+mt.data.write_region);}
+   if(mt&&mt.owner===currentUser.id&&now-mt.at<120000){const age=Math.max(0,Math.floor((now-mt.at)/1000));add("MT5 / OLFX Connect",regionMs(mt.ms),(mt.data.source_kind==="native_tables"?"Lectura local Virginia":"Lectura administrativa Virginia")+" · "+mt.data.accounts.length+" cuentas · "+age+" s · reservas "+(mt.data.reservation_region||mt.data.write_region));}
    else add("MT5 / OLFX Connect","Sin muestra","Lectura administrativa Virginia pendiente");
   }
   const joined=[...joins.entries()].sort((a,b)=>b[1].at-a[1].at);
@@ -538,7 +538,7 @@ async function tickInfrastructure(){
  if(!infrastructureVisible())return;
  const owner=currentUser.id;
  if(infraOwner!==owner){resetInfrastructure();infraOwner=owner;}
- if(infraFlight||networkOffline||Date.now()<infraNext||pending)return;
+ if(infraFlight||mt5RegionFlight||vaHeartbeatFlight||networkOffline||Date.now()<infraNext||pending)return;
  infraNext=Date.now()+60000;
  const abort=new AbortController(),epoch=infraEpoch;infraFlight=abort;
  const timeout=setTimeout(()=>abort.abort(),12000);
@@ -562,10 +562,11 @@ async function tickInfrastructure(){
 
 // Actual Virginia MT5 administration read, not a synthetic ping or production-writer claim.
 let mt5RegionEpoch=0,mt5RegionSample=null,mt5RegionNext=0,mt5RegionFlight=null;
-async function readMt5VirginiaStatus(){
+async function readMt5VirginiaStatus({reuse=false}={}){
  if(!allowed())throw Error("Acceso administrativo requerido");
  const owner=currentUser.id,epoch=mt5RegionEpoch;
  if(mt5RegionFlight?.owner===owner)return mt5RegionFlight.promise;
+ if(reuse&&mt5RegionSample?.owner===owner&&Date.now()-mt5RegionSample.at<5000)return mt5RegionSample.data;
  const client=nativeVirginiaClient();
  if(!client)throw Error("Inicia sesión de nuevo para activar Virginia");
  const promise=(async()=>{
@@ -575,7 +576,7 @@ async function readMt5VirginiaStatus(){
   try{
    const start=performance.now();
    const {data,error}=await client.rpc("olon_mt_connect_status_va").abortSignal(abort.signal);
-   if(error||data?.region!=="Virginia"||!Array.isArray(data.accounts)||!Array.isArray(data.agents)||!data.source_at)throw Error("Réplica MT5 no disponible");
+   if(error||data?.region!=="Virginia"||!Array.isArray(data.accounts)||!Array.isArray(data.agents)||!data.source_at)throw Error("Lectura MT5 Virginia no disponible");
    if(!allowed()||currentUser.id!==owner||epoch!==mt5RegionEpoch)throw Error("Sesión modificada");
    mt5RegionSample={owner,at:Date.now(),ms:Math.round(performance.now()-start),data};
    return data;
@@ -594,19 +595,29 @@ async function studentMt5ReadClient(){
  return c;
 }
 const mt5StudentReadNames=new Set(["olfx_student_ledger_snapshot","olfx_live_calendar_revision","olon_student_rank"]);
+const mt5StudentReads=new Map();
 async function readMt5StudentRpc(name,args){
  if(!mt5StudentReadNames.has(name))throw Error("RPC MT5 no autorizado");
+ const owner=typeof currentUser!=="undefined"?currentUser?.id:null;
+ if(!owner||currentUser.role!=="student"||currentUser.status!=="active")throw Error("Sesión de estudiante requerida");
  const c=await studentMt5ReadClient();
- // Transitional compatibility for sessions opened before native Virginia login.
- // No fallback on a Virginia RPC rejection or server error.
- const result=await (c||supabaseClient).rpc(name,args||{});
- return {...result,region:c?"Virginia":"Oregon · sesión anterior"};
+ if(currentUser?.id!==owner||currentUser.role!=="student"||currentUser.status!=="active")throw Error("Sesión modificada");
+ const region=c?"Virginia":"Oregon · sesión anterior",key=JSON.stringify([owner,region,name,args||{}]);
+ if(mt5StudentReads.has(key))return mt5StudentReads.get(key);
+ // Coalesce identical in-flight reads only; never cache account data after completion.
+ const request=(async()=>{
+  const result=await (c||supabaseClient).rpc(name,args||{});
+  if(currentUser?.id!==owner||currentUser.role!=="student"||currentUser.status!=="active")throw Error("Sesión modificada");
+  return {...result,region};
+ })();
+ mt5StudentReads.set(key,request);
+ try{return await request;}finally{if(mt5StudentReads.get(key)===request)mt5StudentReads.delete(key);}
 }
 window.olfxVirginiaMt5={readAdminStatus:readMt5VirginiaStatus,readStudentRpc:readMt5StudentRpc};
 function tickMt5Region(){
- if(!infrastructureVisible()||networkOffline||mt5RegionFlight||Date.now()<mt5RegionNext)return;
+ if(!infrastructureVisible()||networkOffline||mt5RegionFlight||infraFlight||vaHeartbeatFlight||pending||Date.now()<mt5RegionNext)return;
  mt5RegionNext=Date.now()+60000;
- void readMt5VirginiaStatus().catch(()=>{if(allowed()&&mt5RegionSample?.owner!==currentUser.id)mt5RegionSample=null;});
+ void readMt5VirginiaStatus({reuse:true}).catch(()=>{if(allowed()&&mt5RegionSample?.owner!==currentUser.id)mt5RegionSample=null;});
 }
 
 function tickMatrix(){if(!allowed()||!visible())return;updateNexusClock();renderRegionalTelemetry();void tickInfrastructure();tickMt5Region();const mode=networkOffline?"—":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
