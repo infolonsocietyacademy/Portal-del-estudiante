@@ -895,7 +895,7 @@ window.addEventListener("load", () => {
       <button type="button" class="portalNavLink studentNav" data-page="olfxChallengePage" onclick="showPage('olfxChallengePage',this)"><span class="portalNavIcon">♛</span><span class="portalNavText">OLFX Challenge</span></button>
       <button type="button" class="portalNavLink adminNav hidden" data-page="olfxChallengeAdminPage" onclick="showPage('olfxChallengeAdminPage',this)"><span class="portalNavIcon">♛</span><span class="portalNavText">Gestionar Challenge</span></button>
       <div class="portalNavGroup adminNav hidden">ADMINISTRACIÓN</div>
-      <button type="button" class="portalNavLink terminalPrimaryLink adminNav hidden" data-page="olonOwnAdminPage" onclick="showPage('olonOwnAdminPage',this)" aria-label="OLFX CONNECT"><span class="portalNavText">OLFX CONNECT · MT5</span></button>
+      <button type="button" class="portalNavLink adminNav hidden" data-page="olonOwnAdminPage" onclick="showPage('olonOwnAdminPage',this)" aria-hidden="true" tabindex="-1" style="display:none!important" hidden><span class="portalNavText">Configuración avanzada</span></button>
       <button type="button" class="portalNavLink terminalPrimaryLink adminNav hidden" data-page="admin" onclick="showPage('admin',this)" aria-label="Centro administrativo"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M9 15h6M12 15v3"/></svg></span><span class="portalNavText">Centro administrativo</span></button>
       <button type="button" class="portalNavLink terminalPrimaryLink adminNav hidden" data-page="academyAdminClassesPage" onclick="showPage('academyAdminClassesPage',this)" aria-label="Gestionar clases"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 15h8"/></svg></span><span class="portalNavText">Gestionar clases</span></button>
       <button type="button" class="portalNavLink terminalPrimaryLink adminNav hidden" data-page="adminChat" onclick="showPage('adminChat',this)" aria-label="Mensajes"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-9 9 9 9 0 0 1-5-1.5L3 21l1.5-4A9 9 0 1 1 21 12Z"/><path d="M8 12h8M8 15h5"/></svg></span><span class="portalNavText">Mensajes</span><span id="adminChatBadge" class="adminUnread portalNavUnread" style="display:none">0</span></button>
@@ -1422,7 +1422,7 @@ window.addEventListener("load", () => {
 
     <section id="olonOwnAdminPage" class="page hidden" aria-labelledby="olonOwnAdminTitle">
 <div class="metaapi-shell">
-<header class="metaapi-head"><div><span class="metaapi-kicker">OLFX / SISTEMA PROPIO</span><h3 id="olonOwnAdminTitle">OLFX CONNECT · Equipo Windows</h3><p>Empareja tu computadora Windows para sincronizar cuentas MT5 sin MetaApi.</p></div></header>
+<header class="metaapi-head"><div><span class="metaapi-kicker">OLFX / SISTEMA PROPIO</span><h3 id="olonOwnAdminTitle">OLFX CONNECT · Configuración avanzada</h3><p>Emparejamiento y recuperación de acceso del agente Windows.</p><button type="button" class="btn secondary" data-admin-open="olonMaintenanceAdminBlock">← Volver a Mantenimiento</button></div></header>
 <div class="metaapi-panel"><h4>Estado de sincronización</h4>
 <p id="olonOwnAdminStatus" class="metaapi-muted" role="status">Consultando equipo…</p>
 <p id="olonOwnAdminCounters" class="metaapi-muted" role="status">Cuentas sincronizadas: — · pendientes: — · con error: —</p>
@@ -1966,6 +1966,12 @@ window.addEventListener("load", () => {
  <div class="olfxMaintAdminActions"><button type="button" class="btn" id="olonMaintenanceToggle">Activar mantenimiento</button><button type="button" class="btn secondary" id="olonMaintenanceRefresh">Actualizar estado</button></div>
  <p id="olonMaintenanceAdminMessage" class="metaapi-muted" role="status" aria-live="polite"></p>
  <p class="olfxMaintenanceHelp">En mantenimiento, el acceso queda habilitado para Admin y para nolotraderfx@gmail.com como estudiante de prueba. Los demás estudiantes verán el aviso hasta que desactives este modo.</p>
+ <details class="olfxAdvancedConnect" style="margin-top:20px;border:1px solid #29343c;background:#000;border-radius:10px;padding:14px">
+  <summary style="cursor:pointer;font-weight:650;color:#b4c5d1">Configuración avanzada</summary>
+  <div style="padding-top:14px"><p class="olfxMaintenanceHelp">OLFX Connect · Ajustes del equipo Windows. Utiliza esta configuración solamente para emparejar un equipo o recuperar su acceso. No es necesario modificarla durante el funcionamiento habitual.</p>
+   <button type="button" class="btn secondary" data-admin-route="olonOwnAdminPage">Abrir configuración de OLFX Connect</button>
+  </div>
+ </details>
 </section>
       <header class="adminWorkspaceHero profileHero">
         <img class="profileHeroCover" data-profile-photo="cover" alt="" hidden>
@@ -2631,7 +2637,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./academy-tools.js?v=20261212-regional-live-v1" defer></script>
 <script src="./admin-workspace.js?v=20261213-copy-retired-1" defer></script>
 <script src="./admin-mt5-accounts.js?v=20261119-mt5-delete-any-2" defer></script>
-<script src="./admin-shell.js?v=20261213-grouped-sections-v1" defer></script>
+<script src="./admin-shell.js?v=20261213-connect-advanced-v1" defer></script>
 <script src="./olfx-command-center.js?v=20261213-va-infrastructure-realtime-5" defer></script>
 
 <link rel="stylesheet" href="./leadership/leadership.css?v=2">
