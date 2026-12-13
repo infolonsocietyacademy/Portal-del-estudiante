@@ -148,6 +148,7 @@ root.querySelectorAll("[data-nx-show]").forEach(b=>b.addEventListener("click",()
 }));
 $("nxMore").addEventListener("click",()=>{if(visible())showNexusDetail("nxTechnical")});
 function resetNexusView(){
+ resetInfrastructure();
  for(const id of ["nxRegionVa","nxRegionOr"]){const node=$(id);if(node){node.replaceChildren();delete node.dataset.signature;}}
  for(const id of ["nxRegionVaState","nxRegionOrState"]){const node=$(id);if(node)setText(node,"Sin verificar");}
  regionalSecond=-1;
@@ -232,6 +233,7 @@ function regionalScope(){
  return owner;
 }
 function regionalCategory(path){
+ if(path.includes("/rpc/olfx_infrastructure_read_v1"))return "Monitor infraestructura";
  if(path.startsWith("/auth/v1/"))return "Autenticación";
  if(path.startsWith("/storage/v1/"))return "Storage";
  if(/olfx_va_native_command_ticket|olfx_va_issue_read_ticket|olfx-command-ticket/.test(path))return "Tickets";
@@ -334,7 +336,59 @@ function paintMatrix(){
  const key=parts.join("|");if(key!==busValue){busValue=key;const track=$("ocBus");track.replaceChildren();for(let i=0;i<2;i++){const group=el("div","","oc-bus-group");if(i)group.setAttribute("aria-hidden","true");for(const item of parts)group.append(el("span",item));track.append(group)}}
  tickMatrix();
 }
-function tickMatrix(){if(!allowed()||!visible())return;updateNexusClock();renderRegionalTelemetry();const mode=networkOffline?"—":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
+/* Independent read-only infrastructure samples; never feed these into trading RTT. */
+let infraOwner=null,infraNext=0,infraFlight=null,infraEpoch=0;
+function resetInfrastructure(){
+ infraEpoch++;infraFlight?.abort();infraFlight=null;infraOwner=null;infraNext=0;
+ for(const region of ["Va","Or"]){const target=$("nxInfra"+region),state=$("nxInfra"+region+"State");if(target)target.replaceChildren(el("p","Esperando lectura autorizada…","nx-region-note"));if(state)setText(state,"Sin verificar");}
+}
+function infrastructureVisible(){const section=$("nxInfraPanel");return visible()&&section&&!section.closest("[hidden],.page.hidden");}
+function infraMB(value){return num(value)===null?"No disponible":fmt(Number(value)/1000000)+" MB";}
+function infraUse(value,limit){if(num(value)===null||!Number.isFinite(limit)||limit<=0)return "No disponible";const pct=100*Number(value)/limit;return fmt(pct)+" % · "+(pct>=95?"CRÍTICO":pct>=85?"ALTO":pct>=70?"AVISO":"Normal");}
+function paintInfrastructure(region,data,ms,message){
+ const suffix=region==="Virginia"?"Va":"Or",target=$("nxInfra"+suffix),state=$("nxInfra"+suffix+"State");if(!target||!state)return;
+ setText(state,data?"Lectura OK · "+ms+" ms":message);
+ const items=[["Plan verificado","Free","Consulta administrativa 12 dic 2026; no se actualiza automáticamente"]];
+ if(data){
+  items.push(["Base de datos",infraMB(data.database_bytes),"Cuota Free: 500 MB por proyecto · "+infraUse(data.database_bytes,500000000)],
+   ["Storage (objetos)",infraMB(data.storage_bytes),fmt(data.storage_objects)+" archivos · metadatos de objetos, no consumo facturado"],
+   ["Conexiones PostgreSQL",fmt(data.connections)+" / "+fmt(data.max_connections),"Backends cliente directos · "+infraUse(data.connections,Number(data.max_connections))],
+   ["Conexiones activas",fmt(data.active_connections),"Incluye esta consulta; no son sesiones de usuario"],
+   ["Cache PostgreSQL",num(data.cache_hit_pct)===null?"No disponible":fmt(data.cache_hit_pct)+" %","Tasa de aciertos acumulada; no es RAM usada"],
+   ["Transacciones",fmt(data.transactions),"Acumuladas desde reinicio de estadísticas"],
+   ["Rollbacks",fmt(data.rollbacks),"Acumulados; no equivalen a errores HTTP"],
+   ["Tablas públicas",fmt(data.public_tables),"Catálogo PostgreSQL"],
+   ["Última lectura",date(data.sampled_at),"Hora Puerto Rico"]);
+ }
+ for(const name of ["CPU Supabase","RAM Supabase","Disco físico / IOPS","Edge Functions / consumo","API / errores globales","Egress / cuota facturada","WebSockets globales"])items.push([name,"No disponible","Requiere métricas de plataforma autorizadas"]);
+ target.replaceChildren(...items.map(([label,value,note])=>{const row=el("div","","nx-region-row"),left=el("div",""),metric=el("strong",value);left.append(el("span",label),el("small",note));row.append(left,metric);return row;}));
+}
+async function tickInfrastructure(){
+ if(!infrastructureVisible())return;
+ const owner=currentUser.id;
+ if(infraOwner!==owner){resetInfrastructure();infraOwner=owner;}
+ if(infraFlight||networkOffline||Date.now()<infraNext)return;
+ infraNext=Date.now()+60000;
+ const abort=new AbortController(),epoch=infraEpoch;infraFlight=abort;
+ const timeout=setTimeout(()=>abort.abort(),8000);
+ const valid=()=>epoch===infraEpoch&&infrastructureVisible()&&currentUser.id===owner;
+ async function read(region,client){
+  try{
+   if(!client)throw Error("Sesión regional pendiente");
+   const session=await client.auth.getSession();
+   if(session.error||session.data?.session?.user?.id!==owner||!session.data.session.access_token)throw Error("Inicia sesión nuevamente");
+   if(!valid()||abort.signal.aborted)return;
+   const start=performance.now();
+   const {data,error}=await client.rpc("olfx_infrastructure_read_v1").abortSignal(abort.signal);
+   if(error||!data||num(data.database_bytes)===null||!data.sampled_at)throw Error("Lectura no autorizada o no disponible");
+   if(valid())paintInfrastructure(region,data,Math.round(performance.now()-start),"");
+  }catch(e){if(valid())paintInfrastructure(region,null,null,abort.signal.aborted?"Tiempo agotado":String(e.message||"Sin lectura"));}
+ }
+ try{await Promise.all([read("Virginia",nativeVirginiaClient()),read("Oregon",supabaseClient)]);}
+ finally{clearTimeout(timeout);if(infraFlight===abort)infraFlight=null;}
+}
+
+function tickMatrix(){if(!allowed()||!visible())return;updateNexusClock();renderRegionalTelemetry();void tickInfrastructure();const mode=networkOffline?"—":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
 // The heartbeat is read from Virginia only, never from the Oregon account snapshot.
 let vaHeartbeatAgents=[],vaHeartbeatOwner=null,vaHeartbeatReceivedAt=0,vaHeartbeatNext=0,vaHeartbeatFlight=null,vaHeartbeatRtt=null;
 function heartbeatAgents(){return allowed()&&vaHeartbeatOwner===currentUser.id&&vaHeartbeatReceivedAt&&Date.now()-vaHeartbeatReceivedAt<40000?vaHeartbeatAgents:[];}
