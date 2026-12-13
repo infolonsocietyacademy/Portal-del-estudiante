@@ -131,6 +131,8 @@
         const btn=document.createElement("button");btn.type="button";btn.className="btn secondary";btn.textContent="Preparar comunicado";btn.onclick=prepareMigration;
         card.append(heading,date,btn);return card;
       }
+      $("olfxCommMigrationTemplate")?.addEventListener("click",prepareMigration);
+      if(updates&&!updates.children.length)updates.append(migrationCard());
       let lastScan=0, scanning=false;
       async function scanUpdates(){
         if(!isAdmin()||!updates||scanning)return;
