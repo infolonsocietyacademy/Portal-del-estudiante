@@ -388,7 +388,7 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
     const navigation=performance.getEntriesByType("navigation")[0];
     const reload=navigation?navigation.type==="reload":performance.navigation?.type===1;
     if(reload && sessionStorage.getItem("olon_verified_session")==="1"){
-      document.documentElement.classList.add("olfxReloadEdge");
+      document.documentElement.classList.add("olfxReloadEdge","olfxReloadRestoring");
     }
   } catch {}
 })();
@@ -446,6 +446,38 @@ html.olfxReloadEdge #olonLoader#olonLoader #olonLoaderRetry:not([hidden]){
     animation:none!important;transform:none!important;width:100%!important;
   }
 }
+/* Reload presentation is independent from the loader and never authorizes access.
+   Keep the public landing hidden until the verified portal is opened. */
+html.olfxReloadRestoring body:not(.olonMaintenanceAdminLogin) #auth#auth{
+  display:none!important;visibility:hidden!important;
+}
+html.olfxReloadRestoring,html.olfxReloadRestoring body{
+  background:#000!important;
+}
+#olfxReloadWaiting{display:none}
+html.olfxReloadRestoring body:not(.olonMaintenanceBlocked):not(.olonMaintenanceAdminLogin) #olonLoader[hidden] ~ #olfxReloadWaiting{
+  position:fixed;inset:0 0 auto;height:3px;display:block;
+  z-index:2147483500;pointer-events:none;background:#0b1420;
+}
+#olfxReloadWaiting .olfxReloadTrack{position:absolute;inset:0;overflow:hidden}
+#olfxReloadWaiting .olfxReloadTrack::after{
+  content:"";display:block;width:40%;height:3px;
+  background:linear-gradient(90deg,#2563eb,#84c9ff);
+  animation:olfxEdgeTravel 1.1s linear infinite;
+}
+#olfxReloadWaiting p{
+  position:absolute;top:9px;right:16px;margin:0;color:#93c5ff;
+  font:600 10px/1.4 Inter,"Segoe UI",sans-serif;
+}
+#olfxReloadExit{
+  display:none;position:fixed;right:16px;top:36px;
+  z-index:2147483501;pointer-events:auto;
+  color:#c3ddff;background:#111b29;border:1px solid #31527c;
+  padding:8px 12px;border-radius:5px;font:600 12px Inter,sans-serif;cursor:pointer;
+}
+html.olfxReloadRestoring.olfxReloadSlow body:not(.olonMaintenanceBlocked):not(.olonMaintenanceAdminLogin):not(:has(.olfxPinDialog[open])) #olfxReloadExit:not([hidden]){display:block}
+html.olfxReloadRestoring body:has(.olfxPinDialog[open]) #olfxReloadWaiting{display:none!important}
+@media(prefers-reduced-motion:reduce){#olfxReloadWaiting .olfxReloadTrack::after{animation:none;width:100%}}
 </style>
 </head>
 <body class="trader-themed atlas-dark olonMaintenancePending">
@@ -461,23 +493,60 @@ html.olfxReloadEdge #olonLoader#olonLoader #olonLoaderRetry:not([hidden]){
     <button type="button" id="olonLoaderRetry" hidden>Reintentar conexión</button>
   </div>
 </div>
+<div id="olfxReloadWaiting" role="status" aria-live="polite"><span class="olfxReloadTrack" aria-hidden="true"></span><p>Recuperando tu sesión…</p></div>
+<button type="button" id="olfxReloadExit" hidden>Volver al inicio de sesión</button>
 <script>
-/* Only the startup restore uses the compact edge. Explicit sign-in always
-   uses the original splash. The existing loader owns completion and errors. */
+/* A maintenance check or Smart PIN can hide the startup loader before the
+   authenticated portal opens. Never use loader.hidden as a login decision. */
 (()=>{
   const root=document.documentElement;
-  if(!root.classList.contains("olfxReloadEdge"))return;
+  if(!root.classList.contains("olfxReloadRestoring"))return;
   const loader=document.getElementById("olonLoader");
   const status=document.getElementById("portalLoaderStatus");
-  if(!loader||!status){root.classList.remove("olfxReloadEdge");return;}
-  const observer=new MutationObserver(()=>{
-    if(loader.hidden||status.textContent.trim().startsWith("Verificando tu acceso")){
-      root.classList.remove("olfxReloadEdge");
-      observer.disconnect();
+  const exit=document.getElementById("olfxReloadExit");
+  let observer,slowTimer,deadline;
+  function finish(){
+    root.classList.remove("olfxReloadRestoring","olfxReloadEdge","olfxReloadSlow");
+    if(exit)exit.hidden=true;
+    observer?.disconnect();
+    clearTimeout(slowTimer);clearTimeout(deadline);
+  }
+  function check(){
+    const portal=document.getElementById("portal");
+    const body=document.body;
+    if((portal&&!portal.classList.contains("hidden"))||
+       body.classList.contains("olonMaintenanceBlocked")||
+       body.classList.contains("olonMaintenanceAdminLogin")||
+       status?.textContent.trim().startsWith("Verificando tu acceso")){
+      finish();return;
     }
-  });
-  observer.observe(loader,{attributes:true,attributeFilter:["hidden"]});
+    try{if(sessionStorage.getItem("olon_verified_session")!=="1")finish();}catch{}
+  }
+  if(!loader||!status||!exit){finish();return;}
+  observer=new MutationObserver(check);
+  // Observe only visibility-related attributes, not the live dashboard contents.
+  observer.observe(document.body,{attributes:true,attributeFilter:["class"],subtree:false});
   observer.observe(status,{childList:true,characterData:true,subtree:true});
+  document.addEventListener("DOMContentLoaded",()=>{
+    const portal=document.getElementById("portal");
+    if(portal&&root.classList.contains("olfxReloadRestoring")){
+      observer.observe(portal,{attributes:true,attributeFilter:["class"]});
+      check();
+    }
+  },{once:true});
+  exit.addEventListener("click",finish,{once:true});
+  slowTimer=setTimeout(()=>{root.classList.add("olfxReloadSlow");exit.hidden=false;},15000);
+  // Never leave the public page inaccessible after a failed recovery. A PIN
+  // modal remains authoritative; do not interrupt it with a visual timeout.
+  function fallback(){
+    if(!root.classList.contains("olfxReloadRestoring"))return;
+    if(document.querySelector(".olfxPinDialog[open]")){
+      deadline=setTimeout(fallback,10000);return;
+    }
+    finish();
+  }
+  deadline=setTimeout(fallback,60000);
+  check();
 })();
 window.addEventListener("load", () => {
   const loader = document.getElementById("olonLoader");
