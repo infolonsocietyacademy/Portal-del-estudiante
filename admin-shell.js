@@ -50,9 +50,40 @@
   function isAdmin() {
     return typeof currentUser !== "undefined" && !!currentUser && typeof isAdminUser === "function" && isAdminUser(currentUser) && currentUser.status === "active";
   }
+  // Administrator console: keep the visible, unlocked screen awake, never bypass OS locks.
+  function installAdminAlwaysOn(){
+    const portal=$("portal");if(!portal)return;
+    let lock=null,requesting=false,retry=null,guarded=false;
+    const active=()=>isAdmin()&&!document.hidden&&!portal.classList.contains("hidden")&&portal.classList.contains("portalReady")&&!portal.inert&&!portal.classList.contains("olfxPinLocked");
+    function warn(event){if(!active())return;event.preventDefault();event.returnValue="";}
+    function release(){const old=lock;lock=null;if(old&&!old.released)void old.release().catch(()=>{});}
+    async function sync(){
+      const on=active();
+      if(on!==guarded){guarded=on;if(on)window.addEventListener("beforeunload",warn);else window.removeEventListener("beforeunload",warn);}
+      if(!on){clearInterval(retry);retry=null;release();return;}
+      if(!navigator.wakeLock?.request)return;
+      if(!retry)retry=setInterval(sync,30000);
+      if(requesting||(lock&&!lock.released))return;
+      requesting=true;
+      try{
+        const next=await navigator.wakeLock.request("screen");
+        if(!active()){await next.release();return;}
+        lock=next;
+        next.addEventListener("release",()=>{if(lock===next)lock=null;},{once:true});
+      }catch{/* OS/browser may deny wake lock; retry only while visible. */}
+      finally{requesting=false;}
+    }
+    new MutationObserver(sync).observe(portal,{attributes:true,attributeFilter:["class","inert"]});
+    document.addEventListener("visibilitychange",sync);
+    document.addEventListener("pointerdown",sync,{passive:true});
+    window.addEventListener("pageshow",sync);
+    window.addEventListener("pagehide",()=>{clearInterval(retry);retry=null;release();});
+    void sync();
+  }
   function init() {
     const admin=$("admin"), portal=$("portal"), nav=admin?.querySelector(".adminWorkspaceNav");
     if(!admin || !portal || !nav || $("olAdminWorkspace"))return;
+    installAdminAlwaysOn();
     const original=Array.from(admin.children);
     const subject=$("olfxCommSubject"), body=$("olfxCommBody");
     if(subject&&body){
