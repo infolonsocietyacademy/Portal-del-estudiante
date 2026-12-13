@@ -551,6 +551,9 @@ html.olfxReloadRestoring body:not(.olonMaintenanceBlocked):not(.olonMaintenanceA
 #portal .olfxDeviceAuto{font:700 9px/1 "JetBrains Mono",monospace;color:#17956a;border-left:1px solid rgba(128,142,160,.27);padding-left:7px;flex:none}
 html[data-olfx-density="hidpi"] #portal .olfxDeviceChip{border-color:rgba(56,165,206,.35)}
 @media(max-width:600px){#portal .olfxDeviceStatus{margin:3px 0 6px}#portal .olfxDeviceChip{gap:6px;padding:4px 7px}#portal .olfxDeviceInfo strong{max-width:58vw}#portal .olfxDeviceInfo small{font-size:8px}}
+#portal .olfxAppleModelPicker[hidden]{display:none!important}
+#portal .olfxAppleModelPicker{font:500 10px Inter,system-ui,sans-serif;max-width:115px;min-width:0;color:inherit;background:var(--olfx-surface,#171717);border:1px solid rgba(128,142,160,.35);border-radius:4px;padding:4px}
+@media(max-width:600px){#portal .olfxAppleModelPicker{max-width:92px}#portal .olfxDeviceInfo strong{max-width:42vw}}
 </style>
 </head>
 <body class="trader-themed atlas-dark olonMaintenancePending">
@@ -863,6 +866,7 @@ window.addEventListener("load", () => {
         <svg class="olfxDeviceIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="olfxDeviceIconPath" d="M3 4h18v12H3zM8 20h8m-4-4v4"/></svg>
         <span class="olfxDeviceInfo"><strong id="olfxDeviceName">Dispositivo</strong><small id="olfxDeviceDisplay">Detectando pantalla</small></span>
         <span class="olfxDeviceAuto">AUTO</span>
+        <select id="olfxAppleModelPicker" class="olfxAppleModelPicker" aria-label="Confirmar modelo de Apple (opcional)" hidden></select>
       </div>
     </div>
 
@@ -2565,8 +2569,48 @@ paint();
   const name=document.getElementById('olfxDeviceName'),display=document.getElementById('olfxDeviceDisplay'),icon=document.getElementById('olfxDeviceIconPath');
   const ua=navigator.userAgent||'',platform=navigator.platform||'';
   const hints=navigator.userAgentData;
-  const ipad=/iPad/i.test(ua)||(/Mac/i.test(platform)&&navigator.maxTouchPoints>1);
-  const iphone=/iPhone/i.test(ua),android=/Android/i.test(ua)||hints?.platform==='Android';
+  // Display signatures are evidence, not unique hardware identifiers.
+  const applePhones={
+    '440x956@3':['iPhone 16 Pro Max','iPhone 17 Pro Max','iPhone 18 Pro Max'],
+    '402x874@3':['iPhone 16 Pro','iPhone 17','iPhone 17 Pro','iPhone 18 Pro'],
+    '420x912@3':['iPhone Air'],
+    '393x852@3':['iPhone 14 Pro','iPhone 15','iPhone 15 Pro','iPhone 16'],
+    '430x932@3':['iPhone 14 Pro Max','iPhone 15 Plus','iPhone 15 Pro Max','iPhone 16 Plus'],
+    '428x926@3':['iPhone 12 Pro Max','iPhone 13 Pro Max','iPhone 14 Plus'],
+    '390x844@3':['iPhone 12','iPhone 12 Pro','iPhone 13','iPhone 13 Pro','iPhone 14','iPhone 16e','iPhone 17e'],
+    '375x812@3':['iPhone X','iPhone XS','iPhone 11 Pro','iPhone 12 mini','iPhone 13 mini'],
+    '414x896@3':['iPhone XS Max','iPhone 11 Pro Max'],
+    '414x896@2':['iPhone XR','iPhone 11'],
+    '414x736@3':['iPhone 6 Plus','iPhone 6s Plus','iPhone 7 Plus','iPhone 8 Plus'],
+    '375x667@2':['iPhone 6','iPhone 6s','iPhone 7','iPhone 8','iPhone SE (2.ª gen.)','iPhone SE (3.ª gen.)'],
+    '320x568@2':['iPhone 5','iPhone 5c','iPhone 5s','iPhone SE (1.ª gen.)'],
+    '320x480@2':['iPhone 4','iPhone 4s'],
+    '466x678@3':['iPhone Duo'],
+    '669x951@3':['iPhone Duo']
+  };
+  const applePads={
+    '1032x1376@2':['iPad Pro 13″ (M4)','iPad Pro 13″ (M5)'],
+    '1024x1366@2':['iPad Pro 12.9″','iPad Air 13″'],
+    '834x1210@2':['iPad Pro 11″ (M4)','iPad Pro 11″ (M5)'],
+    '834x1194@2':['iPad Pro 11″ (1.ª–4.ª gen.)'],
+    '820x1180@2':['iPad (10.ª gen.)','iPad (A16)','iPad Air 10.9″','iPad Air 11″'],
+    '810x1080@2':['iPad (7.ª–9.ª gen.)'],
+    '744x1133@2':['iPad mini (6.ª gen.)','iPad mini (A17 Pro)'],
+    '834x1112@2':['iPad Air (3.ª gen.)','iPad Pro 10.5″'],
+    '768x1024@2':['iPad 9.7″','iPad Air 9.7″','iPad Pro 9.7″','iPad mini 7.9″'],
+    '768x1024@1':['iPad','iPad 2','iPad mini (1.ª gen.)']
+  };
+  function screenKey(){
+    const w=Math.round(window.screen?.width||0),h=Math.round(window.screen?.height||0),d=Number(window.devicePixelRatio)||1;
+    const scale=Math.round(d);
+    if(Math.abs(d-scale)>.2)return '';
+    return Math.min(w,h)+'x'+Math.max(w,h)+'@'+scale;
+  }
+  const appleDesktopMode=/Mac/i.test(platform)&&navigator.maxTouchPoints>1;
+  const explicitPad=/iPad/i.test(ua),explicitPhone=/iPhone/i.test(ua)&&!explicitPad;
+  const iphone=explicitPhone||(!explicitPad&&appleDesktopMode&&!!applePhones[screenKey()]);
+  const ipad=explicitPad||(!iphone&&appleDesktopMode);
+  const android=/Android/i.test(ua)||hints?.platform==='Android';
   const tablet=ipad||(android&&!(/Mobile/i.test(ua)||hints?.mobile===true));
   const mobile=iphone||android||ipad||hints?.mobile===true||/Windows Phone|iPod/i.test(ua);
   const kind=tablet?'tablet':mobile?'phone':'desktop';
@@ -2620,6 +2664,49 @@ paint();
     }catch{}
     return gl;
   }
+  let appleGPU='',appleCandidates=[],appleLabel='',appleDetail='';
+  // Narrow only when the browser explicitly reports a recognizable Apple chip.
+  const chips={
+    'iPhone 18 Pro Max':'A20 Pro','iPhone 18 Pro':'A20 Pro',
+    'iPhone 17 Pro Max':'A19 Pro','iPhone 17 Pro':'A19 Pro','iPhone 17':'A19',
+    'iPhone Air':'A19 Pro','iPhone 17e':'A19',
+    'iPhone 16 Pro Max':'A18 Pro','iPhone 16 Pro':'A18 Pro','iPhone 16':'A18','iPhone 16 Plus':'A18','iPhone 16e':'A18',
+    'iPhone 15 Pro Max':'A17 Pro','iPhone 15 Pro':'A17 Pro','iPhone 15':'A16','iPhone 15 Plus':'A16',
+    'iPhone 14 Pro Max':'A16','iPhone 14 Pro':'A16','iPhone 14':'A15','iPhone 14 Plus':'A15',
+    'iPhone 13 Pro Max':'A15','iPhone 13 Pro':'A15','iPhone 13':'A15','iPhone 13 mini':'A15',
+    'iPhone 12 Pro Max':'A14','iPhone 12 Pro':'A14','iPhone 12':'A14','iPhone 12 mini':'A14',
+    'iPhone 11 Pro Max':'A13','iPhone 11 Pro':'A13','iPhone 11':'A13','iPhone XR':'A12','iPhone XS':'A12','iPhone XS Max':'A12','iPhone X':'A11',
+    'iPad Pro 13″ (M4)':'M4','iPad Pro 13″ (M5)':'M5','iPad Pro 11″ (M4)':'M4','iPad Pro 11″ (M5)':'M5',
+    'iPad mini (6.ª gen.)':'A15','iPad mini (A17 Pro)':'A17 Pro'
+  };
+  function identifyApple(){
+    if(!iphone&&!ipad)return;
+    const family=iphone?'iPhone':'iPad';
+    const list=(iphone?applePhones:applePads)[screenKey()]||[];
+    const chip=appleGPU.match(/\b(?:Apple\s+)(A\d{1,2}(?:\s+Pro)?|M\d{1,2}(?:\s+(?:Pro|Max|Ultra))?)(?=\b)/i)?.[1]?.toUpperCase();
+    const matching=chip?list.filter(m=>!chips[m]||chips[m].toUpperCase()===chip):list;
+    appleCandidates=matching.length?matching:list;
+    appleLabel=appleCandidates.length===1?appleCandidates[0]+' (probable)':appleCandidates.length>1?family+' · '+appleCandidates.length+' modelos compatibles':family+' · modelo no identificado';
+    if(appleCandidates.length>1&&iphone&&appleCandidates.every(m=>m.endsWith('Pro Max'))){
+      appleLabel='iPhone '+appleCandidates.map(m=>m.match(/\d+/)?.[0]).join('/')+' Pro Max';
+    }
+    appleDetail=(appleCandidates.length?'Compatibles por pantalla'+(chip?' y chip reportado':'')+': '+appleCandidates.join(', '):'Sin coincidencia de pantalla; Safari puede ocultar el modelo')+(appleGPU?' | GPU: '+appleGPU:'')+' | No es identificación certificada.';
+    const picker=document.getElementById('olfxAppleModelPicker');
+    if(picker){
+      const key='olfx-apple-confirmed:'+family+':'+screenKey();
+      let confirmed='';try{confirmed=localStorage.getItem(key)||'';}catch{}
+      if(appleCandidates.includes(confirmed))appleLabel=confirmed+' (confirmado)';
+      const options=JSON.stringify(appleCandidates);
+      if(picker.dataset.options!==options){
+        picker.dataset.options=options;picker.replaceChildren();
+        const empty=document.createElement('option');empty.value='';empty.textContent='Modelos compatibles';picker.append(empty);
+        for(const candidate of appleCandidates){const option=document.createElement('option');option.value=candidate;option.textContent=candidate;picker.append(option);}
+      }
+      picker.hidden=appleCandidates.length<2;
+      picker.value=appleCandidates.includes(confirmed)?confirmed:'';
+      picker.onchange=()=>{try{if(picker.value)localStorage.setItem(key,picker.value);else localStorage.removeItem(key);}catch{}render();};
+    }
+  }
   function render(){
     const dpr=Number(window.devicePixelRatio)||1;
     const w=Math.round((window.screen?.width||0)*dpr),h=Math.round((window.screen?.height||0)*dpr);
@@ -2627,10 +2714,11 @@ paint();
     const label=long>=7680&&short>=4320?'8K aprox.':long>=3840&&short>=2160?'4K aprox.':long>=2560&&short>=1440?'QHD aprox.':long>=1920&&short>=1080?'FHD aprox.':dpr>=2?'HiDPI':'Nativa';
     document.documentElement.dataset.olfxDensity=dpr>=1.5?'hidpi':'standard';
     document.documentElement.style.setProperty('--olfx-render-dpr',String(dpr));
-    const title=kind==='desktop'?(gpu||model+' · '+(gpuPending?'detectando GPU':'GPU no identificada')):model;
+    identifyApple();
+    const title=kind==='desktop'?(gpu||model+' · '+(gpuPending?'detectando GPU':'GPU no identificada')):(appleLabel||model);
     name.textContent=title;
     display.textContent=(w&&h?w+' × '+h+' · ':'')+label+' · '+dpr.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')+'×';
-    status.title=title+' | '+(kind==='desktop'?(gpu?'GPU reportada por '+gpuSource:gpuPending?'Detección en curso':'El navegador no expone el modelo de GPU'):'Modelo reportado o familia del dispositivo')+' | Resolución estimada (puede variar con zoom y escalado). Calidad adaptada a la densidad de pantalla.';
+    status.title=title+' | '+(kind==='desktop'?(gpu?'GPU reportada por '+gpuSource:gpuPending?'Detección en curso':'El navegador no expone el modelo de GPU'):(appleDetail||'Modelo reportado o familia del dispositivo'))+' | Resolución estimada (puede variar con zoom y escalado). Calidad adaptada a la densidad de pantalla.';
     icon.setAttribute('d',kind==='phone'?'M7 2h10v20H7zM11 19h2':kind==='tablet'?'M4 3h16v18H4zM11 18h2':'M3 4h18v12H3zM8 20h8m-4-4v4');
     status.hidden=false;
   }
@@ -2653,6 +2741,10 @@ paint();
       const value=clean(ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/[^;)]+)?\)/i)?.[1]);
       if(value&&!/^(K|wv|[a-z]{2}-[A-Z]{2})$|^(?:wv;|Build\/)/i.test(value))model=value;
       render();
+    }
+    if(iphone||ipad){
+      const inspectApple=()=>{appleGPU=readGL().name;render();};
+      if(window.requestIdleCallback)window.requestIdleCallback(inspectApple,{timeout:1800});else setTimeout(inspectApple,400);
     }
     if(kind==='desktop'){
       const inspect=async()=>{try{const result=await readGPU();gpu=result.name;gpuSource=result.source;}catch{}finally{gpuPending=false;render();}};
