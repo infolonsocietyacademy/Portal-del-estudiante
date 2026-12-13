@@ -26,6 +26,26 @@
     {id:"adminReminderBlock",icon:"bell",name:"Recordatorios",desc:"Publica avisos y da seguimiento",tab:"overview"},
     {group:"Sistema",id:"olonMaintenanceAdminBlock",icon:"settings",name:"Mantenimiento",desc:"Controla la disponibilidad del portal",tab:"settings"}
   ];
+
+  const GROUPS = [
+    {key:"command",name:"Command Center",icon:"pulse",members:["olfxCommandCenterBlock","adminOverviewBlock","olonOwnAdminPage","adminMt5AccountsBlock","olonMaintenanceAdminBlock"],labels:["Infraestructura","Resumen","OLFX Connect","Cuentas MT5","Mantenimiento"]},
+    {key:"students",name:"Student Management",icon:"people",members:["adminStudentsBlock","adminRequestsBlock","olonLicenseAdminBlock"],labels:["Estudiantes","Solicitudes","Licencias VIP"],counter:"adminRequestsNavCount"},
+    {key:"academy",name:"Academy Management",icon:"calendar",members:["academyAdminClassesPage","olLeadershipAdminBlock","olfxReferralAdminBlock"],labels:["Clases","Leadership","Referidos"]},
+    {key:"trading",name:"Trading Intelligence",icon:"chart",members:["olonPerformanceBlock","olonRankingAdmin","adminIndicatorBlock"],labels:["Rendimiento","Ranking","OLFX Indicators"]},
+    {key:"finance",name:"Financial Center",icon:"invoice",members:["adminBillingBlock","adminRebatesBlock"],labels:["Facturación","Volumen y rebates"]},
+    {key:"communication",name:"Communication Center",icon:"message",members:["olfxCommunicationBlock","adminChat","olfxEmailIntelligenceBlock","adminReminderBlock"],labels:["Comunicados","Mensajes","Email Intelligence","Recordatorios"],counter:"adminNavUnread"},
+    {key:"challenges",name:"OLFX Challenges",icon:"star",members:["olfxChallengeAdminPage"],labels:["Gestionar Challenge"]}
+  ];
+  const itemKey=item=>item.id||item.route;
+  const itemByKey=key=>MENU.find(item=>itemKey(item)===key);
+  const groupByKey=key=>GROUPS.find(group=>group.members.includes(key));
+  function setDestination(button,key){
+    const item=itemByKey(key);
+    if(!item)return;
+    delete button.dataset.adminOpen;delete button.dataset.adminRoute;
+    if(item.id)button.dataset.adminOpen=item.id;
+    else if(item.route)button.dataset.adminRoute=item.route;
+  }
   const PATHS = {
     overview:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><path d="M3 14h7v7H3zM14 14h7v7h-7z"/>',
     people:'<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3M16 5a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 5"/>',
@@ -295,22 +315,13 @@
     const repo=document.createElement("header");
     repo.className="olAdminRepositoryHeader";
     repo.innerHTML='<div class="olAdminRepositoryIdentity"><span class="olAdminRepositoryMark" aria-hidden="true">OL</span><span class="olAdminRepositoryOwner">OLFX</span><span class="olAdminRepositorySlash">/</span><strong>Administración</strong><span class="olAdminPrivateBadge">'+icon("lock")+'Privado</span></div><nav class="olAdminRepositoryTabs" aria-label="Accesos de administración"></nav>';
-    const tabs=[
-      {name:"Resumen",id:"adminOverviewBlock",icon:"overview",key:"overview"},
-      {name:"Estudiantes",id:"adminStudentsBlock",icon:"people",key:"people"},
-      {name:"Finanzas",id:"adminBillingBlock",icon:"invoice",key:"finance"},
-      {name:"Trading",route:"olonOwnAdminPage",icon:"pulse",key:"trading"},
-      {name:"Challenges",route:"olfxChallengeAdminPage",icon:"star",key:"challenges"},
-      {name:"Sistema",id:"olonMaintenanceAdminBlock",icon:"settings",key:"settings"}
-    ];
-    for(const tab of tabs){
+    for(const group of GROUPS){
       const button=document.createElement("button");
       button.type="button";
       button.className="olAdminRepositoryTab";
-      button.dataset.adminOpen=tab.id||"";
-      if(tab.route)button.dataset.adminRoute=tab.route;
-      button.dataset.adminTab=tab.key;
-      button.innerHTML=icon(tab.icon)+'<span>'+tab.name+'</span>';
+      button.dataset.adminTab=group.key;
+      setDestination(button,group.members[0]);
+      button.innerHTML=icon(group.icon)+'<span>'+group.name+'</span>';
       repo.querySelector("nav").append(button);
     }
     const sidebar=document.createElement("aside");
@@ -349,7 +360,23 @@
     topbar.innerHTML='<div class="olAdminWorkspaceHeading"><span class="olAdminBreadcrumb">Administración <span aria-hidden="true">/</span> <span id="olAdminBreadcrumbCurrent">Resumen</span></span><h2 id="olAdminWorkspaceTitle" tabindex="-1">Resumen</h2><p id="olAdminWorkspaceMeta">Actividad y prioridades de la academia</p></div>';
     const pageHost=document.createElement("div");
     pageHost.className="olAdminPageHost";
-    content.append(mobileBar,topbar,pageHost);
+    const subnav=document.createElement("nav");
+    subnav.id="olAdminGroupTabs";
+    subnav.className="olAdminGroupTabs";
+    subnav.setAttribute("aria-label","Módulos de la sección");
+    content.append(mobileBar,topbar,subnav,pageHost);
+    const groupStyle=document.createElement("style");
+    groupStyle.textContent=`
+#portal .olAdminShell .olAdminGroupTabs{display:flex;align-items:center;gap:8px;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#273741 transparent;background:#000;padding:9px 0 12px;margin:0 0 14px;border-bottom:1px solid #222d34;box-sizing:border-box}
+#portal .olAdminShell .olAdminGroupTabs[hidden]{display:none!important}
+#portal .olAdminShell .olAdminGroupTabs button{flex:0 0 auto;white-space:nowrap;min-height:40px;border:1px solid #28323c;background:#000;color:#aebbc7;border-radius:8px;font:600 12px/1.2 Inter,system-ui,sans-serif;padding:9px 14px;cursor:pointer}
+#portal .olAdminShell .olAdminGroupTabs button.active{color:#78e3ff;border-color:#38748a;background:#08151b}
+#portal .olAdminShell .olAdminGroupTabs button:focus-visible{outline:2px solid #78e3ff;outline-offset:-3px}
+#portal.admin-mode.admin-workspace-active .olAdminShell.nx-command .olAdminNavItem[hidden],#portal .olAdminShell .olAdminNavItem[hidden]{display:none!important}
+#portal .olAdminShell .olAdminNavItem .olAdminNavName{overflow-wrap:anywhere}
+@media(max-width:700px){#portal .olAdminShell .olAdminGroupTabs button{min-height:44px}#portal .olAdminShell .olAdminGroupTabs{gap:6px}}
+`;
+    shell.append(groupStyle);
     const backdrop=document.createElement("button");
     backdrop.type="button";
     backdrop.className="olAdminBackdrop";
@@ -384,48 +411,63 @@
     nav.className="adminWorkspaceNav olAdminRepoNav";
     nav.setAttribute("aria-label","Secciones administrativas");
     const menuButtons=new Map();
-    for(const item of MENU){
-      if(item.group){
-        const group=document.createElement("span");
-        group.className="olAdminNavGroup";
-        group.textContent=item.group;
-        nav.append(group);
-      }
+    for(const group of GROUPS){
       const button=document.createElement("button");
       button.type="button";
       button.className="olAdminNavItem";
-      button.dataset.adminOpen=item.id||"";
-      if(item.route)button.dataset.adminRoute=item.route;
-      if(item.href)button.dataset.adminHref=item.href;
-      button.innerHTML='<span class="olAdminNavIcon">'+icon(item.icon)+'</span><span class="olAdminNavName">'+item.name+'</span>';
-      button.title=item.desc;
-      if(item.counter){
+      setDestination(button,group.members[0]);
+      button.innerHTML='<span class="olAdminNavIcon">'+icon(group.icon)+'</span><span class="olAdminNavName">'+group.name+'</span>';
+      button.title=group.labels.join(" · ");
+      if(group.counter){
         const count=document.createElement("span");
         count.className="olAdminNavCounter";
-        count.id=item.counter;
+        count.id=group.counter;
         count.textContent="0";
         button.append(count);
       }
       nav.append(button);
-      menuButtons.set(item.id||item.route||item.href,button);
+      menuButtons.set(group.key,button);
     }
     const search=finder.querySelector("input");
+    const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");
     function filterNavigation(){
-      const query=search.value.trim().toLocaleLowerCase("es");
+      const query=norm(search.value.trim());
       let any=false;
-      menuButtons.forEach(button=>{
-        button.hidden=!!query&&!button.textContent.toLocaleLowerCase("es").includes(query);
+      for(const group of GROUPS){
+        const button=menuButtons.get(group.key);
+        const found=group.members.find((key,index)=>{
+          const item=itemByKey(key);
+          return norm(group.labels[index]+" "+item.name+" "+item.desc).includes(query);
+        });
+        const groupMatch=norm(group.name).includes(query);
+        button.hidden=!!query&&!groupMatch&&!found;
+        setDestination(button,query&&!groupMatch&&found?found:group.members[0]);
         if(!button.hidden)any=true;
-      });
-      for(const group of nav.querySelectorAll(".olAdminNavGroup")){
-        let sibling=group.nextElementSibling,visible=false;
-        while(sibling&&!sibling.classList.contains("olAdminNavGroup")){
-          if(!sibling.hidden)visible=true;
-          sibling=sibling.nextElementSibling;
-        }
-        group.hidden=!visible;
       }
       empty.hidden=any;
+    }
+    let displayedGroup=null;
+    function renderGroupTabs(group,key){
+      if(!group)return;
+      if(displayedGroup!==group.key){
+        displayedGroup=group.key;
+        subnav.replaceChildren();
+        group.members.forEach((id,index)=>{
+          const button=document.createElement("button");
+          button.type="button";
+          button.dataset.groupModule=id;
+          setDestination(button,id);
+          button.textContent=group.labels[index];
+          subnav.append(button);
+        });
+      }
+      subnav.hidden=group.members.length<2;
+      for(const button of subnav.querySelectorAll("button")){
+        const on=button.dataset.groupModule===key;
+        button.classList.toggle("active",on);
+        if(on)button.setAttribute("aria-current","page");
+        else button.removeAttribute("aria-current");
+      }
     }
     search.addEventListener("input",filterNavigation);
     search.addEventListener("keydown",event=>{
@@ -469,28 +511,35 @@
     }
     function closeMenu(restoreFocus=false){if(flowMode()&&!mobile()&&!restoreFocus)return;setMenu(false,restoreFocus);}
     function select(item){
+      if(!item)return;
       const key=item.id||item.route;
+      const group=groupByKey(key);
       const monitor=key==="olfxCommandCenterBlock" && !!$("nxMenuSlot");
       if(shell.classList.contains("nx-command")!==monitor){
         shell.classList.toggle("nx-command",monitor);
         if(monitor){$("nxMenuSlot").append(toggle);setMenu(!mobile()&&flowSidebarOpen);}
         else {mobileBar.prepend(toggle);setMenu(false);}
       }
+      const nxTop=monitor?$("olfxCommandCenterBlock")?.querySelector(".nx-top"):null;
+      if(nxTop){if(subnav.previousElementSibling!==nxTop)nxTop.after(subnav);}
+      else if(subnav.parentElement!==content)content.insertBefore(subnav,pageHost);
+      renderGroupTabs(group,key);
       menuButtons.forEach((button,id)=>{
-        button.classList.toggle("active",id===key);
-        if(id===key)button.setAttribute("aria-current","page");
+        const active=id===group?.key;
+        button.classList.toggle("active",active);
+        if(active)button.setAttribute("aria-current","true");
         else button.removeAttribute("aria-current");
       });
       for(const button of repo.querySelectorAll(".olAdminRepositoryTab")){
-        const active=button.dataset.adminTab===item.tab;
+        const active=button.dataset.adminTab===group?.key;
         button.classList.toggle("active",active);
         if(active)button.setAttribute("aria-current","page");
         else button.removeAttribute("aria-current");
       }
       $("olAdminWorkspaceTitle").textContent=item.name;
       $("olAdminWorkspaceMeta").textContent=item.desc;
-      $("olAdminBreadcrumbCurrent").textContent=item.name;
-      $("olAdminMobileTitle").textContent=item.name;
+      $("olAdminBreadcrumbCurrent").textContent=group?.name||item.name;
+      $("olAdminMobileTitle").textContent=group?.name||item.name;
     }
     function open(id,options={}){
       if(!isAdmin()||!views.has(id))return false;
@@ -522,14 +571,16 @@
       const button=event.target.closest("[data-admin-open],[data-admin-route],[data-admin-href]");
       if(!button||!isAdmin())return;
       if(button.dataset.adminHref){window.location.assign(button.dataset.adminHref);return;}
-      if(button.dataset.adminOpen){open(button.dataset.adminOpen,{focus:true});return;}
+      if(button.dataset.adminOpen){const destination=button.dataset.adminOpen;if(search.value){search.value="";filterNavigation();}open(destination,{focus:true});return;}
       const route=button.dataset.adminRoute;
       if(!route||!routePages.some(page=>page.id===route))return;
+      if(search.value){search.value="";filterNavigation();}
       closeMenu();
       if(typeof window.showPage==="function")window.showPage(route,document.querySelector('.portalNavLink[data-page="'+route+'"]'));
       select(MENU.find(item=>item.route===route));
       shell.scrollIntoView({behavior:"auto",block:"start"});
       $("olAdminWorkspaceTitle").focus({preventScroll:true});
+      syncEmail();
     });
     toggle.addEventListener("click",()=>setMenu(!(flowMode()&&!mobile()?flowSidebarOpen:shell.classList.contains("olAdminMenuOpen"))));
     sidebar.querySelector(".olAdminCloseMenu").addEventListener("click",()=>closeMenu(true));
