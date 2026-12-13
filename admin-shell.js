@@ -160,11 +160,12 @@
     }
     async function refresh(){
       if(!visible()||running)return;
-      const owner=currentUser.id;running=true;get("eiRefresh").disabled=true;
+      const owner=currentUser.id;running=true;lastRead=Date.now();get("eiRefresh").disabled=true;
       controller=new AbortController();
       try{
         const {data:{session}}=await supabaseClient.auth.getSession();
-        if(!session||!visible()||currentUser.id!==owner)return;
+        if(!visible()||currentUser.id!==owner)return;
+        if(!session)throw Error("Inicia sesión nuevamente.");
         const res=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olfx-email-intelligence",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:"{}",signal:controller.signal});
         const result=await res.json();if(!res.ok)throw Error(result.error||"Error de conexión");
         if(visible()&&currentUser.id===owner){render(result);lastRead=Date.now();}
