@@ -111,7 +111,7 @@
     if(liveOwner!==owner){liveOwner=owner;liveOwn=liveRank=null;}
     liveBusy=true;
     try{
-      const {data,error}=await supabaseClient.rpc('olfx_live_calendar_revision');
+      const {data,error}=await (window.olfxVirginiaMt5?.readStudentRpc?window.olfxVirginiaMt5.readStudentRpc('olfx_live_calendar_revision'):supabaseClient.rpc('olfx_live_calendar_revision'));
       if(error)throw error;
       if(!data||portalOwner()!==owner||!visible())return;
       const changedOwn=typeof data.own==='string'&&data.own!==liveOwn;
