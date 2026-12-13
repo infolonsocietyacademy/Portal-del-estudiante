@@ -1104,7 +1104,7 @@ async function renderStudentRanking(){
   try{
     // Server returns only the caller's rank and the number of ranked members.
     // Do not read other students' private student_records from the browser.
-    const { data, error }=await supabaseClient.rpc("olon_student_rank");
+    const { data, error }=await (window.olfxVirginiaMt5?.readStudentRpc?window.olfxVirginiaMt5.readStudentRpc("olon_student_rank"):supabaseClient.rpc("olon_student_rank"));
     if(error) throw error;
     const row=Array.isArray(data)?data[0]:data;
     const position=row?.rank_position ? Number(row.rank_position) : null;
@@ -2142,11 +2142,16 @@ document.addEventListener("DOMContentLoaded", function(){
       if(!(await window.olonMaintenance.guard(profile,data.user)))return;
       serverAuthorized=true;
       await openVerifiedProfile(profile,data.user);
-      // Only the already-verified active administrator opens a separate native
-      // Virginia Auth session. No password is persisted by this integration.
-      // The existing portal login is never delayed or blocked by this route.
-      if(String(profile.role||"").toLowerCase()==="admin"&&profile.status==="active"&&currentUser?.id===data.user.id){
-        void window.olfxVirginiaRealtime?.signIn(email,password,data.user.id);
+      // Establish the native Virginia session only after the original portal authorization.
+      // Existing sessions remain usable while the migration is validated.
+      if(["admin","student"].includes(String(profile.role||"").toLowerCase())&&profile.status==="active"&&currentUser?.id===data.user.id){
+        const owner=data.user.id;
+        void window.olfxVirginiaRealtime?.signIn(email,password,owner).then(ok=>{
+          if(!ok||currentUser?.id!==owner||currentUser?.role!=="student")return;
+          window.olonMtRecords?.invalidate?.();
+          void window.render?.();
+          void renderStudentRanking();
+        }).catch(()=>{});
       }
     }catch(error){
       if(serverAuthorized){
