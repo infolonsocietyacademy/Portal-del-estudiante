@@ -26,7 +26,7 @@ async function load(){
   const result=await api({action:adminView?'admin':'dashboard',challenge_id:selected,include_deleted:adminView&&$('ch-show-deleted').checked});
   if(ticket!==epoch||owner!==user()?.id)return;
   data=result;selected=result.selected||null;render();msg('Datos confirmados actualizados.');
-  if(!channel&&challengeVisible()){const ch=supabaseClient.channel('olfx-challenge-'+owner);channel=ch;ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'olfx_challenge_updates'},()=>{if(channel===ch&&challengeVisible())void load();}).subscribe();}
+  if(!channel&&challengeVisible()){const ch=supabaseClient.channel('olfx-challenge-'+owner);channel=ch;ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'olfx_challenge_updates'},()=>{if(channel===ch&&challengeVisible())void load();}).subscribe(window.olfxRegionMonitor?.observeJoin('Oregon','Christmas Challenge',()=>{})||(()=>{}));}
  }catch(e){if(ticket===epoch)msg(e.message,true);}finally{if(ticket===epoch)loading=false;}
 }
 function table(head,rows){return '<table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length?'':'<p>Sin registros confirmados.</p>');}
