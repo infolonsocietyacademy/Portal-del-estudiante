@@ -277,14 +277,13 @@
     if(!owner) return;
     const state = {owner, request:0};
     classNotifications = state;
+    const subscribed = status => { if(status === "SUBSCRIBED") void refreshClassUnread(state); };
     state.channel = supabaseClient.channel("olon-class-notifications")
       .on("postgres_changes", {event:"*",schema:"public",table:"olon_classes"}, () => {
         void refreshClassUnread(state);
         if(classesVisible()) void loadClasses(false, true);
       })
-      .subscribe(status => {
-        if(status === "SUBSCRIBED") void refreshClassUnread(state);
-      });
+      .subscribe(window.olfxRegionMonitor?.observeJoin("Oregon","Clases",subscribed)||subscribed);
     state.timer = setInterval(() => void refreshClassUnread(state), 20_000);
     void refreshClassUnread(state);
   }
