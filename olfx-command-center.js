@@ -207,8 +207,11 @@ function renderNexusRoutes(nodes){
  for(let i=0;i<nodes.length;i++){
   const key="n"+i, status=enabled?nodes[i][2]:"unknown";
   if(root.dataset[key]!==status)root.dataset[key]=status;
-  const lane=root.querySelector('[data-flow-node="'+i+'"]');if(lane&&lane.dataset.state!==status)lane.dataset.state=status;
-  setText($("flowState"+i),"● "+({ok:"CONFIRMADO",live:"ACTIVO",warn:"AVISO",error:"ERROR",unknown:"SIN DATOS"}[status]||"SIN DATOS"));
+  const apiValid=enabled&&!failed&&nxHttpEpoch===networkEpoch&&nxFresh(lastHttpAt,Date.now());
+  const visualStatus=i===3?(apiValid&&dbMs!==null?"ok":enabled&&failed?"error":"unknown"):i===4?(apiValid?"ok":enabled&&failed?"error":"unknown"):i===1?(enabled&&liveStatus==="SUBSCRIBED"?"live":enabled&&networkOffline?"error":"unknown"):status;
+  const lane=root.querySelector('[data-flow-node="'+i+'"]');if(lane&&lane.dataset.state!==visualStatus)lane.dataset.state=visualStatus;
+  const liveLabels={0:"CONNECT",2:"HEARTBEAT",5:"CLIENT",3:"VIRGINIA",4:"DIRECT",1:"STREAM"};
+  setText($("flowState"+i),"● "+(nxIsOpen(visualStatus)?liveLabels[i]:({warn:"AVISO",error:"ERROR",unknown:"SIN DATOS"}[visualStatus]||"SIN DATOS")));
   if(i===4){setText($("flowSync"),enabled&&nxIsOpen(status)?"Confirmado":"—");setText($("flowSyncState"),enabled?stateText[status]:"Sin verificar");}
   if(i===2)setText($("flowInfra"),enabled?stateText[status]:"Sin verificar");
  }
@@ -340,9 +343,10 @@ function paintMatrix(){
  $("ocMatrixBadge").textContent=label;$("ocConsoleState").textContent=failed||networkOffline?"ERROR":running?"LIVE / RX":"STANDBY";
  $("ocPolls").textContent=snapshot?String(pollCount).padStart(4,"0"):"—";setText($("ocRtt"),lastRtt===null?"—":lastRtt);
  const max=Math.max(1,...samples),min=samples.length?Math.min(...samples):0;
- const points=samples.map((v,i)=>[samples.length===1?600:600*i/(samples.length-1),108-96*v/max]);
+ const visibleSamples=samples.slice(-12),chartMin=Math.min(50,...visibleSamples),chartMax=Math.max(150,...visibleSamples);
+ const points=visibleSamples.map((v,i)=>[visibleSamples.length===1?460:460*i/(visibleSamples.length-1),135-120*(v-chartMin)/(chartMax-chartMin)]);
  const path=points.map((p,i)=>(i?"L":"M")+p.join(" ")).join(" ");
- $("ocWaveLine").setAttribute("d",path);$("ocWaveArea").setAttribute("d",points.length>1?path+" L600 120 L0 120 Z":"");
+ $("ocWaveLine").setAttribute("d",path);$("ocWaveArea").setAttribute("d",points.length>1?path+" L460 140 L0 140 Z":"");
  const dot=$("ocWaveDot"),last=points[points.length-1];dot.setAttribute("visibility",last?"visible":"hidden");if(last){dot.setAttribute("cx",last[0]);dot.setAttribute("cy",last[1]);}
  $("ocWaveRange").textContent=samples.length?min+"–"+max+" ms · "+samples.length+" muestras":"Sin muestras";
  const logs=$("ocMatrixLogs");if(changedSection("logs",[matrixLogs,running]))logs.replaceChildren(...(matrixLogs.length?matrixLogs.map((r,i)=>{const row=el("div","","oc-console-row"+(i===0&&running?" oc-incoming":""));row.append(el("time",new Date(r.stamp).toLocaleTimeString("es-PR",{timeZone:"America/Puerto_Rico",hour12:false})),state(el("b",r.s==="error"?"ERR":r.s==="live"?"SYNC":"RX"),r.s),el("span",r.msg));return row}):[el("p","Esperando primera consulta…")]));
