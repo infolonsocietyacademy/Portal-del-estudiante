@@ -830,3 +830,99 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   #portal.admin-mode.admin-workspace-active #olfxCommandCenterBlock .flow-pulse {animation:none!important;opacity:0!important}
  }
 }
+
+/* Source HTML OLFX_Administrador_Flow_Cabecera.html: preserve layout, not a Nexus approximation. */
+@layer olfxNexus {
+ #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command {
+  --flow-side:0px;--flow-pad:clamp(22px,3.6vw,60px);
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;max-width:1800px!important;margin:auto!important;gap:0!important;align-items:start!important;
+  &.flow-sidebar-visible {--flow-side:242px;grid-template-columns:var(--flow-side) minmax(0,1fr)!important}
+  & .olAdminMain {grid-column:-2/-1;width:100%!important;max-width:none!important;padding:0 var(--flow-pad) 30px!important;margin:0!important;border:0!important;min-width:0!important}
+  & .olAdminSidebar {display:none!important}
+  &.flow-sidebar-visible .olAdminSidebar {display:block!important;grid-column:1;grid-row:1;position:sticky!important;top:110px!important;inset:auto!important;top:110px!important;transform:none!important;visibility:visible!important;width:var(--flow-side)!important;height:calc(100dvh - 110px)!important;max-height:calc(100dvh - 110px)!important;margin-top:53px!important;padding:23px 16px 24px 25px!important;border:0!important;border-right:1px solid #20292e!important;border-radius:0!important;background:#000!important;box-shadow:none!important;overflow:auto!important;z-index:3!important}
+  & .olAdminSidebarHeading,& .olAdminSidebarFooter,& .olAdminNavDesc,& .olAdminFinder kbd,& .olAdminFinder>svg {display:none!important}
+  & .olAdminFinder {border:0!important;border-bottom:1px solid #20292e!important;border-radius:0!important;padding:0 9px 5px!important;background:#000!important}
+  & .olAdminFinder input {font:12px/1.5 Inter,'Segoe UI',sans-serif!important;color:#f1f6f8!important}
+  & .olAdminNavGroup {font:10px ui-monospace,SFMono-Regular,Consolas,monospace!important;letter-spacing:1.7px!important;color:#68777f!important;margin:22px 0 8px 10px!important;text-transform:uppercase!important}
+  & .olAdminNavItem {position:relative;display:flex!important;align-items:center;gap:12px!important;min-height:0!important;padding:9px 10px!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:#a9b5bc!important;font-size:12px!important;text-align:left}
+  & .olAdminNavItem .olAdminNavName {font:400 12px/1.5 Inter,'Segoe UI',sans-serif!important;white-space:normal!important;color:inherit!important}
+  & .olAdminNavItem.active {color:#63dfff!important}
+  & .olAdminNavItem.active .olAdminNavName {font-weight:650!important}
+  & .olAdminNavItem.active::before {content:"";position:absolute;left:-25px;top:50%;transform:translateY(-50%);width:2px;height:28px;background:#63dfff;box-shadow:0 0 12px #63dfff80}
+  & .olAdminNavItem.active::after {content:"›";margin-left:auto;font-size:17px;color:#63dfff}
+  & .olAdminNavIcon,& .olAdminNavIcon svg {width:17px!important;height:17px!important;flex:none}
+ }
+ #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command #olfxCommandCenterBlock {
+  max-width:none!important;width:100%!important;overflow:visible!important;isolation:auto;
+  & .nx-bar {display:block!important;position:relative;box-sizing:border-box;z-index:4;height:53px!important;width:calc(100% + 2 * var(--flow-pad) + var(--flow-side));margin:0 0 0 calc(-1 * (var(--flow-pad) + var(--flow-side)))!important;padding:0!important;background:#0b1117!important;border-bottom:1px solid #26313a!important;box-shadow:none!important;clip-path:none!important}
+  & .flow-header-inner {display:flex;align-items:center;justify-content:space-between;gap:18px;max-width:1030px;height:100%;padding:0 14px;margin:auto}
+  & .nx-brand span {display:block;font-size:11px!important}
+  & .nx-brand {gap:10px}
+  & .nx-bar nav {height:100%;gap:20px;width:auto;order:0}
+  & .nx-bar nav button {font:550 11px Inter,'Segoe UI',sans-serif!important}
+  & .nx-bar nav button[aria-pressed=true]::after {display:none}
+  & .nx-clock {gap:5px;font:10px var(--nx-mono)!important}
+  & #nxMenuSlot button {margin-left:8px}
+  & .nx-top {margin:37px 0 26px!important}
+  & #ocTitle {font:550 clamp(35px,4vw,56px)/1.06 Inter,'Segoe UI',sans-serif!important;margin:12px 0 8px!important;letter-spacing:-2.7px!important}
+  & .nx-title {display:block}
+  & #ocConnection {font:10px var(--nx-mono)!important;padding:0!important}
+  & .nx-top .oc-actions {width:auto!important}
+  & #ocRefresh {font:11px var(--nx-mono)!important;letter-spacing:.5px!important;white-space:nowrap}
+  & #nxConnection {gap:0}
+  & .nx-hero,& .nx-pair {gap:30px!important}
+  & .nx-hero {grid-template-columns:minmax(0,1.9fr) minmax(220px,1fr)!important}
+  & .nx-pair {grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;margin-top:8px}
+  & .nx-side {display:block}
+  & :is(.nx-hero,.nx-pair) :is(.nx-box,.oc-panel,#ocFlowPanel) {padding:0!important}
+  & :is(.nx-hero,.nx-pair) .nx-head {margin:28px 0 9px!important;min-height:0!important;gap:12px}
+  & :is(.nx-hero,.nx-pair) .nx-head h4 {font:550 17px/1.5 Inter,'Segoe UI',sans-serif!important;letter-spacing:-.3px!important}
+  & :is(.nx-hero,.nx-pair) .nx-head h4 svg {display:none!important}
+  & :is(.nx-hero,.nx-pair) .nx-head>span {font:10px var(--nx-mono)!important;color:#82919c!important;letter-spacing:.7px}
+  & .nx-map {display:block!important;max-width:none!important;max-height:none!important;width:100%!important;aspect-ratio:auto!important;overflow:hidden!important;margin:0!important}
+  & .flow-original-svg {width:100%!important;height:auto!important;max-height:320px}
+  & .nx-map-options {font:10px var(--nx-mono)!important;color:#82919c!important;gap:8px!important}
+  & #nxAuto {display:none}
+  & .nx-strip {font:10px var(--nx-mono)!important;padding:10px 0!important}
+  & .nx-strip svg {display:none!important}
+  & .flow-service {align-items:start;gap:12px;padding:13px 0!important}
+  & .flow-service b {font:550 12px/1.5 Inter,'Segoe UI',sans-serif!important}
+  & .flow-service small {font:10px var(--nx-mono)!important}
+  & .flow-service>div:last-child {white-space:normal}
+  & .flow-service>div:last-child small {color:#68e4a8}
+  & .flow-service strong {font:13px var(--nx-mono)!important}
+  & .oc-wave-svg {display:block;width:100%!important;height:132px!important;margin:0!important;background:none!important}
+  & .flow-axis {margin-top:7px}
+  & #nxConsoleHome .oc-console-logs {height:auto!important;max-height:190px;margin:0!important}
+  & #nxConsoleHome .oc-console-row {padding:10px 0!important;min-height:0!important;gap:8px!important}
+  & .oc-console-row span {color:#bccbd1!important}
+  & #ocFlow.flow-diagnostic-nodes {position:static!important;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px!important;height:auto!important;width:100%!important;margin:10px 0!important}
+  & #ocFlow.flow-diagnostic-nodes .oc-node {position:static!important;translate:none!important;opacity:1!important;display:flex!important;width:auto!important;height:auto!important;min-height:62px!important;padding:8px!important;border-bottom:1px solid #20292e!important;text-shadow:none!important}
+  & #ocFlow.flow-diagnostic-nodes .oc-node b {font:550 12px Inter,sans-serif!important}
+  & #ocFlow.flow-diagnostic-nodes .oc-node :is(em,.oc-node-value) {font:10px var(--nx-mono)!important}
+ }
+ @media(max-width:1000px) and (min-width:701px) {
+  #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command.flow-sidebar-visible {--flow-side:205px}
+  #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command.flow-sidebar-visible .olAdminSidebar {padding-left:18px!important}
+  #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command #olfxCommandCenterBlock .nx-hero {grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+  #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command #olfxCommandCenterBlock .nx-pair {gap:18px!important}
+ }
+ @media(max-width:700px) {
+  #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command {--flow-pad:17px;--flow-side:0px;display:block!important}
+  #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command.olAdminMenuOpen .olAdminSidebar {display:block!important;position:fixed!important;top:0!important;bottom:0!important;left:0!important;width:min(290px,90vw)!important;height:100dvh!important;max-height:none!important;visibility:visible!important;transform:none!important;margin:0!important;z-index:1002!important}
+  #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command.olAdminMenuOpen .olAdminSidebarHeading {display:flex!important}
+  #portal.admin-mode.admin-workspace-active .olAdminShell.nx-command #olfxCommandCenterBlock {
+   & .nx-bar {height:auto!important;min-height:77px}
+   & .flow-header-inner {display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:5px 14px;min-height:77px}
+   & .nx-brand {gap:7px}
+   & .nx-brand span {font-size:10px!important}
+   & .nx-bar nav {grid-column:1/-1;grid-row:2;height:auto;gap:18px;justify-content:flex-start;overflow:auto}
+   & .nx-bar nav button {font-size:10px!important}
+   & .nx-clock {grid-column:2;grid-row:1;font-size:0!important}
+   & #nxTime {display:none}
+   & .nx-top {margin:24px 0 18px!important;align-items:flex-start}
+   & .nx-hero,& .nx-pair {grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+   & .flow-original-svg {max-height:none}
+  }
+ }
+}
