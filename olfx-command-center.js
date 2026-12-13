@@ -16,7 +16,13 @@ if(flowGraphic!==root){
  .flow-core-sub{fill:#68e4a8;font-size:9px}
  .flow-chip{fill:#020b10;stroke:#4bc8e9;stroke-width:1.4;filter:drop-shadow(0 0 10px #0c5468)}
  .flow-wire{fill:none;stroke:#26343b;stroke-width:1.4;stroke-dasharray:4 7}
- .flow-pulse{fill:none;stroke:#6be4ff;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:9 16;opacity:0;animation:none;filter:drop-shadow(0 0 3px #63dfff)}
+ .flow-pulse{display:none!important}
+ .flow-particle{pointer-events:none}
+ .flow-particle-head{fill:#d6fbff;stroke:#63dfff;stroke-width:.7}
+ .flow-particle-halo{fill:#36d7ff;opacity:.30}
+ .flow-particle-tail{fill:#63dfff}
+ .flow-lane[data-rx=true] .flow-particle-head{fill:#d4ffea;stroke:#68e4a8}
+ .flow-lane[data-rx=true] .flow-particle-halo{fill:#68e4a8}
  .flow-node-metric{fill:#63dfff;font-size:10px;font-variant-numeric:tabular-nums}
  .flow-lane:not([data-state=ok],[data-state=live]) .flow-node-metric{fill:#82919c}
  .flow-lane[data-state=error] .flow-node-metric{fill:#ff879a}
@@ -29,7 +35,7 @@ if(flowGraphic!==root){
  .flow-lane:is([data-state=ok],[data-state=live]) .flow-wire{stroke:#1b4b59;stroke-dasharray:none}
  .flow-lane:is([data-state=ok],[data-state=live]) .flow-terminal{stroke:#4dcce7}
  .flow-lane:is([data-state=ok],[data-state=live]) .flow-node-state{fill:#68e4a8}
- :host([data-flow-live="true"]) .flow-lane:is([data-state=ok],[data-state=live]) .flow-pulse{opacity:1;animation:flow 1.05s linear infinite}
+ .flow-lane:is([data-state=ok],[data-state=live]) .flow-wire{stroke:#205767;stroke-width:1.6}
  .flow-lane[data-state=warn] .flow-wire{stroke:#584537}
  .flow-lane[data-state=warn] .flow-node-state{fill:#e7be74}
  .flow-lane[data-state=error] .flow-wire{stroke:#85394b}
@@ -54,6 +60,74 @@ const flowMetric=(i,value,description)=>{const lane=flowGraphicLane(i);if(!lane)
 const flowCore=value=>{const core=flowGraphic.querySelector(".flow-core-live");if(core)setText(core,value);};
 let flowReceiptAt=Array(6).fill(0);
 function flashFlowReceipt(i){flowReceiptAt[i]=Date.now();}
+// Real browser-coordinate motion, independent of CSS dash animations.
+// Cyan particles indicate a confirmed route, not individual network packets.
+// Green highlights indicate accepted telemetry receipts.
+const flowMotionRoutes=[];
+let flowMotionFrame=null,flowMotionLast=-Infinity;
+function createFlowMotion(){
+ if(flowMotionRoutes.length||!flowGraphicSvg)return;
+ const ns="http://www.w3.org/2000/svg";
+ for(const lane of flowGraphicSvg.querySelectorAll(".flow-lane")){
+  const i=Number(lane.dataset.flowNode),path=lane.querySelector(".flow-wire");
+  if(!path||!Number.isInteger(i))continue;
+  const length=path.getTotalLength();if(!(length>0))continue;
+  const reverse=i===1||i===3||i===4;
+  // Cache the route geometry once. No layout reads on animation frames.
+  const resolution=Math.max(48,Math.ceil(length*2));
+  const coordinates=Array.from({length:resolution+1},(_,j)=>{
+   const p=path.getPointAtLength(length*(reverse?1-j/resolution:j/resolution));return [p.x,p.y];
+  });
+  const group=document.createElementNS(ns,"g");
+  group.setAttribute("class","flow-particle");group.setAttribute("visibility","hidden");group.setAttribute("aria-hidden","true");
+  const count=Math.max(3,Math.ceil(length/39)),packets=[];
+  const circle=(cls,r,opacity)=>{const c=document.createElementNS(ns,"circle");c.setAttribute("class",cls);c.setAttribute("r",String(r));if(opacity!==undefined)c.setAttribute("opacity",String(opacity));return c;};
+  for(let j=0;j<count;j++){
+   const tail=[circle("flow-particle-tail",1.4,.24),circle("flow-particle-tail",1.65,.45),circle("flow-particle-tail",1.9,.70)];
+   const halo=circle("flow-particle-halo",5.1),head=circle("flow-particle-head",2.5);
+   group.append(...tail,halo,head);packets.push({tail,halo,head});
+  }
+  lane.append(group);flowMotionRoutes.push({i,lane,group,length,coordinates,resolution,packets,active:false,shown:false});
+ }
+}
+function setFlowPoint(element,route,fraction){
+ if(fraction<0||fraction>1){element.setAttribute("visibility","hidden");return;}
+ const x=fraction*route.resolution,k=Math.min(route.resolution-1,Math.floor(x)),a=route.coordinates[k],b=route.coordinates[k+1],u=x-k;
+ element.setAttribute("cx",(a[0]+(b[0]-a[0])*u).toFixed(1));
+ element.setAttribute("cy",(a[1]+(b[1]-a[1])*u).toFixed(1));element.removeAttribute("visibility");
+}
+function stopFlowMotion(){
+ if(flowMotionFrame!==null)cancelAnimationFrame(flowMotionFrame);
+ flowMotionFrame=null;flowMotionLast=-Infinity;
+ for(const r of flowMotionRoutes){r.active=false;r.shown=false;r.group.setAttribute("visibility","hidden");}
+}
+function drawFlowMotion(t){
+ flowMotionFrame=null;
+ if(!visible()||networkOffline||accessDenied||!flowMotionRoutes.some(r=>r.active)){stopFlowMotion();return;}
+ if(t-flowMotionLast>=32){
+  flowMotionLast=t;
+  for(const r of flowMotionRoutes){
+   if(!r.active)continue;
+   const speed=105/r.length; // SVG units per second, visual speed only.
+   r.packets.forEach((p,j)=>{
+    const progress=((t/1000*speed+j/r.packets.length+r.i*.13)%1+1)%1;
+    setFlowPoint(p.head,r,progress);setFlowPoint(p.halo,r,progress);
+    p.tail.forEach((part,k)=>setFlowPoint(part,r,progress-(3-k)*4/r.length));
+   });
+   if(!r.shown){r.group.setAttribute("visibility","visible");r.shown=true;}
+  }
+ }
+ flowMotionFrame=requestAnimationFrame(drawFlowMotion);
+}
+function updateFlowMotion(states,enabled){
+ createFlowMotion();
+ for(const r of flowMotionRoutes){
+  r.active=enabled&&(states[r.i]==="ok"||states[r.i]==="live");
+  if(!r.active&&r.shown){r.group.setAttribute("visibility","hidden");r.shown=false;}
+ }
+ if(!flowMotionRoutes.some(r=>r.active)){stopFlowMotion();return;}
+ if(flowMotionFrame===null)flowMotionFrame=requestAnimationFrame(drawFlowMotion);
+}
 
 
 const allowed=()=>typeof currentUser!=="undefined"&&currentUser?.status==="active"&&typeof isAdminUser==="function"&&isAdminUser(currentUser);
@@ -157,7 +231,7 @@ function flushLive(httpBase=null,replayedVersions=null){if(!visible()||paused){l
 const median=()=>samples.length?[...samples].sort((a,b)=>a-b)[Math.floor(samples.length/2)]:null;
 const ageSeconds=a=>{const t=Math.max(time(a.last_success_at),time(a.last_sync_at));return t?Math.max(0,Math.round((Date.now()+(clockOffset??0)-t)/1000)):null};
 function retainTransportTicket({transportOnly,active,owner,ticketOwner,expiresAt,now}){return transportOnly===true&&active===true&&!!owner&&owner===ticketOwner&&Number.isFinite(Number(expiresAt))&&Number(expiresAt)*1000>now+8000;}
-function stopLive(transportOnly=false){const owner=typeof currentUser!=="undefined"?currentUser?.id:null,keepTicket=retainTransportTicket({transportOnly,active:canPrewarmPortal(),owner,ticketOwner:vaTicketOwner,expiresAt:vaTicket?.expires_at,now:Date.now()});if(keepTicket)vaRetainedTickets++;if(!keepTicket||!visible())resetVirginiaHeartbeat();directRun++;directAbort?.abort();directAbort=null;directAB.running=false;vaTicketEpoch++;vaRequestPhases=null;vaBase=null;initialJoinDeadline=0;vaTicketAbort?.abort();vaTicketAbort=null;vaTicketFlight=null;vaTicketRetryAt=0;vaOriginRequired=true;vaReplay.clear();vaReplayOverflow=false;if(!keepTicket){vaTicket=null;vaTicketOwner=null;}joinEpoch++;startingLive=false;seenEvents.clear();const ch=liveChannel,client=liveClient;liveChannel=null;dropShadow();liveClient=null;liveRegion="Sin conexión";liveStatus="OFFLINE";dirty=false;liveQueue.clear();liveDuringHttp.clear();if(liveFrame!==null){cancelAnimationFrame(liveFrame);liveFrame=null}if(ch&&client)void client.removeChannel(ch).catch(()=>{});}
+function stopLive(transportOnly=false){stopFlowMotion();const owner=typeof currentUser!=="undefined"?currentUser?.id:null,keepTicket=retainTransportTicket({transportOnly,active:canPrewarmPortal(),owner,ticketOwner:vaTicketOwner,expiresAt:vaTicket?.expires_at,now:Date.now()});if(keepTicket)vaRetainedTickets++;if(!keepTicket||!visible())resetVirginiaHeartbeat();directRun++;directAbort?.abort();directAbort=null;directAB.running=false;vaTicketEpoch++;vaRequestPhases=null;vaBase=null;initialJoinDeadline=0;vaTicketAbort?.abort();vaTicketAbort=null;vaTicketFlight=null;vaTicketRetryAt=0;vaOriginRequired=true;vaReplay.clear();vaReplayOverflow=false;if(!keepTicket){vaTicket=null;vaTicketOwner=null;}joinEpoch++;startingLive=false;seenEvents.clear();const ch=liveChannel,client=liveClient;liveChannel=null;dropShadow();liveClient=null;liveRegion="Sin conexión";liveStatus="OFFLINE";dirty=false;liveQueue.clear();liveDuringHttp.clear();if(liveFrame!==null){cancelAnimationFrame(liveFrame);liveFrame=null}if(ch&&client)void client.removeChannel(ch).catch(()=>{});}
 function fallbackPostgres(){stopLive(true);transport="postgres";pgRetryAt=Date.now()+120000;deliverySamples=pgSamples;reconnectAt=0;nextAt=Math.min(nextAt||Infinity,Date.now()+500);startLive();}
 function retryLive(ch,status){if(liveChannel!==ch)return;if(transport==="broadcast"){fallbackPostgres();return}if(liveRegion==="Virginia")vaRealtimeBlockUntil=Date.now()+60000;stopLive(true);liveStatus=status;reconnectAt=Date.now()+reconnectDelay;reconnectDelay=Math.min(reconnectDelay*2,30000);nextAt=Math.min(nextAt||Infinity,Date.now()+1000);if(snapshot&&visible())paint();}
 function invalidate(reason="Cambio de datos"){if(dirty)coalescedRequests++;dirty=true;dirtyReason=reason;nextAt=Math.min(nextAt||Infinity,Math.max(Date.now()+100,lastStarted+MIN_QUERY_MS));}
@@ -247,7 +321,7 @@ const nxIsOpen=s=>s==="ok"||s==="live";
 const nxFresh=(stamp,now)=>stamp>0&&now>=stamp&&now-stamp<=60000;
 function resetRoutes(){
  nxEpoch=nxHttpEpoch=-1;nxReceived=0;nxHasDelta=false;nxHeartbeatError=false;
- root.dataset.nexusSignal="off";if(flowMapHost)flowMapHost.dataset.flowLive="false";flowCore("SIN LECTURA");flowReceiptAt.fill(0);
+ root.dataset.nexusSignal="off";stopFlowMotion();if(flowMapHost)flowMapHost.dataset.flowLive="false";flowCore("SIN LECTURA");flowReceiptAt.fill(0);
  for(let i=0;i<6;i++){flowMetric(i,"—","Sin muestra");root.dataset["n"+i]="unknown";const lane=flowGraphicLane(i);if(lane)lane.dataset.state="unknown";setText(flowGraphicText(i),"● SIN DATOS");}
 }
 function renderNexusRoutes(nodes){
@@ -285,6 +359,7 @@ function renderNexusRoutes(nodes){
   if(i===4){setText($("flowSync"),enabled&&nxIsOpen(status)?"Confirmado":"—");setText($("flowSyncState"),enabled?stateText[status]:"Sin verificar");}
   if(i===2)setText($("flowInfra"),enabled?stateText[status]:"Sin verificar");
  }
+ updateFlowMotion(visualStates,enabled);
 }
 function nxDelivery(i){
  if(!visible()||networkOffline||accessDenied||root.dataset.nexusSignal!=="on"||!nxIsOpen(root.dataset["n"+i]))return;
