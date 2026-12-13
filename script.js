@@ -2267,6 +2267,9 @@ document.addEventListener("DOMContentLoaded", function(){
       if(!valid)return;
     }
     if(logoutInProgress)return;
+    // El administrador solo bloquea o sale después de confirmarlo expresamente.
+    const adminExit=!!currentUser&&isAdminUser(currentUser);
+    if(adminExit&&!confirm('¿Deseas salir de OLFX Administrator? Se detendrá el monitor en esta pantalla.'))return;
     // Salir del portal bloquea la interfaz sin revocar la sesión.
     if(window.olfxSmartPin?.enabled){
       setPortalMenu(false);
@@ -2274,7 +2277,7 @@ document.addEventListener("DOMContentLoaded", function(){
       alert('No se pudo activar el bloqueo. Vuelve a intentar.');
       return;
     }
-    if(!confirm('¿Cerrar tu sesión del Portal del Trader?'))return;
+    if(!adminExit&&!confirm('¿Cerrar tu sesión del Portal del Trader?'))return;
     logoutInProgress=true;
     recoveryNotice(false);
     const buttons=document.querySelectorAll("[data-olon-logout]");
