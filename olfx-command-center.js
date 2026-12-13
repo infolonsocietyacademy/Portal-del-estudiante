@@ -671,7 +671,7 @@ function tickMt5Region(){
 }
 
 function auxiliaryWindow({hasSnapshot,busy,heartbeatBusy,ticketBusy,now,nextQuery,nextHeartbeat}){
- return hasSnapshot&&!busy&&!heartbeatBusy&&!ticketBusy&&nextQuery>now+750&&nextHeartbeat>now+750;
+ return hasSnapshot&&!busy&&!heartbeatBusy&&!ticketBusy&&nextQuery>now+2500&&nextHeartbeat>now+2500;
 }
 function auxiliaryReadAllowed(){
  return !startingLive&&liveStatus!=="CONNECTING"&&auxiliaryWindow({hasSnapshot:!!snapshot,busy:pending,heartbeatBusy:!!vaHeartbeatFlight,ticketBusy:!!vaTicketFlight,now:Date.now(),nextQuery:nextAt,nextHeartbeat:vaHeartbeatNext});
@@ -956,7 +956,7 @@ function prewarmVirginiaTicket(){
  const now=Date.now(),owner=currentUser.id;
  if(!renewalDue(vaTicket,vaTicketOwner,owner,now,vaTicketRetryAt,!!vaTicketFlight))return;
  // Do not compete with a snapshot/heartbeat while the current ticket still has a safe margin.
- if(ticketUsable(vaTicket,vaTicketOwner,owner,now+4000)&&(pending||vaHeartbeatFlight||nextAt>0&&nextAt-now>=0&&nextAt-now<750))return;
+ if(ticketUsable(vaTicket,vaTicketOwner,owner,now+4000)&&(pending||vaHeartbeatFlight||infraFlight||mt5RegionFlight||nextAt>0&&nextAt-now>=0&&nextAt-now<1500))return;
  void ensureVirginiaTicket(owner,true,now+10000).catch(()=>{});
 }
 function summarizeTransport(entry){
