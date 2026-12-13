@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>OLFX · Prueba Virginia</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#080c13;color:#e8eef8}body{max-width:760px;margin:0 auto;padding:32px 20px}main{border:1px solid #26364c;background:#101827;border-radius:18px;padding:24px}small,p{color:#a9bbd1}h1{font-size:26px;margin:10px 0}button,a{font:inherit;color:#e8eef8}button{background:#173862;border:1px solid #4673a6;border-radius:10px;padding:12px 16px;cursor:pointer}button:disabled{opacity:.5;cursor:wait}a{color:#8ebdff}nav{display:flex;flex-wrap:wrap;gap:10px;margin:24px 0}dl{margin:24px 0}dt{font-size:13px;color:#9cacc3}dd{margin:5px 0 16px;overflow-wrap:anywhere}#status{padding:12px 0;white-space:pre-wrap}.ok{color:#8ce2b2}.warn{color:#ffd48a}
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js" defer></script></head>
+<body><main><small>OLFX / CONTROL DE MIGRACIÓN</small><h1>Prueba nativa · Virginia</h1><p>Prueba de lectura aislada. Utiliza exclusivamente la sesión de Virginia creada previamente por el portal. No solicita contraseña, no modifica cuentas, no crea reservas ni sincroniza MT5.</p>
+<p>Inicia sesión en el portal con una de tus cuentas y abre esta página en la misma pestaña. Para probar la segunda, utiliza otra ventana privada y repite el inicio de sesión.</p><nav><button type="button" data-role="admin">Verificar administrador</button><button type="button" data-role="student">Verificar estudiante</button></nav>
+<div id="status" role="status" aria-live="polite">Selecciona el perfil que deseas verificar.</div><dl id="results"></dl><a href="./">Regresar al Portal del Trader</a></main>
+<script>
+(()=>{'use strict';
+const url='https://ucmfiqvppsemplfarqme.supabase.co', publicKey="sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE", storageKey='olfx-va-realtime-session-v1';
+const status=document.getElementById('status'), results=document.getElementById('results'), buttons=[...document.querySelectorAll('button[data-role]')];
+const row=(name,value)=>{const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=name;dd.textContent=String(value);results.append(dt,dd);};
+const report=(s,ok=false)=>{status.textContent=s;status.className=ok?'ok':'warn';};
+async function check(role){
+ buttons.forEach(b=>b.disabled=true);results.replaceChildren();report('Verificando sesión directamente en Virginia…');let client;
+ try{
+  if(!window.supabase)throw Error('No se pudo cargar el cliente de autenticación.');
+  const storage=role==='admin'?(localStorage.getItem(storageKey)?localStorage:sessionStorage):sessionStorage;
+  if(!storage.getItem(storageKey))throw Error('No existe una sesión nativa en esta pestaña. Vuelve al portal e inicia sesión de nuevo.');
+  client=window.supabase.createClient(url,publicKey,{auth:{storage,storageKey,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
+  const begin=performance.now(), verified=await client.auth.getUser();
+  if(verified.error||!verified.data?.user)throw Error('Virginia no pudo validar la sesión. Vuelve a iniciar sesión en el portal.');
+  const user=verified.data.user;row('Región de autenticación','Virginia · US East');row('Validación de usuario',Math.round(performance.now()-begin)+' ms');
+  const p=await client.from('profiles').select('id,role,status').eq('id',user.id).single();
+  if(p.error||p.data?.role!==role||p.data?.status!=='active')throw Error('El perfil no coincide con el seleccionado o no está activo.');
+  row('Rol confirmado',p.data.role);row('Estado del perfil',p.data.status);
+  if(role==='admin'){
+   const start=performance.now(),t=await client.rpc('olfx_va_native_command_ticket');
+   if(t.error||!t.data||t.data.auth_region!=='Virginia'||t.data.issuer_region!=='Virginia')throw Error('No se pudo confirmar la autorización administrativa nativa.');
+   row('Autorización administrativa','RPC nativa de Virginia');row('Emisión de autorización',Math.round(performance.now()-start)+' ms');
+  }else{
+   const start=performance.now();
+   const [history,accounts]=await Promise.all([client.from('olon_mt_deals').select('id',{count:'exact',head:true}).eq('student_id',user.id),client.from('olon_own_accounts').select('id',{count:'exact',head:true}).eq('student_id',user.id).is('admin_deleted_at',null).neq('status','revoked')]);
+   if(history.error||accounts.error)throw Error('No se pudieron validar todas las lecturas del estudiante.');
+   row('Registros históricos visibles',history.count??0);row('Cuentas MT5 propias activas o registradas',accounts.count??0);row('Lecturas de datos',Math.round(performance.now()-start)+' ms');
+  }
+  row('Fecha de prueba',new Date().toLocaleString('es-PR'));report('Prueba de lectura nativa aprobada. No se modificaron registros. La cola de producción no se prueba aquí.',true);
+ }catch(e){report(e instanceof Error?e.message:'Prueba no completada.');}
+ finally{if(client)client.auth.stopAutoRefresh();buttons.forEach(b=>b.disabled=false);}
+}
+buttons.forEach(b=>b.addEventListener('click',()=>void check(b.dataset.role)));
+})();
+</script></body></html>
