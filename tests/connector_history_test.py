@@ -1,5 +1,6 @@
 """Cold MT5 history, recovery windows, account isolation and terminal locking."""
 import importlib.util
+import weakref
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -48,6 +49,27 @@ class HistoryTests(TestCase):
         self.assertEqual([r["deal_id"] for r in rows], ["1", "2"])
         self.assertEqual(len(mt5.calls), 4)
         self.assertTrue(all(start.year == 1970 for start, _ in mt5.calls))
+
+    def test_previous_normalized_history_released_before_retry(self):
+        class Batch(list):
+            pass
+        for incremental in (False, True):
+            mt5 = self.reader([[deal()], [deal()]])
+            refs = []
+            original = agent.deals_payload
+            def convert(history):
+                if refs:
+                    self.assertIsNone(refs[-1]())
+                batch = Batch(original(history))
+                refs.append(weakref.ref(batch))
+                return batch
+            with patch.object(agent, "deals_payload", side_effect=convert), patch.object(agent.time, "sleep"):
+                if incremental:
+                    rows, _ = agent.read_incremental_history(mt5, "4611", "Axi-US51-Live", datetime(2020, 1, 1, tzinfo=timezone.utc))
+                else:
+                    rows, _ = agent.read_complete_history(mt5, "4611", "Axi-US51-Live")
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(len(refs), 2)
 
     def test_funded_empty_history_is_never_confirmed(self):
         mt5 = self.reader([()])
