@@ -16,7 +16,7 @@
     {id:"adminRebatesBlock",icon:"chart",name:"Volumen y rebates",desc:"Importa y consulta los reportes del bróker",tab:"finance"},
     {group:"Trading",id:"adminIndicatorBlock",icon:"key",name:"OLFX Indicators",desc:"Catálogo, solicitudes, vencimientos y activaciones",tab:"trading"},
     {id:"adminMt5AccountsBlock",icon:"connect",name:"Cuentas MT5",desc:"Identifica al dueño de cada cuenta y revisa su conexión",tab:"trading"},
-    {route:"olonOwnAdminPage",icon:"connect",name:"OLFX CONNECT",desc:"Equipos y sincronización de cuentas MT5",tab:"trading"},
+    {route:"olonOwnAdminPage",icon:"connect",name:"Configuración avanzada · OLFX Connect",desc:"Emparejamiento del agente Windows y credenciales de conexión",tab:"trading"},
     {id:"olfxCommandCenterBlock",icon:"pulse",name:"OLFX Command Center",desc:"Live data y rastreo eléctrico de sincronización",tab:"trading"},
     {id:"olonPerformanceBlock",icon:"pulse",name:"Rendimiento",desc:"Resultados de los traders por período",tab:"trading"},
     {id:"olonRankingAdmin",icon:"star",name:"Ranking",desc:"Clasificaciones semanales, mensuales y anuales",tab:"trading"},
@@ -28,7 +28,7 @@
   ];
 
   const GROUPS = [
-    {key:"command",name:"Command Center",icon:"pulse",members:["olfxCommandCenterBlock","adminOverviewBlock","olonOwnAdminPage","adminMt5AccountsBlock","olonMaintenanceAdminBlock"],labels:["Infraestructura","Resumen","OLFX Connect","Cuentas MT5","Mantenimiento"]},
+    {key:"command",name:"Command Center",icon:"pulse",members:["olfxCommandCenterBlock","adminOverviewBlock","adminMt5AccountsBlock","olonMaintenanceAdminBlock"],labels:["Infraestructura","Resumen","Cuentas MT5","Mantenimiento"]},
     {key:"students",name:"Student Management",icon:"people",members:["adminStudentsBlock","adminRequestsBlock","olonLicenseAdminBlock"],labels:["Estudiantes","Solicitudes","Licencias VIP"],counter:"adminRequestsNavCount"},
     {key:"academy",name:"Academy Management",icon:"calendar",members:["academyAdminClassesPage","olLeadershipAdminBlock","olfxReferralAdminBlock"],labels:["Clases","Leadership","Referidos"]},
     {key:"trading",name:"Trading Intelligence",icon:"chart",members:["olonPerformanceBlock","olonRankingAdmin","adminIndicatorBlock"],labels:["Rendimiento","Ranking","OLFX Indicators"]},
@@ -38,7 +38,7 @@
   ];
   const itemKey=item=>item.id||item.route;
   const itemByKey=key=>MENU.find(item=>itemKey(item)===key);
-  const groupByKey=key=>GROUPS.find(group=>group.members.includes(key));
+  const groupByKey=key=>GROUPS.find(group=>group.members.includes(key==="olonOwnAdminPage"?"olonMaintenanceAdminBlock":key));
   function setDestination(button,key){
     const item=itemByKey(key);
     if(!item)return;
@@ -463,7 +463,7 @@
       }
       subnav.hidden=group.members.length<2;
       for(const button of subnav.querySelectorAll("button")){
-        const on=button.dataset.groupModule===key;
+        const on=button.dataset.groupModule===(key==="olonOwnAdminPage"?"olonMaintenanceAdminBlock":key);
         button.classList.toggle("active",on);
         if(on)button.setAttribute("aria-current","page");
         else button.removeAttribute("aria-current");
