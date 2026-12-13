@@ -53,7 +53,7 @@ function el(tag,text,cls){
  const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;
 }
 function show(c,p,forced){
- if(modal||!document.getElementById("portal")||document.getElementById("portal").classList.contains("hidden")||document.querySelector("dialog[open]"))return;
+ if(owner()?.id!==p.id||modal||!document.getElementById("portal")||document.getElementById("portal").classList.contains("hidden")||document.querySelector("dialog[open]"))return;
  style();const d=el("dialog");d.id="olfxMigrationDialog";d.setAttribute("aria-labelledby","olfxMigrationTitle");
  const head=el("div","","om-head"),logo=el("img");logo.src="./assets/icon-192.png";logo.alt="OLON";head.append(logo,el("span","OLON SOCIETY ACADEMY · OLFX"));d.append(head);
  const title=el("h2",forced?"Traslado de infraestructura":"Prueba de traslado a Virginia");title.id="olfxMigrationTitle";d.append(title);
@@ -100,7 +100,7 @@ async function check(){
  try{
   cfg=await readConfig();if(!cfg||!eligible(cfg,p)||cfg.phase==="off")return;
   if(cfg.phase==="pilot"){if(!seen(cfg,p))show(cfg,p,false);return;}
-  if(cfg.phase==="cutover"&&cfg.primaryReady===true&&client.supabaseUrl===origin){
+  if(cfg.phase==="cutover"&&cfg.primaryReady===true&&client.supabaseUrl===origin&&new URL(location.href).searchParams.get("olfx_migration")!==cfg.release){
    const health=await readyHealth();if(owner()?.id===p.id&&cutoverAllowed(cfg,p,client.supabaseUrl,health))show(cfg,p,true);
   }
  }catch{/* Network or unavailable config must never close a session. */}
