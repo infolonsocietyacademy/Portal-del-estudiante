@@ -82,6 +82,9 @@ function buildCoreMap(){
  .core-node[data-state=warn]{--signal:#e7be74}
  .core-node[data-state=error]{--signal:#ff879a}
  .core-node[data-recovery=true]{--signal:#c39aff}
+ .core-node[data-threat=warning]{--signal:#e7be74}
+ .core-node[data-threat=high]{--signal:#ffad64}
+ .core-node[data-threat=critical]{--signal:#ff879a}
  .core-spoke{fill:none;stroke:var(--signal);stroke-opacity:.36;stroke-width:1.5;stroke-dasharray:4 5}
  .core-node[data-state=ok] .core-spoke{stroke-dasharray:none;stroke-opacity:.64}
  .core-dot{fill:#050d11;stroke:var(--signal);stroke-width:1.5}
@@ -155,7 +158,7 @@ function coreModuleInfo(row,summary){
  case "operations":return "Supervisión de cuentas y servicios de Virginia.";
  case "latency_intelligence":return (latencyProtection()?"Protección adaptativa del administrador activa.":"Monitoreo de latencia activo.")+" · Interrupciones V8 superiores a 45 s: "+n(summary.v8_heartbeat_gaps_over_45s)+".";
  case "optimization_intelligence":return "Diagnóstico de recursos. RAM "+n(summary.ram_pct)+"% · CPU "+n(summary.cpu_pct)+"%. No modifica Windows automáticamente.";
- case "security_intelligence":return "Auditoría: "+n(summary.auth_events_15m)+" eventos / 15 min · tablas públicas sin RLS: "+n(summary.public_tables_without_rls)+". Sin eventos no implica ausencia de amenazas.";
+ case "security_intelligence":return "Threat Detection V"+(summary.version||"—")+" · Virginia · "+n(summary.active_alerts)+" alertas · "+n(summary.critical_alerts)+" críticas · "+n(summary.high_alerts)+" altas · "+n(summary.warning_alerts)+" avisos. Sesiones nuevas /15 min: "+n(summary.new_sessions_15m)+". Sesiones admin sin AAL2: "+n(summary.admin_sessions_without_aal2)+". Tablas públicas sin RLS: "+n(summary.public_tables_without_rls)+". Señales: "+(Array.isArray(summary.active_rules)&&summary.active_rules.length?summary.active_rules.map(x=>({rls_disabled:"RLS desactivado",admin_membership_changed:"Cambio de administradores",no_active_admin:"Sin administrador activo",session_burst:"Ráfaga de sesiones",multiple_ip_sessions:"Varias IP por cuenta",shared_ip_burst:"Ráfaga desde IP compartida",admin_without_aal2:"Sesiones admin sin AAL2",sensitive_auth_activity:"Evento sensible de autenticación"}[x]||"Alerta registrada")).join(", "):"sin alertas observadas")+". Intentos fallidos y DDoS: cobertura de logs de plataforma pendiente. No bloquea usuarios automáticamente.";
  case "self_healing":return "Recuperación de caché: "+({not_required:"no requerida",cache_retry_invoked:"reintento ejecutado",cache_retry_failed:"reintento fallido"}[summary.data_engine_recovery]||"sin datos")+". No reinicia MT5 ni Windows.";
  case "database_intelligence":return "SQL: "+n(summary.tracked_statements)+" patrones registrados · "+n(summary.slow_statements)+" patrones con media ≥100 ms y al menos 10 ejecuciones.";
  default:return "Sin detalle.";
@@ -182,14 +185,20 @@ function renderCoreMap(rows,confirmed,serverNow){
  const apiOK=confirmed&&!failed&&nxHttpEpoch===networkEpoch&&nxFresh(lastHttpAt,Date.now())&&Number.isFinite(lastRtt);
  setText(v.rtt,"API RTT "+(apiOK?lastRtt+" ms":"—"));
  const sec=rows.find(r=>r.key==="security_intelligence");
- setText(v.security,sec?.state==="ok"?"AUDITORÍA · ACTIVA":"AUDITORÍA · "+(coreStateLabel[sec?.state]||"SIN DATOS"));
+ const threatLevel=r=>r?.state==="ok"&&typeof r.summary?.active_alerts==="number"?(r.summary.critical_alerts>0?"critical":r.summary.high_alerts>0?"high":r.summary.warning_alerts>0?"warning":"none"):"unknown";
+ const threat=threatLevel(sec);
+ setText(v.security,"SECURITY · "+({critical:"CRÍTICO",high:"RIESGO ALTO",warning:"AVISO",none:"SIN ALERTAS",unknown:"SIN DATOS"}[threat]));
+ v.security.style.fill=({critical:"#ff879a",high:"#ffad64",warning:"#e7be74",none:"#68e4a8",unknown:"#82919c"}[threat]);
  setText(v.stamp,confirmed&&vaServiceServerAt?"VA · "+prDate.format(new Date(vaServiceServerAt)).split(",").at(-1).trim():"VIRGINIA");
  for(const row of rows){
   const ref=v.refs.get(row.key);if(!ref)continue;
   const recovery=row.key==="self_healing"&&row.state==="ok"&&row.summary?.data_engine_recovery==="cache_retry_invoked";
   if(ref.g.dataset.state!==row.state)ref.g.dataset.state=row.state;
   if(ref.g.dataset.recovery!==String(recovery))ref.g.dataset.recovery=String(recovery);
-  setText(ref.status,recovery?"RECUPERACIÓN":coreStateLabel[row.state]);setText(ref.timing,row.ms===null?"—":row.ms+" ms "+row.kind);
+  const level=row.key==="security_intelligence"?threatLevel(row):"none";
+  if(ref.g.dataset.threat!==level)ref.g.dataset.threat=level;
+  const statusLabel=row.key==="security_intelligence"&&row.state==="ok"?({critical:"CRÍTICO",high:"RIESGO ALTO",warning:"AVISO",none:"ACTIVO",unknown:"SIN DATOS"}[level]):recovery?"RECUPERACIÓN":coreStateLabel[row.state];
+  setText(ref.status,statusLabel);setText(ref.timing,row.ms===null?"—":row.ms+" ms "+row.kind);
   const aria=row.label+" · "+coreStateLabel[row.state]+(row.ms===null?"":" · "+row.ms+" ms "+row.kind);
   if(ref.g.getAttribute("aria-label")!==aria)ref.g.setAttribute("aria-label",aria);
   const stamp=time(row.seen);
