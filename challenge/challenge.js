@@ -8,25 +8,28 @@ $('ch-empty').insertAdjacentElement('beforebegin',observerPanel);
 let coverObjectUrl=null,preparingCover=false;
 const calendar=window.OLFXChallengeCalendar;
 let owner=null,epoch=0,selected=null,data=null,channel=null,loading=false,adminView=false,formId=null,pending=null,busy=false;
+let autoTimer=null,lastAutoRead=0;const AUTO_READ_MS=60000;
+function cancelAutoRead(){if(autoTimer!==null)clearTimeout(autoTimer);autoTimer=null;}
+function queueAutoRead(){if(!challengeVisible()||autoTimer!==null)return;const e=epoch;autoTimer=setTimeout(()=>{autoTimer=null;if(e!==epoch||!challengeVisible())return;if(loading||busy){queueAutoRead();return;}void load();},Math.max(1000,AUTO_READ_MS-(Date.now()-lastAutoRead)));}
 const pages=()=>!$('olfxChallengePage').classList.contains('hidden')||!$('olfxChallengeAdminPage').classList.contains('hidden');
 const user=()=>typeof currentUser!=='undefined'?currentUser:null;
 const isAdmin=()=>!!user()&&typeof isAdminUser==='function'&&isAdminUser(user());
 function msg(text,error=false){const n=$(adminView?'ch-admin-message':'ch-message');n.textContent=text;n.classList.toggle('ch-error',error);}
 async function api(body){const {data:{session}}=await supabaseClient.auth.getSession();if(!session)throw Error('Inicia sesión para continuar.');const {data,error}=await supabaseClient.functions.invoke('olfx-challenge',{body});if(error){let reason;try{reason=(await error.context.json()).error;}catch{}throw Error(reason||error.message);}if(data?.error)throw Error(data.error);return data;}
-function closeChallengeChannel(){const ch=channel;channel=null;if(ch)void supabaseClient.removeChannel(ch).catch(()=>{});}
+function closeChallengeChannel(){cancelAutoRead();const ch=channel;channel=null;if(ch)void supabaseClient.removeChannel(ch).catch(()=>{});}
 function challengeVisible(){const p=$('portal');return !!user()&&pages()&&!document.hidden&&!!p&&!p.classList.contains('hidden')&&!p.inert&&!p.classList.contains('olfxPinLocked');}
-function clear(){coverPreview('');$('olfxChallengePage').querySelector('.ch-hero').style.backgroundImage='';if(coverObjectUrl){URL.revokeObjectURL(coverObjectUrl);coverObjectUrl=null;}$('ch-delete').hidden=true;$('ch-restore').hidden=true;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=false);observerPanel.hidden=true;observerPanel.replaceChildren();epoch++;owner=null;data=null;selected=null;pending=null;formId=null;loading=false;busy=false;closeChallengeChannel();for(const id of ['ch-ranking','ch-history','ch-accounts','ch-admin-accounts','ch-admin-participants','ch-admin-imports','ch-link-student','ch-admin-ledger','ch-admin-totals','ch-connector','ch-chart','ch-select','ch-admin-select'])$(id).replaceChildren();$('ch-content').hidden=true;$('ch-empty').hidden=false;$('ch-name').textContent='';$('ch-account').textContent='';$('ch-percent').textContent='—';$('ch-import-preview').hidden=true;$('ch-import-confirm').hidden=true;$('ch-import').reset();$('ch-config').reset();}
+function clear(){coverPreview('');$('olfxChallengePage').querySelector('.ch-hero').style.backgroundImage='';if(coverObjectUrl){URL.revokeObjectURL(coverObjectUrl);coverObjectUrl=null;}$('ch-delete').hidden=true;$('ch-restore').hidden=true;document.querySelectorAll('.ch-page button').forEach(b=>b.disabled=false);observerPanel.hidden=true;observerPanel.replaceChildren();epoch++;lastAutoRead=0;owner=null;data=null;selected=null;pending=null;formId=null;loading=false;busy=false;closeChallengeChannel();for(const id of ['ch-ranking','ch-history','ch-accounts','ch-admin-accounts','ch-admin-participants','ch-admin-imports','ch-link-student','ch-admin-ledger','ch-admin-totals','ch-connector','ch-chart','ch-select','ch-admin-select'])$(id).replaceChildren();$('ch-content').hidden=true;$('ch-empty').hidden=false;$('ch-name').textContent='';$('ch-account').textContent='';$('ch-percent').textContent='—';$('ch-import-preview').hidden=true;$('ch-import-confirm').hidden=true;$('ch-import').reset();$('ch-config').reset();}
 async function load(){
  if(!challengeVisible()||loading||busy)return;
  const requestedAdmin=!$('olfxChallengeAdminPage').classList.contains('hidden');
  if(requestedAdmin&&!isAdmin()){msg('Acceso exclusivo de administración.',true);return;}
  if(owner!==user().id||requestedAdmin!==adminView){clear();owner=user().id;adminView=requestedAdmin;}
- const ticket=epoch;loading=true;
+ const ticket=epoch;cancelAutoRead();lastAutoRead=Date.now();loading=true;
  try{
   const result=await api({action:adminView?'admin':'dashboard',challenge_id:selected,include_deleted:adminView&&$('ch-show-deleted').checked});
   if(ticket!==epoch||owner!==user()?.id)return;
   data=result;selected=result.selected||null;render();msg('Datos confirmados actualizados.');
-  if(!channel&&challengeVisible()){const ch=supabaseClient.channel('olfx-challenge-'+owner);channel=ch;ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'olfx_challenge_updates'},()=>{if(channel===ch&&challengeVisible())void load();}).subscribe(window.olfxRegionMonitor?.observeJoin('Oregon','Christmas Challenge',()=>{})||(()=>{}));}
+  if(!channel&&challengeVisible()){const ch=supabaseClient.channel('olfx-challenge-'+owner);channel=ch;ch.on('postgres_changes',{event:'UPDATE',schema:'public',table:'olfx_challenge_updates'},()=>{if(channel===ch&&challengeVisible())queueAutoRead();}).subscribe(window.olfxRegionMonitor?.observeJoin('Oregon','Christmas Challenge',()=>{})||(()=>{}));}
  }catch(e){if(ticket===epoch)msg(e.message,true);}finally{if(ticket===epoch)loading=false;}
 }
 function table(head,rows){return '<table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'+(rows.length?'':'<p>Sin registros confirmados.</p>');}
@@ -155,7 +158,7 @@ $('ch-import').addEventListener('change',()=>{pending=null;$('ch-import-confirm'
 $('ch-import').addEventListener('submit',async e=>{e.preventDefault();const ticket=epoch,f=e.target;pending=null;try{msg('Leyendo Excel…');const parsed=await window.olfxChallengeReader.read(f.elements.file.files[0],f.elements.offset.value);if(ticket!==epoch)return;pending={action:'import',file_hash:parsed.hash,file_name:parsed.name,source:'excel',source_timezone:f.elements.offset.value,confirm_settled:f.elements.settled.checked,confirm_usd:f.elements.usd.checked,rows:parsed.rows};$('ch-import-preview').hidden=false;$('ch-import-preview').innerHTML='<p>'+parsed.rows.length+' registros Paid · '+parsed.ignored+' filas ignoradas. Revisa la zona horaria antes de confirmar.</p>'+table(['Cuenta','Orden','Cierre PR','Rebate USD'],parsed.rows.slice(0,5).map(r=>[esc(r.account_number),esc(r.order_id),date(r.closed_at),esc(r.amount)]));$('ch-import-confirm').hidden=false;msg('Archivo listo para revisar.');}catch(err){if(ticket===epoch)msg(err.message,true);}});
 $('ch-import-confirm').addEventListener('click',async()=>{if(!pending)return;const r=await mutate(pending);if(r){msg(r.already_imported?'Archivo ya importado; no se duplicó.':r.inserted+' nuevos · '+r.duplicates+' repetidos · '+r.ignored+' ignorados');pending=null;$('ch-import-confirm').hidden=true;}});
 new MutationObserver(()=>{if(!user()||$('portal').classList.contains('hidden')){if(owner)clear();return;}syncChallengeVisibility();}).observe($('portal'),{attributes:true,attributeFilter:['class','inert']});
-function syncChallengeVisibility(){if(challengeVisible())void load();else closeChallengeChannel();}
+function syncChallengeVisibility(){if(!challengeVisible()){closeChallengeChannel();return;}const nextAdmin=!$('olfxChallengeAdminPage').classList.contains('hidden');if(owner!==user().id||nextAdmin!==adminView||!channel||!data)void load();else queueAutoRead();}
 for(const id of ['olfxChallengePage','olfxChallengeAdminPage'])new MutationObserver(syncChallengeVisibility).observe($(id),{attributes:true,attributeFilter:['class']});
 document.addEventListener('visibilitychange',syncChallengeVisibility);
 window.addEventListener('pagehide',closeChallengeChannel);

@@ -273,10 +273,14 @@ def main():
                         agent.call('heartbeat', status='error', error='Fallo de conexión o configuración. Revisar agent.log y sesión del agente.')
                     except Exception:
                         pass
-            # Five-minute polling; failures retry with bounded exponential backoff.
-            delay = min(300, 15 * 2 ** min(failures, 5)) if failures else 15
-            browser_bridge.WAKE.wait(max(5, delay - (time.monotonic()-started)))
+            # Quota guard: cloud state checks every 120 s; local capture wakeups
+            # may accelerate a cycle, but never more than once per 60 s.
+            delay = min(900, 120 * 2 ** min(failures, 3)) if failures else 120
+            browser_bridge.WAKE.wait(max(0, delay - (time.monotonic()-started)))
             browser_bridge.WAKE.clear()
+            remaining = (delay if failures else 60) - (time.monotonic()-started)
+            if remaining > 0:
+                time.sleep(remaining)
     finally:
         bridge_server.shutdown()
         kernel.CloseHandle(mutex)

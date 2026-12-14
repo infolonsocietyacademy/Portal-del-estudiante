@@ -585,17 +585,6 @@ function startChatRefresh(){
 // La sesión válida viene exclusivamente de Supabase Auth.
 localStorage.removeItem("olon_current_user");
 let currentUser = null;
-// UI-only preview; authorized exclusively through the existing verified Auth session.
-let copyPreviewUserId = null;
-function canSeeCopyPreview(){
-  return !!currentUser?.id && currentUser.id === copyPreviewUserId && isActiveUser(currentUser);
-}
-function syncCopyPreview(){
-  const allowed=canSeeCopyPreview();
-  const nav=document.getElementById('olfxPrivateCopyNav');
-  if(nav){nav.hidden=!allowed;nav.classList.toggle('hidden',!allowed);}
-  if(!allowed){const page=document.getElementById('copyTradePage');if(page){page.classList.add('hidden');page.classList.remove('forceActive');}}
-}
 let chart;
 let cachedRecords = [];
 let cachedUsers = [];
@@ -804,7 +793,6 @@ async function enterPortal(){
   document.querySelectorAll(".studentNav").forEach(el => el.classList.toggle("hidden", admin));
   document.querySelectorAll(".adminNav").forEach(el => el.classList.toggle("hidden", !admin));
   document.querySelectorAll(".studentOnly").forEach(el => el.classList.toggle("hidden", admin));
-  syncCopyPreview();
 
   showPageById(admin ? "admin" : "dashboard");
   updatePortalWelcome();
@@ -821,12 +809,12 @@ async function enterPortal(){
 function logout(){
   localStorage.removeItem("olon_current_user");
   currentUser = null; cachedRecords = []; cachedUsers = [];
-  copyPreviewUserId=null;syncCopyPreview();
+
   document.getElementById("portal").classList.add("hidden");
   document.getElementById("auth").classList.remove("hidden");
 }
 function showPage(id,btn){
-  if(id === 'copyTradePage' && !canSeeCopyPreview())return;
+
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   const targetPage = document.getElementById(id);
   if(targetPage) targetPage.classList.remove("hidden");
@@ -1490,7 +1478,7 @@ function showWelcome(user){
   }
   function statusOf(u){ return clean(u?.status).toLowerCase() || 'active'; }
   function activatePage(id){
-    if(id === 'copyTradePage' && !canSeeCopyPreview())return;
+
     document.querySelectorAll('.page').forEach(p=>{p.classList.add('hidden'); p.classList.remove('forceActive'); p.style.display='none';});
     const page = el(id);
     if(page){ page.classList.remove('hidden'); page.classList.add('forceActive'); page.style.display='block'; }
@@ -1531,7 +1519,6 @@ function showWelcome(user){
     document.querySelectorAll('.studentNav').forEach(x=>x.classList.toggle('hidden', isAdmin));
     document.querySelectorAll('.adminNav').forEach(x=>x.classList.toggle('hidden', !isAdmin));
     document.querySelectorAll('.studentOnly').forEach(x=>x.classList.toggle('hidden', isAdmin));
-    syncCopyPreview();
 
     // Reopen the last verified section after a Safari refresh. Never trust
     // sessionStorage for authorization: it is only an optional navigation hint.
@@ -1543,7 +1530,7 @@ function showWelcome(user){
       const link=[...document.querySelectorAll('#sidebar .portalNavLink[data-page]')]
         .find(item=>item.dataset.page===saved &&
           !item.classList.contains(isAdmin?'studentNav':'adminNav'));
-      if(page?.classList.contains('page')&&link&&(saved!=='copyTradePage'||canSeeCopyPreview())&&window.olonAcademy?.allows?.(saved)!==false)
+      if(page?.classList.contains('page')&&link&&window.olonAcademy?.allows?.(saved)!==false)
         rememberedPage=saved;
     }catch(error){console.warn('[OLON] No se pudo restaurar la sección anterior',error);}
     if(isAdmin){
@@ -1603,7 +1590,7 @@ function showWelcome(user){
 
   const subtitles = {
     dashboard:"Tu actividad y progreso en la academia.",
-    copyTradePage:"COMING SOON",
+
     registro:"Registra depósito, ganancia, pérdida y notas del día.",
     historial:"Revisa tus resultados y movimientos de capital.",
     comparacion:"Compara tu mes actual con el mes anterior.",
@@ -1621,7 +1608,7 @@ function showWelcome(user){
   };
 
   window.showPage = function(id, btn){
-    if(id === 'copyTradePage' && !canSeeCopyPreview())return;
+
     try{
       const page = $(id);
       if(!page){
@@ -2085,8 +2072,7 @@ document.addEventListener("DOMContentLoaded", function(){
     recoveryNotice(false);
     if(window.olfxSmartPin?.enabled){hidePortalLoader();if(!(await window.olfxSmartPin.requireAccount(user,profile)))return;}
     currentUser = profile;
-    copyPreviewUserId = user?.id === profile?.id && normalizeEmail(user?.email)==='nolotraderfx@gmail.com' ? user.id : null;
-    syncCopyPreview();
+
     window.olonAppearance?.setAccount(user);
     // Aislar la distribución del administrador de la interfaz del estudiante.
     const portalElement = document.getElementById("portal");
@@ -2299,7 +2285,7 @@ document.addEventListener("DOMContentLoaded", function(){
       try{sessionStorage.removeItem("olon_verified_session");}catch{}
       localStorage.removeItem("olon_current_user");
       currentUser=null;cachedRecords=[];cachedUsers=[];
-      copyPreviewUserId=null;syncCopyPreview();
+
       window.olonCommunity?.clear();
       window.olonProfile?.clear();
       window.olonAppearance?.setAccount(null);
