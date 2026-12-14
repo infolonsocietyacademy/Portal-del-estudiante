@@ -2248,14 +2248,14 @@ document.addEventListener("DOMContentLoaded", function(){
   document.addEventListener("touchcancel",()=>{logoutTouch=null;touchOrigin=null;lastTouchDragAt=Date.now();},{passive:true,capture:true});
   let globalLogoutDialog=null;
   function showGlobalLogoutDialog(){
-    if(logoutInProgress||!currentUser||!isAdminUser(currentUser))return;
+    if(logoutInProgress||!currentUser||!["admin","student"].includes(String(currentUser.role||"").toLowerCase()))return;
     if(globalLogoutDialog?.open)return;
     const dialog=document.createElement("dialog");
     globalLogoutDialog=dialog;
     dialog.setAttribute("aria-label","Cerrar todas mis sesiones");
     dialog.style.cssText="position:fixed;inset:0;margin:auto;z-index:2147483647;width:min(90vw,420px);max-height:90vh;overflow:auto;background:#10151d;color:#f1f5f9;border:1px solid #944957;border-radius:12px;padding:20px;box-sizing:border-box;box-shadow:0 0 0 100vmax #000a;font:14px/1.5 system-ui,sans-serif";
     const title=document.createElement("h3");title.textContent="Cerrar todas mis sesiones";
-    const description=document.createElement("p");description.textContent="Revocarás tus sesiones en Virginia y Oregón, incluida la actual. Tendrás que iniciar sesión nuevamente. Los estudiantes no se verán afectados.";
+    const description=document.createElement("p");description.textContent="Revocarás tus sesiones en Virginia y Oregón, incluida la actual. Tendrás que iniciar sesión nuevamente. Las cuentas de otros usuarios no se verán afectadas.";
     const status=document.createElement("p");status.setAttribute("role","status");status.style.color="#ffb8c2";
     const actions=document.createElement("div");actions.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px";
     const cancel=document.createElement("button"),accept=document.createElement("button");
@@ -2312,7 +2312,7 @@ document.addEventListener("DOMContentLoaded", function(){
     await executeLogout(false);
   };
   async function executeLogout(globalExit,status){
-    if(logoutInProgress||globalExit&&(!currentUser||!isAdminUser(currentUser)))return false;
+    if(logoutInProgress||globalExit&&(!currentUser||!["admin","student"].includes(String(currentUser.role||"").toLowerCase())))return false;
     logoutInProgress=true;
     recoveryNotice(false);
     const buttons=document.querySelectorAll("[data-olon-logout]");
@@ -2345,6 +2345,8 @@ document.addEventListener("DOMContentLoaded", function(){
 
       window.olonCommunity?.clear();
       window.olonProfile?.clear();
+      window.olfxDeviceIntelligence?.close();
+      const profileDialog=document.getElementById("profileDialog");if(profileDialog?.open)profileDialog.close();
       window.olonAppearance?.setAccount(null);
       window.olonAcademy?.stopClassNotifications();
       setPortalMenu(false);
