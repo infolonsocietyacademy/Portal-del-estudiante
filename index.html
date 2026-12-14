@@ -610,6 +610,81 @@ html.olfxReloadRestoring #olonLoader#olonLoader #olonLoaderRetry:not([hidden]){t
 }
 @media(prefers-reduced-motion:reduce){#olfxOrbitalReload,#olfxOrbitalReload *,#olfxOrbitalReload *::after{animation:none!important}}
 </style>
+<style id="olfx-public-mobile-compact">
+/* OLFX Graphics V3.0: compact public entry, registration and public reading panels.
+   Keep the approved Market Lounge colors, vector crest, ticker and animation.
+   Preserve 16px inputs to avoid Safari's automatic focus zoom. */
+@layer portalVisibility {
+ @media(max-width:700px) {
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge {
+   --entry-gutter:10px;--entry-mobile-gap:6px;--entry-mobile-control:36px;
+   -webkit-text-size-adjust:100%;text-size-adjust:100%;
+  }
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeTopbar {
+   min-height:56px!important;height:auto!important;padding:5px max(10px,env(safe-area-inset-right)) 5px max(10px,env(safe-area-inset-left))!important;gap:6px!important;
+  }
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeBrand {gap:6px!important;flex-shrink:1!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxHeaderEmblem {width:34px!important;height:46px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxHeaderSignature {gap:2px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxHeaderName {font-size:14px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxHeaderAcademy {font-size:7px!important;letter-spacing:.15em!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxHeaderPortal {font-size:7px!important;margin-top:1px!important;letter-spacing:.06em!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeNavOutline {min-height:36px!important;padding:4px 8px!important;font-size:11px!important;border-radius:6px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxInstitutionalTicker {min-height:0!important;padding:0!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxTickerLabel {font-size:9px!important;padding-inline:6px!important;min-width:0!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeMain {padding:0 max(10px,env(safe-area-inset-right)) 12px max(10px,env(safe-area-inset-left))!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxNeonStage {gap:8px!important;margin:8px 0 12px!important;padding:8px!important;border-radius:10px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxCenteredIntro {padding:2px!important;margin:0!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxCenteredIntro .homeEyebrow {font-size:9px!important;margin:0 0 4px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxCenteredIntro h1 {font-size:clamp(22px,6.5vw,27px)!important;line-height:1.1!important;margin:0 0 4px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxCenteredIntro p {font-size:11px!important;line-height:1.35!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxNeonVisual {height:86px!important;margin-top:7px!important;border-radius:7px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxCandlePause:not([hidden]) {width:36px!important;height:36px!important;min-height:36px!important;border-radius:6px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxCenteredShell #homeAccess {padding:10px!important;border-radius:8px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .authPanelIntro {margin:0 0 8px!important;padding:0!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .olfxNeonCardHead {font-size:10px!important;gap:6px!important;margin:0 0 4px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .olfxNeonLock {width:25px!important;height:25px!important;border-radius:6px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .olfxNeonLock svg {width:14px!important;height:14px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .authPanelIntro h2 {font-size:20px!important;line-height:1.2!important;margin:4px 0 3px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .authPanelIntro p {font-size:11px!important;line-height:1.4!important;margin:0!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .authSegmented {padding:3px!important;gap:3px!important;margin:0 0 8px!important;border-radius:7px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess :is(.authSegmented button,.btn,.verifyBtn,#loginSubmitBtn,#signupSubmitBtn) {
+   min-height:36px!important;height:auto!important;padding:5px 8px!important;font-size:11px!important;line-height:1.3!important;border-radius:6px!important;
+  }
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .field {margin:0 0 7px!important;gap:4px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess label {font-size:11px!important;line-height:1.3!important;margin-bottom:3px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess input:not([type=hidden],[type=checkbox],[type=radio]) {
+   min-height:38px!important;height:38px!important;font-size:16px!important;line-height:1.2!important;padding:5px 9px!important;border-radius:6px!important;box-sizing:border-box!important;
+  }
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess #loginPass {padding-right:40px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .togglePassword {width:36px!important;min-height:36px!important;height:36px!important;padding:0!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .togglePassword svg {width:18px!important;height:18px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .recoveryShortcut {margin:0 0 6px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .recoveryShortcut a {min-height:30px!important;font-size:11px!important;line-height:1.3!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess :is(.authHelp,.authHelp a,.authLegal p,.authLegalItem b,.emailStatus,#signupForm>p,.olfxSignupLicense p,.olfxLicenseFuture small,.field small) {font-size:10px!important;line-height:1.4!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess :is(.authHelp,.authLegal) {margin:7px 0 0!important;gap:5px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess #signupForm>h2 {font-size:15px!important;margin:5px 0!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .olfxSignupLicense {padding:8px!important;border-radius:7px!important;margin-block:6px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .olfxLicenseStages {gap:4px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge #homeAccess .olfxLicenseStages span {padding:5px!important;font-size:10px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeBelow {padding-top:8px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeBelow>.homeSectionHead {margin-bottom:8px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeSectionHead h2 {font-size:18px!important;line-height:1.25!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeBelow :is(.olfxBentoGrid,.homeInfoGrid) {gap:6px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeBelow :is(.olfxBentoCard,.homeInfoPanel) {padding:8px!important;min-height:0!important;border-radius:7px!important;gap:5px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeBelow :is(.olfxBentoCard,.homeInfoPanel) h3 {font-size:14px!important;line-height:1.3!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeBelow p {font-size:11px!important;line-height:1.35!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeStatLine b {font-size:18px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeStatLine small {font-size:10px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeSupportLinks a {min-height:36px!important;font-size:11px!important;padding:5px 8px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .homeFooter {font-size:10px!important;gap:4px!important}
+ }
+ @media(max-width:360px) {
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxHeaderName {font-size:12px!important}
+  body #auth#auth.olfxInstitutional.olfxNeonEntry.olfxMarketLounge .olfxHeaderEmblem {width:30px!important;height:42px!important}
+ }
+}
+</style>
 <style id="olfx-ultra-hd-style">
 #portal .olfxDeviceStatus[hidden]{display:none!important}
 #portal .olfxDeviceStatus{display:flex;justify-content:flex-end;min-width:0;margin:5px 0 8px;padding:0;position:relative;z-index:1;pointer-events:none}
