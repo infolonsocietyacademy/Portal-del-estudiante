@@ -688,7 +688,7 @@ let vaHeartbeatAgents=[],vaHeartbeatOwner=null,vaHeartbeatReceivedAt=0,vaHeartbe
 let vaServiceAgents=[],vaServiceServerAt=0,vaServiceReceivedMono=null;
 function serviceAgentStates(confirmed,serverNow,mt5,services,rtt){
  const unknown=(key,label,kind)=>({key,label,kind,state:"unknown",ms:null,seen:null});
- const rows=[unknown("mt5","MT5","RTT HB"),unknown("data_engine","Data Engine","SQL"),unknown("operations","Operations","SQL")];
+ const rows=[unknown("mt5","MT5","RTT HB"),unknown("data_engine","Data Engine","SQL"),unknown("operations","Operations","SQL"),unknown("latency_intelligence","Latency Intelligence","SQL"),unknown("optimization_intelligence","Optimization Intelligence","SQL")];
  if(!confirmed||!Number.isFinite(serverNow))return rows;
  const age=stamp=>{const t=Date.parse(stamp);return Number.isFinite(t)&&t<=serverNow+5000?Math.max(0,serverNow-t):Infinity;};
  const last=mt5.filter(a=>a?.status==="paired"&&age(a.last_seen_at)<Infinity).sort((a,b)=>Date.parse(b.last_seen_at)-Date.parse(a.last_seen_at))[0];
@@ -709,13 +709,14 @@ function renderAgentSummary(){
  const serverNow=vaServiceServerAt+(confirmed?Math.max(0,performance.now()-vaServiceReceivedMono):0);
  const rows=serviceAgentStates(confirmed,serverNow,vaHeartbeatAgents,vaServiceAgents,vaHeartbeatRtt);
  const active=rows.filter(a=>a.state==="ok").length,known=rows.some(a=>a.state!=="unknown");
- setText(counter,known?String(active).padStart(2,"0")+" / 03":"— / 03");
+ const total=rows.length,totalText=String(total).padStart(2,"0");
+ setText(counter,known?String(active).padStart(2,"0")+" / "+totalText:"— / "+totalText);
  const note=counter.parentElement.querySelector("em");
- if(note){setText(note,!known?"Sin confirmación":active===3?"3 servicios confirmados":active+" confirmados · "+(3-active)+" no confirmados");note.style.setProperty("color",active===3?"#68e4a8":"#e7be74","important");}
+ if(note){setText(note,!known?"Sin confirmación":active===total?total+" servicios confirmados":active+" confirmados · "+(total-active)+" no confirmados");note.style.setProperty("color",active===total?"#68e4a8":"#e7be74","important");}
  let details=$("flowAgentDetails");
  if(!details){details=el("div");details.id="flowAgentDetails";details.style.cssText="display:grid;gap:2px;margin-top:6px;min-width:0;font:400 10px/1.45 ui-monospace,monospace";counter.parentElement.append(details);for(const r of rows){const line=el("span");line.id="flowAgent-"+r.key;details.append(line);}}
  const labels={ok:"OK",warn:"ATRASADO",error:"FALLO",unknown:"SIN DATOS"},colors={ok:"#68e4a8",warn:"#e7be74",error:"#ff879a",unknown:"#82919c"};
- for(const r of rows){const line=$("flowAgent-"+r.key);if(!line)continue;const measurement=r.ms===null?"": " · "+r.ms+" ms "+r.kind;setText(line,r.label+" · "+labels[r.state]+measurement+(r.key==="operations"?" · monitor":""));if(line.dataset.state!==r.state){line.dataset.state=r.state;line.style.color=colors[r.state];}line.title=r.seen?"Última confirmación: "+date(r.seen):"Sin confirmación válida";}
+ for(const r of rows){const line=$("flowAgent-"+r.key);if(!line)continue;const measurement=r.ms===null?"": " · "+r.ms+" ms "+r.kind;setText(line,r.label+" · "+labels[r.state]+measurement+(r.key==="operations"||r.key==="latency_intelligence"?" · monitor":r.key==="optimization_intelligence"?" · diagnóstico":""));if(line.dataset.state!==r.state){line.dataset.state=r.state;line.style.color=colors[r.state];}line.title=r.seen?"Última confirmación: "+date(r.seen):"Sin confirmación válida";}
 }
 function heartbeatAgents(){return allowed()&&vaHeartbeatOwner===currentUser.id&&vaHeartbeatReceivedAt&&Date.now()-vaHeartbeatReceivedAt<40000?vaHeartbeatAgents:[];}
 function resetVirginiaHeartbeat(){nxHeartbeatError=false;vaHeartbeatDueSince=null;vaHeartbeatFlight?.abort();vaHeartbeatFlight=null;vaHeartbeatAgents=[];vaHeartbeatOwner=null;vaHeartbeatReceivedAt=vaHeartbeatNext=0;vaHeartbeatRtt=null;vaServiceAgents=[];vaServiceServerAt=0;vaServiceReceivedMono=null;renderAgentSummary();}
@@ -752,7 +753,7 @@ async function readVirginiaHeartbeat(){
   nxHeartbeatError=false;
   heartbeatChanged=data.agents.some(a=>time(a.last_seen_at)>(old.get(a.id)?.seen||0));
   vaHeartbeatAgents=data.agents;vaHeartbeatOwner=owner;vaHeartbeatReceivedAt=Date.now();vaHeartbeatRtt=Math.round(performance.now()-start);
-  vaServiceAgents=Array.isArray(data.service_agents)?data.service_agents.filter(a=>a&&["data_engine","operations"].includes(a.agent)):[];vaServiceServerAt=time(data.server_at);vaServiceReceivedMono=performance.now();
+  vaServiceAgents=Array.isArray(data.service_agents)?data.service_agents.filter(a=>a&&["data_engine","operations","latency_intelligence","optimization_intelligence"].includes(a.agent)):[];vaServiceServerAt=time(data.server_at);vaServiceReceivedMono=performance.now();
   if(heartbeatChanged){addEvent("Heartbeat Virginia confirmado","live",data.server_at);matrixLog("Heartbeat OLFX Connect · Virginia","live",data.server_at);}
   if(snapshot)paint();else flow();
   nxHeartbeatReceipts(data.agents,old);
