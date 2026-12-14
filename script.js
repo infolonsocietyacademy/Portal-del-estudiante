@@ -2129,6 +2129,14 @@ document.addEventListener("DOMContentLoaded", function(){
         return;
       }
       if(!(await window.olonMaintenance.guard(profile,data.user)))return;
+      if(window.olfxDeviceIntelligence?.confirmLogin){
+        hidePortalLoader();
+        if(!(await window.olfxDeviceIntelligence.confirmLogin())){
+          const {error:exitError}=await supabaseClient.auth.signOut({scope:'local'});
+          if(exitError)throw exitError;
+          return;
+        }
+      }
       serverAuthorized=true;
       await openVerifiedProfile(profile,data.user);
       // Establish the native Virginia session only after the original portal authorization.
