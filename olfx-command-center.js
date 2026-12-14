@@ -111,6 +111,10 @@ function buildCoreMap(){
  .core-detail{display:grid;gap:4px;padding:10px 12px 12px;background:#000;border-top:1px solid #14262d;color:#9eafb9;font:11px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
  .core-detail strong{color:#e2f9ff;font-size:12px}
  .core-detail small{font-size:10px;color:#82919c}
+ .core-detail .core-session-exit{justify-self:start;max-width:100%;margin-top:8px;padding:9px 12px;min-height:40px;border:1px solid #944957;border-radius:6px;background:#211015;color:#ffc4ce;font:700 11px/1.4 ui-monospace,monospace;cursor:pointer;text-align:left}
+ .core-detail .core-session-exit[hidden]{display:none!important}
+ .core-detail .core-session-exit:disabled{opacity:.55;cursor:wait}
+ .core-detail .core-session-exit:focus-visible{outline:2px solid #ffc4ce;outline-offset:2px}
  @media(max-width:700px){.core-map{max-height:none}.core-toggle{padding-inline:4px}.core-toggle button{padding:7px 8px}.core-toggle span{font-size:8px}}
  @media(prefers-reduced-motion:reduce){.core-pulse{opacity:0!important}}
  `;
@@ -143,9 +147,11 @@ function buildCoreMap(){
  center("core-brand",121,"OLFX CORE");center("core-version",136,"INTELLIGENCE V1.0");
  const count=center("core-count",172,"— / 08"),health=center("core-health",188,"SIN CONFIRMACIÓN"),ram=center("core-metric",211,"RAM —  ·  CPU —"),rtt=center("core-metric",228,"API RTT —"),security=center("core-health",246,"SEGURIDAD · SIN DATOS"),stamp=center("core-version",258,"VIRGINIA");
  const detail=document.createElement("div");detail.className="core-detail";detail.setAttribute("aria-live","polite");
- const detailTitle=document.createElement("strong"),detailText=document.createElement("span"),detailTime=document.createElement("small");detail.append(detailTitle,detailText,detailTime);
+ const detailTitle=document.createElement("strong"),detailText=document.createElement("span"),detailTime=document.createElement("small");
+ const sessionExit=document.createElement("button");sessionExit.type="button";sessionExit.className="core-session-exit";sessionExit.hidden=true;sessionExit.textContent="Cerrar todas mis sesiones";sessionExit.setAttribute("data-olon-logout","");sessionExit.dataset.olonLogoutScope="global";sessionExit.title="Revoca tus sesiones administrativas en Virginia y Oregón; no afecta a otros usuarios.";sessionExit.addEventListener("click",event=>{if(allowed()&&typeof window.logout==="function")void window.logout(event);});
+ detail.append(detailTitle,detailText,detailTime,sessionExit);
  flowGraphic.append(css);flowGraphic.insertBefore(toolbar,flowGraphicSvg);flowGraphic.append(map,detail);
- coreMapView={map,refs,detail,detailTitle,detailText,detailTime,count,health,ram,rtt,security,stamp,coreButton,transportButton,selected:"mt5",rows:[],confirmed:false,transport:false};
+ coreMapView={map,refs,detail,detailTitle,detailText,detailTime,sessionExit,count,health,ram,rtt,security,stamp,coreButton,transportButton,selected:"mt5",rows:[],confirmed:false,transport:false};
  const switchView=transport=>{coreMapView.transport=transport;flowGraphicSvg.hidden= !transport;flowGraphicSvg.toggleAttribute("hidden",!transport);map.toggleAttribute("hidden",transport);detail.hidden=transport;coreButton.setAttribute("aria-pressed",String(!transport));transportButton.setAttribute("aria-pressed",String(transport));if(!transport)stopFlowMotion();else for(const ref of refs.values())ref.animation?.cancel();};
  coreButton.addEventListener("click",()=>switchView(false));transportButton.addEventListener("click",()=>switchView(true));switchView(false);
  return coreMapView;
@@ -171,7 +177,7 @@ const securityLabel=k=>({critical:"CRÍTICO",high:"RIESGO ALTO",warning:"AVISO",
 const securityColor=k=>({critical:"#ff879a",high:"#ffad64",warning:"#e7be74",verifying:"#e7be74",stable:"#68e4a8",monitored:"#68e4a8",unknown:"#82919c"}[k]||"#82919c");
 function renderCoreDetail(){
  const v=coreMapView;if(!v)return;
- const row=v.rows.find(r=>r.key===v.selected);if(!row)return;
+ const row=v.rows.find(r=>r.key===v.selected);v.sessionExit.hidden=v.selected!=="security_intelligence"||!allowed();if(!row)return;
  for(const [key,ref] of v.refs)if(ref.g.dataset.selected!==String(key===v.selected))ref.g.dataset.selected=String(key===v.selected);
  setText(v.detailTitle,row.label+" · "+(row.key==="security_intelligence"&&row.state==="ok"?securityLabel(securityState(row)):coreStateLabel[row.state]));
  setText(v.detailText,coreModuleInfo(row,row.summary||{}));
@@ -414,7 +420,15 @@ async function verifiedVirginiaRealtime(owner){
   vaRealtimeOwner=owner;return client;
  }catch{vaRealtimeBlockUntil=Date.now()+60000;return null;}
 }
-window.olfxVirginiaRealtime={signIn:signInVirginiaRealtime,signOut:clearVirginiaRealtimeSession};
+async function signOutAllVirginiaSessions(owner){
+ if(!allowed()||currentUser?.id!==owner)throw Error("Administrador no confirmado");
+ const client=nativeVirginiaClient();if(!client)throw Error("Inicia sesión en Virginia antes de cerrar todas las sesiones");
+ const result=await readNativeVirginiaSession(client,owner);
+ if(result.error||result.data?.session?.user?.id!==owner)throw Error("Sesión Virginia no confirmada");
+ const {error}=await client.auth.signOut({scope:"global"});if(error)throw error;
+ await clearVirginiaRealtimeSession();
+}
+window.olfxVirginiaRealtime={signIn:signInVirginiaRealtime,signOut:clearVirginiaRealtimeSession,signOutAll:signOutAllVirginiaSessions};
 supabaseClient.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT")setTimeout(()=>void clearVirginiaRealtimeSession(),0);});
 const BACKUP_MS=30000,OFFLINE_MS=10000,MIN_QUERY_MS=1000;
 const PRIVATE_TOPIC="olfx-command-admin-v2",COMPARE_MS=30000,STALL_MS=35000;
