@@ -15,8 +15,10 @@
   if(!Number.isFinite(+d)||new Date(date+'T00:00:00Z').toISOString().slice(0,10)!==date)fail('invalid_report_value');
   return d.toISOString();
  }
- function parse(html,offset){
-  const doc=new DOMParser().parseFromString(html,'text/html');
+ function parse(html,offset,verifiedHeaders=null){
+  const raw=String(html||'').trim();
+  const fragment=/^<(?:tbody|tr)\b/i.test(raw);
+  const doc=new DOMParser().parseFromString(fragment?'<table>'+raw+'</table>':raw,'text/html');
   if(doc.querySelector('input[type=password]'))fail('session_expired');
   let table,header,mapping;
   for(const candidate of doc.querySelectorAll('table')){
@@ -27,9 +29,21 @@
    }
    if(table)break;
   }
+  if(!table&&Array.isArray(verifiedHeaders)&&verifiedHeaders.length>=8){
+   const names=verifiedHeaders.map(norm);
+   const map=Object.fromEntries(Object.entries(labels).map(([k,v])=>[k,names.indexOf(v)]));
+   const tables=[...doc.querySelectorAll('table')];
+   if(Object.values(map).every(i=>i>=0)&&new Set(names.filter(Boolean)).size===names.filter(Boolean).length&&tables.length===1){
+    const candidate=tables[0],candidateRows=[...candidate.querySelectorAll('tr')];
+    if(candidateRows.length&&candidateRows.every(row=>{
+     const cells=[...row.children].filter(c=>['TH','TD'].includes(c.tagName));
+     return cells.every(c=>c.tagName==='TD')&&(cells.length===names.length|| (cells.length===1&&cells[0].colSpan===names.length&&/no\s+(records|data)|sin\s+(datos|registros)|no se encontraron/i.test(cells[0].textContent)));
+    })){table=candidate;header=null;mapping=map;}
+   }
+  }
   if(!table)fail('report_schema_changed');
   const rows=[];let count=0;const fingerprint=[];
-  const all=[...table.querySelectorAll('tr')],start=all.indexOf(header)+1;
+  const all=[...table.querySelectorAll('tr')],start=header?all.indexOf(header)+1:0;
   for(const row of all.slice(start)){
    const cells=[...row.children].filter(c=>['TH','TD'].includes(c.tagName));
    if(cells.length===1&&cells[0].colSpan>1){if(/no\s+(records|data)|sin\s+(datos|registros)|no se encontraron/i.test(cells[0].textContent))continue;fail('report_schema_changed');}
