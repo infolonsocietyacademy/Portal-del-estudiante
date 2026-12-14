@@ -288,11 +288,55 @@
         }catch(e){updates.textContent="No se pudieron consultar las actualizaciones: "+e.message;updates.append(migrationCard());const card=document.createElement("div");card.className="adminWorkspaceCard";const heading=document.createElement("strong");heading.textContent="OLFX Graphics V3.0 — Full Compact y Tiny Typography";const btn=document.createElement("button");btn.type="button";btn.className="btn secondary";btn.textContent="Preparar comunicado";btn.onclick=()=>{if(!isAdmin())return;subject.value=graphicsSubject;body.value=graphicsBody;preview();};card.append(heading,btn);updates.append(card);}finally{scanning=false;scan.disabled=false;}
       }
       if(scan){scan.addEventListener("click",scanUpdates);setInterval(()=>{if(isAdmin()&&updates?.getClientRects().length&&Date.now()-lastScan>300000)void scanUpdates();},30000);}
+
+      // Nexus Authorization — real server preview, explicit administrator consent.
+      function confirmNexusCampaign(data,payload,audienceLabel){
+        const count=Number(data?.count);
+        if(!Number.isSafeInteger(count)||count<1||!data?.digest)throw Error("No se pudo verificar la audiencia.");
+        if(count>50)throw Error("Máximo 50 destinatarios por campaña. Reduce la audiencia.");
+        if(!isAdmin())return Promise.resolve(false);
+        const dialog=document.createElement("dialog");
+        dialog.id="olfxNexusAuthorization";
+        dialog.setAttribute("aria-labelledby","olfxNexusAuthTitle");
+        dialog.setAttribute("aria-describedby","olfxNexusAuthDesc");
+        dialog.innerHTML='<div class="nxa-inside"><div class="nxa-cap"><span>OLFX / NEXUS · AUTH GATE</span><button class="nxa-x" type="button" data-nxa-cancel aria-label="Cerrar">×</button></div><div class="nxa-line"></div><div class="nxa-row"><h2 id="olfxNexusAuthTitle">Autorizar campaña</h2><span class="nxa-pill">VERIFICADO</span></div><p id="olfxNexusAuthDesc" class="nxa-desc">Control de salida · comunicación institucional</p><div class="nxa-count"><b data-nxa-count></b><div><strong>Estudiantes</strong><small>Destinatarios validados por el servidor</small></div></div><div class="nxa-details"><div class="nxa-row nxa-field"><span class="nxa-label">Audiencia</span><span class="nxa-value" data-nxa-audience></span></div><div class="nxa-row nxa-field"><span class="nxa-label">Asunto</span><span class="nxa-value" data-nxa-subject></span></div><div class="nxa-row nxa-field"><span class="nxa-label">Servicio</span><span class="nxa-value">Resend · Virginia</span></div></div><div class="nxa-log"><div><span>[OK]</span> Borrador preparado</div><div><span>[OK]</span> <span data-nxa-log-count></span> destinatarios validados</div><div>[WAIT] Autorización del administrador</div></div><div class="nxa-warn"><span aria-hidden="true">⚠</span><span>Revisa la audiencia y el total antes de autorizar. El correo no se puede recuperar una vez enviado.</span></div><label class="nxa-check"><input type="checkbox" data-nxa-check> <span>Confirmo que he revisado los destinatarios.</span></label><p class="nxa-note">Ningún correo se envía hasta que autorices.</p></div><div class="nxa-actions"><button type="button" class="nxa-btn" data-nxa-cancel>Cancelar</button><button type="button" class="nxa-btn nxa-primary" data-nxa-accept disabled></button></div>';
+        const find=sel=>dialog.querySelector(sel);
+        find("[data-nxa-count]").textContent=String(count).padStart(2,"0");
+        find("[data-nxa-log-count]").textContent=String(count);
+        find("[data-nxa-audience]").textContent=audienceLabel;
+        find("[data-nxa-subject]").textContent=payload.subject;
+        const check=find("[data-nxa-check]"), accept=find("[data-nxa-accept]");
+        accept.textContent="Autorizar envío · "+count;
+        return new Promise((resolve,reject)=>{
+          let done=false;
+          const finish=allowed=>{
+            if(done)return;done=true;
+            if(dialog.open)dialog.close();
+            dialog.remove();
+            resolve(allowed);
+          };
+          check.addEventListener("change",()=>{accept.disabled=!check.checked;});
+          dialog.querySelectorAll("[data-nxa-cancel]").forEach(btn=>btn.addEventListener("click",()=>finish(false)));
+          dialog.addEventListener("cancel",e=>{e.preventDefault();finish(false);});
+          dialog.addEventListener("close",()=>finish(false),{once:true});
+          dialog.addEventListener("click",e=>{
+            if(e.target!==dialog)return;
+            const rect=dialog.getBoundingClientRect();
+            if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)finish(false);
+          });
+          accept.addEventListener("click",()=>{if(check.checked&&!accept.disabled)finish(isAdmin());});
+          document.body.append(dialog);
+          try{dialog.showModal();find(".nxa-x").focus({preventScroll:true});}
+          catch(e){done=true;dialog.remove();reject(Error("No se pudo abrir la autorización segura."));}
+        });
+      }
       const send=$("olfxCommSend");
       if(send)send.addEventListener("click",async()=>{
         if(!isAdmin())return;
         const status=$("olfxCommStatus"), payload={audience:["all","active","expired","individual","suspended"][audience.selectedIndex],student:student.value,subject:subject.value,message:body.value};
+        const audienceLabel=audience.options[audience.selectedIndex]?.textContent||"Destinatarios";
         send.disabled=true;
+        status.textContent="Verificando destinatarios…";
         try{
           const {data:{session}}=await supabaseClient.auth.getSession();
           if(!session)throw Error("Inicia sesión nuevamente.");
@@ -301,7 +345,7 @@
             const result=await res.json();if(!res.ok)throw Error(result.error||"Error del servicio");return result;
           };
           const preview=await call("preview");
-          if(!confirm("¿Autorizar el envío de este comunicado a "+preview.count+" estudiantes?")){status.textContent="Envío cancelado.";return;}
+          if(!await confirmNexusCampaign(preview,payload,audienceLabel)){status.textContent="Envío cancelado. No se ha enviado ningún correo.";return;}
           status.textContent="Enviando comunicado…";
           const result=await call("send",{confirm:true,digest:preview.digest});
           status.textContent="Aceptados por Resend: "+result.sent+" · Fallidos: "+result.failed;
