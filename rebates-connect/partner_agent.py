@@ -164,8 +164,54 @@ async def run(key):
             await browser.close()
             await ctx.close()
 
+def prompt_key():
+    import sys
+    if "--console" in sys.argv:
+        return getpass.getpass("Clave OLFX Partner (no se muestra): ").strip()
+    try:
+        import tkinter as tk
+        from tkinter import ttk
+        root=tk.Tk()
+    except Exception:
+        return getpass.getpass("Clave OLFX Partner (no se muestra): ").strip()
+    root.title("OLFX Partner API - Emparejamiento")
+    root.geometry("480x230")
+    root.resizable(False,False)
+    box=ttk.Frame(root,padding=20);box.pack(fill="both",expand=True)
+    ttk.Label(box,text="Pega la clave privada generada en OLFX Administrator.",wraplength=430).pack(anchor="w")
+    field=ttk.Entry(box,show="*",width=55);field.pack(fill="x",pady=12)
+    status=ttk.Label(box,text="64 caracteres requeridos.",wraplength=430);status.pack(anchor="w")
+    answer=[]
+    def paste():
+        try:
+            value=root.clipboard_get().strip()
+            field.delete(0,"end");field.insert(0,value);field.focus_set()
+            status.configure(text=f"Caracteres pegados: {len(value)}/64")
+        except tk.TclError:
+            status.configure(text="Portapapeles vacío o no disponible. Copia la clave en la VPS.")
+    def connect(event=None):
+        value=field.get().strip()
+        if not re.fullmatch(r"[0-9a-f]{64}",value):
+            status.configure(text="Clave inválida: deben ser 64 caracteres hexadecimales.")
+            return
+        answer.append(value);field.delete(0,"end");root.destroy()
+    buttons=ttk.Frame(box);buttons.pack(fill="x",pady=12)
+    ttk.Button(buttons,text="Pegar clave",command=paste).pack(side="left")
+    ttk.Button(buttons,text="Conectar",command=connect).pack(side="right")
+    field.bind("<Return>",connect);field.focus_set()
+    root.mainloop()
+    return answer[0] if answer else ""
+
 if __name__=="__main__":
-    key=getpass.getpass("Clave OLFX Partner (no se muestra): ").strip()
-    if not re.fullmatch(r"[0-9a-f]{64}",key):raise SystemExit("Clave inválida.")
+    key=prompt_key()
+    if not re.fullmatch(r"[0-9a-f]{64}",key):raise SystemExit("Clave inválida o cancelada.")
+    print("Clave recibida: 64/64. Verificando con Virginia...",flush=True)
+    try:
+        config=call(key,"poll")
+    except ApiError as exc:
+        raise SystemExit("Clave rechazada o revocada." if exc.status==401 else f"Virginia no disponible: HTTP {exc.status}") from None
+    except Exception:
+        raise SystemExit("No se pudo conectar con Virginia. Revisa Internet.") from None
+    print("Emparejamiento confirmado. Abriendo Edge...",flush=True)
     try:asyncio.run(run(key))
     except KeyboardInterrupt:pass
