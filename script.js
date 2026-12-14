@@ -2256,9 +2256,12 @@ document.addEventListener("DOMContentLoaded", function(){
     if(logoutInProgress)return;
     // El administrador solo bloquea o sale después de confirmarlo expresamente.
     const adminExit=!!currentUser&&isAdminUser(currentUser);
-    if(adminExit&&!confirm('¿Deseas salir de OLFX Administrator? Se detendrá el monitor en esta pantalla.'))return;
+    const globalExit=event.currentTarget.dataset.olonLogoutScope==='global';
+    if(globalExit&&!adminExit)return;
+    if(globalExit&&!confirm('¿Cerrar TODAS tus sesiones administrativas en Virginia y Oregón, incluida esta? Tendrás que iniciar sesión nuevamente en tus dispositivos. No afecta a los estudiantes.'))return;
+    if(adminExit&&!globalExit&&!confirm('¿Deseas salir de OLFX Administrator? Se detendrá el monitor en esta pantalla.'))return;
     // Salir del portal bloquea la interfaz sin revocar la sesión.
-    if(window.olfxSmartPin?.enabled){
+    if(!globalExit&&window.olfxSmartPin?.enabled){
       setPortalMenu(false);
       if(window.olfxSmartPin.lockNow())return;
       alert('No se pudo activar el bloqueo. Vuelve a intentar.');
@@ -2270,8 +2273,12 @@ document.addEventListener("DOMContentLoaded", function(){
     const buttons=document.querySelectorAll("[data-olon-logout]");
     buttons.forEach(button=>{button.disabled=true;button.setAttribute("aria-busy","true");});
     try{
+      if(globalExit){
+        if(typeof window.olfxVirginiaRealtime?.signOutAll!=='function')throw Error('Actualiza el portal para cerrar todas las sesiones.');
+        await window.olfxVirginiaRealtime.signOutAll(currentUser.id);
+      }
       await window.olonPush?.beforeLogout();
-      const {error}=await supabaseClient.auth.signOut({scope:"local"});
+      const {error}=await supabaseClient.auth.signOut({scope:globalExit?'global':'local'});
       if(error)throw error;
       window.olfxSmartPin?.stop();
       window.olonInstitutionalFlow?.stop();
@@ -2303,7 +2310,7 @@ document.addEventListener("DOMContentLoaded", function(){
       }catch(error){console.warn("[OLON] No se pudo limpiar la URL de salida",error);}
     }catch(error){
       console.error("Error cerrando sesión:",error);
-      alert("No se pudo cerrar sesión. Comprueba tu conexión e inténtalo nuevamente.");
+      alert(globalExit?"No se pudo confirmar el cierre en ambas regiones. Puede haberse cerrado una región. Vuelve a iniciar sesión si es necesario y reintenta.":"No se pudo cerrar sesión. Comprueba tu conexión e inténtalo nuevamente.");
     }finally{
       logoutInProgress=false;
       buttons.forEach(button=>{button.disabled=false;button.removeAttribute("aria-busy");});
