@@ -11,7 +11,6 @@
     {id:"olfxReferralAdminBlock",icon:"people",name:"Referidos",desc:"Estudiantes, códigos y sus invitados",tab:"people"},
     {id:"olonLicenseAdminBlock",icon:"key",name:"Licencias VIP",desc:"Códigos, renovaciones y vencimientos",tab:"people"},
     {route:"academyAdminClassesPage",icon:"calendar",name:"Clases",desc:"Programa sesiones y administra grabaciones",tab:"overview"},
-    {group:"Competencias",route:"olfxChallengeAdminPage",icon:"star",name:"Challenges",desc:"Nombre, fechas, portada, premios y ajustes",tab:"challenges"},
     {group:"Finanzas",id:"adminBillingBlock",icon:"invoice",name:"Facturación",desc:"Facturas, pagos y cuentas por cobrar",tab:"finance"},
     {id:"adminRebatesBlock",icon:"chart",name:"Volumen y rebates",desc:"Importa y consulta los reportes del bróker",tab:"finance"},
     {group:"Trading",id:"adminIndicatorBlock",icon:"key",name:"OLFX Indicators",desc:"Catálogo, solicitudes, vencimientos y activaciones",tab:"trading"},
@@ -33,7 +32,6 @@
     {key:"trading",name:"Trading Intelligence",icon:"chart",members:["olonPerformanceBlock","olonRankingAdmin","adminIndicatorBlock"],labels:["Rendimiento","Ranking","OLFX Indicators"]},
     {key:"finance",name:"Financial Center",icon:"invoice",members:["adminBillingBlock","adminRebatesBlock"],labels:["Facturación","Volumen y rebates"]},
     {key:"communication",name:"Communication Center",icon:"message",members:["olfxCommunicationBlock","adminChat","olfxEmailIntelligenceBlock","adminReminderBlock"],labels:["Comunicados","Mensajes","Email Intelligence","Recordatorios"],counter:"adminNavUnread"},
-    {key:"challenges",name:"OLFX Challenges",icon:"star",members:["olfxChallengeAdminPage"],labels:["Gestionar Challenge"]}
   ];
   const ADVANCED_ROUTES = [{route:"olonOwnAdminPage",icon:"connect",name:"Configuración avanzada",desc:"Emparejamiento del agente Windows y credenciales de conexión"}];
   const ROUTE_ITEMS = [...MENU,...ADVANCED_ROUTES];
