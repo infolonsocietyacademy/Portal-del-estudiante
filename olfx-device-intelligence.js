@@ -38,7 +38,8 @@ function open(){
  const status=make("p","");status.className="olfx-di-status";status.setAttribute("role","status");
  const body=make("div");const controls=make("div");controls.className="olfx-di-actions";
  const close=button("Cerrar",()=>remove(d)),refresh=button("Actualizar",()=>void load());
- controls.append(close,refresh);d.append(intro,status,body,controls);
+ const all=button("Cerrar todas mis sesiones",e=>{if(typeof window.olfxGlobalLogout==="function")window.olfxGlobalLogout(e);},true);all.dataset.olonLogoutScope="global";all.disabled=true;
+ controls.append(close,refresh,all);d.append(intro,status,body,controls);
  d.addEventListener("close",()=>{d.remove();if(panel===d)panel=null;},{once:true});
  let busy=false;
  async function run(region,action,target){
@@ -66,7 +67,7 @@ function open(){
    if(data.history?.length){const h=make("details");h.append(make("summary","Historial de controles"));for(const e of data.history)h.append(make("p",(labels[e.action]||"Evento")+" · "+stamp(e.occurred_at)));body.append(h);}
   });
   if(!keep)status.textContent=confirmed===2?"Ambas regiones confirmadas.":"Consulta parcial: "+confirmed+"/2 regiones.";
-  busy=false;refresh.disabled=false;d.querySelectorAll("button").forEach(b=>b.disabled=false);
+  busy=false;refresh.disabled=false;d.querySelectorAll("button").forEach(b=>b.disabled=false);all.disabled=confirmed!==2;
  }
  d.showModal();void load();
 }
@@ -78,11 +79,11 @@ async function confirmLogin(){
  d.append(desc,make("p","Dispositivo: "+device(info?.user_agent||navigator.userAgent)),make("p","Red aproximada: "+(info?.network_prefix||"No disponible")),make("p","Hora: "+stamp(info?.created_at||new Date())),make("p","Ubicación geográfica: no verificada. Confirmación local, no sustituye MFA ni aprobación por correo."));
  const controls=make("div");controls.className="olfx-di-actions";d.append(controls);
  return new Promise(resolve=>{
-  let finished=false;const finish=value=>{if(finished)return;finished=true;remove(d);resolve(value);void regionRequest("Oregón",value?"self_report_yes":"self_report_no").catch(()=>{});};
+  let finished=false;const finish=async value=>{if(finished)return;finished=true;controls.querySelectorAll("button").forEach(b=>b.disabled=true);desc.textContent="Registrando tu respuesta…";try{await Promise.race([regionRequest("Oregón",value?"self_report_yes":"self_report_no"),new Promise(resolve=>setTimeout(resolve,1200))]);}catch{}remove(d);resolve(value);};
   controls.append(button("Sí, soy yo",e=>{if(e.isTrusted)finish(true);}),button("No, cerrar sesión",e=>{if(e.isTrusted)finish(false);},true));
   d.addEventListener("cancel",e=>{e.preventDefault();finish(false);});d.showModal();
  });
 }
 document.addEventListener("click",e=>{if(e.target.closest?.("[data-olfx-devices]"))open();});
-window.olfxDeviceIntelligence={open,confirmLogin};
+window.olfxDeviceIntelligence={open,confirmLogin,close:()=>{if(panel?.open)remove(panel);}};
 })();
