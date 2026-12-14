@@ -145,7 +145,7 @@ function buildCoreMap(){
  const detailTitle=document.createElement("strong"),detailText=document.createElement("span"),detailTime=document.createElement("small");detail.append(detailTitle,detailText,detailTime);
  flowGraphic.append(css);flowGraphic.insertBefore(toolbar,flowGraphicSvg);flowGraphic.append(map,detail);
  coreMapView={map,refs,detail,detailTitle,detailText,detailTime,count,health,ram,rtt,security,stamp,coreButton,transportButton,selected:"mt5",rows:[],confirmed:false,transport:false};
- const switchView=transport=>{coreMapView.transport=transport;flowGraphicSvg.hidden= !transport;flowGraphicSvg.toggleAttribute("hidden",!transport);map.toggleAttribute("hidden",transport);detail.hidden=transport;coreButton.setAttribute("aria-pressed",String(!transport));transportButton.setAttribute("aria-pressed",String(transport));if(!transport)stopFlowMotion();else {coreMapView.response?.reset();if(coreMapView.response)coreMapView.response.box.hidden=true;for(const ref of refs.values())ref.animation?.cancel();}};
+ const switchView=transport=>{coreMapView.transport=transport;flowGraphicSvg.hidden= !transport;flowGraphicSvg.toggleAttribute("hidden",!transport);map.toggleAttribute("hidden",transport);detail.hidden=transport;coreButton.setAttribute("aria-pressed",String(!transport));transportButton.setAttribute("aria-pressed",String(transport));if(!transport)stopFlowMotion();else for(const ref of refs.values())ref.animation?.cancel();};
  coreButton.addEventListener("click",()=>switchView(false));transportButton.addEventListener("click",()=>switchView(true));switchView(false);
  return coreMapView;
 }
@@ -158,102 +158,11 @@ function coreModuleInfo(row,summary){
  case "operations":return "Supervisión de cuentas y servicios de Virginia.";
  case "latency_intelligence":return (latencyProtection()?"Protección adaptativa del administrador activa.":"Monitoreo de latencia activo.")+" · Interrupciones V8 superiores a 45 s: "+n(summary.v8_heartbeat_gaps_over_45s)+".";
  case "optimization_intelligence":return "Diagnóstico de recursos. RAM "+n(summary.ram_pct)+"% · CPU "+n(summary.cpu_pct)+"%. No modifica Windows automáticamente.";
- case "security_intelligence":return "Autonomous Defense V"+(summary.version||"—")+" · Virginia · "+n(summary.active_alerts)+" alertas · "+n(summary.critical_alerts)+" críticas · "+n(summary.high_alerts)+" altas · "+n(summary.warning_alerts)+" avisos. Sesiones nuevas /15 min: "+n(summary.new_sessions_15m)+". Sesiones admin sin AAL2: "+n(summary.admin_sessions_without_aal2)+". Tablas públicas sin RLS: "+n(summary.public_tables_without_rls)+". Señales: "+(Array.isArray(summary.active_rules)&&summary.active_rules.length?summary.active_rules.map(x=>({rls_disabled:"RLS desactivado",admin_membership_changed:"Cambio de administradores",no_active_admin:"Sin administrador activo",session_burst:"Ráfaga de sesiones",multiple_ip_sessions:"Varias IP por cuenta",shared_ip_burst:"Ráfaga desde IP compartida",admin_without_aal2:"Sesiones admin sin AAL2",sensitive_auth_activity:"Evento sensible de autenticación",guard_unresolved:"Protección pendiente de restaurar"}[x]||"Alerta registrada")).join(", "):"sin alertas observadas")+". Defensa de permisos: "+(summary.autonomous_enabled===true?"ON":"sin confirmar")+" · Objetivos: "+n(summary.policy_targets)+" · Restauraciones verificadas: "+n(summary.auto_restored_total)+" · Fallos: "+n(summary.guard_failures)+" · Pendientes: "+n(summary.guard_deferred)+". Última acción: "+(summary.last_auto_target?summary.last_auto_target+" · "+summary.last_auto_result+" · "+date(summary.last_auto_action_at):"ninguna")+". Bloqueo de IP, WAF e IA generativa: no conectados. Sesiones: respuesta manual con MFA.";
+ case "security_intelligence":return "Autonomous Defense V"+(summary.version||"—")+" · Virginia · "+n(summary.active_alerts)+" alertas · "+n(summary.critical_alerts)+" críticas · "+n(summary.high_alerts)+" altas · "+n(summary.warning_alerts)+" avisos. Sesiones nuevas /15 min: "+n(summary.new_sessions_15m)+". Sesiones admin sin AAL2: "+n(summary.admin_sessions_without_aal2)+". Tablas públicas sin RLS: "+n(summary.public_tables_without_rls)+". Señales: "+(Array.isArray(summary.active_rules)&&summary.active_rules.length?summary.active_rules.map(x=>({rls_disabled:"RLS desactivado",admin_membership_changed:"Cambio de administradores",no_active_admin:"Sin administrador activo",session_burst:"Ráfaga de sesiones",multiple_ip_sessions:"Varias IP por cuenta",shared_ip_burst:"Ráfaga desde IP compartida",admin_without_aal2:"Sesiones admin sin AAL2",sensitive_auth_activity:"Evento sensible de autenticación",guard_unresolved:"Protección pendiente de restaurar"}[x]||"Alerta registrada")).join(", "):"sin alertas observadas")+". Defensa de permisos: "+(summary.autonomous_enabled===true?"ON":"sin confirmar")+" · Objetivos: "+n(summary.policy_targets)+" · Restauraciones verificadas: "+n(summary.auto_restored_total)+" · Fallos: "+n(summary.guard_failures)+" · Pendientes: "+n(summary.guard_deferred)+". Última acción: "+(summary.last_auto_target?summary.last_auto_target+" · "+summary.last_auto_result+" · "+date(summary.last_auto_action_at):"ninguna")+". Bloqueo de IP, WAF e IA generativa: no conectados. Las alertas de sesiones requieren revisión; no se cierran automáticamente.";
  case "self_healing":return "Recuperación de caché: "+({not_required:"no requerida",cache_retry_invoked:"reintento ejecutado",cache_retry_failed:"reintento fallido"}[summary.data_engine_recovery]||"sin datos")+". No reinicia MT5 ni Windows.";
  case "database_intelligence":return "SQL: "+n(summary.tracked_statements)+" patrones registrados · "+n(summary.slow_statements)+" patrones con media ≥100 ms y al menos 10 ejecuciones.";
  default:return "Sin detalle.";
  }
-}
-
-/* Security Response V3: user-initiated, region-scoped native Auth actions.
-   No service secrets, automatic lockouts, or direct modifications to auth tables. */
-function buildSecurityResponse(v){
- const box=document.createElement("section");box.className="core-response";box.hidden=true;
- const style=document.createElement("style");style.textContent=`
- .core-response{display:grid;gap:9px;border-top:1px solid #233842;padding-top:12px;margin-top:8px}
- .core-response strong{color:#dff6ff}
- .core-response select,.core-response input,.core-response button{box-sizing:border-box;max-width:100%;min-width:0;background:#081219;color:#d6f4ff;border:1px solid #31515f;border-radius:5px;padding:10px;font:12px/1.4 system-ui,sans-serif}
- .core-response button{cursor:pointer;font-weight:650}
- .core-response button:disabled{opacity:.45;cursor:default}
- .core-response [data-danger=true]{border-color:#91535f;color:#ffb7c2}
- .core-response .response-actions{display:flex;flex-wrap:wrap;gap:6px}
- .core-response .response-message{white-space:pre-wrap;overflow-wrap:anywhere;color:#a9c3cf}
- .core-response .response-secret{user-select:all;overflow-wrap:anywhere;color:#f1d398}
- .core-response [hidden]{display:none!important}
- `;
- const title=document.createElement("strong");title.textContent="SECURITY RESPONSE V4 · ACCIONES CRÍTICAS CON MFA";
- const desc=document.createElement("small");desc.textContent="Protege tu propia cuenta administrativa. Selecciona la región, investiga, verifica MFA y confirma antes de cerrar otras sesiones.";
- const region=document.createElement("select");region.setAttribute("aria-label","Región de seguridad");
- for(const name of ["Virginia","Oregón"]){const option=document.createElement("option");option.value=name;option.textContent=name;region.append(option);}
- const actions=document.createElement("div");actions.className="response-actions";
- const button=(label)=>{const b=document.createElement("button");b.type="button";b.textContent=label;return b;};
- const inspect=button("Investigar"),setup=button("Configurar MFA"),revoke=button("Proteger sesiones"),cancel=button("Cancelar");
- revoke.dataset.danger="true";actions.append(inspect,setup,revoke,cancel);
- const challenge=document.createElement("div");challenge.className="core-response";challenge.hidden=true;
- const factorSelect=document.createElement("select");factorSelect.setAttribute("aria-label","Factor autenticador");
- const secret=document.createElement("div");secret.className="response-secret";secret.hidden=true;
- const input=document.createElement("input");input.type="text";input.inputMode="numeric";input.autocomplete="one-time-code";input.maxLength=6;input.placeholder="Código de 6 dígitos";input.setAttribute("aria-label","Código de autenticador");
- const verify=button("Verificar código");challenge.append(factorSelect,secret,input,verify);
- const msg=document.createElement("div");msg.className="response-message";msg.setAttribute("role","status");msg.textContent="No se ha ejecutado ninguna acción.";
- box.append(title,desc,region,actions,challenge,msg);v.detail.append(style,box);
- const state={busy:false,epoch:0,flow:null,owner:null};
- const say=t=>setText(msg,t);
- function reset(){state.epoch++;state.flow=null;state.owner=null;challenge.hidden=true;secret.hidden=true;secret.textContent="";input.value="";factorSelect.replaceChildren();say("No se ha ejecutado ninguna acción.");}
- const ensure=ctx=>{if(!allowed()||!visible()||currentUser.id!==ctx.owner||state.epoch!==ctx.epoch||region.value!==ctx.region||box.hidden)throw Error("La sesión o la vista cambió. Investiga de nuevo.");};
- function client(){return region.value==="Virginia"?nativeVirginiaClient():supabaseClient;}
- async function context(){
-  if(!allowed()||!visible()||box.hidden)throw Error("Sesión administrativa requerida.");
-  const ctx={client:client(),owner:currentUser.id,region:region.value,epoch:state.epoch};
-  if(!ctx.client)throw Error("No hay sesión nativa en esta región. Inicia sesión antes de continuar.");
-  const {data,error}=await ctx.client.auth.getUser();
-  ensure(ctx);if(error||data?.user?.id!==ctx.owner)throw Error("La sesión de esta región no está verificada.");
-  return ctx;
- }
- async function rpc(ctx,phase,id=null){
-  ensure(ctx);const {data,error}=await ctx.client.rpc("olfx_security_response_check",{p_phase:phase,p_response_id:id});
-  ensure(ctx);if(error||!data)throw Error(error?.message||"No fue posible verificar la sesión.");return data;
- }
- function busy(on){state.busy=on;for(const b of [inspect,setup,revoke,verify,region])b.disabled=on;}
- async function run(task){if(state.busy)return;busy(true);try{await task();}catch(e){say("Acción detenida: "+(e?.message||"error de verificación"));}finally{busy(false);}}
- async function factors(ctx){const {data,error}=await ctx.client.auth.mfa.listFactors();ensure(ctx);if(error)throw Error(error.message);return (data?.totp||[]).filter(f=>f.status==="verified");}
- function promptFactor(ctx,items,purpose){
-  factorSelect.replaceChildren();for(const f of items){const o=document.createElement("option");o.value=f.id;o.textContent=f.friendly_name||"Autenticador TOTP";factorSelect.append(o);}
-  state.flow={ctx,purpose};state.owner=ctx.owner;challenge.hidden=false;input.value="";input.focus();
- }
- inspect.addEventListener("click",()=>run(async()=>{reset();const ctx=await context();const data=await rpc(ctx,"inspect");say(ctx.region+" · Otras sesiones registradas: "+data.other_sessions+" · Sin AAL2: "+data.other_without_aal2+" · Tu sesión: "+(data.aal||"sin dato")+". No significa que sean intrusiones.");}));
- setup.addEventListener("click",()=>run(async()=>{reset();const ctx=await context();await rpc(ctx,"inspect");const list=await factors(ctx);
-  if(list.length){promptFactor(ctx,list,"verify");say("Ya tienes un autenticador registrado. Verifica el código para reforzar esta sesión.");return;}
-  if(!window.confirm("Crear un autenticador TOTP para tu cuenta en "+ctx.region+"? Guarda la clave en tu app de autenticación. No se cerrarán sesiones."))return;
-  ensure(ctx);const {data,error}=await ctx.client.auth.mfa.enroll({factorType:"totp",friendlyName:"OLFX "+ctx.region+" "+new Date().toISOString().slice(0,16)});
-  ensure(ctx);if(error||!data?.id||!data.totp?.secret)throw Error(error?.message||"No se pudo crear el factor.");
-  promptFactor(ctx,[{id:data.id,friendly_name:"Nuevo autenticador OLFX"}],"verify");
-  secret.hidden=false;secret.textContent="Clave manual TOTP (no compartir): "+data.totp.secret;
-  say("Añade la clave manualmente en tu app autenticadora, modo basado en tiempo. Introduce su código de seis dígitos. Si cancelas, el factor no verificado puede quedar pendiente.");
- }));
- revoke.addEventListener("click",()=>run(async()=>{reset();const ctx=await context();const data=await rpc(ctx,"inspect");
-  if(data.other_sessions===0){say("No hay otras sesiones registradas que cerrar en "+ctx.region+".");return;}
-  const list=await factors(ctx);if(!list.length){say("Primero configura MFA en esta región. No se cerrará ninguna sesión sin verificar un autenticador.");return;}
-  promptFactor(ctx,list,"revoke");say("Se detectaron "+data.other_sessions+" otras sesiones. Verifica un código TOTP nuevo antes de confirmar el cierre. Tu sesión actual se conservará.");
- }));
- verify.addEventListener("click",()=>run(async()=>{const flow=state.flow;if(!flow)throw Error("No hay una acción pendiente.");const ctx=flow.ctx;ensure(ctx);const code=input.value.trim(),factorId=factorSelect.value;input.value="";
-  if(!/^\d{6}$/.test(code)||!factorId)throw Error("Introduce un código válido de seis dígitos.");
-  const challenged=await ctx.client.auth.mfa.challenge({factorId});ensure(ctx);if(challenged.error||!challenged.data?.id)throw Error(challenged.error?.message||"No se pudo iniciar la verificación.");
-  const checked=await ctx.client.auth.mfa.verify({factorId,challengeId:challenged.data.id,code});ensure(ctx);if(checked.error)throw Error(checked.error.message);
-  const level=await ctx.client.auth.mfa.getAuthenticatorAssuranceLevel();ensure(ctx);if(level.error||level.data?.currentLevel!=="aal2")throw Error("No se confirmó el nivel AAL2.");
-  challenge.hidden=true;secret.hidden=true;secret.textContent="";state.flow=null;
-  if(flow.purpose==="verify"){const data=await rpc(ctx,"inspect");say("MFA verificado en "+ctx.region+" · Nivel "+data.aal+". No se cerró ninguna otra sesión. Puedes usar Proteger sesiones.");vaHeartbeatNext=0;return;}
-  const before=await rpc(ctx,"before");
-  if(!before.response_id)throw Error("No se creó el registro de verificación.");
-  if(before.other_sessions===0){say("No quedan otras sesiones registradas. No se ejecutó cierre.");return;}
-  if(!window.confirm("Cerrar las "+before.other_sessions+" otras sesiones de TU cuenta en "+ctx.region+"? Se conserva esta sesión y los estudiantes no se ven afectados. Otros dispositivos tendrán que entrar nuevamente.")){say("Cierre cancelado. No se modificaron sesiones.");return;}
-  ensure(ctx);const result=await ctx.client.auth.signOut({scope:"others"});if(result.error)throw Error(result.error.message);
-  ensure(ctx);vaHeartbeatNext=0;
-  try{const after=await rpc(ctx,"after",before.response_id);say("Cierre solicitado a Auth · Antes: "+before.other_sessions+" · Después: "+after.other_sessions+". "+(after.other_sessions===0?"No quedan otras sesiones registradas.":"Aún quedan registros; vuelve a investigar.")+" Los tokens de acceso ya emitidos pueden durar hasta su expiración. Registro: "+before.response_id);}
-  catch{say("Auth aceptó el cierre de otras sesiones; la verificación posterior no pudo completarse. Usa Investigar antes de repetir.");}
- }));
- cancel.addEventListener("click",()=>{reset();say("Acción cancelada. No se cerraron sesiones adicionales por esta cancelación.");});
- region.addEventListener("change",reset);
- return {box,reset};
 }
 
 function renderCoreDetail(){
@@ -263,8 +172,7 @@ function renderCoreDetail(){
  setText(v.detailTitle,row.label+" · "+coreStateLabel[row.state]);
  setText(v.detailText,coreModuleInfo(row,row.summary||{}));
  setText(v.detailTime,(row.ms===null?"Sin medición":row.ms+" ms "+row.kind)+" · Última confirmación: "+(row.seen?date(row.seen):"sin datos"));
- if(!v.response&&row.key==="security_intelligence")v.response=buildSecurityResponse(v);
- if(v.response){const show=row.key==="security_intelligence"&&row.state==="ok"&&v.confirmed&&!v.transport;if(!show&&!v.response.box.hidden)v.response.reset();v.response.box.hidden=!show;}
+
 }
 function renderCoreMap(rows,confirmed,serverNow){
  const v=buildCoreMap();if(!v)return;v.rows=rows;v.confirmed=confirmed;
@@ -991,7 +899,7 @@ function renderAgentSummary(){
  const legacy=$("flowAgents");if(legacy)legacy.closest(".nx-flow-metric")?.remove();
 }
 function heartbeatAgents(){return allowed()&&vaHeartbeatOwner===currentUser.id&&vaHeartbeatReceivedAt&&Date.now()-vaHeartbeatReceivedAt<40000?vaHeartbeatAgents:[];}
-function resetVirginiaHeartbeat(){if(coreMapView?.response)coreMapView.response.reset();if(coreMapView)for(const ref of coreMapView.refs.values()){ref.seen=0;ref.animation?.cancel();}nxHeartbeatError=false;vaHeartbeatDueSince=null;vaHeartbeatFlight?.abort();vaHeartbeatFlight=null;vaHeartbeatAgents=[];vaHeartbeatOwner=null;vaHeartbeatReceivedAt=vaHeartbeatNext=0;vaHeartbeatRtt=null;vaServiceAgents=[];vaServiceServerAt=0;vaServiceReceivedMono=null;renderAgentSummary();}
+function resetVirginiaHeartbeat(){if(coreMapView)for(const ref of coreMapView.refs.values()){ref.seen=0;ref.animation?.cancel();}nxHeartbeatError=false;vaHeartbeatDueSince=null;vaHeartbeatFlight?.abort();vaHeartbeatFlight=null;vaHeartbeatAgents=[];vaHeartbeatOwner=null;vaHeartbeatReceivedAt=vaHeartbeatNext=0;vaHeartbeatRtt=null;vaServiceAgents=[];vaServiceServerAt=0;vaServiceReceivedMono=null;renderAgentSummary();}
 function deferHeartbeatForApi({now,due,pending,next,first}){
  const overdue=now-due;
  return overdue>=0&&overdue<1250&&(pending||(next>0&&next>=now&&next-now<=(first?1000:350)));
