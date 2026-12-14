@@ -214,7 +214,40 @@
     const original=Array.from(admin.children);
     const subject=$("olfxCommSubject"), body=$("olfxCommBody");
     if(subject&&body){
-      const preview=()=>{ $("olfxCommPreviewSubject").textContent=subject.value||"Asunto del correo"; $("olfxCommPreviewBody").textContent=(body.value||"Tu mensaje aparecerá aquí.").replace(/\n\nAtentamente,[\s\S]*$/i,"").replace(/\nErick Delgado[^\n]*$/i,""); };
+      const previewFrame=$("olfxCommEmailFrame");
+      const resizeCampaignPreview=()=>{
+        if(!previewFrame)return;
+        try{
+          const doc=previewFrame.contentDocument;
+          if(!doc?.body)return;
+          const height=Math.ceil(doc.body.getBoundingClientRect().height);
+          if(height>0)previewFrame.style.setProperty("height",height+2+"px","important");
+        }catch{}
+      };
+      previewFrame?.addEventListener("load",()=>{
+        resizeCampaignPreview();
+        try{previewFrame.contentDocument?.querySelectorAll("img").forEach(img=>{if(!img.complete)img.addEventListener("load",resizeCampaignPreview,{once:true});});}catch{}
+      });
+      if(previewFrame&&typeof ResizeObserver==="function"){
+        let lastWidth=0;
+        const frameObserver=new ResizeObserver(entries=>{
+          const width=entries[0]?.contentRect.width||0;
+          if(width!==lastWidth){lastWidth=width;resizeCampaignPreview();}
+        });
+        frameObserver.observe(previewFrame);
+      }
+      const renderCampaignPreview=html=>{
+        if(!previewFrame||typeof html!=="string"||!html.startsWith("<!doctype html>"))return false;
+        if(previewFrame.srcdoc!==html)previewFrame.srcdoc=html;
+        return true;
+      };
+      const preview=()=>{
+        if(typeof window.olfxRenderEmail==="function"&&renderCampaignPreview(window.olfxRenderEmail(subject.value,body.value)))return;
+        // Retain compatibility with the previous HTML during a cached-page transition.
+        const oldSubject=$("olfxCommPreviewSubject"),oldBody=$("olfxCommPreviewBody");
+        if(oldSubject)oldSubject.textContent=subject.value||"Asunto del correo";
+        if(oldBody)oldBody.textContent=(body.value||"Tu mensaje aparecerá aquí.").replace(/\n\nAtentamente,[\s\S]*$/i,"").replace(/\nErick Delgado[^\n]*$/i,"");
+      };
       subject.addEventListener("input",preview);body.addEventListener("input",preview);
       const audience=$("olfxCommAudience"), individual=$("olfxCommIndividual"), search=$("olfxCommSearch"), student=$("olfxCommStudent");
       let recipients=[], recipientOwner=null, requestVersion=0;
@@ -346,6 +379,7 @@
             const result=await res.json();if(!res.ok)throw Error(result.error||"Error del servicio");return result;
           };
           const preview=await call("preview");
+          if(previewFrame&&!renderCampaignPreview(preview.html))throw Error("No se pudo verificar el diseño HTML del correo. Recarga el portal.");
           if(!await confirmNexusCampaign(preview,payload,audienceLabel)){status.textContent="Envío cancelado. No se ha enviado ningún correo.";return;}
           status.textContent="Enviando comunicado…";
           const result=await call("send",{confirm:true,digest:preview.digest});
