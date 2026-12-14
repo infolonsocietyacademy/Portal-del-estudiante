@@ -119,8 +119,10 @@ async def run(key):
                 try:
                     cfg=await api(key,"poll")
                     if not cfg["enabled"]:
-                        if last_status!="disabled": print("Sincronización desactivada en Admin.",flush=True)
-                        last_status="disabled"
+                        idle=cfg.get("idle",False)
+                        status="idle" if idle else "disabled"
+                        if last_status!=status: print("Reporte completado. Próxima descarga programada: 8:00 AM PR en día hábil." if idle else "Sincronización desactivada en Admin.",flush=True)
+                        last_status=status
                         await asyncio.sleep(60);continue
                     if not all(cfg.get(k) for k in ("from_date","to_date","source_timezone")):
                         await asyncio.sleep(60);continue
