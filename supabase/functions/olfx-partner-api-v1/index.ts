@@ -16,7 +16,12 @@ Deno.serve(async req=>{
  if(Number(req.headers.get("content-length")||0)>8000000)return reply({error:"too_large"},413);
  const raw=await req.text();if(raw.length>8000000)return reply({error:"too_large"},413);
  const b=JSON.parse(raw),now=new Date().toISOString();
- if(b.action==="poll")return reply({enabled:c.enabled,from_date:c.from_date,to_date:c.to_date,source_timezone:c.source_timezone,request_id:c.request_id});
+ if(b.action==="poll"){
+ const {data:s,error:se}=await db.from("olfx_partner_snapshot").select("request_id,last_success").eq("id",1).single();
+ if(se)return reply({error:"database"},500);
+ const idle=!!(c.request_id&&s?.last_success&&s.request_id===c.request_id);
+ return reply({enabled:c.enabled&&!idle,idle:c.enabled&&idle,from_date:c.from_date,to_date:c.to_date,source_timezone:c.source_timezone,request_id:c.request_id});
+ }
  if(!c.enabled)return reply({error:"disabled"},409);
  if(b.action==="status"){
  const states=["waiting_login","checking","session_expired","blocked","rate_limited","schema_error","network_error","paused","ready"];
