@@ -10,6 +10,9 @@ async function signal(){await checked(table('updates').update({updated_at:new Da
 function validTiers(t:any){return Array.isArray(t)&&t.length>0&&t.length<=10&&t.every((x,i)=>Number.isFinite(x.percent)&&Number.isFinite(x.prize)&&x.percent>0&&x.prize>0&&x.prize<=1e6&&Math.abs(Math.round(x.prize*100)-x.prize*100)<1e-7&&(i===0||x.percent>t[i-1].percent));}
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return new Response(null,{headers});
+ // Temporary owner-requested pause. Restore by setting this flag to false.
+ const challengePaused: boolean = true;
+ if(challengePaused)return new Response(JSON.stringify({error:'OLFX Challenge temporalmente desactivado',code:'CHALLENGE_PAUSED',retry:false}),{status:503,headers:{...headers,'Retry-After':'3600'}});
  if(req.method!=='POST')return reply({error:'POST requerido'},405);
  try{
   if(Number(req.headers.get('content-length')||0)>4_000_000)return reply({error:'Solicitud demasiado grande'},413);
