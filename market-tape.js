@@ -61,7 +61,8 @@
   }
   function sync(){
     for(const v of views){
-      const visible=!document.hidden&&!v.screen.classList.contains("hidden")&&!v.root.hidden&&v.root.getClientRects().length>0&&getComputedStyle(v.root).visibility!=="hidden";
+      const admin=v.screen.id==="portal"&&v.screen.classList.contains("admin-mode");
+      const visible=!admin&&!document.hidden&&!v.screen.classList.contains("hidden")&&!v.root.hidden&&v.root.getClientRects().length>0&&getComputedStyle(v.root).visibility!=="hidden";
       if(visible&&!v.active)load(v);
       if(!visible&&v.active)dispose(v);
     }
