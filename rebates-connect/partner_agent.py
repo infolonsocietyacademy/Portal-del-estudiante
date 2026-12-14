@@ -76,7 +76,7 @@ async def open_report(page):
         label=" ".join(link["label"].lower().split())
         loc=urlsplit(link["href"])
         path=loc.path.lower()
-        verified_label=re.search(r"\\bsettled\\b",label) and "rebate" in label and "unsettled" not in label
+        verified_label=re.search(r"\bsettled\b",label) and "rebate" in label and "unsettled" not in label
         verified_path="settled" in path and "rebate" in path and "unsettled" not in path and path!=urlsplit(REPORT).path.lower()
         if (verified_label or verified_path) and loc.scheme=="https" and loc.netloc=="partner.axi.com" and path.startswith(("/report/","/ib/")):
             response=await page.goto(link["href"],wait_until="domcontentloaded",timeout=60000)
@@ -115,7 +115,7 @@ async def read_report(page,parser,cfg,key):
             ident=(row["platform"],row["account_number"],row["order_id"])
             if ident in orders: raise RuntimeError("schema_error")
             orders.add(ident);rows.append(row)
-        print(f"Pagina {n}: {r[\'count\']} filas; {len(rows)} Paid acumuladas.",flush=True)
+        print(f"Pagina {n}: {r['count']} filas; {len(rows)} Paid acumuladas.",flush=True)
         if r["count"]<10: return rows
         await asyncio.sleep(1.0)
     raise RuntimeError("schema_error")
