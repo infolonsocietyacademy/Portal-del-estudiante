@@ -748,6 +748,67 @@ html.olfxReloadRestoring #olonLoader#olonLoader #olonLoaderRetry:not([hidden]){t
   body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard #olonSummaryGoals .goalCard{padding:8px!important;min-height:0!important;border-radius:8px!important;}
  }
 }
+
+/* OLFX V3.0 Compact Student Drawer — independent scroll; footer follows the last tool. */
+@layer portalVisibility {
+ @media(max-width:980px) {
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] {
+   box-sizing:border-box!important;width:min(300px,87vw)!important;max-width:87vw!important;
+   height:100dvh!important;max-height:100dvh!important;min-height:0!important;
+   padding:calc(8px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px))!important;
+   overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;
+   -webkit-overflow-scrolling:touch;gap:0!important;scroll-padding-block:8px;
+  }
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .portalSidebarTop.olfxMenuCover {
+   min-height:86px!important;height:auto!important;padding:9px 9px 30px!important;
+   margin:0 0 8px!important;border-radius:9px!important;flex-shrink:0!important;
+  }
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .olfxMenuCover .portalBrand {top:6px!important;right:6px!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] :is(#portalMenuClose,.olfxMenuCoverEdit) {
+   width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;
+   padding:6px!important;border-radius:6px!important;
+  }
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .olfxMenuCoverEdit {right:6px!important;bottom:5px!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] :is(#portalMenuClose,.olfxMenuCoverEdit) svg {width:17px!important;height:17px!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .quickSearch {margin:0 0 8px!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .quickSearchInput {min-height:38px!important;height:38px!important;padding:5px 8px!important;border-radius:6px!important;font-size:16px!important;line-height:1.2!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .portalNav {flex:0 0 auto!important;min-height:0!important;overflow:visible!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .quickNavTitle {font:700 11px/1.3 Inter,system-ui,sans-serif!important;margin:7px 0 5px!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .quickNavCards {gap:6px!important;margin:0 0 9px!important;grid-auto-rows:1fr!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .portalNavLink.quickNavCard {
+   min-height:54px!important;height:auto!important;padding:6px 5px!important;gap:4px!important;
+   border-radius:7px!important;justify-content:center!important;
+  }
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .quickNavCard :is(.portalNavIcon,.portalNavIcon svg) {width:17px!important;height:17px!important;flex:none!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .portalNavText {font:600 12px/1.25 Inter,system-ui,sans-serif!important;min-width:0!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .quickNavTools {gap:1px!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .quickNavTools .portalNavLink {
+   min-height:36px!important;height:auto!important;padding:5px 7px!important;margin:0!important;
+   gap:7px!important;border-radius:6px!important;box-sizing:border-box!important;
+  }
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .quickNavTools :is(.portalNavIcon,.portalNavIcon svg) {width:17px!important;height:17px!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .quickNavTools .portalNavLink small {font-size:9px!important;line-height:1.2!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .portalSidebarBottom {
+   position:static!important;inset:auto!important;float:none!important;flex:0 0 auto!important;
+   box-sizing:border-box!important;width:100%!important;margin:9px 0 0!important;padding:7px 0 0!important;
+   border:0!important;border-top:1px solid var(--quick-border,var(--ct-line))!important;
+   background:transparent!important;box-shadow:none!important;z-index:auto!important;
+  }
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .portalSidebarBottom :is(.portalExitBtn,[data-portal-install]:not([hidden])) {
+   width:100%!important;min-height:36px!important;height:auto!important;margin:0 0 5px!important;
+   padding:5px 8px!important;font:600 11px/1.3 Inter,system-ui,sans-serif!important;
+   border-radius:6px!important;box-sizing:border-box!important;text-align:center!important;
+  }
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .portalSidebarBottom .portalExitBtn {justify-content:center!important;gap:6px!important}
+  body #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .portalAccessCard {padding:6px!important;margin:0 0 5px!important;border-radius:7px!important}
+  body.atlas-dark #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] {--quick-surface:#000;--quick-ink:#e4edff;--quick-border:#283544;background:#000!important}
+  body.atlas-dark #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .portalSidebarBottom {background:#000!important;color:#e4edff!important;border-top-color:#283544!important}
+  body.atlas-dark #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .portalSidebarBottom :is(.portalExitBtn,[data-portal-install]:not([hidden])) {
+   background:#0b1420!important;color:#e4edff!important;border:1px solid #283d55!important;box-shadow:none!important;
+  }
+  body.atlas-dark #portal#portal#portal.app:not(.admin-mode)>#sidebar#sidebar[data-quick-navigation] .quickSearchInput {background:#000!important;color:#e4edff!important;border-color:#283544!important}
+ }
+}
 </style>
 <style id="olfx-ultra-hd-style">
 #portal .olfxDeviceStatus[hidden]{display:none!important}
