@@ -82,7 +82,8 @@ function buildCoreMap(){
  .core-node[data-state=warn]{--signal:#e7be74}
  .core-node[data-state=error]{--signal:#ff879a}
  .core-node[data-recovery=true]{--signal:#c39aff}
- .core-node[data-threat=warning]{--signal:#e7be74}
+ .core-node[data-threat=warning],.core-node[data-threat=verifying]{--signal:#e7be74}
+ .core-node[data-threat=unknown][data-state=ok]{--signal:#82919c}
  .core-node[data-threat=high]{--signal:#ffad64}
  .core-node[data-threat=critical]{--signal:#ff879a}
  .core-spoke{fill:none;stroke:var(--signal);stroke-opacity:.36;stroke-width:1.5;stroke-dasharray:4 5}
@@ -158,18 +159,21 @@ function coreModuleInfo(row,summary){
  case "operations":return "Supervisión de cuentas y servicios de Virginia.";
  case "latency_intelligence":return (latencyProtection()?"Protección adaptativa del administrador activa.":"Monitoreo de latencia activo.")+" · Interrupciones V8 superiores a 45 s: "+n(summary.v8_heartbeat_gaps_over_45s)+".";
  case "optimization_intelligence":return "Diagnóstico de recursos. RAM "+n(summary.ram_pct)+"% · CPU "+n(summary.cpu_pct)+"%. No modifica Windows automáticamente.";
- case "security_intelligence":return "Autonomous Defense V"+(summary.version||"—")+" · Virginia · "+n(summary.active_alerts)+" alertas · "+n(summary.critical_alerts)+" críticas · "+n(summary.high_alerts)+" altas · "+n(summary.warning_alerts)+" avisos. Sesiones nuevas /15 min: "+n(summary.new_sessions_15m)+". Sesiones admin sin AAL2: "+n(summary.admin_sessions_without_aal2)+". Tablas públicas sin RLS: "+n(summary.public_tables_without_rls)+". Señales: "+(Array.isArray(summary.active_rules)&&summary.active_rules.length?summary.active_rules.map(x=>({rls_disabled:"RLS desactivado",admin_membership_changed:"Cambio de administradores",no_active_admin:"Sin administrador activo",session_burst:"Ráfaga de sesiones",multiple_ip_sessions:"Varias IP por cuenta",shared_ip_burst:"Ráfaga desde IP compartida",admin_without_aal2:"Sesiones admin sin AAL2",sensitive_auth_activity:"Evento sensible de autenticación",guard_unresolved:"Protección pendiente de restaurar"}[x]||"Alerta registrada")).join(", "):"sin alertas observadas")+". Defensa de permisos: "+(summary.autonomous_enabled===true?"ON":"sin confirmar")+" · Objetivos: "+n(summary.policy_targets)+" · Restauraciones verificadas: "+n(summary.auto_restored_total)+" · Fallos: "+n(summary.guard_failures)+" · Pendientes: "+n(summary.guard_deferred)+". Última acción: "+(summary.last_auto_target?summary.last_auto_target+" · "+summary.last_auto_result+" · "+date(summary.last_auto_action_at):"ninguna")+". Bloqueo de IP, WAF e IA generativa: no conectados. SESSION GUARDIAN: "+(summary.session_guardian_enabled===true?"ON":"sin confirmar")+" · Sesiones registradas: "+n(summary.session_guardian_total)+" · Privilegios admin en cuarentena: "+n(summary.session_guardian_quarantined)+" · Sesiones sin cuarentena: "+n(summary.session_guardian_unquarantined)+" · Actividad /24h: "+n(summary.session_guardian_recent)+" · Sin AAL2 fuera de cuarentena: "+n(summary.session_guardian_weak)+" · IP distintas /24h: "+n(summary.session_guardian_recent_ips)+" · Agentes de usuario distintos /24h: "+n(summary.session_guardian_recent_agents)+" · Inactividad límite: "+n(summary.session_inactivity_days)+" días. Cuarentena de privilegios, no cierre global de Auth. MFA sigue pendiente.";
+ case "security_intelligence":return "Autonomous Defense V"+(summary.version||"—")+" · Virginia · "+securityLabel(securityState(row))+" · Incidentes/señales a revisar: "+n(summary.incident_count)+" · Avisos de configuración: "+n(summary.advisory_count)+" · Verificaciones: "+n(summary.clean_streak)+"/"+n(summary.clean_required)+". "+n(summary.critical_alerts)+" críticas · "+n(summary.high_alerts)+" altas. Sesiones nuevas /15 min: "+n(summary.new_sessions_15m)+". Sesiones admin sin AAL2: "+n(summary.admin_sessions_without_aal2)+". Tablas públicas sin RLS: "+n(summary.public_tables_without_rls)+". Señales: "+(Array.isArray(summary.active_rules)&&summary.active_rules.length?summary.active_rules.map(x=>({rls_disabled:"RLS desactivado",admin_membership_changed:"Cambio de administradores",no_active_admin:"Sin administrador activo",session_burst:"Ráfaga de sesiones",multiple_ip_sessions:"Varias IP por cuenta",shared_ip_burst:"Ráfaga desde IP compartida",admin_without_aal2:"Sesiones admin sin AAL2",sensitive_auth_activity:"Evento sensible de autenticación",guard_unresolved:"Protección pendiente de restaurar"}[x]||"Alerta registrada")).join(", "):"sin alertas observadas")+". Defensa de permisos: "+(summary.autonomous_enabled===true?"ON":"sin confirmar")+" · Objetivos: "+n(summary.policy_targets)+" · Restauraciones verificadas: "+n(summary.auto_restored_total)+" · Fallos: "+n(summary.guard_failures)+" · Pendientes: "+n(summary.guard_deferred)+". Última acción: "+(summary.last_auto_target?summary.last_auto_target+" · "+summary.last_auto_result+" · "+date(summary.last_auto_action_at):"ninguna")+". Bloqueo de IP, WAF e IA generativa: no conectados. SESSION GUARDIAN: "+(summary.session_guardian_enabled===true?"ON":"sin confirmar")+" · Sesiones registradas: "+n(summary.session_guardian_total)+" · Privilegios admin en cuarentena: "+n(summary.session_guardian_quarantined)+" · Sesiones sin cuarentena: "+n(summary.session_guardian_unquarantined)+" · Actividad /24h: "+n(summary.session_guardian_recent)+" · Sin AAL2 fuera de cuarentena: "+n(summary.session_guardian_weak)+" · IP distintas /24h: "+n(summary.session_guardian_recent_ips)+" · Agentes de usuario distintos /24h: "+n(summary.session_guardian_recent_agents)+" · Inactividad límite: "+n(summary.session_inactivity_days)+" días . Cuarentena de privilegios, no cierre global de Auth. MFA pendiente (aviso de configuración, no prueba de intrusión). Verde significa estabilidad de las señales supervisadas, no seguridad total.";
  case "self_healing":return "Recuperación de caché: "+({not_required:"no requerida",cache_retry_invoked:"reintento ejecutado",cache_retry_failed:"reintento fallido"}[summary.data_engine_recovery]||"sin datos")+". No reinicia MT5 ni Windows.";
  case "database_intelligence":return "SQL: "+n(summary.tracked_statements)+" patrones registrados · "+n(summary.slow_statements)+" patrones con media ≥100 ms y al menos 10 ejecuciones.";
  default:return "Sin detalle.";
  }
 }
 
+const securityState=r=>{if(r?.state!=="ok")return "unknown";const m=r.summary||{};if(m.critical_alerts>0||m.guard_failures>0||m.guard_deferred>0)return "critical";if(m.high_alerts>0)return "high";if(m.version==="4.2"&&["critical","high","warning","verifying","stable","monitored","unknown"].includes(m.defense_state)){if(["stable","monitored"].includes(m.defense_state)&&!(m.incident_count===0&&m.clean_streak>=m.clean_required&&m.clean_required===2&&m.autonomous_enabled===true&&m.session_guardian_enabled===true))return "unknown";return m.defense_state;}return typeof m.active_alerts==="number"&&m.active_alerts>0?"warning":"unknown";};
+const securityLabel=k=>({critical:"CRÍTICO",high:"RIESGO ALTO",warning:"AVISO",verifying:"VERIFICANDO",stable:"ESTABILIZADO",monitored:"VIGILADO",unknown:"SIN DATOS"}[k]||"SIN DATOS");
+const securityColor=k=>({critical:"#ff879a",high:"#ffad64",warning:"#e7be74",verifying:"#e7be74",stable:"#68e4a8",monitored:"#68e4a8",unknown:"#82919c"}[k]||"#82919c");
 function renderCoreDetail(){
  const v=coreMapView;if(!v)return;
  const row=v.rows.find(r=>r.key===v.selected);if(!row)return;
  for(const [key,ref] of v.refs)if(ref.g.dataset.selected!==String(key===v.selected))ref.g.dataset.selected=String(key===v.selected);
- setText(v.detailTitle,row.label+" · "+coreStateLabel[row.state]);
+ setText(v.detailTitle,row.label+" · "+(row.key==="security_intelligence"&&row.state==="ok"?securityLabel(securityState(row)):coreStateLabel[row.state]));
  setText(v.detailText,coreModuleInfo(row,row.summary||{}));
  setText(v.detailTime,(row.ms===null?"Sin medición":row.ms+" ms "+row.kind)+" · Última confirmación: "+(row.seen?date(row.seen):"sin datos"));
 
@@ -187,10 +191,10 @@ function renderCoreMap(rows,confirmed,serverNow){
  const apiOK=confirmed&&!failed&&nxHttpEpoch===networkEpoch&&nxFresh(lastHttpAt,Date.now())&&Number.isFinite(lastRtt);
  setText(v.rtt,"API RTT "+(apiOK?lastRtt+" ms":"—"));
  const sec=rows.find(r=>r.key==="security_intelligence");
- const threatLevel=r=>r?.state==="ok"&&typeof r.summary?.active_alerts==="number"?(r.summary.critical_alerts>0?"critical":r.summary.high_alerts>0?"high":r.summary.warning_alerts>0?"warning":"none"):"unknown";
+ const threatLevel=securityState;
  const threat=threatLevel(sec);
- setText(v.security,"SECURITY · "+({critical:"CRÍTICO",high:"RIESGO ALTO",warning:"AVISO",none:"SIN ALERTAS",unknown:"SIN DATOS"}[threat]));
- v.security.style.fill=({critical:"#ff879a",high:"#ffad64",warning:"#e7be74",none:"#68e4a8",unknown:"#82919c"}[threat]);
+ setText(v.security,"SECURITY · "+securityLabel(threat));
+ v.security.style.fill=securityColor(threat);
  setText(v.stamp,confirmed&&vaServiceServerAt?"VA · "+prDate.format(new Date(vaServiceServerAt)).split(",").at(-1).trim():"VIRGINIA");
  for(const row of rows){
   const ref=v.refs.get(row.key);if(!ref)continue;
@@ -199,7 +203,7 @@ function renderCoreMap(rows,confirmed,serverNow){
   if(ref.g.dataset.recovery!==String(recovery))ref.g.dataset.recovery=String(recovery);
   const level=row.key==="security_intelligence"?threatLevel(row):"none";
   if(ref.g.dataset.threat!==level)ref.g.dataset.threat=level;
-  const statusLabel=row.key==="security_intelligence"&&row.state==="ok"?({critical:"CRÍTICO",high:"RIESGO ALTO",warning:"AVISO",none:"ACTIVO",unknown:"SIN DATOS"}[level]):recovery?"RECUPERACIÓN":coreStateLabel[row.state];
+  const statusLabel=row.key==="security_intelligence"&&row.state==="ok"?securityLabel(level):recovery?"RECUPERACIÓN":coreStateLabel[row.state];
   setText(ref.status,statusLabel);setText(ref.timing,row.ms===null?"—":row.ms+" ms "+row.kind);
   const aria=row.label+" · "+coreStateLabel[row.state]+(row.ms===null?"":" · "+row.ms+" ms "+row.kind);
   if(ref.g.getAttribute("aria-label")!==aria)ref.g.setAttribute("aria-label",aria);
