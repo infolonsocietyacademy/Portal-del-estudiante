@@ -438,7 +438,26 @@ async function deviceActionVirginia(action,target){
  if(error||!data)throw Error("Operación Virginia no confirmada");
  return data;
 }
-window.olfxVirginiaRealtime={signIn:signInVirginiaRealtime,signOut:clearVirginiaRealtimeSession,signOutAll:signOutAllVirginiaSessions,deviceAction:deviceActionVirginia};
+async function partnerVirginia(action,payload={}){
+ const owner=currentUser?.id;if(!allowed()||!owner)throw Error("Acceso administrativo requerido");
+ const client=nativeVirginiaClient();if(!client)throw Error("Inicia sesión nuevamente en Virginia");
+ const {data,error}=await readNativeVirginiaSession(client,owner);
+ if(error||data?.session?.user?.id!==owner)throw Error("Sesión Virginia no confirmada");
+ if(action==="read"){
+  const [cfg,snap]=await Promise.all([client.from("olfx_partner_config").select("id,enabled,from_date,to_date,source_timezone,request_id,requested_at").eq("id",1).single(),client.from("olfx_partner_snapshot").select("agent_state,agent_at,last_success,request_id,report_from,report_to,report_timezone,row_count,total_usd,volume,accounts,error_code").eq("id",1).single()]);
+  if(cfg.error||snap.error)throw Error("Consulta Partner no autorizada o no disponible");
+  return {config:cfg.data,snapshot:snap.data};
+ }
+ const changes={};
+ if(action==="configure"){changes.enabled=payload.enabled===true;changes.from_date=payload.from_date||null;changes.to_date=payload.to_date||null;changes.source_timezone=payload.source_timezone||null;changes.request_id=crypto.randomUUID();changes.requested_at=new Date().toISOString();}
+ else if(action==="pair"){changes.token_hash=payload.token_hash;}
+ else if(action==="sync"){changes.request_id=crypto.randomUUID();changes.requested_at=new Date().toISOString();}
+ else throw Error("Acción desconocida");
+ const updated=await client.from("olfx_partner_config").update(changes).eq("id",1).select("id").single();
+ if(updated.error||!updated.data)throw Error("No se confirmó el cambio en Virginia");
+ return true;
+}
+window.olfxVirginiaRealtime={signIn:signInVirginiaRealtime,signOut:clearVirginiaRealtimeSession,signOutAll:signOutAllVirginiaSessions,deviceAction:deviceActionVirginia,partnerAction:partnerVirginia};
 supabaseClient.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT")setTimeout(()=>void clearVirginiaRealtimeSession(),0);});
 const BACKUP_MS=30000,OFFLINE_MS=10000,MIN_QUERY_MS=1000;
 const PRIVATE_TOPIC="olfx-command-admin-v2",COMPARE_MS=30000,STALL_MS=35000;
