@@ -149,9 +149,10 @@ function buildCoreMap(){
  const detail=document.createElement("div");detail.className="core-detail";detail.setAttribute("aria-live","polite");
  const detailTitle=document.createElement("strong"),detailText=document.createElement("span"),detailTime=document.createElement("small");
  const sessionExit=document.createElement("button");sessionExit.type="button";sessionExit.className="core-session-exit";sessionExit.hidden=true;sessionExit.textContent="Cerrar todas mis sesiones";sessionExit.setAttribute("data-olon-logout","");sessionExit.dataset.olonLogoutScope="global";sessionExit.title="Revoca tus sesiones administrativas en Virginia y Oregón; no afecta a otros usuarios.";sessionExit.addEventListener("click",event=>{if(!allowed())return;if(typeof window.olfxGlobalLogout==="function")window.olfxGlobalLogout(event);else alert("Actualiza el portal para cargar el control de sesiones.");});
- detail.append(detailTitle,detailText,detailTime,sessionExit);
+ const deviceButton=document.createElement("button");deviceButton.type="button";deviceButton.className="core-session-exit";deviceButton.style.cssText="background:#10252d;color:#b2f3ff;border-color:#286072";deviceButton.textContent="Dispositivos y sesiones";deviceButton.setAttribute("data-olfx-devices","");deviceButton.hidden=true;
+ detail.append(detailTitle,detailText,detailTime,deviceButton,sessionExit);
  flowGraphic.append(css);flowGraphic.insertBefore(toolbar,flowGraphicSvg);flowGraphic.append(map,detail);
- coreMapView={map,refs,detail,detailTitle,detailText,detailTime,sessionExit,count,health,ram,rtt,security,stamp,coreButton,transportButton,selected:"mt5",rows:[],confirmed:false,transport:false};
+ coreMapView={map,refs,detail,detailTitle,detailText,detailTime,sessionExit,deviceButton,count,health,ram,rtt,security,stamp,coreButton,transportButton,selected:"mt5",rows:[],confirmed:false,transport:false};
  const switchView=transport=>{coreMapView.transport=transport;flowGraphicSvg.hidden= !transport;flowGraphicSvg.toggleAttribute("hidden",!transport);map.toggleAttribute("hidden",transport);detail.hidden=transport;coreButton.setAttribute("aria-pressed",String(!transport));transportButton.setAttribute("aria-pressed",String(transport));if(!transport)stopFlowMotion();else for(const ref of refs.values())ref.animation?.cancel();};
  coreButton.addEventListener("click",()=>switchView(false));transportButton.addEventListener("click",()=>switchView(true));switchView(false);
  return coreMapView;
@@ -165,21 +166,21 @@ function coreModuleInfo(row,summary){
  case "operations":return "Supervisión de cuentas y servicios de Virginia.";
  case "latency_intelligence":return (latencyProtection()?"Protección adaptativa del administrador activa.":"Monitoreo de latencia activo.")+" · Interrupciones V8 superiores a 45 s: "+n(summary.v8_heartbeat_gaps_over_45s)+".";
  case "optimization_intelligence":return "Diagnóstico de recursos. RAM "+n(summary.ram_pct)+"% · CPU "+n(summary.cpu_pct)+"%. No modifica Windows automáticamente.";
- case "security_intelligence":return "Autonomous Defense V"+(summary.version||"—")+" · Virginia · "+securityLabel(securityState(row))+" · Incidentes/señales a revisar: "+n(summary.incident_count)+" · Avisos de configuración: "+n(summary.advisory_count)+" · Verificaciones: "+n(summary.clean_streak)+"/"+n(summary.clean_required)+". "+n(summary.critical_alerts)+" críticas · "+n(summary.high_alerts)+" altas. Sesiones nuevas /15 min: "+n(summary.new_sessions_15m)+". Sesiones admin sin AAL2: "+n(summary.admin_sessions_without_aal2)+". Tablas públicas sin RLS: "+n(summary.public_tables_without_rls)+". Señales: "+(Array.isArray(summary.active_rules)&&summary.active_rules.length?summary.active_rules.map(x=>({rls_disabled:"RLS desactivado",admin_membership_changed:"Cambio de administradores",no_active_admin:"Sin administrador activo",session_burst:"Ráfaga de sesiones",multiple_ip_sessions:"Varias IP por cuenta",shared_ip_burst:"Ráfaga desde IP compartida",admin_without_aal2:"Sesiones admin sin AAL2",sensitive_auth_activity:"Evento sensible de autenticación",guard_unresolved:"Protección pendiente de restaurar"}[x]||"Alerta registrada")).join(", "):"sin alertas observadas")+". Defensa de permisos: "+(summary.autonomous_enabled===true?"ON":"sin confirmar")+" · Objetivos: "+n(summary.policy_targets)+" · Restauraciones verificadas: "+n(summary.auto_restored_total)+" · Fallos: "+n(summary.guard_failures)+" · Pendientes: "+n(summary.guard_deferred)+". Última acción: "+(summary.last_auto_target?summary.last_auto_target+" · "+summary.last_auto_result+" · "+date(summary.last_auto_action_at):"ninguna")+". Bloqueo de IP, WAF e IA generativa: no conectados. SESSION GUARDIAN: "+(summary.session_guardian_enabled===true?"ON":"sin confirmar")+" · Sesiones registradas: "+n(summary.session_guardian_total)+" · Privilegios admin en cuarentena: "+n(summary.session_guardian_quarantined)+" · Sesiones sin cuarentena: "+n(summary.session_guardian_unquarantined)+" · Actividad /24h: "+n(summary.session_guardian_recent)+" · Sin AAL2 fuera de cuarentena: "+n(summary.session_guardian_weak)+" · IP distintas /24h: "+n(summary.session_guardian_recent_ips)+" · Agentes de usuario distintos /24h: "+n(summary.session_guardian_recent_agents)+" · Inactividad límite: "+n(summary.session_inactivity_days)+" días . Cuarentena de privilegios, no cierre global de Auth. MFA pendiente (aviso de configuración, no prueba de intrusión). Verde significa estabilidad de las señales supervisadas, no seguridad total.";
+ case "security_intelligence":return "Device Intelligence V5 · motor Defense V"+(summary.version||"—")+" · Virginia · "+securityLabel(securityState(row))+" · Incidentes/señales a revisar: "+n(summary.incident_count)+" · Avisos de configuración: "+n(summary.advisory_count)+" · Verificaciones: "+n(summary.clean_streak)+"/"+n(summary.clean_required)+". "+n(summary.critical_alerts)+" críticas · "+n(summary.high_alerts)+" altas. Sesiones nuevas /15 min: "+n(summary.new_sessions_15m)+". Sesiones admin sin AAL2: "+n(summary.admin_sessions_without_aal2)+". Tablas públicas sin RLS: "+n(summary.public_tables_without_rls)+". Señales: "+(Array.isArray(summary.active_rules)&&summary.active_rules.length?summary.active_rules.map(x=>({rls_disabled:"RLS desactivado",admin_membership_changed:"Cambio de administradores",no_active_admin:"Sin administrador activo",session_burst:"Ráfaga de sesiones",multiple_ip_sessions:"Varias IP por cuenta",shared_ip_burst:"Ráfaga desde IP compartida",admin_without_aal2:"Sesiones admin sin AAL2",sensitive_auth_activity:"Evento sensible de autenticación",guard_unresolved:"Protección pendiente de restaurar"}[x]||"Alerta registrada")).join(", "):"sin alertas observadas")+". Defensa de permisos: "+(summary.autonomous_enabled===true?"ON":"sin confirmar")+" · Objetivos: "+n(summary.policy_targets)+" · Restauraciones verificadas: "+n(summary.auto_restored_total)+" · Fallos: "+n(summary.guard_failures)+" · Pendientes: "+n(summary.guard_deferred)+". Última acción: "+(summary.last_auto_target?summary.last_auto_target+" · "+summary.last_auto_result+" · "+date(summary.last_auto_action_at):"ninguna")+". Bloqueo de IP, WAF e IA generativa: no conectados. SESSION GUARDIAN: "+(summary.session_guardian_enabled===true?"ON":"sin confirmar")+" · Sesiones registradas: "+n(summary.session_guardian_total)+" · Privilegios admin en cuarentena: "+n(summary.session_guardian_quarantined)+" · Sesiones sin cuarentena: "+n(summary.session_guardian_unquarantined)+" · Actividad /24h: "+n(summary.session_guardian_recent)+" · Sin AAL2 fuera de cuarentena: "+n(summary.session_guardian_weak)+" · IP distintas /24h: "+n(summary.session_guardian_recent_ips)+" · Agentes de usuario distintos /24h: "+n(summary.session_guardian_recent_agents)+" · Inactividad límite: "+n(summary.session_inactivity_days)+" días . Cuarentena de privilegios, no cierre global de Auth. MFA: consulta los avisos y sesiones AAL2 anteriores. La confirmación local no equivale a MFA. Verde significa estabilidad de las señales supervisadas, no seguridad total.";
  case "self_healing":return "Recuperación de caché: "+({not_required:"no requerida",cache_retry_invoked:"reintento ejecutado",cache_retry_failed:"reintento fallido"}[summary.data_engine_recovery]||"sin datos")+". No reinicia MT5 ni Windows.";
  case "database_intelligence":return "SQL: "+n(summary.tracked_statements)+" patrones registrados · "+n(summary.slow_statements)+" patrones con media ≥100 ms y al menos 10 ejecuciones.";
  default:return "Sin detalle.";
  }
 }
 
-const securityState=r=>{if(r?.state!=="ok")return "unknown";const m=r.summary||{};if(m.critical_alerts>0||m.guard_failures>0||m.guard_deferred>0)return "critical";if(m.high_alerts>0)return "high";if(m.version==="4.2"&&["critical","high","warning","verifying","stable","monitored","unknown"].includes(m.defense_state)){if(["stable","monitored"].includes(m.defense_state)&&!(m.incident_count===0&&m.clean_streak>=m.clean_required&&m.clean_required===2&&m.autonomous_enabled===true&&m.session_guardian_enabled===true))return "unknown";return m.defense_state;}return typeof m.active_alerts==="number"&&m.active_alerts>0?"warning":"unknown";};
-const securityLabel=k=>({critical:"CRÍTICO",high:"RIESGO ALTO",warning:"AVISO",verifying:"VERIFICANDO",stable:"ESTABILIZADO",monitored:"VIGILADO",unknown:"SIN DATOS"}[k]||"SIN DATOS");
-const securityColor=k=>({critical:"#ff879a",high:"#ffad64",warning:"#e7be74",verifying:"#e7be74",stable:"#68e4a8",monitored:"#68e4a8",unknown:"#82919c"}[k]||"#82919c");
+const securityState=r=>{if(r?.state!=="ok")return "unknown";const m=r.summary||{};if(m.critical_alerts>0||m.guard_failures>0||m.guard_deferred>0)return "critical";if(m.high_alerts>0)return "high";if(m.version==="4.2"&&["critical","high","warning","verifying","stable","monitored","unknown"].includes(m.defense_state)){if(["stable","monitored"].includes(m.defense_state)&&!(m.incident_count===0&&m.clean_streak>=m.clean_required&&m.clean_required===2&&m.autonomous_enabled===true&&m.session_guardian_enabled===true))return "unknown";return m.defense_state==="monitored"||m.defense_state==="stable"?(m.advisory_count>0?"advisory":m.defense_state==="stable"?"stable":"healthy"):m.defense_state;}return typeof m.active_alerts==="number"&&m.active_alerts>0?"warning":"unknown";};
+const securityLabel=k=>({critical:"CRÍTICO",high:"RIESGO ALTO",warning:"AVISO",verifying:"VERIFICANDO",stable:"ESTABILIZADO",healthy:"ESTABLE",advisory:"VIGILADO",monitored:"VIGILADO",unknown:"SIN DATOS"}[k]||"SIN DATOS");
+const securityColor=k=>({critical:"#ff879a",high:"#ffad64",warning:"#e7be74",verifying:"#e7be74",stable:"#68e4a8",healthy:"#68e4a8",advisory:"#e7be74",monitored:"#e7be74",unknown:"#82919c"}[k]||"#82919c");
 function renderCoreDetail(){
  const v=coreMapView;if(!v)return;
- const row=v.rows.find(r=>r.key===v.selected);v.sessionExit.hidden=v.selected!=="security_intelligence"||!allowed();if(!row)return;
+ const row=v.rows.find(r=>r.key===v.selected);v.sessionExit.hidden=v.deviceButton.hidden=v.selected!=="security_intelligence"||!allowed();if(!row)return;
  for(const [key,ref] of v.refs)if(ref.g.dataset.selected!==String(key===v.selected))ref.g.dataset.selected=String(key===v.selected);
- setText(v.detailTitle,row.label+" · "+(row.key==="security_intelligence"&&row.state==="ok"?securityLabel(securityState(row)):coreStateLabel[row.state]));
+ setText(v.detailTitle,row.label+" · "+coreStateLabel[row.state]+(row.key==="security_intelligence"&&row.state==="ok"?" · RIESGO: "+securityLabel(securityState(row)):""));
  setText(v.detailText,coreModuleInfo(row,row.summary||{}));
  setText(v.detailTime,(row.ms===null?"Sin medición":row.ms+" ms "+row.kind)+" · Última confirmación: "+(row.seen?date(row.seen):"sin datos"));
 
@@ -199,7 +200,7 @@ function renderCoreMap(rows,confirmed,serverNow){
  const sec=rows.find(r=>r.key==="security_intelligence");
  const threatLevel=securityState;
  const threat=threatLevel(sec);
- setText(v.security,"SECURITY · "+securityLabel(threat));
+ setText(v.security,"RIESGO · "+securityLabel(threat));
  v.security.style.fill=securityColor(threat);
  setText(v.stamp,confirmed&&vaServiceServerAt?"VA · "+prDate.format(new Date(vaServiceServerAt)).split(",").at(-1).trim():"VIRGINIA");
  for(const row of rows){
@@ -209,7 +210,7 @@ function renderCoreMap(rows,confirmed,serverNow){
   if(ref.g.dataset.recovery!==String(recovery))ref.g.dataset.recovery=String(recovery);
   const level=row.key==="security_intelligence"?threatLevel(row):"none";
   if(ref.g.dataset.threat!==level)ref.g.dataset.threat=level;
-  const statusLabel=row.key==="security_intelligence"&&row.state==="ok"?securityLabel(level):recovery?"RECUPERACIÓN":coreStateLabel[row.state];
+  const statusLabel=row.key==="security_intelligence"&&row.state==="ok"?"ACTIVO":recovery?"RECUPERACIÓN":coreStateLabel[row.state];
   setText(ref.status,statusLabel);setText(ref.timing,row.ms===null?"—":row.ms+" ms "+row.kind);
   const aria=row.label+" · "+coreStateLabel[row.state]+(row.ms===null?"":" · "+row.ms+" ms "+row.kind);
   if(ref.g.getAttribute("aria-label")!==aria)ref.g.setAttribute("aria-label",aria);
@@ -428,7 +429,16 @@ async function signOutAllVirginiaSessions(owner){
  const {error}=await client.auth.signOut({scope:"global"});if(error)throw error;
  await clearVirginiaRealtimeSession();
 }
-window.olfxVirginiaRealtime={signIn:signInVirginiaRealtime,signOut:clearVirginiaRealtimeSession,signOutAll:signOutAllVirginiaSessions};
+async function deviceActionVirginia(action,target){
+ const owner=currentUser?.id;if(!owner)throw Error("Sesión no disponible");
+ const client=nativeVirginiaClient();if(!client)throw Error("Sesión Virginia no disponible");
+ const result=await readNativeVirginiaSession(client,owner);
+ if(result.error||result.data?.session?.user?.id!==owner)throw Error("Sesión Virginia no confirmada");
+ const {data,error}=await client.functions.invoke("olfx-device-intelligence-v5",{body:{action,target}});
+ if(error||!data)throw Error("Operación Virginia no confirmada");
+ return data;
+}
+window.olfxVirginiaRealtime={signIn:signInVirginiaRealtime,signOut:clearVirginiaRealtimeSession,signOutAll:signOutAllVirginiaSessions,deviceAction:deviceActionVirginia};
 supabaseClient.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT")setTimeout(()=>void clearVirginiaRealtimeSession(),0);});
 const BACKUP_MS=30000,OFFLINE_MS=10000,MIN_QUERY_MS=1000;
 const PRIVATE_TOPIC="olfx-command-admin-v2",COMPARE_MS=30000,STALL_MS=35000;
