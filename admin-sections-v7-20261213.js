@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const VIEW_IDS = ["olfxEmailIntelligenceBlock","olfxCommunicationBlock", "adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "olfxCommandCenterBlock", "adminBillingBlock", "adminRebatesBlock", "adminReminderBlock", "olonMaintenanceAdminBlock"];
+  const VIEW_IDS = ["olfxEmailIntelligenceBlock","olfxCommunicationBlock", "adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "olfxCommandCenterBlock", "adminBillingBlock", "adminRebatesBlock", "olfxPartnerApiBlock", "adminReminderBlock", "olonMaintenanceAdminBlock"];
   const MENU = [
     {group:"General",id:"adminOverviewBlock",icon:"overview",name:"Resumen",desc:"Actividad y prioridades de la academia",tab:"overview"},
     {group:"Academia",id:"adminStudentsBlock",icon:"people",name:"Estudiantes",desc:"Directorio, membresías y acceso",tab:"people"},
@@ -13,6 +13,7 @@
     {route:"academyAdminClassesPage",icon:"calendar",name:"Clases",desc:"Programa sesiones y administra grabaciones",tab:"overview"},
     {group:"Finanzas",id:"adminBillingBlock",icon:"invoice",name:"Facturación",desc:"Facturas, pagos y cuentas por cobrar",tab:"finance"},
     {id:"adminRebatesBlock",icon:"chart",name:"Volumen y rebates",desc:"Importa y consulta los reportes del bróker",tab:"finance"},
+    {id:"olfxPartnerApiBlock",icon:"connect",name:"OLFX Partner API",desc:"Axi IB Partner · Session Guardian · Paid USD",tab:"finance"},
     {group:"Trading",id:"adminIndicatorBlock",icon:"key",name:"OLFX Indicators",desc:"Catálogo, solicitudes, vencimientos y activaciones",tab:"trading"},
     {id:"adminMt5AccountsBlock",icon:"connect",name:"Cuentas MT5",desc:"Identifica al dueño de cada cuenta y revisa su conexión",tab:"trading"},
     {id:"olfxCommandCenterBlock",icon:"pulse",name:"OLFX Command Center",desc:"Live data y rastreo eléctrico de sincronización",tab:"trading"},
@@ -30,7 +31,7 @@
     {key:"students",name:"Student Management",icon:"people",members:["adminStudentsBlock","adminRequestsBlock","olonLicenseAdminBlock"],labels:["Estudiantes","Solicitudes","Licencias VIP"],counter:"adminRequestsNavCount"},
     {key:"academy",name:"Academy Management",icon:"calendar",members:["academyAdminClassesPage","olLeadershipAdminBlock","olfxReferralAdminBlock"],labels:["Clases","Leadership","Referidos"]},
     {key:"trading",name:"Trading Intelligence",icon:"chart",members:["olonPerformanceBlock","olonRankingAdmin","adminIndicatorBlock"],labels:["Rendimiento","Ranking","OLFX Indicators"]},
-    {key:"finance",name:"Financial Center",icon:"invoice",members:["adminBillingBlock","adminRebatesBlock"],labels:["Facturación","Volumen y rebates"]},
+    {key:"finance",name:"Financial Center",icon:"invoice",members:["adminBillingBlock","adminRebatesBlock","olfxPartnerApiBlock"],labels:["Facturación","Volumen y rebates","OLFX Partner API"]},
     {key:"communication",name:"Communication Center",icon:"message",members:["olfxCommunicationBlock","adminChat","olfxEmailIntelligenceBlock","adminReminderBlock"],labels:["Comunicados","Mensajes","Email Intelligence","Recordatorios"],counter:"adminNavUnread"},
   ];
   const ADVANCED_ROUTES = [{route:"olonOwnAdminPage",icon:"connect",name:"Configuración avanzada",desc:"Emparejamiento del agente Windows y credenciales de conexión"}];
@@ -204,11 +205,54 @@
     return sync;
   }
 
+  function installPartnerApi(admin,portal){
+    if($("olfxPartnerApiBlock"))return ()=>{};
+    const panel=document.createElement("section");panel.id="olfxPartnerApiBlock";panel.className="adminWorkspaceCard";panel.innerHTML=`
+    <style>#olfxPartnerApiBlock{padding:14px;color:#dce9f1;background:#000;border:1px solid #263945;border-radius:8px}#olfxPartnerApiBlock .pa-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}#olfxPartnerApiBlock .pa-cell{border:1px solid #263945;padding:10px;min-width:0}#olfxPartnerApiBlock small,#olfxPartnerApiBlock label{color:#9ab1bc;font-size:11px}#olfxPartnerApiBlock strong{display:block;color:#c9f7ff;margin-top:4px;overflow-wrap:anywhere}#olfxPartnerApiBlock input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;background:#081014;color:#e4f5fa;border:1px solid #334c58;padding:8px;border-radius:4px}#olfxPartnerApiBlock button{background:#0a1b22;color:#d0f6ff;border:1px solid #3a788a;padding:9px 12px;border-radius:5px;cursor:pointer}#olfxPartnerApiBlock button:disabled{opacity:.5;cursor:wait}#olfxPartnerApiBlock .pa-actions{display:flex;gap:8px;flex-wrap:wrap}#olfxPartnerApiBlock p{font-size:12px;line-height:1.5;overflow-wrap:anywhere}</style>
+    <small>OLFX / PARTNER · VIRGINIA · V1.0</small><h3>OLFX Partner API</h3><p>AXI Settled Rebates · Paid USD · Estado real, sin datos simulados. El agente requiere autorización de Axi y una sesión válida.</p>
+    <div class="pa-grid"><div class="pa-cell"><small>Session Guardian / agente</small><strong id="paState">Sin verificar</strong></div><div class="pa-cell"><small>Rebates pagados USD</small><strong id="paTotal">—</strong></div><div class="pa-cell"><small>Lotaje</small><strong id="paVolume">—</strong></div><div class="pa-cell"><small>Cuentas con operaciones</small><strong id="paAccounts">—</strong></div><div class="pa-cell"><small>Registros Paid</small><strong id="paRows">—</strong></div><div class="pa-cell"><small>Último contacto</small><strong id="paHeartbeat">—</strong></div><div class="pa-cell"><small>Último reporte completo</small><strong id="paSuccess">—</strong></div><div class="pa-cell"><small>Período leído</small><strong id="paPeriod">—</strong></div></div>
+    <form id="paForm"><div class="pa-grid"><label>Desde<input id="paFrom" type="date" required></label><label>Hasta<input id="paTo" type="date" required></label><label>UTC de Closed Time (confirmar en Axi)<input id="paTimezone" placeholder="+00:00" pattern="[+-][0-9]{2}:[0-9]{2}" required></label></div><p><label><input id="paEnabled" type="checkbox"> Autorizar sincronización automática cada 10 minutos (solo con permiso de Axi)</label></p><div class="pa-actions"><button type="submit">Guardar configuración</button><button type="button" id="paPair">Generar clave del agente</button><button type="button" id="paSync">Sincronizar ahora</button><button type="button" id="paRefresh">Actualizar estado</button><a href="./rebates-connect/partner_agent.py" download>Descargar agente Python</a><a href="./rebates-connect/browser-extension/report-parser.js" download>Descargar parser</a></div></form>
+    <div id="paKeyBox" hidden><p>Clave de emparejamiento: cópiala en la VPS, no la compartas. Solo se muestra ahora.</p><input id="paKey" readonly autocomplete="off" spellcheck="false"><button type="button" id="paHide">Ocultar clave</button></div><p id="paMessage" role="status">Esperando consulta de Virginia.</p><p>La sincronización conserva el último reporte válido; un dato anterior no se considera una sesión activa. El rango máximo inicial es de 32 días naturales. No incluye pendientes ni clientes sin operaciones.</p>`;
+    admin.append(panel);
+    let busy=false,loaded=false,lastOwner=null;
+    const stateLabels={not_connected:"No conectado",waiting_login:"Inicia sesión en Axi",checking:"Consultando",session_expired:"Sesión expirada",blocked:"Bloqueado por Axi",rate_limited:"Límite de consultas",schema_error:"Reporte no validado",network_error:"Error de red",paused:"Pausado",ready:"Reporte confirmado"};
+    const date=v=>v?new Date(v).toLocaleString("es-PR",{timeZone:"America/Puerto_Rico"}):"—";
+    const txt=(id,v)=>{$(id).textContent=v??"—";};
+    function clearKey(){$("paKey").value="";$("paKeyBox").hidden=true;}
+    function clearData(){for(const id of ["paState","paTotal","paVolume","paAccounts","paRows","paHeartbeat","paSuccess","paPeriod"])txt(id,"—");clearKey();loaded=false;}
+    async function call(action,payload){if(!isAdmin())throw Error("Acceso administrativo requerido");const api=window.olfxVirginiaRealtime?.partnerAction;if(!api)throw Error("Conexión Virginia todavía no disponible");return api(action,payload);}
+    function render(d,fill){
+      const s=d.snapshot,c=d.config;
+      const age=s.agent_at?Date.now()-Date.parse(s.agent_at):Infinity;
+      txt("paState",!c.enabled?"Desactivado":!s.agent_at?"Sin agente conectado":age>720000?"Sin contacto reciente":stateLabels[s.agent_state]||"Sin verificar");
+      txt("paTotal",s.total_usd==null?"—":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(Number(s.total_usd)));
+      txt("paVolume",s.volume??"—");txt("paAccounts",s.accounts);txt("paRows",s.row_count);txt("paHeartbeat",date(s.agent_at));txt("paSuccess",date(s.last_success));txt("paPeriod",s.report_from?s.report_from+" → "+s.report_to:"—");
+      if(fill||!loaded){$("paEnabled").checked=c.enabled;$("paFrom").value=c.from_date||"";$("paTo").value=c.to_date||"";$("paTimezone").value=c.source_timezone||"";loaded=true;}
+      return s;
+    }
+    async function run(action="read",payload,fill=false){
+      if(busy||!isAdmin())return;busy=true;const owner=currentUser.id;
+      if(lastOwner!==owner){clearData();lastOwner=owner;}
+      panel.querySelectorAll("button").forEach(b=>b.disabled=true);
+      try{if(action!=="read")await call(action,payload);const data=await call("read");if(!isAdmin()||currentUser.id!==owner)return;render(data,fill);
+      txt("paMessage",action==="sync"?"Solicitud registrada; el agente debe recogerla.":action==="configure"?"Configuración confirmada en Virginia.":action==="pair"?"Clave nueva confirmada. La anterior quedó revocada.":"Estado consultado en Virginia.");return true;}
+      catch(e){if(isAdmin()&&currentUser.id===owner)txt("paMessage",e.message||"Consulta fallida");return false;}
+      finally{busy=false;panel.querySelectorAll("button").forEach(b=>b.disabled=false);}
+    }
+    $("paForm").addEventListener("submit",e=>{e.preventDefault();if(!isAdmin())return;const from=$("paFrom").value,to=$("paTo").value,tz=$("paTimezone").value;if(Date.parse(to)<Date.parse(from)||Date.parse(to)-Date.parse(from)>31*86400000||!/^([+-])(?:0[0-9]|1[0-4]):[0-5][0-9]$/.test(tz)){txt("paMessage","Revisa el rango de fechas y la zona UTC.");return;}void run("configure",{enabled:$("paEnabled").checked,from_date:from,to_date:to,source_timezone:tz},true);});
+    $("paPair").addEventListener("click",async()=>{if(!isAdmin()||busy||!confirm("Generar una nueva clave revocará la anterior. ¿Continuar?"))return;clearKey();const key=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join("");const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(key))),b=>b.toString(16).padStart(2,"0")).join("");if(await run("pair",{token_hash:hash})&&isAdmin()){$("paKey").value=key;$("paKeyBox").hidden=false;}});
+    $("paHide").onclick=clearKey;$("paSync").onclick=()=>void run("sync");$("paRefresh").onclick=()=>void run();
+    const visible=()=>isAdmin()&&!document.hidden&&!portal.classList.contains("hidden")&&!portal.inert&&!portal.classList.contains("olfxPinLocked")&&!panel.closest("[hidden],.hidden,[inert]")&&panel.getClientRects().length>0;
+    setInterval(()=>{if(visible())void run();else if(!isAdmin()||portal.classList.contains("hidden")||portal.classList.contains("olfxPinLocked"))clearData();else clearKey();},60000);
+    return ()=>{if(visible())void run();};
+  }
+
   function init() {
     const admin=$("admin"), portal=$("portal"), nav=admin?.querySelector(".adminWorkspaceNav");
     if(!admin || !portal || !nav || $("olAdminWorkspace"))return;
     installAdminAlwaysOn();
     const syncEmail=installEmailIntelligence(admin,portal);
+    const syncPartner=installPartnerApi(admin,portal);
     const original=Array.from(admin.children);
     const subject=$("olfxCommSubject"), body=$("olfxCommBody");
     if(subject&&body){
@@ -642,6 +686,7 @@
       if(id==="adminMt5AccountsBlock")void window.olonAdminMt5?.activate?.();
       if(id==="adminBillingBlock")window.olonBilling?.activate?.();
       if(id==="adminRebatesBlock")window.olonRebates?.activate?.();
+      if(id==="olfxPartnerApiBlock")syncPartner();
       if(id==="adminRequestsBlock")void window.olonRequests?.refresh?.();
       if(id==="olLeadershipAdminBlock")void window.olfxLeadership?.refresh?.();
       if(id==="olfxReferralAdminBlock")void window.olonRequests?.loadReferrals?.();
