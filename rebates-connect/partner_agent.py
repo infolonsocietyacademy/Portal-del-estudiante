@@ -170,12 +170,12 @@ def prompt_key():
         return getpass.getpass("Clave OLFX Partner (no se muestra): ").strip()
     try:
         import tkinter as tk
-        from tkinter import ttk
+        from tkinter import ttk, filedialog
         root=tk.Tk()
     except Exception:
         return getpass.getpass("Clave OLFX Partner (no se muestra): ").strip()
     root.title("OLFX Partner API - Emparejamiento")
-    root.geometry("480x230")
+    root.geometry("560x260")
     root.resizable(False,False)
     box=ttk.Frame(root,padding=20);box.pack(fill="both",expand=True)
     ttk.Label(box,text="Pega la clave privada generada en OLFX Administrator.",wraplength=430).pack(anchor="w")
@@ -195,7 +195,22 @@ def prompt_key():
             status.configure(text="Clave inválida: deben ser 64 caracteres hexadecimales.")
             return
         answer.append(value);field.delete(0,"end");root.destroy()
+    def load_key_file():
+        filename=filedialog.askopenfilename(parent=root,title="Selecciona el archivo privado de conexión",filetypes=[("OLFX Partner Key","*.olfxkey"),("Todos los archivos","*.*")])
+        if not filename:return
+        try:
+            path=Path(filename)
+            with path.open("rb") as stream:
+                value=stream.read(256).decode("ascii").strip()
+            if not re.fullmatch(r"[0-9a-f]{64}",value):
+                status.configure(text="Archivo inválido. Descarga uno nuevo desde OLFX Administrator.")
+                return
+            field.delete(0,"end");field.insert(0,value)
+            status.configure(text="Archivo válido: 64/64. Pulsa Conectar y elimina el archivo cuando termine.")
+        except (OSError,UnicodeError):
+            status.configure(text="No se pudo leer el archivo. Selecciónalo de nuevo.")
     buttons=ttk.Frame(box);buttons.pack(fill="x",pady=12)
+    ttk.Button(buttons,text="Abrir archivo de conexión",command=load_key_file).pack(side="left",padx=(0,8))
     ttk.Button(buttons,text="Pegar clave",command=paste).pack(side="left")
     ttk.Button(buttons,text="Conectar",command=connect).pack(side="right")
     field.bind("<Return>",connect);field.focus_set()
