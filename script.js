@@ -2238,11 +2238,44 @@ document.addEventListener("DOMContentLoaded", function(){
     logoutTouch.endedAt=lastTouchEndAt;
   },{passive:true,capture:true});
   document.addEventListener("touchcancel",()=>{logoutTouch=null;touchOrigin=null;lastTouchDragAt=Date.now();},{passive:true,capture:true});
+  let globalLogoutDialog=null;
+  function showGlobalLogoutDialog(){
+    if(logoutInProgress||!currentUser||!isAdminUser(currentUser))return;
+    if(globalLogoutDialog?.open)return;
+    const dialog=document.createElement("dialog");
+    globalLogoutDialog=dialog;
+    dialog.setAttribute("aria-label","Cerrar todas mis sesiones");
+    dialog.style.cssText="position:fixed;inset:0;margin:auto;z-index:2147483647;width:min(90vw,420px);max-height:90vh;overflow:auto;background:#10151d;color:#f1f5f9;border:1px solid #944957;border-radius:12px;padding:20px;box-sizing:border-box;box-shadow:0 0 0 100vmax #000a;font:14px/1.5 system-ui,sans-serif";
+    const title=document.createElement("h3");title.textContent="Cerrar todas mis sesiones";
+    const description=document.createElement("p");description.textContent="Revocarás tus sesiones en Virginia y Oregón, incluida la actual. Tendrás que iniciar sesión nuevamente. Los estudiantes no se verán afectados.";
+    const status=document.createElement("p");status.setAttribute("role","status");status.style.color="#ffb8c2";
+    const actions=document.createElement("div");actions.style.cssText="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px";
+    const cancel=document.createElement("button"),accept=document.createElement("button");
+    cancel.type=accept.type="button";cancel.textContent="Cancelar";accept.textContent="Confirmar cierre global";
+    for(const b of [cancel,accept])b.style.cssText="min-height:44px;padding:10px 14px;border-radius:6px;border:1px solid #64748b;background:#253041;color:white;font:600 13px system-ui;cursor:pointer";
+    accept.style.background="#8a2537";accept.style.borderColor="#ff879a";
+    actions.append(cancel,accept);dialog.append(title,description,status,actions);document.body.append(dialog);
+    const close=()=>{if(dialog.open)dialog.close();dialog.remove();if(globalLogoutDialog===dialog)globalLogoutDialog=null;};
+    cancel.addEventListener("click",close);
+    dialog.addEventListener("cancel",event=>{event.preventDefault();if(!logoutInProgress)close();});
+    accept.addEventListener("click",async event=>{
+      if(!event.isTrusted||logoutInProgress||accept.disabled)return;
+      accept.disabled=cancel.disabled=true;
+      status.textContent="Revocando sesiones de Virginia y Oregón…";
+      const ok=await executeLogout(true,status);
+      if(ok){close();return;}
+      accept.disabled=cancel.disabled=false;
+    });
+    dialog.showModal();cancel.focus();
+  }
   window.logout = async function(event){
     // A logout requires a trusted click on an actual logout control, not a
     // synthetic click produced by scrolling an iPad.
     if(!event || event.type!=='click' || !event.isTrusted ||
        !event.currentTarget?.matches?.('[data-olon-logout]'))return;
+    // Opening a confirmation is harmless; the second explicit trusted click
+    // performs the global operation. Do not silently discard taps after scroll.
+    if(event.currentTarget.dataset.olonLogoutScope==='global'){showGlobalLogoutDialog();return;}
     if(Date.now()-lastTouchDragAt<1200)return;
     // A click emitted after a recent touch must be tied to the same button's
     // stationary touchstart AND touchend; otherwise it is a ghost click.
@@ -2256,18 +2289,19 @@ document.addEventListener("DOMContentLoaded", function(){
     if(logoutInProgress)return;
     // El administrador solo bloquea o sale después de confirmarlo expresamente.
     const adminExit=!!currentUser&&isAdminUser(currentUser);
-    const globalExit=event.currentTarget.dataset.olonLogoutScope==='global';
-    if(globalExit&&!adminExit)return;
-    if(globalExit&&!confirm('¿Cerrar TODAS tus sesiones administrativas en Virginia y Oregón, incluida esta? Tendrás que iniciar sesión nuevamente en tus dispositivos. No afecta a los estudiantes.'))return;
-    if(adminExit&&!globalExit&&!confirm('¿Deseas salir de OLFX Administrator? Se detendrá el monitor en esta pantalla.'))return;
+    if(adminExit&&!confirm('¿Deseas salir de OLFX Administrator? Se detendrá el monitor en esta pantalla.'))return;
     // Salir del portal bloquea la interfaz sin revocar la sesión.
-    if(!globalExit&&window.olfxSmartPin?.enabled){
+    if(window.olfxSmartPin?.enabled){
       setPortalMenu(false);
       if(window.olfxSmartPin.lockNow())return;
       alert('No se pudo activar el bloqueo. Vuelve a intentar.');
       return;
     }
     if(!adminExit&&!confirm('¿Cerrar tu sesión del Portal del Trader?'))return;
+    await executeLogout(false);
+  };
+  async function executeLogout(globalExit,status){
+    if(logoutInProgress||globalExit&&(!currentUser||!isAdminUser(currentUser)))return false;
     logoutInProgress=true;
     recoveryNotice(false);
     const buttons=document.querySelectorAll("[data-olon-logout]");
@@ -2275,9 +2309,14 @@ document.addEventListener("DOMContentLoaded", function(){
     try{
       if(globalExit){
         if(typeof window.olfxVirginiaRealtime?.signOutAll!=='function')throw Error('Actualiza el portal para cerrar todas las sesiones.');
+        const origin=await supabaseClient.auth.getSession();
+        if(origin.error||origin.data?.session?.user?.id!==currentUser.id)throw Error('La sesión de Oregón no está confirmada. Inicia sesión nuevamente.');
         await window.olfxVirginiaRealtime.signOutAll(currentUser.id);
+        if(status)status.textContent="Virginia confirmada. Revocando sesiones de Oregón…";
       }
-      await window.olonPush?.beforeLogout();
+      if(globalExit){
+        await Promise.race([Promise.resolve().then(()=>window.olonPush?.beforeLogout()).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1200))]);
+      }else await window.olonPush?.beforeLogout();
       const {error}=await supabaseClient.auth.signOut({scope:globalExit?'global':'local'});
       if(error)throw error;
       window.olfxSmartPin?.stop();
@@ -2308,14 +2347,17 @@ document.addEventListener("DOMContentLoaded", function(){
         next.searchParams.delete("logout");
         window.history.replaceState(window.history.state,"",next.pathname+next.search+next.hash);
       }catch(error){console.warn("[OLON] No se pudo limpiar la URL de salida",error);}
+      return true;
     }catch(error){
       console.error("Error cerrando sesión:",error);
-      alert(globalExit?"No se pudo confirmar el cierre en ambas regiones. Puede haberse cerrado una región. Vuelve a iniciar sesión si es necesario y reintenta.":"No se pudo cerrar sesión. Comprueba tu conexión e inténtalo nuevamente.");
+      if(globalExit&&status)status.textContent="No se pudo confirmar el cierre global. "+(error?.message||"Comprueba tu conexión.")+" Puede haberse cerrado una región; vuelve a iniciar sesión si es necesario.";
+      else alert("No se pudo cerrar sesión. Comprueba tu conexión e inténtalo nuevamente.");
+      return false;
     }finally{
       logoutInProgress=false;
       buttons.forEach(button=>{button.disabled=false;button.removeAttribute("aria-busy");});
     }
-  };
+  }
 
   let restoreInFlight=null,restoreRetryTimer=null,restoreRetryCount=0,restorePending=false;
   function recoveryNotice(pending){
