@@ -58,6 +58,152 @@ const flowGraphicText=i=>flowGraphic.querySelector("#flowState"+i);
 const flowGraphicLane=i=>flowGraphic.querySelector('[data-flow-node="'+i+'"]');
 const flowMetric=(i,value,description)=>{const lane=flowGraphicLane(i);if(!lane)return;const metric=lane.querySelector(".flow-node-metric"),tip=lane.querySelector("title");if(metric)setText(metric,value);if(tip)setText(tip,description);};
 const flowCore=value=>{const core=flowGraphic.querySelector(".flow-core-live");if(core)setText(core,value);};
+
+/* OLFX CORE — same Nexus surface, with independent transport view.
+   Module pulses represent new signed heartbeat confirmations, never invented traffic. */
+let coreMapView=null;
+const coreLabels={mt5:["MT5","CONNECT"],data_engine:["DATA","ENGINE"],operations:["OPERATIONS",""],latency_intelligence:["LATENCY","INTELLIGENCE"],optimization_intelligence:["OPTIMIZATION","INTELLIGENCE"],security_intelligence:["SECURITY","INTELLIGENCE"],self_healing:["SELF-HEALING",""],database_intelligence:["DATABASE","INTELLIGENCE"]};
+const coreStateLabel={ok:"ACTIVO",warn:"ATRASADO",error:"FALLO",unknown:"SIN DATOS"};
+function buildCoreMap(){
+ if(coreMapView||flowGraphic===root||!flowGraphicSvg)return coreMapView;
+ const ns="http://www.w3.org/2000/svg",svgEl=(tag,attrs={},value)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
+ const css=document.createElement("style");
+ css.textContent=`
+ .core-toggle{display:flex;align-items:center;gap:6px;padding:8px 9px 4px;background:#000;font:10px/1.4 ui-monospace,monospace}
+ .core-toggle button{appearance:none;background:#080e12;color:#9bb0ba;border:1px solid #233842;border-radius:4px;padding:8px 11px;font:600 10px/1.4 ui-monospace,monospace;cursor:pointer}
+ .core-toggle button[aria-pressed=true]{border-color:#49c9e8;color:#bdf4ff;background:#071c24}
+ .core-toggle span{margin-left:auto;color:#82919c;font-size:9px}
+ .core-toggle button:focus-visible,.core-node:focus-visible{outline:2px solid #63dfff;outline-offset:2px}
+ .core-map{max-height:460px}
+ [hidden]{display:none!important}
+ .core-board{fill:#000}
+ .core-node{cursor:pointer;--signal:#64727b}
+ .core-node[data-state=ok]{--signal:#68e4a8}
+ .core-node[data-state=warn]{--signal:#e7be74}
+ .core-node[data-state=error]{--signal:#ff879a}
+ .core-node[data-recovery=true]{--signal:#c39aff}
+ .core-spoke{fill:none;stroke:var(--signal);stroke-opacity:.36;stroke-width:1.5;stroke-dasharray:4 5}
+ .core-node[data-state=ok] .core-spoke{stroke-dasharray:none;stroke-opacity:.64}
+ .core-dot{fill:#050d11;stroke:var(--signal);stroke-width:1.5}
+ .core-node[data-state=ok] .core-dot{fill:var(--signal)}
+ .core-pulse{fill:none;stroke:#9ceaff;stroke-width:3;stroke-linecap:round;stroke-dasharray:9 100;stroke-dashoffset:10;opacity:0;pointer-events:none}
+ .core-node[data-recovery=true] .core-pulse{stroke:#c39aff}
+ .core-node .core-title{fill:#e4f2f7;font-size:12px;font-weight:650}
+ .core-node .core-state{fill:var(--signal);font-size:10px}
+ .core-node .core-time{fill:#91a4af;font-size:10px}
+ .core-node[data-selected=true] .core-hit{fill:#0a1a21;stroke:#3d7a8c}
+ .core-hit{fill:transparent;stroke:transparent}
+ .core-chip-box{fill:#041016;stroke:#43c4e7;stroke-width:1.5}
+ .core-chip-inner{fill:none;stroke:#173e4c}
+ .core-pins{stroke:#2e7181;stroke-width:1.5}
+ .core-brand{font-weight:700;font-size:18px;fill:#e2f9ff}
+ .core-version{font-size:10px;fill:#79bfd1}
+ .core-count{font-weight:700;font-size:28px;fill:#d6e9ee}
+ .core-health{font-size:10px;fill:#8c9da6}
+ .core-map[data-health=ok] .core-count,.core-map[data-health=ok] .core-health{fill:#68e4a8}
+ .core-map[data-health=warn] .core-count,.core-map[data-health=warn] .core-health{fill:#e7be74}
+ .core-map[data-health=error] .core-count,.core-map[data-health=error] .core-health{fill:#ff879a}
+ .core-metric{font-size:11px;fill:#b8d6df}
+ .core-detail{display:grid;gap:4px;padding:10px 12px 12px;background:#000;border-top:1px solid #14262d;color:#9eafb9;font:11px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+ .core-detail strong{color:#e2f9ff;font-size:12px}
+ .core-detail small{font-size:10px;color:#82919c}
+ @media(max-width:700px){.core-map{max-height:none}.core-toggle{padding-inline:4px}.core-toggle button{padding:7px 8px}.core-toggle span{font-size:8px}}
+ @media(prefers-reduced-motion:reduce){.core-pulse{opacity:0!important}}
+ `;
+ const toolbar=document.createElement("div");toolbar.className="core-toggle";
+ const coreButton=document.createElement("button"),transportButton=document.createElement("button"),caption=document.createElement("span");
+ coreButton.type=transportButton.type="button";coreButton.textContent="OLFX CORE";transportButton.textContent="RED / API";caption.textContent="VIRGINIA · LIVE";
+ toolbar.append(coreButton,transportButton,caption);
+ const map=svgEl("svg",{class:"core-map",viewBox:"0 0 580 360",role:"group","aria-label":"OLFX CORE, ocho módulos con estado confirmado"});
+ const defs=svgEl("defs"),pattern=svgEl("pattern",{id:"coreGrid",width:20,height:20,patternUnits:"userSpaceOnUse"});pattern.append(svgEl("circle",{cx:2,cy:2,r:.6,fill:"#21343d"}));defs.append(pattern);map.append(defs,svgEl("rect",{class:"core-board",width:580,height:360}),svgEl("rect",{width:580,height:360,fill:"url(#coreGrid)"}));
+ const refs=new Map();
+ Object.keys(coreLabels).forEach((key,i)=>{
+  const left=i<4,j=i%4,y=56+j*82,endY=116+j*42,x=left?143:437,endX=left?205:375,tx=left?132:448,anchor=left?"end":"start",bend=left?173:407;
+  const g=svgEl("g",{class:"core-node","data-state":"unknown",role:"button",tabindex:0,"aria-label":coreLabels[key].join(" ").trim()+" · sin datos"});
+  g.append(svgEl("rect",{class:"core-hit",x:left?3:441,y:y-30,width:136,height:61,rx:4}));
+  const d="M"+x+" "+y+" H"+bend+" L"+endX+" "+endY;
+  const pulse=svgEl("path",{class:"core-pulse",d,pathLength:100});
+  g.append(svgEl("path",{class:"core-spoke",d}),pulse,svgEl("circle",{class:"core-dot",cx:x,cy:y,r:4}));
+  const title=svgEl("text",{class:"core-title",x:tx,y:y-13,"text-anchor":anchor},coreLabels[key][0]);
+  const sub=svgEl("text",{class:"core-title",x:tx,y:y,"text-anchor":anchor},coreLabels[key][1]);
+  const status=svgEl("text",{class:"core-state",x:tx,y:y+13,"text-anchor":anchor},"SIN DATOS");
+  const timing=svgEl("text",{class:"core-time",x:tx,y:y+26,"text-anchor":anchor},"—");
+  g.append(title,sub,status,timing);map.append(g);
+  refs.set(key,{g,pulse,status,timing,seen:0,animation:null});
+  const select=()=>{coreMapView.selected=key;renderCoreDetail();};
+  g.addEventListener("click",select);g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select();}});
+ });
+ const pins=svgEl("g",{class:"core-pins"});for(let j=0;j<8;j++){const x=215+j*21.4;pins.append(svgEl("path",{d:"M"+x+" 86V76 M"+x+" 274V284"}));}
+ map.append(pins,svgEl("rect",{class:"core-chip-box",x:205,y:86,width:170,height:188,rx:7}),svgEl("rect",{class:"core-chip-inner",x:213,y:94,width:154,height:172,rx:3}));
+ const center=(cls,y,value)=>{const n=svgEl("text",{class:cls,x:290,y,"text-anchor":"middle"},value);map.append(n);return n;};
+ center("core-brand",121,"OLFX CORE");center("core-version",136,"INTELLIGENCE V1.0");
+ const count=center("core-count",172,"— / 08"),health=center("core-health",188,"SIN CONFIRMACIÓN"),ram=center("core-metric",211,"RAM —  ·  CPU —"),rtt=center("core-metric",228,"API RTT —"),security=center("core-health",246,"SEGURIDAD · SIN DATOS"),stamp=center("core-version",258,"VIRGINIA");
+ const detail=document.createElement("div");detail.className="core-detail";detail.setAttribute("aria-live","polite");
+ const detailTitle=document.createElement("strong"),detailText=document.createElement("span"),detailTime=document.createElement("small");detail.append(detailTitle,detailText,detailTime);
+ flowGraphic.append(css);flowGraphic.insertBefore(toolbar,flowGraphicSvg);flowGraphic.append(map,detail);
+ coreMapView={map,refs,detail,detailTitle,detailText,detailTime,count,health,ram,rtt,security,stamp,coreButton,transportButton,selected:"mt5",rows:[],confirmed:false,transport:false};
+ const switchView=transport=>{coreMapView.transport=transport;flowGraphicSvg.hidden= !transport;flowGraphicSvg.toggleAttribute("hidden",!transport);map.toggleAttribute("hidden",transport);detail.hidden=transport;coreButton.setAttribute("aria-pressed",String(!transport));transportButton.setAttribute("aria-pressed",String(transport));if(!transport)stopFlowMotion();else for(const ref of refs.values())ref.animation?.cancel();};
+ coreButton.addEventListener("click",()=>switchView(false));transportButton.addEventListener("click",()=>switchView(true));switchView(false);
+ return coreMapView;
+}
+function coreModuleInfo(row,summary){
+ const n=v=>typeof v==="number"&&Number.isFinite(v)?String(v):"—";
+ if(row.state!=="ok")return "No hay confirmación operativa reciente. Revisa la conexión o la última ejecución.";
+ switch(row.key){
+ case "mt5":return "VPS independiente. El RTT corresponde a la lectura del heartbeat, no al tiempo de ejecución de una orden.";
+ case "data_engine":return "Procesamiento de caché programado. Tiempo medido en SQL.";
+ case "operations":return "Supervisión de cuentas y servicios de Virginia.";
+ case "latency_intelligence":return (latencyProtection()?"Protección adaptativa del administrador activa.":"Monitoreo de latencia activo.")+" · Interrupciones V8 superiores a 45 s: "+n(summary.v8_heartbeat_gaps_over_45s)+".";
+ case "optimization_intelligence":return "Diagnóstico de recursos. RAM "+n(summary.ram_pct)+"% · CPU "+n(summary.cpu_pct)+"%. No modifica Windows automáticamente.";
+ case "security_intelligence":return "Auditoría: "+n(summary.auth_events_15m)+" eventos / 15 min · tablas públicas sin RLS: "+n(summary.public_tables_without_rls)+". Sin eventos no implica ausencia de amenazas.";
+ case "self_healing":return "Recuperación de caché: "+({not_required:"no requerida",cache_retry_invoked:"reintento ejecutado",cache_retry_failed:"reintento fallido"}[summary.data_engine_recovery]||"sin datos")+". No reinicia MT5 ni Windows.";
+ case "database_intelligence":return "SQL: "+n(summary.tracked_statements)+" patrones registrados · "+n(summary.slow_statements)+" patrones con media ≥100 ms y al menos 10 ejecuciones.";
+ default:return "Sin detalle.";
+ }
+}
+function renderCoreDetail(){
+ const v=coreMapView;if(!v)return;
+ const row=v.rows.find(r=>r.key===v.selected);if(!row)return;
+ for(const [key,ref] of v.refs)if(ref.g.dataset.selected!==String(key===v.selected))ref.g.dataset.selected=String(key===v.selected);
+ setText(v.detailTitle,row.label+" · "+coreStateLabel[row.state]);
+ setText(v.detailText,coreModuleInfo(row,row.summary||{}));
+ setText(v.detailTime,(row.ms===null?"Sin medición":row.ms+" ms "+row.kind)+" · Última confirmación: "+(row.seen?date(row.seen):"sin datos"));
+}
+function renderCoreMap(rows,confirmed,serverNow){
+ const v=buildCoreMap();if(!v)return;v.rows=rows;v.confirmed=confirmed;
+ const active=rows.filter(r=>r.state==="ok").length,known=rows.some(r=>r.state!=="unknown");
+ const health=!known?"unknown":rows.some(r=>r.state==="error")?"error":active===rows.length?"ok":"warn";
+ if(v.map.dataset.health!==health)v.map.dataset.health=health;
+ setText(v.count,known?String(active).padStart(2,"0")+" / 08":"— / 08");
+ setText(v.health,!known?"SIN CONFIRMACIÓN":health==="ok"?"MÓDULOS OPERATIVOS":health==="error"?"FALLO DETECTADO":"ESTADO PARCIAL");
+ const sample=confirmed?vaHeartbeatAgents.filter(a=>a.status==="paired"&&serverNow-time(a.monitor_sample?.at)<=90000&&time(a.monitor_sample?.at)<=serverNow+5000&&time(a.monitor_sample?.at)>0).sort((a,b)=>time(b.monitor_sample?.at)-time(a.monitor_sample?.at))[0]?.monitor_sample:null;
+ const pct=n=>typeof n==="number"&&Number.isFinite(n)?fmt(n)+"%":"—";
+ setText(v.ram,"RAM "+pct(sample?.ram_pct)+" · CPU "+pct(sample?.cpu_pct));
+ const apiOK=confirmed&&!failed&&nxHttpEpoch===networkEpoch&&nxFresh(lastHttpAt,Date.now())&&Number.isFinite(lastRtt);
+ setText(v.rtt,"API RTT "+(apiOK?lastRtt+" ms":"—"));
+ const sec=rows.find(r=>r.key==="security_intelligence");
+ setText(v.security,sec?.state==="ok"?"AUDITORÍA · ACTIVA":"AUDITORÍA · "+(coreStateLabel[sec?.state]||"SIN DATOS"));
+ setText(v.stamp,confirmed&&vaServiceServerAt?"VA · "+prDate.format(new Date(vaServiceServerAt)).split(",").at(-1).trim():"VIRGINIA");
+ for(const row of rows){
+  const ref=v.refs.get(row.key);if(!ref)continue;
+  const recovery=row.key==="self_healing"&&row.state==="ok"&&row.summary?.data_engine_recovery==="cache_retry_invoked";
+  if(ref.g.dataset.state!==row.state)ref.g.dataset.state=row.state;
+  if(ref.g.dataset.recovery!==String(recovery))ref.g.dataset.recovery=String(recovery);
+  setText(ref.status,recovery?"RECUPERACIÓN":coreStateLabel[row.state]);setText(ref.timing,row.ms===null?"—":row.ms+" ms "+row.kind);
+  const aria=row.label+" · "+coreStateLabel[row.state]+(row.ms===null?"":" · "+row.ms+" ms "+row.kind);
+  if(ref.g.getAttribute("aria-label")!==aria)ref.g.setAttribute("aria-label",aria);
+  const stamp=time(row.seen);
+  if(row.state!=="ok"){ref.animation?.cancel();continue;}
+  if(stamp>ref.seen){
+   ref.seen=stamp;
+   if(!v.transport&&visible()&&!document.hidden&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&typeof ref.pulse.animate==="function"){
+    ref.animation?.cancel();ref.animation=ref.pulse.animate([{strokeDashoffset:"10",opacity:0},{strokeDashoffset:"0",opacity:1,offset:.12},{strokeDashoffset:"-100",opacity:0}],{duration:1050,easing:"linear"});
+   }
+  }
+ }
+ renderCoreDetail();
+}
+
 let flowReceiptAt=Array(6).fill(0);
 function flashFlowReceipt(i){flowReceiptAt[i]=Date.now();}
 // Real browser-coordinate motion, independent of CSS dash animations.
@@ -120,6 +266,7 @@ function drawFlowMotion(t){
  flowMotionFrame=requestAnimationFrame(drawFlowMotion);
 }
 function updateFlowMotion(states,enabled){
+ if(coreMapView&&!coreMapView.transport){if(flowMotionFrame!==null)stopFlowMotion();return;}
  createFlowMotion();
  for(const r of flowMotionRoutes){
   r.active=enabled&&(states[r.i]==="ok"||states[r.i]==="live");
@@ -728,7 +875,7 @@ function serviceAgentStates(confirmed,serverNow,mt5,services,rtt){
   const recent=age(s.last_success_at)<=150000,run=s.last_run_status,accepted=["succeeded","running","starting","connecting","sending"].includes(run);
   const state=s.enabled===false||run==="failed"?"error":s.enabled!==true?"unknown":recent&&accepted?"ok":s.last_success_at?"warn":"unknown";
   const ms=typeof s.duration_ms==="number"&&Number.isFinite(s.duration_ms)&&s.duration_ms>=0?s.duration_ms:null;
-  rows[i]={...row,state,ms,seen:s.last_success_at||null,mode:s.mode};
+  rows[i]={...row,state,ms,seen:s.last_success_at||null,mode:s.mode,summary:s.summary||{}};
  }
  return rows;
 }
@@ -739,6 +886,7 @@ function renderAgentSummary(){
  const rows=serviceAgentStates(confirmed,serverNow,vaHeartbeatAgents,vaServiceAgents,vaHeartbeatRtt);
  const active=rows.filter(a=>a.state==="ok").length,known=rows.some(a=>a.state!=="unknown");
  const total=rows.length,totalText=String(total).padStart(2,"0");
+ renderCoreMap(rows,confirmed,serverNow);
  setText(counter,known?String(active).padStart(2,"0")+" / "+totalText:"— / "+totalText);
  const note=counter.parentElement.querySelector("em");
  if(note){setText(note,!known?"Sin confirmación":active===total?total+" servicios confirmados":active+" confirmados · "+(total-active)+" no confirmados");note.style.setProperty("color",active===total?"#68e4a8":"#e7be74","important");}
@@ -748,7 +896,7 @@ function renderAgentSummary(){
  for(const r of rows){const line=$("flowAgent-"+r.key);if(!line)continue;const measurement=r.ms===null?"": " · "+r.ms+" ms "+r.kind;setText(line,r.label+" · "+labels[r.state]+measurement+(r.key==="latency_intelligence"?(latencyProtection()?" · adaptativo":" · vigilando"):r.key==="operations"?" · monitor":r.key==="optimization_intelligence"||r.key==="database_intelligence"?" · diagnóstico":r.key==="security_intelligence"?" · auditoría":r.key==="self_healing"?" · caché":""));if(line.dataset.state!==r.state){line.dataset.state=r.state;line.style.color=colors[r.state];}line.title=r.seen?"Última confirmación: "+date(r.seen):"Sin confirmación válida";}
 }
 function heartbeatAgents(){return allowed()&&vaHeartbeatOwner===currentUser.id&&vaHeartbeatReceivedAt&&Date.now()-vaHeartbeatReceivedAt<40000?vaHeartbeatAgents:[];}
-function resetVirginiaHeartbeat(){nxHeartbeatError=false;vaHeartbeatDueSince=null;vaHeartbeatFlight?.abort();vaHeartbeatFlight=null;vaHeartbeatAgents=[];vaHeartbeatOwner=null;vaHeartbeatReceivedAt=vaHeartbeatNext=0;vaHeartbeatRtt=null;vaServiceAgents=[];vaServiceServerAt=0;vaServiceReceivedMono=null;renderAgentSummary();}
+function resetVirginiaHeartbeat(){if(coreMapView)for(const ref of coreMapView.refs.values()){ref.seen=0;ref.animation?.cancel();}nxHeartbeatError=false;vaHeartbeatDueSince=null;vaHeartbeatFlight?.abort();vaHeartbeatFlight=null;vaHeartbeatAgents=[];vaHeartbeatOwner=null;vaHeartbeatReceivedAt=vaHeartbeatNext=0;vaHeartbeatRtt=null;vaServiceAgents=[];vaServiceServerAt=0;vaServiceReceivedMono=null;renderAgentSummary();}
 function deferHeartbeatForApi({now,due,pending,next,first}){
  const overdue=now-due;
  return overdue>=0&&overdue<1250&&(pending||(next>0&&next>=now&&next-now<=(first?1000:350)));
