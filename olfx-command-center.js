@@ -880,20 +880,12 @@ function serviceAgentStates(confirmed,serverNow,mt5,services,rtt){
  return rows;
 }
 function renderAgentSummary(){
- const counter=$("flowAgents");if(!counter)return;
  const confirmed=visible()&&!networkOffline&&!nxHeartbeatError&&vaHeartbeatOwner===currentUser.id&&vaServiceReceivedMono!==null&&performance.now()-vaServiceReceivedMono<40000;
  const serverNow=vaServiceServerAt+(confirmed?Math.max(0,performance.now()-vaServiceReceivedMono):0);
  const rows=serviceAgentStates(confirmed,serverNow,vaHeartbeatAgents,vaServiceAgents,vaHeartbeatRtt);
- const active=rows.filter(a=>a.state==="ok").length,known=rows.some(a=>a.state!=="unknown");
- const total=rows.length,totalText=String(total).padStart(2,"0");
  renderCoreMap(rows,confirmed,serverNow);
- setText(counter,known?String(active).padStart(2,"0")+" / "+totalText:"— / "+totalText);
- const note=counter.parentElement.querySelector("em");
- if(note){setText(note,!known?"Sin confirmación":active===total?total+" servicios confirmados":active+" confirmados · "+(total-active)+" no confirmados");note.style.setProperty("color",active===total?"#68e4a8":"#e7be74","important");}
- let details=$("flowAgentDetails");
- if(!details){details=el("div");details.id="flowAgentDetails";details.style.cssText="display:grid;gap:2px;margin-top:6px;min-width:0;font:400 10px/1.45 ui-monospace,monospace";counter.parentElement.append(details);for(const r of rows){const line=el("span");line.id="flowAgent-"+r.key;details.append(line);}}
- const labels={ok:"OK",warn:"ATRASADO",error:"FALLO",unknown:"SIN DATOS"},colors={ok:"#68e4a8",warn:"#e7be74",error:"#ff879a",unknown:"#82919c"};
- for(const r of rows){const line=$("flowAgent-"+r.key);if(!line)continue;const measurement=r.ms===null?"": " · "+r.ms+" ms "+r.kind;setText(line,r.label+" · "+labels[r.state]+measurement+(r.key==="latency_intelligence"?(latencyProtection()?" · adaptativo":" · vigilando"):r.key==="operations"?" · monitor":r.key==="optimization_intelligence"||r.key==="database_intelligence"?" · diagnóstico":r.key==="security_intelligence"?" · auditoría":r.key==="self_healing"?" · caché":""));if(line.dataset.state!==r.state){line.dataset.state=r.state;line.style.color=colors[r.state];}line.title=r.seen?"Última confirmación: "+date(r.seen):"Sin confirmación válida";}
+ // Remove the obsolete summary in older cached HTML; the Core map owns the module status.
+ const legacy=$("flowAgents");if(legacy)legacy.closest(".nx-flow-metric")?.remove();
 }
 function heartbeatAgents(){return allowed()&&vaHeartbeatOwner===currentUser.id&&vaHeartbeatReceivedAt&&Date.now()-vaHeartbeatReceivedAt<40000?vaHeartbeatAgents:[];}
 function resetVirginiaHeartbeat(){if(coreMapView)for(const ref of coreMapView.refs.values()){ref.seen=0;ref.animation?.cancel();}nxHeartbeatError=false;vaHeartbeatDueSince=null;vaHeartbeatFlight?.abort();vaHeartbeatFlight=null;vaHeartbeatAgents=[];vaHeartbeatOwner=null;vaHeartbeatReceivedAt=vaHeartbeatNext=0;vaHeartbeatRtt=null;vaServiceAgents=[];vaServiceServerAt=0;vaServiceReceivedMono=null;renderAgentSummary();}
