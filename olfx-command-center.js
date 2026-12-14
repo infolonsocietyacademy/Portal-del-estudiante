@@ -82,7 +82,7 @@ function buildCoreMap(){
  .core-node[data-state=warn]{--signal:#e7be74}
  .core-node[data-state=error]{--signal:#ff879a}
  .core-node[data-recovery=true]{--signal:#c39aff}
- .core-node[data-threat=warning],.core-node[data-threat=verifying]{--signal:#e7be74}
+ .core-node[data-threat=warning],.core-node[data-threat=advisory],.core-node[data-threat=verifying]{--signal:#e7be74}
  .core-node[data-threat=unknown][data-state=ok]{--signal:#82919c}
  .core-node[data-threat=high]{--signal:#ffad64}
  .core-node[data-threat=critical]{--signal:#ff879a}
@@ -422,7 +422,7 @@ async function verifiedVirginiaRealtime(owner){
  }catch{vaRealtimeBlockUntil=Date.now()+60000;return null;}
 }
 async function signOutAllVirginiaSessions(owner){
- if(!allowed()||currentUser?.id!==owner)throw Error("Administrador no confirmado");
+ if(!owner||currentUser?.id!==owner||!["admin","student"].includes(String(currentUser.role||"").toLowerCase()))throw Error("Cuenta no confirmada");
  const client=nativeVirginiaClient();if(!client)throw Error("Inicia sesión en Virginia antes de cerrar todas las sesiones");
  const result=await readNativeVirginiaSession(client,owner);
  if(result.error||result.data?.session?.user?.id!==owner)throw Error("Sesión Virginia no confirmada");
