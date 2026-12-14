@@ -44,7 +44,7 @@ def format_date(value):
 
 FETCH = """async ({cfg,n,endpoint})=>{
  if(location.origin!=='https://partner.axi.com'||document.querySelector('input[type=password]'))return {status:401};
- const f=new URLSearchParams({FromDate:cfg.from_date,ToDate:cfg.to_date,OpenFromDate:'01/01/2000',OpenToDate:cfg.to_date,UserId:'',WithHeader:'false',PageNumber:String(n),PageSize:'10',SortColumn:'OrderID',SortOrder:'DESC',username:'',CustomerSearch:'',AccountNo:'',IBSearch:'',StrategyID:'',Mt4GroupID:'',CustomerID:'',Platform:''});
+ const f=new URLSearchParams({FromDate:cfg.from_date,ToDate:cfg.to_date,OpenFromDate:'01/01/2000',OpenToDate:cfg.to_date,UserId:'',WithHeader:'true',PageNumber:String(n),PageSize:'10',SortColumn:'OrderID',SortOrder:'DESC',username:'',CustomerSearch:'',AccountNo:'',IBSearch:'',StrategyID:'',Mt4GroupID:'',CustomerID:'',Platform:''});
  const csrf=document.querySelector('input[name=__RequestVerificationToken]');if(csrf)f.set('__RequestVerificationToken',csrf.value);
  const r=await fetch(endpoint,{method:'POST',credentials:'same-origin',redirect:'manual',headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8','X-Requested-With':'XMLHttpRequest'},body:f,signal:AbortSignal.timeout(40000)});
  return {status:r.status,html:r.ok?await r.text():''};
@@ -58,21 +58,39 @@ async def state(page):
         return "session_expired"
     return "checking" if loc.path.lower().startswith(("/ib/","/report/")) else "waiting_login"
 
+async def report_headers(page):
+    return await page.locator("table tr").evaluate_all("""rows=>{
+      const required=['accountnumber','orderid','platform','symbol','volume','closedtime','settlementstatus','rebateamount'];
+      const norm=s=>s.replace(/[^a-z0-9]/gi,'').toLowerCase();
+      const matches=rows.map(r=>Array.from(r.children).filter(c=>['TH','TD'].includes(c.tagName)).map(c=>c.textContent.trim())).filter(h=>required.every(k=>h.map(norm).includes(k)));
+      const unique=[...new Map(matches.map(h=>[JSON.stringify(h.map(norm)),h])).values()];
+      return unique.length===1?unique[0]:null;
+    }""")
+
 async def open_report(page):
-    links=await page.locator("a[href]").evaluate_all("nodes=>nodes.map(a=>({label:a.textContent||a.title||'',href:a.href}))")
+    if await state(page)=="checking" and await report_headers(page):
+        print("Reporte Settled: columnas reconocidas en la ventana abierta.",flush=True)
+        return
+    links=await page.locator("a[href]").evaluate_all("nodes=>nodes.map(a=>({label:[a.textContent,a.title,a.getAttribute('aria-label')].filter(Boolean).join(' '),href:a.href}))")
     for link in links:
         label=" ".join(link["label"].lower().split())
         loc=urlsplit(link["href"])
-        if re.search(r"\bsettled\b",label) and "rebate" in label and "unsettled" not in label and loc.scheme=="https" and loc.netloc=="partner.axi.com" and loc.path.lower().startswith("/report/"):
+        path=loc.path.lower()
+        verified_label=re.search(r"\\bsettled\\b",label) and "rebate" in label and "unsettled" not in label
+        verified_path="settled" in path and "rebate" in path and "unsettled" not in path and path!=urlsplit(REPORT).path.lower()
+        if (verified_label or verified_path) and loc.scheme=="https" and loc.netloc=="partner.axi.com" and path.startswith(("/report/","/ib/")):
             response=await page.goto(link["href"],wait_until="domcontentloaded",timeout=60000)
             if response and response.status in (401,403,429): raise RuntimeError({401:"session_expired",403:"blocked",429:"rate_limited"}[response.status])
+            print("Enlace Settled encontrado en el menu de Axi.",flush=True)
             return
-    # User can open the actual Settled Report manually. Do not invent a route.
+    print("Diagnostico: no se encontro el enlace Settled ni las columnas del reporte. Abre Settled Rebate Report manualmente en esta ventana de Edge y solicita Sincronizar ahora.",flush=True)
     raise RuntimeError("schema_error")
 
 async def read_report(page,parser,cfg,key):
     await open_report(page)
     if await state(page)!="checking": raise RuntimeError("session_expired")
+    headers=await report_headers(page)
+    print('Lectura de Settled: solicitando reporte con encabezados.',flush=True)
     rows=[]; seen=set(); orders=set()
     dates={"from_date":format_date(cfg["from_date"]),"to_date":format_date(cfg["to_date"])}
     for n in range(1,2001):
@@ -84,15 +102,20 @@ async def read_report(page,parser,cfg,key):
         code=result["status"]
         if code!=200: raise RuntimeError({0:"session_expired",401:"session_expired",403:"blocked",429:"rate_limited"}.get(code,"network_error"))
         try:
-            r=await parser.evaluate("({html,tz})=>OLFXAxiReport.parse(html,tz)",{"html":result["html"],"tz":cfg["source_timezone"]})
+            r=await parser.evaluate("({html,tz,headers})=>OLFXAxiReport.parse(html,tz,headers)",{"html":result["html"],"tz":cfg["source_timezone"],"headers":headers})
         except Exception as exc:
-            raise RuntimeError("session_expired" if "session_expired" in str(exc) else "schema_error") from None
-        if r["count"]>10 or (r["count"] and r["fingerprint"] in seen): raise RuntimeError("schema_error")
+            reason=next((v for v in ("session_expired","report_schema_changed","invalid_report_value") if v in str(exc)),"parser_error")
+            print(f"Diagnostico: pagina {n}, HTTP 200, {reason}; encabezados locales {'confirmados' if headers else 'no disponibles'}.",flush=True)
+            raise RuntimeError("session_expired" if reason=="session_expired" else "schema_error") from None
+        if r["count"]>10 or (r["count"] and r["fingerprint"] in seen):
+            print(f"Diagnostico: paginacion incompatible o repetida en pagina {n}.",flush=True)
+            raise RuntimeError("schema_error")
         seen.add(r["fingerprint"])
         for row in r["rows"]:
             ident=(row["platform"],row["account_number"],row["order_id"])
             if ident in orders: raise RuntimeError("schema_error")
             orders.add(ident);rows.append(row)
+        print(f"Pagina {n}: {r[\'count\']} filas; {len(rows)} Paid acumuladas.",flush=True)
         if r["count"]<10: return rows
         await asyncio.sleep(1.0)
     raise RuntimeError("schema_error")
