@@ -2268,6 +2268,9 @@ document.addEventListener("DOMContentLoaded", function(){
     });
     dialog.showModal();cancel.focus();
   }
+  window.olfxGlobalLogout = function(event){
+    if(event?.type==="click"&&event.isTrusted&&event.currentTarget?.dataset.olonLogoutScope==="global")showGlobalLogoutDialog();
+  };
   window.logout = async function(event){
     // A logout requires a trusted click on an actual logout control, not a
     // synthetic click produced by scrolling an iPad.
