@@ -685,6 +685,70 @@ html.olfxReloadRestoring #olonLoader#olonLoader #olonLoaderRetry:not([hidden]){t
  }
 }
 </style>
+<style id="olfx-student-mobile-unified">
+/* OLFX Graphics V3.0 / Student Full Compact. Shared across every authenticated student route, including future dynamic content. Preserve display/hidden states, charts, calendar cells and original colors. */
+@layer portalVisibility {
+ @media(max-width:700px) {
+  body #portal#portal#portal.app:not(.admin-workspace-active){--olfx-student-control:36px;--olfx-student-gap:6px;--olfx-student-pad:8px;--olfx-student-radius:8px;--olfx-student-value:18px;--olfx-student-title:14px;-webkit-text-size-adjust:100%;text-size-adjust:100%;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) > main.main{gap:6px!important;padding-bottom:calc(62px + env(safe-area-inset-bottom,0px))!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .portalTopbar{min-height:48px!important;height:auto!important;padding-block:3px!important;gap:5px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .portalTopbar :is(button,a[role=button]){min-height:36px!important;padding:4px 6px!important;border-radius:6px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .portalTopbar .portalCopyMobileWordmark .olfxHeaderEmblem{width:30px!important;height:40px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .portalTopbar .portalCopyMobileWordmark .olfxHeaderName{font-size:12px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .portalTopbar .portalCopyMobileWordmark .olfxHeaderSignature{gap:2px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .portalPageInfo{padding-block:7px!important;margin-block:0!important;gap:6px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting:not([hidden]){min-height:78px!important;height:auto!important;padding:7px 9px!important;gap:4px!important;border-radius:8px!important;margin-block:0!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting .ctMasterAvatar{width:32px!important;height:32px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting #portalWelcomeText{font-size:19px!important;line-height:1.2!important;margin:0!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .portalPageInfo #portalWelcomeCard.olfxProfileGreeting .ctMasterLabel{font-size:10px!important;line-height:1.3!important;margin:0 0 2px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #portalDock:not([hidden]){min-height:49px!important;height:auto!important;gap:2px!important;padding:3px 5px calc(3px + env(safe-area-inset-bottom,0px))!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #portalDock .portalDockLink{height:44px!important;min-height:44px!important;padding:3px 1px!important;gap:3px!important;border-radius:6px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #portalDock .portalDockLabel{font-size:10px!important;line-height:1.2!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #portalDock :is(.portalNavIcon,.portalNavIcon svg){width:17px!important;height:17px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page:not(.hidden):not([hidden]){min-width:0!important;max-width:100%!important;gap:6px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page :is(.card,.olSummaryBlock,.portalCopyMobilePanel,.academyCard,.calendarCard,.goalCard,.yearlyGoalCard,.analyticsMetric,.v3Card,.reportCard,.selectedReportCard,.traderScoreCard,.aiCard,.indicatorAccessCard,.ch-card,.newsCard,.metaapi-panel,.gex-panel,.homeInfoPanel):not(.olfxCreditCard):not(#portalWelcomeCard):not(#olonLeaderboard){box-sizing:border-box!important;min-width:0!important;min-height:0!important;padding:8px!important;margin-block:0 6px!important;border-radius:8px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page :is(h2,h3,h4,h5,h6):not(#portalWelcomeText){font-size:14px!important;line-height:1.3!important;margin-block:3px 5px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page :is(p,li,label){font-size:11px!important;line-height:1.4!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page :is(button,input[type=submit],input[type=button],a.btn):not([role=switch],[role=checkbox],[role=radio],.oc-node,.calendarDay,.dayCell,.olfxCalDay,.ch-day,.ch-calendar-day,.portalDockLink,[aria-label='Cerrar']){min-height:36px!important;height:auto!important;padding:4px 8px!important;border-radius:6px!important;font-size:11px!important;line-height:1.3!important;box-sizing:border-box!important;max-width:100%!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page :is(input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=color],[type=file],[type=submit],[type=button]),select){min-height:38px!important;height:auto!important;font-size:16px!important;line-height:1.25!important;padding:4px 8px!important;border-radius:6px!important;box-sizing:border-box!important;max-width:100%!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page textarea{font-size:16px!important;padding:6px 8px!important;border-radius:6px!important;box-sizing:border-box!important;max-width:100%!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page :is(.formGrid,.grid2,.grid3,.grid4,.olSummaryGoalsGrid,.olSummaryMT5Metrics,.terminalSummaryMetrics,.terminalAccountStrip,.analyticsHeroGrid,.analyticsSecondaryGrid,.ch-grid,.olLeadCards,.gexMetrics,.ledgerMetrics,.historyMetrics){gap:6px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page :is(.olSummaryMT5Metric,.terminalSummaryMetrics .v3Card,.terminalAccountStrip .metric,.analyticsMetric,.ledgerMetrics>.metric,.gexMetrics>div,.historyMetrics>div){min-height:60px!important;padding:6px!important;gap:3px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page :is(.olSummaryMT5Metric,.terminalSummaryMetrics .v3Card,.terminalAccountStrip .metric,.analyticsMetric,.ledgerMetrics>.metric,.gexMetrics>div,.historyMetrics>div) :is(strong,h3,.analyticsBigValue){font-size:18px!important;line-height:1.2!important;font-variant-numeric:tabular-nums!important;margin:2px 0!important;overflow-wrap:anywhere!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page :is(.olSummaryMT5Metric,.terminalSummaryMetrics .v3Card,.terminalAccountStrip .metric,.analyticsMetric,.ledgerMetrics>.metric,.gexMetrics>div,.historyMetrics>div) :is(small,span,p){font-size:10px!important;line-height:1.3!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page :is(.tableWrap,.table-wrap,.historyTableWrap,.ch-table-wrap,.olonPerformanceTableWrap,.olfxRecentTableWrap){max-width:100%!important;min-width:0!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page table :is(th,td){padding:5px 6px!important;font-size:11px!important;line-height:1.3!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page table th{font-size:10px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) .page table td :is(b,strong,small){font-size:11px!important;line-height:1.3!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused{gap:6px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard #olonSummaryRanking{margin-block:0 6px!important;padding-block:0!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard #olonSummaryRanking #olonLeaderboard.olfxChampionTicker{margin-block:0!important;padding-block:0!important;min-height:0!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard #olonSummaryRanking #olonLeaderboard.olfxChampionTicker .olfxChampionItem{min-height:42px!important;height:auto!important;padding:4px 7px!important;gap:5px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard #olonSummaryRanking #olonLeaderboard.olfxChampionTicker .olfxChampionAvatar{width:26px!important;height:26px!important;flex-basis:26px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard #olonLeaderboard .olfxChampionPeriod{font-size:9px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard #olonLeaderboard :is([data-top-name],.olfxChampionScore){font-size:11px!important;line-height:1.3!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditCard{min-height:150px!important;height:auto!important;padding:11px!important;gap:6px!important;margin:0 0 6px!important;border-radius:12px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditBrand{font-size:19px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditType{font-size:10px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditBalance .portalCopyMetricValue>span{font-size:11px!important;line-height:1.3!important;min-height:0!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditBalance .portalCopyMetricValue>strong{font-size:26px!important;line-height:1.1!important;margin:3px 0!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditAccount{font-size:10px!important;line-height:1.3!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditBottom{padding-top:6px!important;gap:6px!important;flex-wrap:wrap!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditStatus{font-size:11px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditConnect{min-height:36px!important;padding:4px 8px!important;font-size:11px!important;border-radius:6px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditArt{width:29%!important;height:54%!important;top:20%!important;right:12%!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxCreditChip{width:25px!important;height:19px!important;top:43px!important;right:11px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .ctMetrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;margin:0 0 6px!important;align-items:stretch!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .ctMetrics .olSummaryKPI{min-height:64px!important;height:auto!important;padding:7px!important;gap:4px!important;border-radius:8px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .ctMetrics .ctMetricIcon{width:18px!important;height:18px!important;min-height:0!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .ctMetrics .ctMetricIcon svg{width:18px!important;height:18px!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .ctMetrics .portalCopyMetricValue>span{font-size:11px!important;line-height:1.3!important;min-height:0!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .ctMetrics .portalCopyMetricValue>strong{font-size:18px!important;line-height:1.2!important;margin:3px 0!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .ctMetrics .portalCopyMetricValue small{font-size:10px!important;line-height:1.3!important;}
+  body #portal#portal#portal.app:not(.admin-workspace-active) #dashboard #olonSummaryGoals .goalCard{padding:8px!important;min-height:0!important;border-radius:8px!important;}
+ }
+}
+</style>
 <style id="olfx-ultra-hd-style">
 #portal .olfxDeviceStatus[hidden]{display:none!important}
 #portal .olfxDeviceStatus{display:flex;justify-content:flex-end;min-width:0;margin:5px 0 8px;padding:0;position:relative;z-index:1;pointer-events:none}
