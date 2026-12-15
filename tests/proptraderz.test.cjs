@@ -234,3 +234,25 @@ test('radar handles decimal prices and DOM-only levels without confusing 0DTE wi
   try{s.enter();await tick();const radar=s.view.querySelector('.olfxRadar');assert.match(radar.querySelector('[data-kind="pivot"]').textContent,/1.08Precio por encima/);assert.match(radar.querySelector('[data-kind="resistance"]').textContent,/1.085.*A 0.003 pts/);}
   finally{s.dom.window.close();}
 });
+
+test('extractor recovers a moved WordPress page from public HTML with a nested GEX wrapper', async()=>{
+  const urls=[];
+  const nested=fixture.replace('<div class="nqp-tab-pane" id="nqp_test_gex">','<div class="provider-wrapper"><div class="nqp-tab-pane" id="nqp_test_gex">')+'</div>';
+  const s=setup(async url=>{urls.push(url);return urls.length===1?{ok:false,status:404}:{ok:true,text:async()=>nested};});
+  try{s.enter();await tick();
+    assert.equal(urls.length,2);
+    assert.match(urls[1],/market-direction-analyzer\/$/);
+    assert.equal(s.view.querySelector('.nqp-gex-card.gex-visible').textContent,'NQ');
+    assert.equal(s.view.querySelector('script,img,[onclick]'),null);
+  }finally{s.dom.window.close();}
+});
+test('extractor honors explicit provider access denial without trying other routes', async()=>{
+  let calls=0;
+  const s=setup(async()=>{calls++;return {ok:false,status:403};});
+  try{s.enter();await tick();
+    assert.equal(calls,1);
+    assert.match(s.w.document.getElementById('ptzStatus').textContent,/HTTP 403/);
+    assert.match(s.w.document.getElementById('ptzStatus').textContent,/Importar HTML guardado/);
+    assert.equal(s.view.childNodes.length,0);
+  }finally{s.dom.window.close();}
+});
