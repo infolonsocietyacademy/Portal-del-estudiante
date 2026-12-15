@@ -1,4 +1,6 @@
 import SwiftUI
+import Foundation
+import Combine
 import FamilyControls
 import ManagedSettings
 
