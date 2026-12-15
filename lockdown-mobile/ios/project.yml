@@ -1,0 +1,30 @@
+name: OLFXLockdown
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  OLFXLockdown:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.olonsocietyacademy.lockdown
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: OLFX Lockdown
+        CODE_SIGN_ENTITLEMENTS: App.entitlements
+    dependencies:
+      - target: LockdownMonitor
+  LockdownMonitor:
+    type: app-extension
+    platform: iOS
+    sources: [Monitor, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.olonsocietyacademy.lockdown.monitor
+        INFOPLIST_FILE: MonitorInfo.plist
+        CODE_SIGN_ENTITLEMENTS: Monitor.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
