@@ -330,7 +330,7 @@
   const timer=setInterval(()=>{if(!document.hidden&&!busy){if(visible(student)&&!student.contains(document.activeElement))void loadStudent();if(visible(admin)&&!admin.contains(document.activeElement))void loadAdmin();}},60000);
   window.addEventListener('pagehide',reset);
   window.addEventListener('pageshow',()=>{if(visible(student))void loadStudent();if(visible(admin))void loadAdmin();});
-  window.addEventListener('unload',()=>clearInterval(timer));
+  window.addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(timer);});
   reset();
   if(visible(student))void loadStudent();
   if(visible(admin))void loadAdmin();
