@@ -58,6 +58,6 @@
   window.addEventListener('focus',()=>{if(visible())void check(true);});
   window.addEventListener('pagehide',revoke);
   window.addEventListener('pageshow',()=>{if(visible())void check(allowed);});
-  window.addEventListener('unload',()=>clearInterval(timer));
+  window.addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(timer);});
   if(visible())void check();
 })();
