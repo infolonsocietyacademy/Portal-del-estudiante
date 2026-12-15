@@ -17,6 +17,18 @@
   let monthOptionsKey = null;
   let renderedFilter = null;
   let rowNodes = new Map();
+  const kindStorageKey=id=>"olon_history_kind_v1_"+id;
+  function restoreKind(id){
+    if(!id)return "";
+    try{
+      const value=localStorage.getItem(kindStorageKey(id))||"";
+      return [...kind.options].some(option=>option.value===value)?value:"";
+    }catch{return "";}
+  }
+  function saveKind(){
+    const id=currentUser?.id;
+    if(id)try{localStorage.setItem(kindStorageKey(id),kind.value);}catch{}
+  }
 
   function parseDate(date){
     return new Date(date + "T00:00:00Z");
@@ -28,7 +40,7 @@
 
   function setMonths(preferred=month.value){
     const selected = preferred;
-    const months = Array.from(new Set([window.olonAnalyticsCore.today().slice(0,7),...rows.map(row => row.date.slice(0,7))])).sort().reverse();
+    const months = Array.from(new Set([window.olonAnalyticsCore.today().slice(0,7),...rows.map(row => row.date.slice(0,7)),...([window.olonHistoryRange?.selectedMonth?.()].filter(Boolean))])).sort().reverse();
     const optionsKey = months.join('|');
     if(monthOptionsKey === optionsKey) return;
     monthOptionsKey = optionsKey;
@@ -198,7 +210,8 @@
     const preferred=owner!==id?window.olonAnalyticsCore.today().slice(0,7):month.value;
     if(owner !== id){
       owner = id;
-      month.value = kind.value = "";
+      month.value = "";
+      kind.value = restoreKind(id);
       shown = pageSize;
       monthOptionsKey = null;
       renderedFilter = null;
@@ -215,7 +228,7 @@
     shown=pageSize;
     if(!window.olonHistoryRange?.applyMonth?.(month.value))update();
   });
-  kind.addEventListener("change",()=>{shown=pageSize;update();});
+  kind.addEventListener("change",()=>{saveKind();shown=pageSize;update();});
   more.addEventListener("click", () => { shown += pageSize; update(); });
 
   window.olonHistory = {render};
