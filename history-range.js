@@ -3,6 +3,33 @@
   'use strict';
   const core=window.olonAnalyticsCore;
   let start=null,owner=null,quick=null,selectedMonth=null;
+  let drafts=new WeakMap();
+  const storageKey=id=>'olon_history_range_v1_'+id;
+  function save(){
+    if(!owner||start===null)return;
+    try{localStorage.setItem(storageKey(owner),JSON.stringify({start,quick,selectedMonth}));}catch{}
+  }
+  function restore(id){
+    owner=id;start=null;quick=null;selectedMonth=null;drafts=new WeakMap();
+    if(!id)return;
+    try{
+      const state=JSON.parse(localStorage.getItem(storageKey(id))||'null');
+      if(!state||typeof state.start!=='string')return;
+      const now=today();
+      if(state.start!==''&&(!core.validDate(state.start)||state.start>now))return;
+      start=state.start;
+      if(['today','week','month'].includes(state.quick)){
+        quick=state.quick;start=quickStart(quick);
+      }else if(typeof state.selectedMonth==='string'&&/^\d{4}-\d{2}$/.test(state.selectedMonth)&&state.selectedMonth+'-01'===start){
+        selectedMonth=state.selectedMonth;
+      }
+    }catch{}
+  }
+  function ensureOwner(){
+    let id=null;
+    try{id=currentUser?.id||null;}catch{}
+    if(id&&id!==owner)restore(id);
+  }
   function quickStart(period){
     const value=today();
     if(period==='today')return value;
@@ -24,8 +51,10 @@
   function includes(row){const b=bounds();return !b||core.validDate(row.date)&&(!b.start||row.date>=b.start)&&row.date<=b.end;}
   function sync(){
     for(const bar of document.querySelectorAll('.olHistoryRange')){
-      const input=bar.querySelector('input');input.max=today();input.value=start||'';
-      const display=bar.querySelector('.olfxDateDisplay');if(display)display.textContent=input.value||'Elegir fecha';
+      const input=bar.querySelector('input'),max=today(),value=drafts.has(input)?drafts.get(input):start||'';
+      if(input.max!==max)input.max=max;
+      if(input.value!==value)input.value=value;
+      const display=bar.querySelector('.olfxDateDisplay');if(display&&display.textContent!==(input.value||'Elegir fecha'))display.textContent=input.value||'Elegir fecha';
       for(const button of bar.querySelectorAll('[data-range-quick]'))button.setAttribute('aria-pressed',String(button.dataset.rangeQuick===quick));
       const end=bounds()?.end||today();
       bar.querySelector('time').textContent=end;
@@ -36,7 +65,7 @@
   }
   function apply(value,period=null){
     if(value!==''&&(!core.validDate(value)||value>today()))return false;
-    start=value;quick=period;selectedMonth=null;sync();
+    ensureOwner();start=value;quick=period;selectedMonth=null;drafts=new WeakMap();save();sync();
     window.dispatchEvent(new CustomEvent('olon:history-range'));
     window.renderRecordViews?.();
     return true;
@@ -44,7 +73,7 @@
   function applyMonth(value){
     if(value==='')return apply('');
     if(!/^\d{4}-\d{2}$/.test(value)||!core.validDate(value+'-01')||value>today().slice(0,7))return false;
-    selectedMonth=value;start=value+'-01';quick=null;sync();
+    ensureOwner();selectedMonth=value;start=value+'-01';quick=null;drafts=new WeakMap();save();sync();
     window.dispatchEvent(new CustomEvent('olon:history-range'));
     window.renderRecordViews?.();
     return true;
@@ -65,14 +94,23 @@
       }
       const dateInput=form.querySelector('input');
       const dateDisplay=form.querySelector('.olfxDateDisplay');
-      for(const event of ['input','change'])dateInput.addEventListener(event,()=>{dateDisplay.textContent=dateInput.value||'Elegir fecha';});
+      dateInput.addEventListener('input',()=>{
+        drafts.set(dateInput,dateInput.value);
+        dateDisplay.textContent=dateInput.value||'Elegir fecha';
+      });
+      // Save a completed native date selection immediately; Apply remains available.
+      dateInput.addEventListener('change',()=>{
+        drafts.set(dateInput,dateInput.value);
+        dateDisplay.textContent=dateInput.value||'Elegir fecha';
+        if(dateInput.value&&dateInput.validity.valid)apply(dateInput.value);
+      });
       form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())apply(form.querySelector('input').value);});
       form.querySelector('[data-range-all]').addEventListener('click',()=>apply(''));
       page.prepend(form);
     }
-    sync();
+    ensureOwner();sync();
   }
-  window.olonHistoryRange={today,bounds,summaryBounds,includes,apply,applyMonth,selectedMonth:()=>selectedMonth,mount,resetForUser(id){if(owner!==id){owner=id;start=null;quick=null;selectedMonth=null;sync();}}};
+  window.olonHistoryRange={today,bounds,summaryBounds,includes,apply,applyMonth,selectedMonth:()=>selectedMonth,mount,resetForUser(id){if(owner!==id){restore(id);sync();}}};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(mount),{once:true});else mount();
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(quick)start=quickStart(quick);sync();if(bounds())window.renderRecordViews?.();}});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){ensureOwner();if(quick){start=quickStart(quick);save();}sync();if(bounds())window.renderRecordViews?.();}});
 })();
