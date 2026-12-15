@@ -570,7 +570,7 @@ async function deleteSelectedConversation(){
 function startChatRefresh(){
   if(chatRefreshTimer) clearInterval(chatRefreshTimer);
   chatRefreshTimer = setInterval(()=>{
-    if(!currentUser) return;
+    if(!currentUser || document.hidden) return;
     if(isAdminUser(currentUser)){
       loadAdminChatInbox();
       if(selectedChatStudentId) loadAdminChatMessages();
@@ -579,7 +579,7 @@ function startChatRefresh(){
       const panel = document.getElementById("studentChatPanel");
       if(panel?.classList.contains("show")) loadStudentChatMessages();
     }
-  }, 7000);
+  }, 15000);
 }
 
 // La sesión válida viene exclusivamente de Supabase Auth.
