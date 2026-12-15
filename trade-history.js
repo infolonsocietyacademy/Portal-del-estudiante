@@ -14,6 +14,9 @@
   let rows = [];
   let shown = pageSize;
   let individualDates = new Set();
+  let monthOptionsKey = null;
+  let renderedFilter = null;
+  let rowNodes = new Map();
 
   function parseDate(date){
     return new Date(date + "T00:00:00Z");
@@ -26,6 +29,9 @@
   function setMonths(preferred=month.value){
     const selected = preferred;
     const months = Array.from(new Set([window.olonAnalyticsCore.today().slice(0,7),...rows.map(row => row.date.slice(0,7))])).sort().reverse();
+    const optionsKey = months.join('|');
+    if(monthOptionsKey === optionsKey) return;
+    monthOptionsKey = optionsKey;
     month.replaceChildren(option("","Todo el historial"),...months.map(value => {
       const label = periodFormat.format(parseDate(value + "-01"));
       return option(value,label.charAt(0).toUpperCase() + label.slice(1));
@@ -91,18 +97,83 @@
     area.setAttribute("d",d+" L600,110 L0,110 Z");
     count.textContent=trades.length+" operaciones";
   }
+  // Keep existing row elements during live synchronization so scrolling does
+  // not lose its anchor, focus, or momentum (especially on mobile Safari).
+  function reconcileRows(visibleRows,filterKey){
+    const occurrences=new Map();
+    const entries=visibleRows.map(row=>{
+      const base=String(row.id ?? row.source_deal_id ?? '');
+      const occurrence=occurrences.get(base)||0;
+      occurrences.set(base,occurrence+1);
+      return {key:JSON.stringify([base,occurrence]),html:makeRow(row)};
+    });
+    const unchanged=entries.length===list.children.length&&entries.every((entry,i)=>{
+      const previous=rowNodes.get(entry.key);
+      return previous?.html===entry.html&&previous.node===list.children[i];
+    });
+    const preserve=renderedFilter===filterKey;
+    renderedFilter=filterKey;
+    if(unchanged)return;
+    const page=byId("historial");
+    const active=preserve&&page&&!page.classList.contains("hidden")&&list.getClientRects().length>0;
+    const nextKeys=new Set(entries.map(entry=>entry.key));
+    let anchor=null,anchorTop=0;
+    if(active){
+      for(const [key,entry] of rowNodes){
+        if(!nextKeys.has(key))continue;
+        const rect=entry.node.getBoundingClientRect();
+        if(rect.bottom>0&&rect.top<window.innerHeight){
+          anchor=key;anchorTop=rect.top;break;
+        }
+      }
+    }
+    const next=new Map();
+    for(const entry of entries){
+      const previous=rowNodes.get(entry.key);
+      let node=previous?.node;
+      if(!node||previous.html!==entry.html){
+        const template=document.createElement("template");
+        template.innerHTML=entry.html;
+        const fresh=template.content.firstElementChild;
+        if(node)node.replaceWith(fresh);
+        node=fresh;
+      }
+      next.set(entry.key,{node,html:entry.html});
+    }
+    for(const [key,entry] of rowNodes)if(!next.has(key))entry.node.remove();
+    let cursor=list.firstElementChild;
+    for(const {node} of next.values()){
+      if(node!==cursor)list.insertBefore(node,cursor);
+      cursor=node.nextElementSibling;
+    }
+    rowNodes=next;
+    if(anchor!==null){
+      const node=next.get(anchor)?.node;
+      if(node){
+        const delta=node.getBoundingClientRect().top-anchorTop;
+        if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:"instant"});
+      }
+    }
+  }
+
   function update(){
     const shared=window.olonHistoryRange?.bounds();
     month.disabled=false;
     month.title="Cambia el período del historial y del Resumen";
     const custom=month.querySelector('option[value="__range"]');
-    if(custom)custom.remove();
     if(shared){
       const selectedMonth=window.olonHistoryRange.selectedMonth?.();
-      if(selectedMonth&&[...month.options].some(o=>o.value===selectedMonth))month.value=selectedMonth;
-      else if(!shared.start)month.value="";
-      else {const opt=option("__range","Rango seleccionado");opt.disabled=true;month.append(opt);month.value="__range";}
-    }
+      if(selectedMonth&&[...month.options].some(o=>o.value===selectedMonth)){
+        if(custom)custom.remove();
+        if(month.value!==selectedMonth)month.value=selectedMonth;
+      }else if(!shared.start){
+        if(custom)custom.remove();
+        if(month.value!=="")month.value="";
+      }else{
+        if(!custom){const opt=option("__range","Rango seleccionado");opt.disabled=true;month.append(opt);}
+        if(month.value!=="__range")month.value="__range";
+      }
+    }else if(custom)custom.remove();
     const bounds=window.olonHistoryRange?.summaryBounds?.()||window.olonAnalyticsCore.range("month");
     const periodRows=rows.filter(row=>window.olonAnalyticsCore.validDate(row.date)&&(!bounds.start||row.date>=bounds.start)&&row.date<=bounds.end);
     const selected=periodRows.filter(hasKind);
@@ -117,7 +188,7 @@
     byId("historyRange").textContent = (selected.length===1?"1 registro":selected.length+" registros")+" · "+(bounds.start||"Inicio")+" → "+bounds.end;
     empty.hidden = Boolean(selected.length);
     empty.textContent = rows.length ? "No hay registros con estos filtros." : "Tus resultados, depósitos y retiros aparecerán aquí.";
-    list.innerHTML = selected.slice(0,shown).map(makeRow).join("");
+    reconcileRows(selected.slice(0,shown),JSON.stringify([owner,bounds.start,bounds.end,kind.value]));
     more.hidden = shown >= selected.length;
     if(!more.hidden) more.textContent = "Ver más registros (" + (selected.length - shown) + ")";
   }
@@ -129,6 +200,10 @@
       owner = id;
       month.value = kind.value = "";
       shown = pageSize;
+      monthOptionsKey = null;
+      renderedFilter = null;
+      rowNodes.clear();
+      list.replaceChildren();
     }
     rows = records.slice().reverse();
     individualDates = new Set(records.filter(window.olonAnalyticsCore.trade).map(row=>row.date));
