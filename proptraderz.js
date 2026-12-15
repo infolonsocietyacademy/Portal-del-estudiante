@@ -6,6 +6,10 @@
   const portal = document.getElementById('portal');
   if (!page || !portal) return;
   const endpoint = 'https://www.proptraderz.com/wp-json/wp/v2/pages/8263?_fields=content';
+  const alternateEndpoint = 'https://www.proptraderz.com/wp-json/wp/v2/pages?slug=market-direction-analyzer&_fields=content';
+  const officialPage = 'https://www.proptraderz.com/market-direction-analyzer/';
+  const snapshotKey = 'olfx.market.public-gex.v2';
+  let snapshot = null;
   const host = document.getElementById('ptzFrameHost');
   const status = document.getElementById('ptzStatus');
   const view = host.attachShadow({mode: 'open'});
@@ -390,31 +394,92 @@
     ([...root.querySelectorAll('.nqp-ds-pill')].find(button => button.dataset.dataset === selectedDataset) || root.querySelector('.nqp-ds-pill.active'))?.click();
     return source.querySelector('.nqp-hdr-sub')?.textContent.trim();
   }
+  function cacheSnapshot(html) {
+    // Store only the sanitized public GEX pane, not the full provider page or any credentials.
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const pane = doc.querySelector('.nqp-tab-pane[id$="_gex"]');
+    const source = pane.parentElement;
+    const root = document.createElement('div'); root.id = source.id;
+    for (const node of source.children) {
+      if (node === pane || node.matches('.nqp-hdr-sub,[id*="_ds_meta_"]') || (!node.className && /Data is .*old/.test(node.textContent))) {
+        root.append(sanitize(node.cloneNode(true)));
+      }
+    }
+    snapshot = {html:root.outerHTML, at:Date.now()};
+    try { if (snapshot.html.length <= 1500000) sessionStorage.setItem(snapshotKey, JSON.stringify(snapshot)); } catch {}
+  }
+  function cachedSnapshot() {
+    if (snapshot) return snapshot;
+    try {
+      const item = JSON.parse(sessionStorage.getItem(snapshotKey) || 'null');
+      if (item && typeof item.html === 'string' && item.html.length <= 1500000 && Number.isFinite(item.at) && item.at <= Date.now() && Date.now()-item.at <= 86400000) return item;
+    } catch {}
+    return null;
+  }
+  function clearSnapshot() {
+    snapshot = null;
+    try {sessionStorage.removeItem(snapshotKey);} catch {}
+  }
+  function restoreSnapshot() {
+    const item = cachedSnapshot();
+    if (!item || Date.now()-item.at > 86400000) return false;
+    try {render(item.html); snapshot=item; loaded=true; return true;} catch {clearSnapshot(); return false;}
+  }
+  const localTime = value => new Intl.DateTimeFormat('es-PR', {timeZone:'America/Puerto_Rico', dateStyle:'short',timeStyle:'short'}).format(new Date(value));
+  function unavailable(error) {
+    const detail = error?.name === 'AbortError' ? 'Tiempo de espera agotado.' : error?.olfxCode ? error.message : 'Error de red, CORS o respuesta no válida.';
+    status.textContent = 'No se pudieron cargar los niveles de PropTraderz. ' + detail + ' ' +
+      (loaded ? 'Se conserva la última data cargada (NO actualizada).' + (snapshot ? ' Recuperada el ' + localTime(snapshot.at) + ' PR.' : '') + ' ' : '') +
+      'Pulsa Recargar para reintentar. ';
+    const link = document.createElement('a'); link.href=officialPage; link.target='_blank';link.rel='noopener noreferrer';link.textContent='Abrir fuente oficial';
+    status.append(link);
+  }
+  function sourceError(code, message) {return Object.assign(new Error(message), {olfxCode:code});}
+  async function readSource(url, controller) {
+    const response = await fetch(url, {signal:controller.signal, credentials:'omit', referrerPolicy:'no-referrer', cache:'no-store'});
+    if (!response.ok) throw sourceError(response.status === 404 || response.status === 410 ? 'missing' : 'http', 'HTTP ' + (response.status || 'desconocido') + '.');
+    let data;
+    try {data=await response.json();} catch {throw sourceError('format','La fuente no devolvió JSON válido.');}
+    const html=(Array.isArray(data) ? data[0] : data)?.content?.rendered;
+    if (typeof html !== 'string' || !html.trim()) throw sourceError('format','La fuente no devolvió niveles.');
+    const doc = new DOMParser().parseFromString(html,'text/html');
+    const pane=doc.querySelector('.nqp-tab-pane[id$="_gex"]');
+    if (!pane || !/^nqp_[a-z0-9]+$/i.test(pane.parentElement?.id || '') || !pane.querySelector('.nqp-gex-card')) throw sourceError('format','La fuente cambió de formato.');
+    return html;
+  }
   function stop() {
     clearTimeout(timer); timer = null;
     pending?.abort(); pending = null; loaded = false;
+    if (window.olfxMarketAccess?.allowed() !== true) clearSnapshot();
     view.replaceChildren();
     host.removeAttribute('aria-busy');
   }
   async function open(refresh = false) {
     if (!active() || pending || (loaded && !refresh)) return;
+    const restored = !loaded && restoreSnapshot();
     const controller = new AbortController();
     pending = controller;
     const timeout = setTimeout(() => controller.abort(), 25000);
     const subtitle = document.getElementById('pageSubtitle');
     if (subtitle) subtitle.textContent = 'OLFX Market Data · Mesa de opciones';
-    status.textContent = loaded ? 'Comprobando si hay nuevos niveles…' : 'Cargando data para tu indicador…';
+    status.textContent = restored ? 'Mostrando última data guardada (NO actualizada). Comprobando fuente…' : loaded ? 'Comprobando si hay nuevos niveles…' : 'Cargando data para tu indicador…';
     host.setAttribute('aria-busy', 'true');
     try {
-      const response = await fetch(endpoint, {signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store'});
-      if (!response.ok) throw new Error('Fuente no disponible.');
-      const data = await response.json();
+      let html;
+      try {html=await readSource(endpoint,controller);}
+      catch (error) {
+        // Only retry a missing/moved public page or changed response format.
+        // Never try alternate routes for authorization, rate limits or network blocks.
+        if (controller.signal.aborted || !['missing','format'].includes(error?.olfxCode)) throw error;
+        html=await readSource(alternateEndpoint,controller);
+      }
       if (pending !== controller || !visible()) return;
-      render(data?.content?.rendered || '');
+      render(html);
       loaded = true;
+      try {cacheSnapshot(html);} catch {}
       status.textContent = 'Última comprobación: ' + new Intl.DateTimeFormat('es-PR', {timeZone:'America/Puerto_Rico',hour:'numeric',minute:'2-digit'}).format(new Date()) + ' PR';
-    } catch {
-      if (pending === controller) status.textContent = 'No se pudieron cargar los niveles de PropTraderz. ' + (loaded ? 'Se conserva la última data cargada. ' : '') + 'Pulsa Recargar para reintentar.';
+    } catch (error) {
+      if (pending === controller) unavailable(error);
     } finally {
       clearTimeout(timeout);
       if (pending === controller) {pending = null; host.removeAttribute('aria-busy'); nextCheck = Date.now() + refreshMs; schedule();}
@@ -444,7 +509,7 @@
   });
   window.addEventListener('olon:pagechange', event => {if (event.detail?.id === page.id) open(); else stop();});
   new MutationObserver(() => {if (!visible()) stop(); else open();}).observe(portal, {attributes: true, attributeFilter: ['class']});
-  window.addEventListener('olfx:market-access', event => {if(event.detail?.allowed) open();else stop();});
+  window.addEventListener('olfx:market-access', event => {if(event.detail?.allowed) open();else {clearSnapshot();stop();}});
   window.addEventListener('pagehide', stop);
   window.addEventListener('pageshow', () => {if (visible()) open();});
 })();
