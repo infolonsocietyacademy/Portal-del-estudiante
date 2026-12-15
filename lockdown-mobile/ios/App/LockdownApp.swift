@@ -16,6 +16,9 @@ struct LockdownView: View {
     @State private var riskConfirmed = false
     @State private var minutes = 30
     @State private var message = ""
+    @State private var pairCode = ""
+    @State private var paired = Pairing.token != nil
+    @State private var syncing = false
     @State private var now = Date()
     private let timer = Timer.publish(every:1,on:.main,in:.common).autoconnect()
     var remaining: Int { max(0,Int(ceil(LockState.deadline.timeIntervalSince(now)))) }
@@ -24,6 +27,20 @@ struct LockdownView: View {
             VStack(alignment:.leading,spacing:18) {
                 Text("OLFX LOCKDOWN").font(.largeTitle.bold())
                 Text("Motor local · MT4 y MT5").foregroundStyle(.secondary)
+                Text(paired ? "Vínculo guardado · Virginia" : "No vinculado").font(.headline)
+                if !paired {
+                    SecureField("Pega el código del portal",text:$pairCode).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    Button("Vincular celular") {
+                        syncing=true
+                        Task {
+                            do {try await Pairing.claim(pairCode);pairCode="";paired=true;try await Pairing.report(authorized:authorized,deadline:LockState.deadline);message="Dispositivo vinculado"}
+                            catch {paired=Pairing.token != nil;message=error.localizedDescription}
+                            syncing=false
+                        }
+                    }.disabled(syncing || pairCode.trimmingCharacters(in:.whitespacesAndNewlines).count != 64)
+                } else {
+                    Button("Enviar estado a Virginia") { report() }.disabled(syncing)
+                }
                 Text(authorized ? (remaining > 0 ? "Restricción solicitada al sistema" : "Disponible") : "Permiso no autorizado").font(.headline)
                 if remaining > 0 {
                     Text(String(format:"%02d:%02d:%02d",remaining/3600,remaining/60%60,remaining%60)).font(.system(size:44,weight:.bold,design:.monospaced))
@@ -45,11 +62,11 @@ struct LockdownView: View {
                 }.disabled(remaining > 0)
                 Toggle("No tengo posiciones ni órdenes pendientes y puedo gestionar emergencias por otra vía",isOn:$riskConfirmed).disabled(remaining > 0)
                 Button("Iniciar restricción real") {
-                    do { try LockState.begin(selection,minutes:minutes); message="Restricción solicitada. Comprueba MT4/MT5."; refresh() }
+                    do { try LockState.begin(selection,minutes:minutes); message="Restricción solicitada. Comprueba MT4/MT5."; refresh(); if paired {report()} }
                     catch { message=error.localizedDescription }
                 }.buttonStyle(.borderedProminent).disabled(!authorized || remaining > 0 || !confirmed || !riskConfirmed || !LockState.valid(selection))
                 Text(message).foregroundStyle(.secondary)
-                Text("Sin conexión al portal. No hay cancelación dentro de la app; los permisos de iOS siguen bajo tu control. El fin del bloqueo depende de los eventos del sistema. Prueba primero en demo.").font(.footnote)
+                Text("El portal muestra el último reporte manual. No hay cancelación dentro de la app; los permisos de iOS siguen bajo tu control. El fin del bloqueo depende de los eventos del sistema. Prueba primero en demo.").font(.footnote)
             }.padding()
         }.onAppear { refresh() }
          .onReceive(timer) { date in
@@ -61,6 +78,11 @@ struct LockdownView: View {
          .onChange(of:selection.applicationTokens) { _ in confirmed=false }
          .onChange(of:selection.categoryTokens) { _ in confirmed=false }
          .onChange(of:selection.webDomainTokens) { _ in confirmed=false }
+    }
+    func report() {
+        guard !syncing, paired else {return}
+        syncing=true
+        Task {do {try await Pairing.report(authorized:authorized,deadline:LockState.deadline);message="Estado enviado a Virginia"} catch {paired=Pairing.token != nil;message=error.localizedDescription};syncing=false}
     }
     func refresh() {
         now=Date()
