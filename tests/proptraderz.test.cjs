@@ -19,6 +19,7 @@ function setup(fetcher, configure = () => {}) {
   const w = dom.window;
   w.AbortController = AbortController; w.olfxMarketAccess={allowed:()=>true};
   w.fetch = fetcher;
+  w.supabaseClient={auth:{getSession:async()=>({data:{session:{access_token:'test-token'}}})}};
   configure(w);
   w.eval(fs.readFileSync('proptraderz.js', 'utf8'));
   const page = w.document.getElementById('propTraderzPage');
