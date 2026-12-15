@@ -463,6 +463,18 @@ async function partnerVirginia(action,payload={}){
  if(updated.error||!updated.data)throw Error("No se confirmó el cambio en Virginia");
  return true;
 }
+async function lockdownPairVirginia(action,payload={}){
+ const owner=currentUser?.id;
+ if(!owner||!["create","list","revoke"].includes(action))throw Error("Sesión o acción no válida");
+ const client=nativeVirginiaClient();if(!client)throw Error("Inicia sesión nuevamente para activar Virginia");
+ const {data:session,error:authError}=await readNativeVirginiaSession(client,owner);
+ if(authError||session?.session?.user?.id!==owner||!session.session.access_token)throw Error("Sesión Virginia no confirmada");
+ const {data,error}=await client.functions.invoke("olfx-lockdown-pair",{body:{...payload,action}});
+ if(currentUser?.id!==owner)throw Error("Sesión modificada");
+ if(error||!data)throw Error("Operación Lockdown no confirmada");
+ return data;
+}
+window.olfxLockdownVirginia={pair:lockdownPairVirginia};
 window.olfxVirginiaRealtime={signIn:signInVirginiaRealtime,signOut:clearVirginiaRealtimeSession,signOutAll:signOutAllVirginiaSessions,deviceAction:deviceActionVirginia,partnerAction:partnerVirginia};
 supabaseClient.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT")setTimeout(()=>void clearVirginiaRealtimeSession(),0);});
 const BACKUP_MS=30000,OFFLINE_MS=10000,MIN_QUERY_MS=1000;
