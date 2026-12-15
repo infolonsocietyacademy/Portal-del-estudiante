@@ -937,11 +937,37 @@ function serviceAgentStates(confirmed,serverNow,mt5,services,rtt){
  }
  return rows;
 }
+
+let partnerMonitorOwner=null,partnerMonitorData=null,partnerMonitorNext=0,partnerMonitorFlight=null,partnerMonitorError=false;
+function renderPartnerMonitor(){
+ const v=coreMapView;if(!v)return;
+ let panel=v.detail.parentElement.querySelector("[data-olfx-partner-monitor]");
+ if(!panel){panel=document.createElement("div");panel.dataset.olfxPartnerMonitor="";panel.className="core-detail";v.detail.after(panel);}
+ const owner=allowed()&&visible()?currentUser?.id:null;
+ if(owner!==partnerMonitorOwner){partnerMonitorOwner=owner;partnerMonitorData=null;partnerMonitorNext=0;partnerMonitorError=false;partnerMonitorFlight=null;}
+ panel.hidden=!owner||v.transport;
+ if(!owner){panel.replaceChildren();return;}
+ if(v.transport)return;
+ const d=partnerMonitorData,s=d?.snapshot,c=d?.config;
+ const age=s?.agent_at?Date.now()-Date.parse(s.agent_at):Infinity;
+ const done=!!(c?.request_id&&s?.request_id===c.request_id&&s?.last_success);
+ const recent=age>=-5000&&age<=180000;
+ const label=partnerMonitorError?"LECTURA NO DISPONIBLE":!d?"VERIFICANDO":!c.enabled?"DESACTIVADO":recent&&s.agent_state==="checking"?"SINCRONIZANDO":recent&&s.agent_state==="ready"?"LISTO":recent&&s.agent_state!=="ready"?"AVISO · "+(s.agent_state||"sin estado"):done?"REPORTE COMPLETO · PRESENCIA NO CONFIRMADA":"SIN CONFIRMACIÓN RECIENTE";
+ const signature=JSON.stringify([label,s?.agent_at,s?.last_success,s?.row_count,s?.error_code,c?.requested_at]);
+ if(panel.dataset.signature!==signature){panel.dataset.signature=signature;panel.replaceChildren();const title=document.createElement("strong");title.textContent="OLFX PARTNER API · "+label;title.style.color=recent&&!partnerMonitorError&&["ready","checking"].includes(s?.agent_state)&&c?.enabled?"#68e4a8":"#e7be74";panel.append(title);for(const line of ["Último estado recibido: "+(s?.agent_at?date(s.agent_at):"—"),"Último reporte confirmado: "+(s?.last_success?date(s.last_success):"—")+" · Registros: "+(s?.row_count??"—"),"RAM / CPU / navegadores: sin telemetría del agente","Virginia · lectura administrativa cada 60 s · no confirma presencia durante espera"]){const t=document.createElement("span");t.textContent=line;panel.append(t);}}
+ if(!partnerMonitorFlight&&Date.now()>=partnerMonitorNext&&!document.hidden&&!networkOffline){
+ partnerMonitorNext=Date.now()+60000;
+ const flight=partnerVirginia("read");partnerMonitorFlight=flight;
+ flight.then(data=>{if(partnerMonitorOwner===owner&&partnerMonitorFlight===flight){partnerMonitorData=data;partnerMonitorError=false;}}).catch(()=>{if(partnerMonitorOwner===owner&&partnerMonitorFlight===flight){partnerMonitorData=null;partnerMonitorError=true;}}).finally(()=>{if(partnerMonitorFlight===flight){partnerMonitorFlight=null;renderPartnerMonitor();}});
+ }
+}
+
 function renderAgentSummary(){
  const confirmed=visible()&&!networkOffline&&!nxHeartbeatError&&vaHeartbeatOwner===currentUser.id&&vaServiceReceivedMono!==null&&performance.now()-vaServiceReceivedMono<40000;
  const serverNow=vaServiceServerAt+(confirmed?Math.max(0,performance.now()-vaServiceReceivedMono):0);
  const rows=serviceAgentStates(confirmed,serverNow,vaHeartbeatAgents,vaServiceAgents,vaHeartbeatRtt);
  renderCoreMap(rows,confirmed,serverNow);
+ renderPartnerMonitor();
  // Remove the obsolete summary in older cached HTML; the Core map owns the module status.
  const legacy=$("flowAgents");if(legacy)legacy.closest(".nx-flow-metric")?.remove();
 }
