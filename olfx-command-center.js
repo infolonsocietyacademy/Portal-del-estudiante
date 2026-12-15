@@ -162,7 +162,7 @@ const runtimeHealth={script:0,resource:0,rejection:0,last:0};
 function runtimeIncident(kind){runtimeHealth[kind]=Math.min(9999,runtimeHealth[kind]+1);runtimeHealth.last=Date.now();}
 window.addEventListener("error",event=>{if(!allowed())return;const t=event.target;if(t&&t!==window){if(["SCRIPT","LINK"].includes(t.tagName))runtimeIncident("resource");}else runtimeIncident("script");},true);
 window.addEventListener("unhandledrejection",()=>{if(allowed())runtimeIncident("rejection");});
-function runtimeHealthText(){return " · Runtime local: "+runtimeHealth.script+" errores JS · "+runtimeHealth.resource+" recursos fallidos · "+runtimeHealth.rejection+" promesas rechazadas · Último incidente: "+(runtimeHealth.last?date(new Date(runtimeHealth.last).toISOString()):"ninguno observado")+" · Startup Guard: Partner diferido 8 s y hasta snapshot confirmado; prioridad inicial 1500 ms. · Primer snapshot: "+(startupReadyMs===null?"pendiente":startupReadyMs+" ms")+" · Picos ≥150 ms: "+spikeCount+" · No modifica permisos.";}
+function runtimeHealthText(){return " · Runtime local: "+runtimeHealth.script+" errores JS · "+runtimeHealth.resource+" recursos fallidos · "+runtimeHealth.rejection+" promesas rechazadas · Último incidente: "+(runtimeHealth.last?date(new Date(runtimeHealth.last).toISOString()):"ninguno observado")+" · Startup Guard: Partner diferido 8 s y hasta snapshot confirmado; prioridad inicial 1500 ms. · Primer snapshot: "+(startupReadyMs===null?"pendiente":startupReadyMs+" ms")+" · Picos ≥150 ms: "+spikeCount+" · Protección adaptativa: "+(latencyProtection()?"ACTIVA":"NORMAL")+" · Partner: 60–120 s, ventana libre compartida · No modifica permisos.";}
 function coreModuleInfo(row,summary){
  const n=v=>typeof v==="number"&&Number.isFinite(v)?String(v):"—";
  if(row.state!=="ok")return "No hay confirmación operativa reciente. Revisa la conexión o la última ejecución.";
@@ -915,7 +915,7 @@ function auxiliaryWindow({hasSnapshot,busy,heartbeatBusy,ticketBusy,now,nextQuer
  return hasSnapshot&&!busy&&!heartbeatBusy&&!ticketBusy&&nextQuery>now+2500&&nextHeartbeat>now+2500;
 }
 function auxiliaryReadAllowed(){
- return !startingLive&&liveStatus!=="CONNECTING"&&auxiliaryWindow({hasSnapshot:!!snapshot,busy:pending,heartbeatBusy:!!vaHeartbeatFlight,ticketBusy:!!vaTicketFlight,now:Date.now(),nextQuery:nextAt,nextHeartbeat:vaHeartbeatNext});
+ return !partnerMonitorFlight&&!startingLive&&liveStatus!=="CONNECTING"&&auxiliaryWindow({hasSnapshot:!!snapshot,busy:pending,heartbeatBusy:!!vaHeartbeatFlight,ticketBusy:!!vaTicketFlight,now:Date.now(),nextQuery:nextAt,nextHeartbeat:vaHeartbeatNext});
 }
 // Prioritize the first real network response over secondary UI work.
 // Bound the deferral to two seconds so slow requests never freeze diagnostics.
@@ -962,9 +962,9 @@ function renderPartnerMonitor(){
  const recent=age>=-5000&&age<=180000;
  const label=partnerMonitorError?"LECTURA NO DISPONIBLE":!d?"VERIFICANDO":!c.enabled?"DESACTIVADO":recent&&s.agent_state==="checking"?"SINCRONIZANDO":recent&&s.agent_state==="ready"?"LISTO":recent&&s.agent_state!=="ready"?"AVISO · "+(s.agent_state||"sin estado"):done?"REPORTE COMPLETO · PRESENCIA NO CONFIRMADA":"SIN CONFIRMACIÓN RECIENTE";
  const signature=JSON.stringify([label,s?.agent_at,s?.last_success,s?.row_count,s?.error_code,c?.requested_at]);
- if(panel.dataset.signature!==signature){panel.dataset.signature=signature;panel.replaceChildren();const title=document.createElement("strong");title.textContent="OLFX PARTNER API · "+label;title.style.color=recent&&!partnerMonitorError&&["ready","checking"].includes(s?.agent_state)&&c?.enabled?"#68e4a8":"#e7be74";panel.append(title);for(const line of ["Último estado recibido: "+(s?.agent_at?date(s.agent_at):"—"),"Último reporte confirmado: "+(s?.last_success?date(s.last_success):"—")+" · Registros: "+(s?.row_count??"—"),"RAM / CPU / navegadores: sin telemetría del agente","Virginia · lectura administrativa cada 60 s · no confirma presencia durante espera"]){const t=document.createElement("span");t.textContent=line;panel.append(t);}}
- if(!partnerMonitorFlight&&Date.now()>=partnerMonitorNext&&!document.hidden&&!networkOffline&&snapshot&&lastHttpAt&&Date.now()-lastHttpAt>=1000&&!pending){
- partnerMonitorNext=Date.now()+60000;
+ if(panel.dataset.signature!==signature){panel.dataset.signature=signature;panel.replaceChildren();const title=document.createElement("strong");title.textContent="OLFX PARTNER API · "+label;title.style.color=recent&&!partnerMonitorError&&["ready","checking"].includes(s?.agent_state)&&c?.enabled?"#68e4a8":"#e7be74";panel.append(title);for(const line of ["Último estado recibido: "+(s?.agent_at?date(s.agent_at):"—"),"Último reporte confirmado: "+(s?.last_success?date(s.last_success):"—")+" · Registros: "+(s?.row_count??"—"),"RAM / CPU / navegadores: sin telemetría del agente","Virginia · lectura adaptativa 60–120 s · no confirma presencia durante espera"]){const t=document.createElement("span");t.textContent=line;panel.append(t);}}
+ if(!partnerMonitorFlight&&Date.now()>=partnerMonitorNext&&!document.hidden&&!networkOffline&&snapshot&&lastHttpAt&&Date.now()-lastHttpAt>=1000&&auxiliaryReadAllowed()&&!infraFlight&&!mt5RegionFlight){
+ partnerMonitorNext=Date.now()+(latencyProtection()?120000:partnerMonitorError?120000:60000);
  const flight=partnerVirginia("read");partnerMonitorFlight=flight;
  flight.then(data=>{if(partnerMonitorOwner===owner&&partnerMonitorFlight===flight){partnerMonitorData=data;partnerMonitorError=false;}}).catch(()=>{if(partnerMonitorOwner===owner&&partnerMonitorFlight===flight){partnerMonitorData=null;partnerMonitorError=true;}}).finally(()=>{if(partnerMonitorFlight===flight){partnerMonitorFlight=null;safeRenderPartnerMonitor();}});
  }
