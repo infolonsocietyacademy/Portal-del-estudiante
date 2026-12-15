@@ -941,12 +941,14 @@ function serviceAgentStates(confirmed,serverNow,mt5,services,rtt){
 let partnerMonitorOwner=null,partnerMonitorData=null,partnerMonitorNext=0,partnerMonitorFlight=null,partnerMonitorError=false;
 function renderPartnerMonitor(){
  const v=coreMapView;if(!v)return;
- let panel=v.detail.parentElement.querySelector("[data-olfx-partner-monitor]");
+ const host=v.detail?.parentElement;
+ if(!host||!v.detail.isConnected)return;
+ let panel=host.querySelector("[data-olfx-partner-monitor]");
  if(!panel){panel=document.createElement("div");panel.dataset.olfxPartnerMonitor="";panel.className="core-detail";v.detail.after(panel);}
  const owner=allowed()&&visible()?currentUser?.id:null;
  if(owner!==partnerMonitorOwner){partnerMonitorOwner=owner;partnerMonitorData=null;partnerMonitorNext=0;partnerMonitorError=false;partnerMonitorFlight=null;}
  panel.hidden=!owner||v.transport;
- if(!owner){panel.replaceChildren();return;}
+ if(!owner){panel.replaceChildren();delete panel.dataset.signature;return;}
  if(v.transport)return;
  const d=partnerMonitorData,s=d?.snapshot,c=d?.config;
  const age=s?.agent_at?Date.now()-Date.parse(s.agent_at):Infinity;
@@ -958,16 +960,17 @@ function renderPartnerMonitor(){
  if(!partnerMonitorFlight&&Date.now()>=partnerMonitorNext&&!document.hidden&&!networkOffline){
  partnerMonitorNext=Date.now()+60000;
  const flight=partnerVirginia("read");partnerMonitorFlight=flight;
- flight.then(data=>{if(partnerMonitorOwner===owner&&partnerMonitorFlight===flight){partnerMonitorData=data;partnerMonitorError=false;}}).catch(()=>{if(partnerMonitorOwner===owner&&partnerMonitorFlight===flight){partnerMonitorData=null;partnerMonitorError=true;}}).finally(()=>{if(partnerMonitorFlight===flight){partnerMonitorFlight=null;renderPartnerMonitor();}});
+ flight.then(data=>{if(partnerMonitorOwner===owner&&partnerMonitorFlight===flight){partnerMonitorData=data;partnerMonitorError=false;}}).catch(()=>{if(partnerMonitorOwner===owner&&partnerMonitorFlight===flight){partnerMonitorData=null;partnerMonitorError=true;}}).finally(()=>{if(partnerMonitorFlight===flight){partnerMonitorFlight=null;safeRenderPartnerMonitor();}});
  }
 }
 
+function safeRenderPartnerMonitor(){try{renderPartnerMonitor();}catch(e){console.warn("OLFX Partner monitor isolated",e);}}
 function renderAgentSummary(){
  const confirmed=visible()&&!networkOffline&&!nxHeartbeatError&&vaHeartbeatOwner===currentUser.id&&vaServiceReceivedMono!==null&&performance.now()-vaServiceReceivedMono<40000;
  const serverNow=vaServiceServerAt+(confirmed?Math.max(0,performance.now()-vaServiceReceivedMono):0);
  const rows=serviceAgentStates(confirmed,serverNow,vaHeartbeatAgents,vaServiceAgents,vaHeartbeatRtt);
  renderCoreMap(rows,confirmed,serverNow);
- renderPartnerMonitor();
+ safeRenderPartnerMonitor();
  // Remove the obsolete summary in older cached HTML; the Core map owns the module status.
  const legacy=$("flowAgents");if(legacy)legacy.closest(".nx-flow-metric")?.remove();
 }
