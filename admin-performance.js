@@ -132,7 +132,7 @@
     }).observe(portal,{attributes:true,attributeFilter:["class"]});
   }
   document.addEventListener("visibilitychange",()=>{if(!document.hidden&&open())void refresh();});
-  setInterval(()=>{if(open()&&!document.hidden)void refresh();},45000);
+  setInterval(()=>{if(open()&&!document.hidden)void refresh();},90000);
   window.olonAdminPerformance={refresh};
   if(open())void refresh();
 })();
