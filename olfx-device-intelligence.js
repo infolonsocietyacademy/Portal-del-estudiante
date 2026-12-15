@@ -30,6 +30,33 @@ async function regionRequest(region,action,target){
  if(!window.olfxVirginiaRealtime?.deviceAction)throw Error("Sesión Virginia no disponible.");
  return window.olfxVirginiaRealtime.deviceAction(action,target);
 }
+
+// Admin enrollment pilot: Supabase Auth owns the factor and session assurance.
+async function adminMfa(){
+ if(String(currentUser?.role||"").toLowerCase()!=="admin")return;
+ const d=modal("Google Authenticator · Administrador"),status=make("p","Consultando autenticación…"),body=make("div");
+ d.append(status,body,button("Cerrar",()=>remove(d)));d.addEventListener("close",()=>d.remove(),{once:true});d.showModal();
+ try{
+  const m=supabaseClient.auth.mfa;
+  const assurance=await m.getAuthenticatorAssuranceLevel();if(assurance.error)throw assurance.error;
+  if(assurance.data.currentLevel==="aal2"){status.textContent="AAL2 confirmado en la sesión principal. Se conserva mientras la sesión siga válida.";return;}
+  const list=await m.listFactors();if(list.error)throw list.error;
+  let factor=list.data.totp.find(f=>f.status==="verified");
+  if(!factor){
+   const start=button("Configurar Google Authenticator",async()=>{
+    start.disabled=true;
+    try{const e=await m.enroll({factorType:"totp"});if(e.error)throw e.error;
+     if(!d.open)return;body.replaceChildren();body.append(make("p","Añade una cuenta manualmente en Google Authenticator, tipo basado en tiempo. No compartas esta clave."),make("p",e.data.totp.secret));showCode(e.data.id);
+    }catch{status.textContent="No se pudo registrar el factor. Revisa la configuración de Auth.";start.disabled=false;}
+   });body.append(start);
+  }else showCode(factor.id);
+  function showCode(id){
+   const input=make("input");input.type="text";input.inputMode="numeric";input.autocomplete="one-time-code";input.maxLength=6;input.placeholder="Código de 6 dígitos";input.setAttribute("aria-label","Código de Google Authenticator");
+   const verify=button("Verificar",async()=>{if(!/^\d{6}$/.test(input.value))return;verify.disabled=true;try{const v=await m.challengeAndVerify({factorId:id,code:input.value});if(v.error)throw v.error;const a=await m.getAuthenticatorAssuranceLevel();if(a.error||a.data.currentLevel!=="aal2")throw Error("AAL2");body.replaceChildren();status.textContent="AAL2 confirmado en la sesión principal. No necesitas repetir el código al recargar mientras siga válida.";}catch{status.textContent="No se confirmó el código. Intenta nuevamente.";verify.disabled=false;}});
+   body.append(input,verify);status.textContent="Verifica tu segundo factor.";
+  }
+ }catch{status.textContent="No se pudo consultar MFA. No se modificaron los permisos.";}
+}
 let panel=null;
 function open(){
  if(panel?.open)return;
@@ -39,7 +66,7 @@ function open(){
  const body=make("div");const controls=make("div");controls.className="olfx-di-actions";
  const close=button("Cerrar",()=>remove(d)),refresh=button("Actualizar",()=>void load());
  const all=button("Cerrar todas mis sesiones",e=>{if(typeof window.olfxGlobalLogout==="function")window.olfxGlobalLogout(e);},true);all.dataset.olonLogoutScope="global";all.disabled=true;
- controls.append(close,refresh,all);d.append(intro,status,body,controls);
+ controls.append(close,refresh,all);if(String(currentUser?.role||'').toLowerCase()==='admin')controls.append(button('Google Authenticator',()=>{remove(d);void adminMfa();}));d.append(intro,status,body,controls);
  d.addEventListener("close",()=>{d.remove();if(panel===d)panel=null;},{once:true});
  let busy=false;
  async function run(region,action,target){
