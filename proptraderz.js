@@ -5,7 +5,8 @@
   const page = document.getElementById('propTraderzPage');
   const portal = document.getElementById('portal');
   if (!page || !portal) return;
-  const endpoint = 'https://www.proptraderz.com/wp-json/wp/v2/pages/8263?_fields=content';
+  const endpoint = 'https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olfx-market-data-bridge?forceFunctionRegion=us-east-1';
+  const bridgeKey = "sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE";
   const host = document.getElementById('ptzFrameHost');
   const status = document.getElementById('ptzStatus');
   const view = host.attachShadow({mode: 'open'});
@@ -400,21 +401,24 @@
     if (!active() || pending || (loaded && !refresh)) return;
     const controller = new AbortController();
     pending = controller;
-    const timeout = setTimeout(() => controller.abort(), 25000);
+    const timeout = setTimeout(() => controller.abort(), 35000);
     const subtitle = document.getElementById('pageSubtitle');
     if (subtitle) subtitle.textContent = 'OLFX Market Data · Mesa de opciones';
     status.textContent = loaded ? 'Comprobando si hay nuevos niveles…' : 'Cargando data para tu indicador…';
     host.setAttribute('aria-busy', 'true');
     try {
-      const response = await fetch(endpoint, {signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store'});
-      if (!response.ok) throw new Error('Fuente no disponible.');
-      const data = await response.json();
+      const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+      if(sessionError||!sessionData?.session?.access_token)throw new Error('Sesión no disponible. Inicia sesión nuevamente.');
+      if(controller.signal.aborted||pending!==controller)return;
+      const response = await fetch(endpoint, {signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',headers:{apikey:bridgeKey,Authorization:'Bearer '+sessionData.session.access_token}});
+      const data=await response.json();
+      if(!response.ok)throw new Error(data?.error||'Bridge HTTP '+response.status);
       if (pending !== controller || !visible()) return;
       render(data?.content?.rendered || '');
       loaded = true;
       status.textContent = 'Última comprobación: ' + new Intl.DateTimeFormat('es-PR', {timeZone:'America/Puerto_Rico',hour:'numeric',minute:'2-digit'}).format(new Date()) + ' PR';
-    } catch {
-      if (pending === controller) status.textContent = 'No se pudieron cargar los niveles de PropTraderz. ' + (loaded ? 'Se conserva la última data cargada. ' : '') + 'Pulsa Recargar para reintentar.';
+    } catch (error) {
+      if (pending === controller) status.textContent = 'No se pudieron cargar los niveles de PropTraderz. ' + (error?.name==='AbortError'?'Tiempo agotado. ':error?.message?error.message+' ':'') + (loaded ? 'Se conserva la última data cargada. ' : '') + 'Pulsa Recargar para reintentar.';
     } finally {
       clearTimeout(timeout);
       if (pending === controller) {pending = null; host.removeAttribute('aria-busy'); nextCheck = Date.now() + refreshMs; schedule();}
