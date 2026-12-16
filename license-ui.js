@@ -128,6 +128,35 @@ async function call(action,data={}){
 const date=v=>{if(!v)return "Sin fecha";const d=new Date(v);return Number.isFinite(+d)?d.toLocaleString("es-PR",{timeZone:"America/Puerto_Rico",dateStyle:"medium",timeStyle:"short"}):String(v)};
 const phase=v=>({active:"Activa",grace:"Vencida / 30 días de gracia",eligible:"Revisión de eliminación",legacy:"Acceso anterior",legacy_due:"Renovación pendiente"})[v]||v;
 function note(id,text,isError=false){const el=$(id);if(!el)return;el.hidden=!text;el.textContent=text||"";el.dataset.error=isError?"true":"false";}
+// Compact greeting badge uses the same authenticated license response as the full panel.
+function welcomeLicenseLabel(state,now=Date.now()){
+ const phase=state?.phase;
+ if(!state||phase==="checking")return {text:"Verificando…",tone:"neutral"};
+ if(["grace","eligible","legacy_due"].includes(phase))return {text:"0 días",tone:"danger"};
+ if(!["active","legacy"].includes(phase))return {text:"Sin licencia",tone:"neutral"};
+ const raw=String(state.expires_at||"");
+ if(!raw)return {text:"Sin fecha",tone:"neutral"};
+ let remaining;
+ if(/^\d{4}-\d{2}-\d{2}$/.test(raw)){
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Puerto_Rico",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(now));
+  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  const today=Date.parse(p.year+"-"+p.month+"-"+p.day+"T00:00:00Z");
+  remaining=(Date.parse(raw+"T00:00:00Z")-today)/86400000;
+ }else{
+  remaining=Math.ceil((Date.parse(raw)-now)/86400000);
+ }
+ if(!Number.isFinite(remaining))return {text:"Sin fecha",tone:"neutral"};
+ const days=Math.max(0,remaining);
+ return {text:days+" "+(days===1?"día":"días"),tone:days>5?"good":days>1?"warning":"danger"};
+}
+function paintWelcomeLicense(state){
+ const badge=$("olfxWelcomeLicenseDays");
+ if(!badge)return;
+ const label=welcomeLicenseLabel(state);
+ badge.textContent=label.text;
+ badge.dataset.tone=label.tone;
+ badge.setAttribute("aria-label","Mi membresía: "+label.text+". Ver detalles de licencia");
+}
 function setLicenseMode(phase){
  const restricted=["legacy_due","grace","eligible"].includes(phase);
  const checking=phase==="checking";
@@ -145,6 +174,7 @@ function setLicenseMode(phase){
 function showState(state){
  current=state;
  setLicenseMode(state.phase);
+ paintWelcomeLicense(state);
  // Restore a saved private section only after the authenticated student's
  // server-issued license status confirms access. Never bypass the VIP gate.
  const pending=window.olonPendingLandingPage;
@@ -174,7 +204,7 @@ async function status(force=false){
  // Cosmetic portal class changes must never trigger repeated license requests.
  if(!force&&u.id===lastStudentId&&Date.now()-lastStatusAt<120000)return;
  const studentId=u.id;
- if(studentId!==lastStudentId){current=null;lastStudentId=studentId;lastStatusAt=0;}
+ if(studentId!==lastStudentId){current=null;lastStudentId=studentId;lastStatusAt=0;paintWelcomeLicense(null);}
  busy=true;
  if(!current)setLicenseMode("checking");
  activeStatusPromise=(async()=>{
@@ -204,7 +234,7 @@ async function redeem(event){
  try{
   const r=await call("redeem",{code});
   if(el)el.value="";
-  await status();
+  await status(true);
   if(typeof currentUser!=="undefined"&&currentUser){
    const d=new Date(r.expires_at);
    const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"America/Puerto_Rico"}).formatToParts(d).map(v=>[v.type,v.value]));
@@ -411,6 +441,8 @@ function init(){
     if(hidden){
      showGenerated([]);current=null;lastStudentId=null;lastStatusAt=0;allLicenses=[];adminStudents=[];assignmentBusy=false;closeAssignment();closeCreate();licensePage=1;renderLicenseList();
      document.body.classList.remove("olonLicenseRenewalRequired","olonLicenseChecking");
+     paintWelcomeLicense(null);
+     $("vipPayment")?.removeAttribute("data-license-open");
     }else if(currentUser?.role==="student")void status(true);
    }).observe(portal,{attributes:true,attributeFilter:["class"]});
   }
