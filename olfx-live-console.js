@@ -5,12 +5,12 @@
  "use strict";
  const host=document.getElementById("olfxLiveConsoleMount"),portal=document.getElementById("portal");
  if(!host||!portal)return;
- const eventsPanel=document.getElementById("nxEvents"),adminPanel=document.getElementById("olfxCommandCenterBlock");
+ const shortcut=document.getElementById("olfxLiveConsoleShortcut");
  const LIMIT=240, prefix="olfx_admin_local_trace_v1:";
  const labels={"navigation":"Navegación","screen-change":"Vista activa","scroll":"Scroll","resize":"Viewport","visibility":"Visibilidad","pagehide":"Salida de página","pageshow":"Página visible","auth":"Autenticación","javascript-error":"Error JavaScript","promise-error":"Error asíncrono","online":"Conexión","offline":"Sin conexión","license-check":"Licencia","monitor-start":"Monitor iniciado","api":"API Virginia","agent":"OLFX Core"};
  const allowed=new Set(Object.keys(labels));
  const validRow=e=>e&&allowed.has(e.event)&&typeof e.t==="string"&&typeof e.info==="string"&&["info","ok","warn","error"].includes(e.level);
- let owner=null,rows=[],paused=false,lastScroll=0,lastScreen="",lastSize="",scheduled=false,filter="all",follow=true;
+ let owner=null,rows=[],paused=false,lastScroll=0,lastScreen="",lastSize="",scheduled=false,filter="all",follow=true,opened=false,expanded=false,returnFocus=null;
  const agentStates=new Map(),apiSamples=new Map();
  const clock=new Intl.DateTimeFormat("es-PR",{timeZone:"America/Puerto_Rico",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
  const time=()=>clock.format(new Date());
@@ -24,11 +24,21 @@
  function save(){try{if(key())sessionStorage.setItem(key(),JSON.stringify(rows));}catch{}}
  function read(){try{const data=JSON.parse(sessionStorage.getItem(key())||"[]");return Array.isArray(data)?data.filter(validRow).slice(-LIMIT):[];}catch{return [];}}
  function active(){return !!owner&&adminId()===owner&&!paused;}
- function visible(){return !!owner&&eventsPanel&&!eventsPanel.hidden&&!adminPanel?.hidden&&host.getClientRects().length>0;}
+ function canOpen(){return !!owner&&adminId()===owner&&!portal.inert&&!portal.classList.contains("olfxPinLocked");}
+ function visible(){return opened&&canOpen()&&!host.hidden;}
  const root=host.attachShadow({mode:"open"});
  root.innerHTML=`<style>
- :host{display:block;min-width:0;color:#d9e7ef;font:11px/1.5 Inter,system-ui,sans-serif} [hidden]{display:none!important}
- .box{border:1px solid #283c49;background:#050a10;border-radius:10px;padding:12px;margin:10px 0 15px;min-width:0;box-sizing:border-box}
+ :host{display:block;position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:1100;max-width:calc(100vw - 24px);min-width:0;color:#d9e7ef;font:11px/1.5 Inter,system-ui,sans-serif;pointer-events:none}
+ :host([hidden]),[hidden]{display:none!important}
+ :host([data-open=true]){left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:min(920px,calc(100vw - 24px));margin-left:auto}
+ :host([data-full=true]){top:calc(10px + env(safe-area-inset-top,0px));max-width:none}
+ .launch{display:flex;align-items:center;gap:7px;min-height:42px!important;pointer-events:auto;border:1px solid #426878!important;border-radius:999px!important;background:#07141e!important;color:#d2eefb!important;box-shadow:0 6px 22px #0009;font:700 11px ui-monospace,monospace!important}
+ .launch .prompt{font-size:16px;color:#70e1b1}.launch .dot{width:6px;height:6px;border-radius:50%;background:#65dca6}.launch .count{padding:2px 5px;border-radius:8px;background:#162933;color:#bcd4e1}.launch[data-errors=true] .count{background:#402027;color:#ff9fa9}
+ .headActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.headActions button{min-width:36px}
+ .box{pointer-events:auto}
+ :host([data-full=true]) .box{height:100%;max-height:none}
+ @media(max-width:600px){:host([data-open=true]){left:max(6px,env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));max-width:none;bottom:calc(6px + env(safe-area-inset-bottom,0px))}.headActions{gap:4px}.launch .launchText{display:none}.launch{min-width:54px;justify-content:center}}
+ .box{display:flex;flex-direction:column;max-height:min(68dvh,650px);border:1px solid #365361;background:#050a10;border-radius:12px;padding:12px;margin:0;min-width:0;box-sizing:border-box;overflow:auto;box-shadow:0 16px 55px #000c}
  .head,.tools,.stats{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
  .head{justify-content:space-between;margin-bottom:9px}.head strong{font-size:15px;color:#eef7fd}.eyebrow{color:#7daabc;font-size:9px;letter-spacing:1.2px}
  .badge{border:1px solid #24513e;color:#72e0a9;background:#0d2119;padding:4px 8px;border-radius:99px;font-weight:700;font-size:10px}
@@ -38,7 +48,7 @@
  button,select{min-height:36px;max-width:100%;padding:6px 9px;border:1px solid #30495a;border-radius:6px;background:#101c27;color:#cbe3f2;font:600 11px system-ui;cursor:pointer;box-sizing:border-box}
  button:focus-visible,select:focus-visible{outline:2px solid #6acaff;outline-offset:2px}
  .tools{margin:10px 0}.tools select{flex:1;min-width:100px}
- .console{height:clamp(230px,44vh,460px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#000;border:1px solid #24343d;border-radius:0 0 7px 7px;padding:9px 10px;box-sizing:border-box;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+ .console{flex:1 1 auto;min-height:90px;height:clamp(110px,32dvh,380px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#000;border:1px solid #24343d;border-radius:0 0 7px 7px;padding:9px 10px;box-sizing:border-box;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
  .terminalbar{display:flex;align-items:center;gap:8px;background:#111921;border:1px solid #24343d;border-bottom:0;padding:7px 9px;border-radius:7px 7px 0 0;font:10px ui-monospace,monospace;color:#a6bac8}
  .lights{display:inline-flex;gap:4px}.lights i{width:7px;height:7px;border-radius:50%;background:#e96969}.lights i:nth-child(2){background:#d9b35f}.lights i:nth-child(3){background:#59cf94}.terminalbar>span:last-child{margin-left:auto;color:#72c8ae}
  .row{display:block;padding:0;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:#c4d0d9}
@@ -46,7 +56,7 @@
  .empty{padding:6px 0;color:#889eae}.note{font-size:10px;color:#8ca3b5;margin:8px 0 0}
  .follow{display:inline-flex;gap:5px;align-items:center;color:#a9c3d3;font-size:10px}.follow input{accent-color:#70cda4}
  @media(max-width:380px){.console{font-size:10px;padding:7px}.box{padding:9px}}
- </style><section class="box" aria-label="OLFX Live Console"><div class="head"><div><div class="eyebrow">OLFX / DEVELOPER MODE</div><strong>Live Console V2.0</strong></div><span class="badge" id="state">● LIVE LOCAL</span></div><div class="stats"><div class="metric"><b id="total">0</b><span>Eventos</span></div><div class="metric"><b id="reloads">0</b><span>Recargas</span></div><div class="metric"><b id="errors">0</b><span>Errores</span></div></div><div class="tools"><select id="filter" aria-label="Filtrar eventos"><option value="all">Todos</option><option value="navigation">Navegación y recargas</option><option value="scroll">Scroll y pantalla</option><option value="error">Errores y alertas</option><option value="auth">Autenticación</option><option value="api">API Virginia</option><option value="agent">Agentes OLFX</option></select><button id="pause" type="button">Pausar</button><button id="copy" type="button">Copiar</button><button id="clear" type="button">Limpiar</button><label class="follow"><input id="follow" type="checkbox" checked>Auto-scroll</label></div><div class="terminalbar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>olfx://developer/live</span><span>READ ONLY</span></div><div class="console" id="log" role="region" aria-label="Eventos recientes" tabindex="0"></div><p class="note" id="note" role="status">Solo este navegador · últimos 240 eventos · sin contraseñas, tokens ni datos de estudiantes · sin tráfico al servidor.</p></section>`;
+ </style><button type="button" id="launcher" class="launch" aria-label="Abrir Live Console" aria-expanded="false" aria-controls="panel"><span class="dot" aria-hidden="true"></span><span class="prompt">&gt;_</span><span class="launchText">LIVE CONSOLE</span><span class="count" id="globalErrors">0</span></button><section id="panel" class="box" role="region" aria-label="OLFX Live Console" hidden><div class="head"><div><div class="eyebrow">OLFX / DEVELOPER MODE</div><strong>Live Console V3.0</strong></div><div class="headActions"><span class="badge" id="state">● LIVE LOCAL</span><button type="button" id="expand" aria-label="Expandir consola" aria-pressed="false">⛶</button><button type="button" id="close" aria-label="Cerrar consola">✕</button></div></div><div class="stats"><div class="metric"><b id="total">0</b><span>Eventos</span></div><div class="metric"><b id="reloads">0</b><span>Recargas</span></div><div class="metric"><b id="errors">0</b><span>Errores</span></div></div><div class="tools"><select id="filter" aria-label="Filtrar eventos"><option value="all">Todos</option><option value="navigation">Navegación y recargas</option><option value="scroll">Scroll y pantalla</option><option value="error">Errores y alertas</option><option value="auth">Autenticación</option><option value="api">API Virginia</option><option value="agent">Agentes OLFX</option></select><button id="pause" type="button">Pausar</button><button id="copy" type="button">Copiar</button><button id="clear" type="button">Limpiar</button><label class="follow"><input id="follow" type="checkbox" checked>Auto-scroll</label></div><div class="terminalbar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>olfx://developer/live</span><span>READ ONLY</span></div><div class="console" id="log" role="region" aria-label="Eventos recientes" tabindex="0"></div><p class="note" id="note" role="status">F8 / &gt;_ · Solo este navegador · últimos 240 eventos · sin datos de estudiantes ni solicitudes extra.</p></section>`;
  const $=id=>root.getElementById(id);
  function match(e){return filter==="all"||filter==="error"&&["warn","error"].includes(e.level)||filter==="navigation"&&["navigation","pagehide","pageshow","screen-change"].includes(e.event)||filter==="scroll"&&["scroll","resize","screen-change"].includes(e.event)||filter==="auth"&&e.event==="auth"||filter==="api"&&e.event==="api"||filter==="agent"&&e.event==="agent";}
  const category=e=>({navigation:"SYSTEM","screen-change":"UI",scroll:"SCROLL",resize:"VIEWPORT",visibility:"SYSTEM",pagehide:"SYSTEM",pageshow:"SYSTEM",auth:"AUTH","javascript-error":"JS","promise-error":"JS",online:"NETWORK",offline:"NETWORK","license-check":"LICENSE","monitor-start":"SYSTEM",api:"VIRGINIA",agent:"CORE"}[e.event]||"SYSTEM");
@@ -54,7 +64,11 @@
  const message=e=>e.event==="navigation"?(e.info==="reload"?"PAGE_RELOAD — recarga del documento":e.info==="navigate"?"PAGE_NAVIGATE — navegación inicial":"PAGE_NAVIGATION · "+e.info):e.event.toUpperCase().replace(/-/g,"_")+" · "+e.info;
  const line=e=>"["+e.t+"] ["+category(e)+"] ["+severity(e)+"] "+message(e);
  function paint(){
-  scheduled=false;if(!visible())return;
+  scheduled=false;if(!canOpen())return;
+  const errorCount=rows.filter(e=>e.level==="error").length;
+  $("globalErrors").textContent=String(errorCount);$("launcher").dataset.errors=String(errorCount>0);
+  $("launcher").setAttribute("aria-label","Abrir Live Console · "+errorCount+" errores");
+  if(!visible())return;
   $("state").textContent=paused?"● EN PAUSA":"● LIVE LOCAL";$("state").dataset.paused=String(paused);
   $("pause").textContent=paused?"Reanudar":"Pausar";
   $("total").textContent=String(rows.length);$("reloads").textContent=String(rows.filter(e=>e.event==="navigation"&&e.info==="reload").length);
@@ -65,19 +79,50 @@
   if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Sin eventos para este filtro.";frag.append(empty);}
   log.replaceChildren(frag);log.scrollTop=follow?log.scrollHeight:previousTop;
  }
- function schedule(){if(!scheduled&&visible()){scheduled=true;requestAnimationFrame(paint);}}
+ function schedule(){if(!scheduled&&canOpen()){scheduled=true;requestAnimationFrame(paint);}}
  function record(event,info="",level="info"){if(!active()||!allowed.has(event))return;rows.push({t:time(),event,info:String(info).slice(0,80),level});rows=rows.slice(-LIMIT);save();schedule();}
  function screen(){const page=document.querySelector("#portal .page:not(.hidden)")?.id||"-";return /^[a-zA-Z0-9_-]{1,64}$/.test(page)?page:"-";}
  function syncScreen(){if(!active())return;const next=screen();if(next!==lastScreen){lastScreen=next;record("screen-change",next);}}
+ function setOpen(next,restore=true){
+  if(next&&!canOpen())return;
+  if(next&&!opened)returnFocus=document.activeElement;
+  opened=!!next;host.dataset.open=String(opened);
+  if(!opened){expanded=false;host.dataset.full="false";}
+  $("panel").hidden=!opened;$("launcher").hidden=opened;
+  $("launcher").setAttribute("aria-expanded",String(opened));
+  $("expand").setAttribute("aria-pressed",String(expanded));$("expand").setAttribute("aria-label",expanded?"Reducir consola":"Expandir consola");
+  if(opened){paint();$("close").focus({preventScroll:true});}
+  else if(restore&&canOpen()){const target=returnFocus?.isConnected&&returnFocus!==host?returnFocus:$("launcher");target?.focus?.({preventScroll:true});}
+  if(!opened)returnFocus=null;
+ }
+ function syncAccess(){
+  const access=canOpen();
+  if(!access&&opened)setOpen(false,false);
+  host.hidden=!access;
+  if(shortcut)shortcut.hidden=!access;
+  if(access)schedule();
+ }
  function syncOwner(){
-  const next=adminId();if(next===owner)return;
+  const next=adminId();if(next===owner){syncAccess();return;}
   owner=next;rows=[];paused=false;lastScreen="";lastScroll=0;lastSize="";agentStates.clear();apiSamples.clear();
-  host.hidden=!owner;
-  if(!owner){$("log").replaceChildren();return;}
+  setOpen(false,false);syncAccess();
+  if(!owner){$("log").replaceChildren();$("globalErrors").textContent="0";return;}
   rows=read();
   record("navigation",safeType(performance.getEntriesByType?.("navigation")?.[0]?.type),performance.getEntriesByType?.("navigation")?.[0]?.type==="reload"?"warn":"info");
   record("monitor-start","Administrador · captura local","ok");syncScreen();schedule();
  }
+ $("launcher").addEventListener("click",()=>setOpen(true));
+ $("close").addEventListener("click",()=>setOpen(false));
+ $("expand").addEventListener("click",()=>{
+  if(!visible())return;expanded=!expanded;host.dataset.full=String(expanded);
+  $("expand").setAttribute("aria-pressed",String(expanded));$("expand").setAttribute("aria-label",expanded?"Reducir consola":"Expandir consola");paint();
+ });
+ shortcut?.addEventListener("click",()=>setOpen(true));
+ document.addEventListener("keydown",e=>{
+  if(!canOpen()||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||document.querySelector("dialog[open]"))return;
+  if(e.key==="F8"&&!e.composedPath().some(n=>n?.matches?.("input,textarea,select,[contenteditable=true]"))){e.preventDefault();setOpen(!opened);}
+  else if(e.key==="Escape"&&opened&&e.composedPath().includes(host)){e.preventDefault();setOpen(false);}
+ });
  $("filter").addEventListener("change",()=>{filter=$("filter").value;paint();});
  $("follow").addEventListener("change",()=>{follow=$("follow").checked;paint();});
  $("pause").addEventListener("click",()=>{if(!owner)return;paused=!paused;if(!paused)record("monitor-start","Captura reanudada","ok");paint();});
@@ -118,9 +163,8 @@
  window.addEventListener("unhandledrejection",()=>record("promise-error","Promesa rechazada","error"));
  try{if(typeof supabaseClient!=="undefined")supabaseClient.auth.onAuthStateChange((event,session)=>{const types=["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT","TOKEN_REFRESHED","USER_UPDATED","PASSWORD_RECOVERY","MFA_CHALLENGE_VERIFIED"];if(types.includes(event))record("auth",event+" · sesión "+(session?"sí":"no"),event==="SIGNED_OUT"?"warn":"info");});}catch{}
  const observer=new MutationObserver(()=>{syncOwner();syncScreen();});
- observer.observe(portal,{attributes:true,attributeFilter:["class","hidden"]});
+ observer.observe(portal,{attributes:true,attributeFilter:["class","hidden","inert"]});
  for(const page of portal.querySelectorAll(".page"))observer.observe(page,{attributes:true,attributeFilter:["class","hidden"]});
- if(eventsPanel)new MutationObserver(schedule).observe(eventsPanel,{attributes:true,attributeFilter:["hidden","class","style"]});
- if(adminPanel)new MutationObserver(schedule).observe(adminPanel,{attributes:true,attributeFilter:["hidden","class","style"]});
+
  syncOwner();
 })();
