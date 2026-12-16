@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<style id="olfx-scroll-stability-css-v1">
+/* Stop browser boundary actions without replacing native page scrolling. */
+@layer olfxScrollStability {
+ @media(pointer:coarse){
+  html:has(#portal.app:not(.hidden)),
+  body:has(#portal.app:not(.hidden)),
+  #portal.app:not(.hidden){overscroll-behavior-y:none!important}
+ }
+}
+</style>
 <style id="olfx-identity-center-v2">
 /* OLFX Identity Center — only the real profile editor, not the dashboard. */
 @layer olfxIdentityCenter {
@@ -140,7 +150,8 @@
     Restricted or unverified sessions always retain the original activation/retry panel. */
  #portal #vipPayment.olfxLicenseOnDemand{display:none!important}
  #portal.app:not(.admin-mode):not(.admin-workspace-active):has(#dashboard:not(.hidden)) #vipPayment.olfxLicenseOnDemand[data-license-open="true"],
- body:is(.olonLicenseRenewalRequired,.olonLicenseChecking) #portal.app:not(.admin-mode):not(.admin-workspace-active):has(#dashboard:not(.hidden)) #vipPayment.olfxLicenseOnDemand{
+ body.olonLicenseRenewalRequired #portal.app:not(.admin-mode):not(.admin-workspace-active):has(#dashboard:not(.hidden)) #vipPayment.olfxLicenseOnDemand,
+ body.olonLicenseChecking #portal.app:not(.admin-mode):not(.admin-workspace-active):has(#dashboard:not(.hidden)) #vipPayment.olfxLicenseOnDemand[data-license-check-error="true"]{
   display:block!important;position:relative!important;box-sizing:border-box!important;width:100%!important;max-width:850px!important;min-width:0!important;margin:8px auto 16px!important;padding:16px!important;border:1px solid #263448!important;border-radius:12px!important;background:#09121d!important;color:#f1f5fc!important;box-shadow:none!important;scroll-margin-top:100px!important;
  }
  #portal #vipPayment.olfxLicenseOnDemand #olfxCloseLicensePanel{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:32px!important;margin:0 0 12px auto!important;padding:5px 10px!important;border:1px solid #30455c!important;border-radius:7px!important;color:#c3d1e0!important;background:transparent!important;font-size:11px!important;cursor:pointer!important}
@@ -2792,7 +2803,7 @@ window.addEventListener("load", () => {
 
         </div>
 
-        <section class="vipPayment studentOnly terminalWelcomeVip" id="vipPayment" aria-labelledby="olonLicenseProfileTitle" data-state="unassigned">
+        <section class="vipPayment studentOnly terminalWelcomeVip olfxLicenseOnDemand" id="vipPayment" aria-labelledby="olonLicenseProfileTitle" data-state="unassigned">
           <section id="olonLicenseStudentCard" class="olonLicenseProfileInline" aria-labelledby="olonLicenseProfileTitle">
             <div class="olonLicenseProfileHeading">
               <div><span>OLFX / LICENCIA DIGITAL</span><h4 id="olonLicenseProfileTitle">Mi licencia de acceso</h4></div>
@@ -4560,7 +4571,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./admin-rebates.js?v=20261211-visible-load-v5" defer></script>
 <script src="./leaderboard.js?v=20261210-market-rank-v70" defer></script>
 <script src="./admin-performance.js?v=20261215-poll-budget" defer></script>
-<script src="./admin-registration.js?v=20261213-edge-poll-v1" defer></script><script src="./license-ui.js?v=20261216-welcome-days-v1" defer></script>
+<script src="./admin-registration.js?v=20261213-edge-poll-v1" defer></script><script src="./license-ui.js?v=20261216-scroll-stability-v1" defer></script>
 <script src="./password-settings.js?v=20261107-security-hardening" defer></script>
 
 <script>
@@ -5493,6 +5504,44 @@ document.addEventListener('DOMContentLoaded',()=>{
   root.append(style);
  }
 },{once:true});
+</script>
+<script id="olfx-scroll-stability-v1">
+(()=>{
+ 'use strict';
+ // iOS fallback: block ONLY a downward pull at the outer document's top.
+ // Keep upward scrolling, nested scrollers, horizontal charts and pinch zoom native.
+ const appleTouch=/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||
+  (/Mac/i.test(navigator.platform||'')&&navigator.maxTouchPoints>1);
+ if(!appleTouch)return;
+ const portal=document.getElementById('portal');
+ if(!portal)return;
+ let gesture=null;
+ const active=()=>!portal.classList.contains('hidden')&&!portal.inert&&!document.querySelector('dialog[open]');
+ const atTop=()=>Math.max(0,window.scrollY||0,document.scrollingElement?.scrollTop||0)<=1;
+ function nestedCanScrollUp(target){
+  for(let el=target;el&&el!==document.body&&el!==document.documentElement;el=el.parentElement){
+   if(el.scrollTop>1&&el.scrollHeight>el.clientHeight+1&&/auto|scroll|overlay/.test(getComputedStyle(el).overflowY))return true;
+  }
+  return false;
+ }
+ document.addEventListener('touchstart',event=>{
+  const t=event.touches[0],target=event.target instanceof Element?event.target:null;
+  gesture=null;
+  if(!active()||event.touches.length!==1||!target||!portal.contains(target)||target.closest('input,textarea,select,[contenteditable],canvas,iframe,[role=slider]'))return;
+  gesture={x:t.clientX,y:t.clientY,lastY:t.clientY,target,reported:false};
+ },{capture:true,passive:true});
+ document.addEventListener('touchmove',event=>{
+  if(!gesture||!active()||event.touches.length!==1){gesture=null;return;}
+  const t=event.touches[0],dx=t.clientX-gesture.x,dy=t.clientY-gesture.y;
+  const downward=t.clientY>gesture.lastY;
+  gesture.lastY=t.clientY;
+  if(downward&&dy>7&&dy>Math.abs(dx)*1.4&&atTop()&&!nestedCanScrollUp(gesture.target)&&event.cancelable){
+   event.preventDefault();
+   if(!gesture.reported){gesture.reported=true;window.olonSessionTrace?.record('pull-refresh-blocked','top boundary');}
+  }
+ },{capture:true,passive:false});
+ for(const name of ['touchend','touchcancel'])document.addEventListener(name,()=>{gesture=null;},{capture:true,passive:true});
+})();
 </script>
 </body>
 </html>
