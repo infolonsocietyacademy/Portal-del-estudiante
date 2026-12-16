@@ -1987,6 +1987,56 @@ body>dialog#olfxNexusAuthorization#olfxNexusAuthorization#olfxNexusAuthorization
 #portal #olfxStorePage .olfxStoreService p{margin-bottom:0!important}
 @media(max-width:560px){#portal #olfxStorePage .olfxStoreGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#portal #olfxStorePage .olfxStoreFeatured{grid-column:1/-1}#portal #olfxStorePage .olfxStoreCard{padding:12px}}
 @media(max-width:340px){#portal #olfxStorePage .olfxStoreGrid{grid-template-columns:minmax(0,1fr)!important}}
+
+/* OLFX DATA premium plan cards: native details/summary, no new network requests. */
+#portal #olfxStorePage .olfxOfferHero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:16px;background:radial-gradient(ellipse at 95% 0%,#332614 0%,#10100e 42%,#050505 78%)!important;border-color:#423925!important;padding:clamp(22px,4vw,44px)}
+#portal #olfxStorePage .olfxOfferHero>div{position:relative;z-index:1;min-width:0}
+#portal #olfxStorePage .olfxOfferHero h2{font-size:clamp(34px,6vw,64px)!important;letter-spacing:-.065em!important;line-height:1.06!important}
+#portal #olfxStorePage .olfxOfferHeroAccent{color:#e3c77c!important}
+#portal #olfxStorePage .olfxOfferHeroArt{width:31%;max-width:300px;min-width:100px;opacity:.8;flex:none}
+#portal #olfxStorePage .olfxOfferHeroMeta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+#portal #olfxStorePage .olfxOfferHeroMeta span{border:1px solid #493e29;border-radius:6px;padding:7px 10px;color:#e3c77c!important;font-size:11px!important}
+#portal #olfxStorePage .olfxOfferHeading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#portal #olfxStorePage .olfxOfferHeading p{margin:4px 0!important}
+#portal #olfxStorePage .olfxOfferGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,196px),1fr))!important;align-items:start;gap:12px!important}
+#portal #olfxStorePage .olfxOffer{padding:0!important;overflow:hidden;transition:border-color .18s ease,box-shadow .18s ease;min-width:0}
+#portal #olfxStorePage .olfxOffer:hover,#portal #olfxStorePage .olfxOffer[open]{border-color:#a88b4e!important;box-shadow:0 0 22px #b58e3418}
+#portal #olfxStorePage .olfxOfferPremium{border-color:#79613b!important;background:linear-gradient(160deg,#1b150d,#080808 58%)!important}
+#portal #olfxStorePage .olfxOfferSummary{display:flex!important;flex-direction:column;align-items:stretch;list-style:none;cursor:pointer;padding:18px;box-sizing:border-box;min-width:0;min-height:300px;gap:7px}
+#portal #olfxStorePage .olfxOfferSummary::-webkit-details-marker{display:none}
+#portal #olfxStorePage .olfxOfferSummary::marker{content:""}
+#portal #olfxStorePage .olfxOfferSummary:focus-visible{outline:2px solid #e3c77c;outline-offset:-4px;border-radius:12px}
+#portal #olfxStorePage .olfxOfferSummary .olfxStorePill{align-self:flex-start;font-size:9px!important}
+#portal #olfxStorePage .olfxOfferName{display:block;font-size:20px!important;font-weight:750!important;color:#fff!important;margin-top:10px}
+#portal #olfxStorePage .olfxOfferSummary .olfxStorePrice{font-size:clamp(30px,3vw,44px)!important;font-weight:760!important}
+#portal #olfxStorePage .olfxOfferSummary .olfxStoreSaving{margin:0!important;min-height:0!important}
+#portal #olfxStorePage .olfxOfferBonus{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;gap:5px 8px;background:#251d10;border:1px solid #705729;border-radius:8px;padding:10px;margin:5px 0;color:#f0d58f!important}
+#portal #olfxStorePage .olfxOfferBonus svg{width:22px;height:22px;grid-row:span 2}
+#portal #olfxStorePage .olfxOfferBonus strong{font-size:13px!important;color:#f0d58f!important}
+#portal #olfxStorePage .olfxOfferBonus>span{font-size:10px!important;color:#c7b689!important}
+#portal #olfxStorePage .olfxOfferFirst{display:flex;justify-content:space-between;align-items:center;gap:5px;margin-top:auto;padding-top:12px;border-top:1px solid #292929;color:#aaa!important;font-size:11px!important}
+#portal #olfxStorePage .olfxOfferFirst strong{color:#fff!important;font-size:14px!important}
+#portal #olfxStorePage .olfxOfferToggle{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px;padding:10px;background:#1b1812;border:1px solid #493c25;border-radius:7px;color:#e3c77c!important;font-weight:700!important;font-size:11px!important}
+#portal #olfxStorePage .olfxOfferToggle svg{width:15px;height:15px;flex:none;transition:transform .18s}
+#portal #olfxStorePage .olfxOfferLess,#portal #olfxStorePage .olfxOffer[open] .olfxOfferMore{display:none!important}
+#portal #olfxStorePage .olfxOffer[open] .olfxOfferLess{display:inline!important}
+#portal #olfxStorePage .olfxOffer[open] .olfxOfferToggle svg{transform:rotate(180deg)}
+#portal #olfxStorePage .olfxOfferDetails{padding:0 18px 18px;border-top:1px solid #282828;overflow-wrap:anywhere}
+#portal #olfxStorePage .olfxOfferDetails h4{font-size:12px!important;color:#fff!important;margin:16px 0 8px!important}
+#portal #olfxStorePage .olfxOfferDetails ul{list-style:none;padding:0!important;margin:0 0 15px!important;display:grid;gap:9px}
+#portal #olfxStorePage .olfxOfferDetails li{display:flex;align-items:flex-start;gap:7px;font-size:11px!important;line-height:1.5;color:#ddd!important}
+#portal #olfxStorePage .olfxOfferDetails li svg{width:15px;height:15px;flex:none;color:#7ce2ac}
+#portal #olfxStorePage .olfxOfferDetails dl{margin:0;border-top:1px solid #333}
+#portal #olfxStorePage .olfxOfferDetails dl div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid #222;padding:8px 0;font-size:11px!important}
+#portal #olfxStorePage .olfxOfferDetails dt{color:#aaa!important}
+#portal #olfxStorePage .olfxOfferDetails dd{margin:0;color:#fff!important;text-align:right;font-weight:700}
+#portal #olfxStorePage .olfxOfferContact{font-size:11px!important;margin-bottom:0!important}
+#portal #olfxStorePage .olfxOfferPolicy{margin:22px 0 30px;padding:20px;background:#0a0a0a;border:1px solid #303030;border-left:2px solid #c5a75b;border-radius:10px}
+#portal #olfxStorePage .olfxOfferPolicy h3{font-size:17px!important;color:#fff!important;margin:8px 0!important}
+#portal #olfxStorePage .olfxOfferPolicy p:last-child{margin-bottom:0!important;font-size:11px!important}
+@media(max-width:700px){#portal #olfxStorePage .olfxOfferHeroArt{display:none}#portal #olfxStorePage .olfxOfferGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#portal #olfxStorePage .olfxOfferSummary{padding:12px;min-height:275px}#portal #olfxStorePage .olfxOfferDetails{padding:0 12px 12px}#portal #olfxStorePage .olfxOfferBonus{padding:7px;grid-template-columns:16px minmax(0,1fr)}#portal #olfxStorePage .olfxOfferBonus svg{width:16px;height:16px}#portal #olfxStorePage .olfxOfferFirst{flex-wrap:wrap}#portal #olfxStorePage .olfxStoreFeatured{grid-column:1/-1}}
+@media(max-width:360px){#portal #olfxStorePage .olfxOfferGrid{grid-template-columns:minmax(0,1fr)!important}}
+@media(prefers-reduced-motion:reduce){#portal #olfxStorePage .olfxOffer,#portal #olfxStorePage .olfxOfferToggle svg{transition:none}}
 </style>
 </head>
 <body class="trader-themed atlas-dark olonMaintenancePending">
@@ -2976,16 +3026,101 @@ window.addEventListener("load", () => {
 
     <section id="olfxStorePage" class="page hidden" aria-label="OLFX Store, planes y precios">
       <div class="olfxStoreWrap">
-        <header class="olfxStoreHero"><span class="olfxStoreEyebrow">OLON SOCIETY ACADEMY / OLFX STORE</span><h2>Planes y precios</h2><p>Membresías y servicios independientes para tu desarrollo como trader.</p></header>
-        <h3 class="olfxStoreSectionTitle">OLFX DATA</h3><p>Acceso a datos y niveles institucionales. Activación inicial desde $145 por 30 días. Ahorra hasta 38.5% en la suscripción.</p>
-        <div class="olfxStoreNotice"><strong>ACTIVATION FEE · $25</strong><p>La primera suscripción debe ser de 30 días o más. Cargo de activación único de $25 para planes de 1 y 3 meses; exonerado en planes de 6 y 12 meses. El plan quincenal es exclusivo de renovaciones consecutivas. Las renovaciones consecutivas no pagan el cargo de activación.</p></div>
-        <div class="olfxStoreGrid">
-        <article class="olfxStoreCard"><span class="olfxStorePill">Solo renovación</span><h3>Quincenal</h3><div class="olfxStoreOriginal">Tarifa de renovación</div><strong class="olfxStorePrice">$65</strong><span class="olfxStorePeriod">Por 15 días</span><p class="olfxStoreSaving">Sin cargo de activación</p><small>No disponible para la primera suscripción.</small></article>
-        <article class="olfxStoreCard"><span class="olfxStorePill">Estándar</span><h3>Mensual</h3><div class="olfxStoreOriginal">Equivalente quincenal: $130</div><strong class="olfxStorePrice">$120</strong><span class="olfxStorePeriod">Por mes</span><p class="olfxStoreSaving">Ahorras $10 · 7.7%</p><small>Activación: $25</small><small><strong>Primer pago: $145</strong></small><small>Renovación: $120</small></article>
-        <article class="olfxStoreCard"><span class="olfxStorePill">Popular</span><h3>3 meses</h3><div class="olfxStoreOriginal">Equivalente quincenal: $390</div><strong class="olfxStorePrice">$300</strong><span class="olfxStorePeriod">Pago adelantado</span><p class="olfxStoreSaving">Ahorras $90 · 23.1%</p><small>Equivale a $100/mes · Activación: $25</small><small><strong>Primer pago: $325</strong></small><small>Renovación: $300</small></article>
-        <article class="olfxStoreCard"><span class="olfxStorePill">Recomendado</span><h3>6 meses</h3><div class="olfxStoreOriginal">Equivalente quincenal: $780</div><strong class="olfxStorePrice">$540</strong><span class="olfxStorePeriod">Pago adelantado</span><p class="olfxStoreSaving">Ahorras $240 · 30.8%</p><small>Equivale a $90/mes · Activación GRATIS</small><small><strong>Primer pago: $540</strong></small><small>Renovación: $540</small></article>
-        <article class="olfxStoreCard olfxStoreFeatured"><span class="olfxStorePill">Mejor valor</span><h3>1 año</h3><div class="olfxStoreOriginal">Equivalente quincenal: $1,560</div><strong class="olfxStorePrice">$960</strong><span class="olfxStorePeriod">Pago adelantado</span><p class="olfxStoreSaving">Ahorras $600 · 38.5%</p><small>Equivale a $80/mes · Activación GRATIS</small><small><strong>Primer pago: $960</strong></small><small>Renovación: $960</small></article></div>
-        <p class="olfxStoreNotice">Precios en USD. Ahorros de suscripción calculados frente a dos quincenas de $65 por mes, sin incluir el cargo de activación. Los planes de 3, 6 y 12 meses se pagan por adelantado. OLFX DATA es un servicio separado de tu membresía de la academia. Para contratar o renovar, consulta con Administración.</p>
+        <header class="olfxStoreHero olfxOfferHero"><div><span class="olfxStoreEyebrow">OLON SOCIETY ACADEMY / OLFX STORE</span><h2>OLFX DATA<span class="olfxOfferHeroAccent">.</span></h2><p>Datos y niveles institucionales. Elige tu acceso y descubre los beneficios de cada suscripción.</p><div class="olfxOfferHeroMeta"><span>Desde $145 · primera activación</span><span>Hasta 38.5% de ahorro en DATA</span></div></div><svg class="olfxOfferHeroArt" viewBox="0 0 300 140" fill="none" aria-hidden="true"><g stroke="#746039" opacity=".4"><path d="M0 35h300M0 70h300M0 105h300M50 0v140M100 0v140M150 0v140M200 0v140M250 0v140"/></g><path d="m0 112 30-15 25 8 30-36 35 12 30-35 30 13 35-32 35 12 50-33" stroke="#e3c77c" stroke-width="2"/><g fill="#e3c77c"><circle cx="85" cy="69" r="3"/><circle cx="150" cy="46" r="3"/><circle cx="215" cy="27" r="3"/></g></svg></header>
+        <div class="olfxOfferHeading"><div><h3 class="olfxStoreSectionTitle">Selecciona tu plan</h3><p>Presiona cualquier tarjeta para conocer todo lo que incluye.</p></div><span class="olfxStoreEyebrow">05 PLANES</span></div>
+        <div class="olfxStoreGrid olfxOfferGrid">
+          <details class="olfxStoreCard olfxOffer">
+            <summary class="olfxOfferSummary">
+              <span class="olfxStorePill">RENOVACIÓN</span>
+              <span class="olfxOfferName">Quincenal</span>
+              <span class="olfxStoreOriginal">Solo clientes en renovación</span>
+              <strong class="olfxStorePrice">$65</strong>
+              <span class="olfxStorePeriod">15 días</span>
+              <span class="olfxStoreSaving">Tarifa de renovación</span>
+              
+              <span class="olfxOfferFirst"><strong>Solo renovación</strong></span>
+              <span class="olfxOfferToggle"><span class="olfxOfferMore">Ver qué incluye</span><span class="olfxOfferLess">Ocultar detalles</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="olfxOfferDetails">
+              <p>Disponible únicamente para renovaciones consecutivas; no permite una primera activación.</p><h4>Qué incluye</h4><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Acceso a OLFX DATA y niveles institucionales durante el período contratado</span></li></ul>
+              <dl><div><dt>Suscripción</dt><dd>$65</dd></div><div><dt>Activación inicial</dt><dd>Sin cargo de activación</dd></div><div><dt>Primer pago</dt><dd>Solo renovación</dd></div><div><dt>Renovación consecutiva</dt><dd>$65</dd></div></dl>
+              <p class="olfxOfferContact">Para contratar o renovar, consulta con Administración.</p>
+            </div>
+          </details>
+          <details class="olfxStoreCard olfxOffer">
+            <summary class="olfxOfferSummary">
+              <span class="olfxStorePill">ACCESO MENSUAL</span>
+              <span class="olfxOfferName">Mensual</span>
+              <span class="olfxStoreOriginal">Referencia quincenal: <s>$130</s></span>
+              <strong class="olfxStorePrice">$120</strong>
+              <span class="olfxStorePeriod">30 días · $120/mes</span>
+              <span class="olfxStoreSaving">Ahorras $10 · 7.7%</span>
+              
+              <span class="olfxOfferFirst">Primer pago <strong>$145</strong></span>
+              <span class="olfxOfferToggle"><span class="olfxOfferMore">Ver qué incluye</span><span class="olfxOfferLess">Ocultar detalles</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="olfxOfferDetails">
+              <p>Plan de entrada con un mínimo de 30 días de acceso.</p><h4>Qué incluye</h4><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Acceso a OLFX DATA y niveles institucionales durante el período contratado</span></li></ul>
+              <dl><div><dt>Suscripción</dt><dd>$120</dd></div><div><dt>Activación inicial</dt><dd>$25</dd></div><div><dt>Primer pago</dt><dd>$145</dd></div><div><dt>Renovación consecutiva</dt><dd>$120</dd></div></dl>
+              <p class="olfxOfferContact">Para contratar o renovar, consulta con Administración.</p>
+            </div>
+          </details>
+          <details class="olfxStoreCard olfxOffer">
+            <summary class="olfxOfferSummary">
+              <span class="olfxStorePill">PLAN TRIMESTRAL</span>
+              <span class="olfxOfferName">3 meses</span>
+              <span class="olfxStoreOriginal">Referencia quincenal: <s>$390</s></span>
+              <strong class="olfxStorePrice">$300</strong>
+              <span class="olfxStorePeriod">3 meses · $100/mes</span>
+              <span class="olfxStoreSaving">Ahorras $90 · 23.1%</span>
+              
+              <span class="olfxOfferFirst">Primer pago <strong>$325</strong></span>
+              <span class="olfxOfferToggle"><span class="olfxOfferMore">Ver qué incluye</span><span class="olfxOfferLess">Ocultar detalles</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="olfxOfferDetails">
+              <p>Tres meses de acceso con pago adelantado.</p><h4>Qué incluye</h4><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Acceso a OLFX DATA y niveles institucionales durante el período contratado</span></li></ul>
+              <dl><div><dt>Suscripción</dt><dd>$300</dd></div><div><dt>Activación inicial</dt><dd>$25</dd></div><div><dt>Primer pago</dt><dd>$325</dd></div><div><dt>Renovación consecutiva</dt><dd>$300</dd></div></dl>
+              <p class="olfxOfferContact">Para contratar o renovar, consulta con Administración.</p>
+            </div>
+          </details>
+          <details class="olfxStoreCard olfxOffer olfxOfferPremium">
+            <summary class="olfxOfferSummary">
+              <span class="olfxStorePill">PREMIUM · RECOMENDADO</span>
+              <span class="olfxOfferName">6 meses</span>
+              <span class="olfxStoreOriginal">Referencia quincenal: <s>$780</s></span>
+              <strong class="olfxStorePrice">$540</strong>
+              <span class="olfxStorePeriod">6 meses · $90/mes</span>
+              <span class="olfxStoreSaving">Ahorras $240 · 30.8%</span>
+              <span class="olfxOfferBonus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H8a3 3 0 1 1 3-3l1 3Zm0 0h4a3 3 0 1 0-3-3l-1 3Z"/></svg><strong>1 mes de VIP GRATIS</strong><span>Clases + estrategias incluidas</span></span>
+              <span class="olfxOfferFirst">Primer pago <strong>$540</strong></span>
+              <span class="olfxOfferToggle"><span class="olfxOfferMore">Ver qué incluye</span><span class="olfxOfferLess">Ocultar detalles</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="olfxOfferDetails">
+              <p>Seis meses de acceso con pago adelantado.</p><h4>Qué incluye</h4><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Acceso a OLFX DATA y niveles institucionales durante el período contratado</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>1 mes de VIP GRATIS de OLON Society Academy</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Clases incluidas</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Estrategias con el indicador OLFX DATA</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Cargo de activación exonerado</span></li></ul>
+              <dl><div><dt>Suscripción</dt><dd>$540</dd></div><div><dt>Activación inicial</dt><dd>GRATIS</dd></div><div><dt>Primer pago</dt><dd>$540</dd></div><div><dt>Renovación consecutiva</dt><dd>$540</dd></div></dl>
+              <p class="olfxOfferContact">Para contratar o renovar, consulta con Administración.</p>
+            </div>
+          </details>
+          <details class="olfxStoreCard olfxOffer olfxOfferPremium olfxStoreFeatured">
+            <summary class="olfxOfferSummary">
+              <span class="olfxStorePill">ELITE · MEJOR VALOR</span>
+              <span class="olfxOfferName">1 año</span>
+              <span class="olfxStoreOriginal">Referencia quincenal: <s>$1,560</s></span>
+              <strong class="olfxStorePrice">$960</strong>
+              <span class="olfxStorePeriod">12 meses · $80/mes</span>
+              <span class="olfxStoreSaving">Ahorras $600 · 38.5%</span>
+              <span class="olfxOfferBonus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H8a3 3 0 1 1 3-3l1 3Zm0 0h4a3 3 0 1 0-3-3l-1 3Z"/></svg><strong>3 meses de VIP GRATIS</strong><span>Clases + estrategias incluidas</span></span>
+              <span class="olfxOfferFirst">Primer pago <strong>$960</strong></span>
+              <span class="olfxOfferToggle"><span class="olfxOfferMore">Ver qué incluye</span><span class="olfxOfferLess">Ocultar detalles</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="olfxOfferDetails">
+              <p>Doce meses de acceso con pago adelantado.</p><h4>Qué incluye</h4><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Acceso a OLFX DATA y niveles institucionales durante el período contratado</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>3 meses de VIP GRATIS de OLON Society Academy</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Clases incluidas</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Estrategias con el indicador OLFX DATA</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Cargo de activación exonerado</span></li></ul>
+              <dl><div><dt>Suscripción</dt><dd>$960</dd></div><div><dt>Activación inicial</dt><dd>GRATIS</dd></div><div><dt>Primer pago</dt><dd>$960</dd></div><div><dt>Renovación consecutiva</dt><dd>$960</dd></div></dl>
+              <p class="olfxOfferContact">Para contratar o renovar, consulta con Administración.</p>
+            </div>
+          </details>
+        </div>
+        <div class="olfxOfferPolicy"><div class="olfxStoreEyebrow">POLÍTICA DE ACTIVACIÓN</div><h3>Activation Fee · $25</h3><p>Primera suscripción de 30 días o más. Cargo único de activación en los planes de 1 y 3 meses; exonerado en los de 6 y 12 meses. El plan quincenal es exclusivo de renovaciones consecutivas, que no pagan el cargo de activación.</p><p>Precios en USD. Ahorros calculados frente a dos quincenas de $65 por mes, sin incluir el cargo de activación ni el valor de los beneficios VIP. Los planes de 3, 6 y 12 meses se pagan por adelantado. OLFX DATA es un servicio separado de la Academia, salvo los beneficios VIP expresamente incluidos en los planes de 6 y 12 meses. Para contratar o renovar, consulta con Administración.</p></div>
         <h3 class="olfxStoreSectionTitle">Otros servicios</h3><div class="olfxStoreServices">
         <article class="olfxStoreService"><h3>OLON Society Academy</h3><p>Consulta las membresías disponibles con Administración.</p></article>
         <article class="olfxStoreService"><h3>Mentoría privada 1:1</h3><p>Consulta disponibilidad y precios con Administración.</p></article>
