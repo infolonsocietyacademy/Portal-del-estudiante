@@ -855,6 +855,8 @@ async function tickInfrastructure(){
    if(error||!data||num(data.database_bytes)===null||!data.sampled_at)throw Error("Lectura no autorizada o no disponible");
    if(!valid()||abort.signal.aborted)return;
    const savedAt=Date.parse(data.host_sampled_at||"");
+   const local=infraHostSamples.get(region);
+   if(!data.host&&local&&Date.now()-Date.parse(local.host_sampled_at)<180000)data={...data,...local,host_source:"virginia_collector_fallback"};
    paintInfrastructure(region,data,Math.round(performance.now()-start),"",false);
    // Read the authorized persisted telemetry first. Collection is an independent
    // measured request; never report its latency as the RPC latency.
@@ -865,6 +867,9 @@ async function tickInfrastructure(){
     if(!collected.error&&collected.data?.monitor_timing?.persisted){
      // Read a new actual database response after successful persistence.
      infraNext=Math.min(infraNext,Date.now()+1000);
+    }else if(!collected.error&&collected.data?.host&&collected.data?.sampled_at){
+     // Preserve actual readings if persistence is temporarily unavailable; identify collector timing separately.
+     infraHostSamples.set(region,{host:collected.data.host,host_sampled_at:collected.data.host_sampled_at});
     }
    }
   }catch(e){if(valid())paintInfrastructure(region,null,null,abort.signal.aborted?"Tiempo agotado":String(e.message||"Sin lectura"));}
