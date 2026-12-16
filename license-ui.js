@@ -173,6 +173,7 @@ function setLicenseMode(phase){
 }
 function showState(state){
  current=state;
+ $("vipPayment")?.removeAttribute("data-license-check-error");
  setLicenseMode(state.phase);
  paintWelcomeLicense(state);
  // Restore a saved private section only after the authenticated student's
@@ -204,7 +205,7 @@ async function status(force=false){
  // Cosmetic portal class changes must never trigger repeated license requests.
  if(!force&&u.id===lastStudentId&&Date.now()-lastStatusAt<120000)return;
  const studentId=u.id;
- if(studentId!==lastStudentId){current=null;lastStudentId=studentId;lastStatusAt=0;paintWelcomeLicense(null);}
+ if(studentId!==lastStudentId){current=null;lastStudentId=studentId;lastStatusAt=0;paintWelcomeLicense(null);$("vipPayment")?.removeAttribute("data-license-check-error");}
  busy=true;
  if(!current)setLicenseMode("checking");
  activeStatusPromise=(async()=>{
@@ -219,7 +220,8 @@ async function status(force=false){
     lastStatusAt=Date.now();
     // A network failure does not revoke an already confirmed VIP license.
     // Keep initial unverified access restricted until successful verification.
-    note("olonLicenseStudentFeedback","No se pudo actualizar la licencia. Conservamos el último estado válido. Presiona Actualizar licencia para reintentar.",true);
+    if(!current)$("vipPayment")?.setAttribute("data-license-check-error","true");
+    note("olonLicenseStudentFeedback",current?"No se pudo actualizar la licencia. Conservamos el último estado válido. Presiona Actualizar licencia para reintentar.":"No se pudo verificar la licencia. Presiona Actualizar licencia para reintentar.",true);
    }
   }finally{busy=false;activeStatusPromise=null;}
  })();
@@ -443,6 +445,7 @@ function init(){
      document.body.classList.remove("olonLicenseRenewalRequired","olonLicenseChecking");
      paintWelcomeLicense(null);
      $("vipPayment")?.removeAttribute("data-license-open");
+     $("vipPayment")?.removeAttribute("data-license-check-error");
     }else if(currentUser?.role==="student")void status(true);
    }).observe(portal,{attributes:true,attributeFilter:["class"]});
   }
