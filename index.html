@@ -2399,18 +2399,87 @@ body>dialog#olfxNexusAuthorization#olfxNexusAuthorization#olfxNexusAuthorization
 #portal #olfxStorePage .olfxOfferPair .olfxOfferSummary{min-height:220px}
 @media(max-width:360px){#portal #olfxStorePage .olfxOfferPair{grid-template-columns:minmax(0,1fr)!important}}
 </style>
-<style id="olfx-assistant-style-v1">
-#studentChatPanel .chatHead small{color:#9fcbbd;font-size:12px}
-#olfxAssistantMembership{margin:8px 12px;padding:10px 12px;border:1px solid #35516b;background:#0b1826;border-radius:10px;color:#c8d9e9;font-size:12px;font-weight:600}
-#olfxAssistantMembership[data-tone="good"]{color:#84e5b6}#olfxAssistantMembership[data-tone="soon"]{color:#f2cc78}#olfxAssistantMembership[data-tone="late"]{color:#ffa197}
-#studentChatPanel .chatMessages{min-height:0;overflow:auto;flex:1}
+<style id="olfx-assistant-style-v2">
+#portal #chatFab.chatFab{position:fixed!important;display:flex;align-items:center;justify-content:center;right:20px!important;bottom:24px!important;width:58px!important;min-width:58px!important;height:58px!important;min-height:58px!important;border:1px solid #75bfff!important;border-radius:50%!important;padding:0!important;background:linear-gradient(145deg,#2778bf,#16324c)!important;color:#e5f4ff!important;box-shadow:0 8px 30px #0009!important;z-index:124!important;isolation:isolate;cursor:pointer}
+#portal #chatFab.chatFab.hidden,#portal #chatFab.chatFab[hidden],#portal.admin-mode #chatFab{display:none!important}
+#portal #chatFab.chatFab svg{width:26px!important;height:26px!important;margin:0!important}
+#portal #chatFab.chatFab .chatFabBadge{display:grid!important;place-items:center;position:absolute!important;right:-4px!important;top:-5px!important;min-width:22px!important;height:22px!important;line-height:1!important;padding:0 4px!important;border:2px solid #091019!important;border-radius:20px!important;background:#e9bf68!important;color:#172134!important;font:800 10px/1 sans-serif!important;margin:0!important}
+#portal #chatFab .chatFabBadge[hidden]{display:none!important}
+#portal #chatFab.olfx-assistant-unread:after{content:"";position:absolute;inset:-5px;border:1px solid #75bfff;border-radius:inherit;animation:ociPulse 2.7s infinite;pointer-events:none;z-index:-1}
+@keyframes ociPulse{0%{opacity:.65;transform:scale(1)}80%,100%{opacity:0;transform:scale(1.16)}}
+#portal #olfxCommandBackdrop{position:fixed;inset:0;background:#03070a66;z-index:122}
+#portal #olfxCommandBackdrop[hidden],#portal.admin-mode #olfxCommandBackdrop{display:none!important}
+#portal #studentChatPanel.olfxCommandInbox{position:fixed!important;right:20px!important;left:auto!important;bottom:94px!important;width:min(440px,calc(100vw - 24px))!important;max-width:440px!important;max-height:min(660px,calc(100vh - 115px))!important;max-height:min(660px,calc(100dvh - 115px))!important;box-sizing:border-box!important;background:#0b121d!important;border:1px solid #3b536c!important;border-radius:22px!important;box-shadow:0 24px 70px #000b!important;overflow:hidden!important;display:none!important;flex-direction:column!important;gap:0!important;padding:0!important;color:#edf4fc!important;z-index:123!important;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+#portal #studentChatPanel.olfxCommandInbox.show{display:flex!important;animation:ociEnter .2s ease-out}
+#portal.admin-mode #studentChatPanel.olfxCommandInbox,#portal #studentChatPanel.olfxCommandInbox.hidden{display:none!important}
+@keyframes ociEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+#studentChatPanel.olfxCommandInbox *{box-sizing:border-box}
+#studentChatPanel.olfxCommandInbox button{font:inherit;cursor:pointer}
+#studentChatPanel.olfxCommandInbox button:focus-visible,#portal #chatFab:focus-visible{outline:2px solid #86caff;outline-offset:2px}
+#studentChatPanel.olfxCommandInbox .oci-head{flex:none;display:flex;align-items:center;gap:11px;padding:15px 16px;background:#0e1826!important}
+#studentChatPanel.olfxCommandInbox .oci-avatar{flex:none;width:44px;height:44px;border:1px solid #354b64;border-radius:50%;display:grid;place-items:center;background:#132b42;color:#86caff}
+#studentChatPanel.olfxCommandInbox .oci-avatar svg{width:25px;height:25px}
+#studentChatPanel.olfxCommandInbox .oci-headtext{flex:1;min-width:0}
+#studentChatPanel.olfxCommandInbox .oci-head h3{margin:0!important;font-size:19px!important;letter-spacing:-.025em;color:#f0f6ff!important;line-height:1.25}
+#studentChatPanel.olfxCommandInbox .oci-head small{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:9px!important;font-weight:700;letter-spacing:.1em;color:#99adc3!important;margin-top:4px}
+#studentChatPanel.olfxCommandInbox .oci-head small i{width:7px;height:7px;border-radius:50%;background:#71dfad}
+#studentChatPanel.olfxCommandInbox .oci-close{flex:none;width:44px;height:44px;border-radius:50%;background:#1c2a3b!important;border:0!important;color:#b8c8db!important;font-size:26px!important;line-height:1;padding:0}
+#studentChatPanel.olfxCommandInbox .oci-member{flex:none;display:block;margin:0 14px;padding:15px;border:1px solid #30536e;border-radius:15px;background:radial-gradient(ellipse at 100% 0,#1b3b52,#0c1b2b 75%)}
+#studentChatPanel.olfxCommandInbox .oci-memtop,#studentChatPanel.olfxCommandInbox .oci-memdata{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#studentChatPanel.olfxCommandInbox .oci-memtop{font-size:9px;letter-spacing:.11em;font-weight:700;color:#a7b9ce}
+#studentChatPanel.olfxCommandInbox .oci-status{color:#b9c7d6;font-size:9px;letter-spacing:.05em;background:#243547;padding:4px 7px;border-radius:20px;white-space:nowrap}
+#studentChatPanel.olfxCommandInbox .oci-member[data-tone=good] .oci-status{color:#8ae6bd;background:#12392e}
+#studentChatPanel.olfxCommandInbox .oci-member[data-tone=soon] .oci-status{color:#f3cf82;background:#3b301c}
+#studentChatPanel.olfxCommandInbox .oci-member[data-tone=late] .oci-status{color:#ffb5a9;background:#432929}
+#studentChatPanel.olfxCommandInbox .oci-memdata{margin:12px 0 15px;align-items:end}
+#studentChatPanel.olfxCommandInbox .oci-memdata strong{display:block;color:#f0f6ff!important;font-size:36px!important;letter-spacing:-.065em;line-height:1;font-weight:750}
+#studentChatPanel.olfxCommandInbox .oci-memdata strong span{font-size:14px;font-weight:500;letter-spacing:0;color:#93aec7}
+#studentChatPanel.olfxCommandInbox .oci-memdata small{display:block;margin-top:4px;font-size:11px;color:#9baec2}
+#studentChatPanel.olfxCommandInbox .oci-renew{text-align:right;white-space:nowrap;font-size:10px;color:#8ea5bd}
+#studentChatPanel.olfxCommandInbox .oci-renew b{display:block;color:#efc978;font-size:12px;margin-top:3px}
+#studentChatPanel.olfxCommandInbox .oci-line{height:3px;border-radius:3px;background:linear-gradient(90deg,#488bc7,#81cfb8,#30465b)}
+#studentChatPanel.olfxCommandInbox .oci-caption{font-size:10px;color:#9fb4c9;margin-top:9px}
+#studentChatPanel.olfxCommandInbox .oci-inboxheading{flex:none;display:flex;justify-content:space-between;align-items:center;margin:17px 16px 2px;font-size:14px}
+#studentChatPanel.olfxCommandInbox .oci-inboxheading span{font-size:9px;letter-spacing:.09em;color:#809ab4}
+#studentChatPanel.olfxCommandInbox .oci-tools{flex:none;display:flex;justify-content:space-between;align-items:center;gap:4px;padding:7px 14px 6px}
+#studentChatPanel.olfxCommandInbox .oci-tabs{display:flex;gap:5px;min-width:0}
+#studentChatPanel.olfxCommandInbox .oci-tabs button,#studentChatPanel.olfxCommandInbox .oci-markall{white-space:nowrap;min-height:38px;border:1px solid #263649!important;border-radius:20px!important;background:transparent!important;color:#aebfd3!important;font-size:11px!important;padding:8px 11px!important}
+#studentChatPanel.olfxCommandInbox .oci-tabs button[aria-pressed=true]{background:#21415f!important;border-color:#456687!important;color:#e4f1fd!important}
+#studentChatPanel.olfxCommandInbox .oci-markall{border:0!important;color:#86caff!important;padding-inline:5px!important}
+#studentChatPanel.olfxCommandInbox button:disabled{opacity:.45;cursor:default}
+#studentChatPanel.olfxCommandInbox .oci-messages{flex:1 1 auto;min-height:0!important;max-height:none!important;overflow:auto!important;overscroll-behavior:contain;padding:3px 14px 12px!important;background:transparent!important;border:0!important;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#studentChatPanel.olfxCommandInbox .oci-notice{border:1px solid #26384d;border-radius:12px;background:#111d2b;margin:0 0 7px;overflow:hidden}
+#studentChatPanel.olfxCommandInbox .oci-notice.new{border-color:#365671;background:#132235}
+#studentChatPanel.olfxCommandInbox .oci-toggle{width:100%;display:flex;text-align:left;align-items:center;gap:10px;background:transparent!important;border:0!important;border-radius:0!important;padding:11px!important;min-height:64px;color:inherit!important;box-shadow:none!important}
+#studentChatPanel.olfxCommandInbox .oci-ni{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#203a51;color:#9cd1fc}
+#studentChatPanel.olfxCommandInbox .oci-ni svg{width:18px;height:18px}
+#studentChatPanel.olfxCommandInbox .oci-summary{display:block;flex:1;min-width:0}
+#studentChatPanel.olfxCommandInbox .oci-kind{display:block;font-size:9px;color:#9bb4ce;letter-spacing:.10em;font-weight:800}
+#studentChatPanel.olfxCommandInbox .oci-summary strong{display:block;font-size:13px!important;line-height:1.4;color:#edf4fc!important;margin:2px 0;overflow-wrap:anywhere}
+#studentChatPanel.olfxCommandInbox .oci-summary small{display:block;font-size:10px;color:#8ba2bb}
+#studentChatPanel.olfxCommandInbox .oci-rowend{display:flex;align-items:center;gap:8px}
+#studentChatPanel.olfxCommandInbox .oci-dot{flex:none;width:7px;height:7px;border-radius:50%;background:#e8c377}
+#studentChatPanel.olfxCommandInbox .oci-chevron{font-size:22px;line-height:1;color:#9cb4cb;transition:transform .15s}
+#studentChatPanel.olfxCommandInbox .oci-toggle[aria-expanded=true] .oci-chevron{transform:rotate(180deg)}
+#studentChatPanel.olfxCommandInbox .oci-detail{border-top:1px solid #2a4056;margin:0 11px 0 55px;padding:9px 0 10px}
+#studentChatPanel.olfxCommandInbox .oci-detail p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px!important;line-height:1.55;color:#cfdeed!important;margin:0}
+#studentChatPanel.olfxCommandInbox .oci-detailfoot{display:flex;justify-content:space-between;align-items:center;gap:5px;color:#8199b1;font-size:10px;margin-top:6px}
+#studentChatPanel.olfxCommandInbox .oci-detailfoot button{border:0!important;background:none!important;color:#9ed1fb!important;font-size:11px!important;min-height:34px;padding:0!important}
+#studentChatPanel.olfxCommandInbox .oci-footer{flex:none;font-size:9px;color:#a3b4c6;background:#0c1623;padding:12px;text-align:center;border-top:1px solid #263649}
+#studentChatPanel.olfxCommandInbox .oci-empty{padding:24px 8px;text-align:center;color:#9badc3;font-size:12px}
+#studentChatPanel.olfxCommandInbox #ociFeedback{font-size:11px;color:#f3cf82;padding:3px 16px}
+#studentChatPanel.olfxCommandInbox [hidden]{display:none!important}
 .olfxAssistantBubble{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%!important;border:1px solid #2a4056!important;background:#102030!important;color:#edf4fb!important}
 .olfxAssistantKind{display:block;color:#e9c66f;font-size:10px;font-weight:700;letter-spacing:.08em;margin-bottom:6px}
-.olfxAssistantFooter{padding:10px 12px;text-align:center;font-size:10px;color:#9aafc1;border-top:1px solid #26394c;line-height:1.4}
-#chatFab.olfx-assistant-unread{animation:olfxAssistantGlow 2.4s ease-in-out infinite}
-@keyframes olfxAssistantGlow{0%,100%{box-shadow:0 0 0 0 #e5bb6550}50%{box-shadow:0 0 0 6px #e5bb6500}}
-@media(prefers-reduced-motion:reduce){#chatFab.olfx-assistant-unread{animation:none}}
-@media(max-width:600px){#studentChatPanel{left:12px!important;right:12px!important;width:auto!important;max-width:none!important;max-height:min(68dvh,560px)!important;box-sizing:border-box}#studentChatPanel .chatHead h3{font-size:16px!important}#studentChatPanel .chatHead small{font-size:11px!important}}
+@media(max-width:900px){
+body #portal #chatFab.chatFab{right:16px!important;bottom:calc(88px + env(safe-area-inset-bottom,0px))!important;width:58px!important;min-width:58px!important;height:58px!important;min-height:58px!important;z-index:124!important}
+body #portal #chatFab.chatFab svg{width:26px!important;height:26px!important}
+body #portal #chatFab.chatFab .chatFabBadge{min-width:22px!important;height:22px!important}
+#portal #studentChatPanel.olfxCommandInbox{right:12px!important;bottom:calc(153px + env(safe-area-inset-bottom,0px))!important;max-height:min(660px,calc(100dvh - 170px - env(safe-area-inset-bottom,0px)))!important}
+}
+@media(max-width:600px){#portal #studentChatPanel.olfxCommandInbox{left:12px!important;right:12px!important;width:auto!important;max-width:none!important}#studentChatPanel.olfxCommandInbox .oci-head{padding:12px 14px}#studentChatPanel.olfxCommandInbox .oci-toggle{padding:10px!important}#studentChatPanel.olfxCommandInbox .oci-messages{padding-bottom:5px!important}}
+@media(max-height:620px){#studentChatPanel.olfxCommandInbox .oci-member{padding:9px 12px}#studentChatPanel.olfxCommandInbox .oci-memdata{margin:6px 0}#studentChatPanel.olfxCommandInbox .oci-memdata strong{font-size:26px!important}#studentChatPanel.olfxCommandInbox .oci-inboxheading{margin-top:8px}#studentChatPanel.olfxCommandInbox .oci-footer{padding:6px}}
+@media(prefers-reduced-motion:reduce){#portal #chatFab.olfx-assistant-unread:after,#portal #studentChatPanel.olfxCommandInbox.show{animation:none!important}#studentChatPanel.olfxCommandInbox .oci-chevron{transition:none}}
 </style>
 </head>
 <body class="trader-themed atlas-dark olonMaintenancePending">
@@ -4245,21 +4314,25 @@ window.addEventListener("load", () => {
       </section>
     </section>
 
-    <button id="chatFab" class="chatFab studentOnly" onclick="toggleStudentChat()" aria-controls="studentChatPanel" aria-expanded="false" aria-label="OLFX Assistant"><svg class="mentorLiveIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 4 4 5-7 5 7 4-4-3 14H6L3 6Z"/></svg> OLFX Assistant <span id="studentChatBadge" class="chatFabBadge">0</span></button>
-
-    <div id="studentChatPanel" class="studentChatPanel studentOnly">
-      <div class="chatHead">
-        <div>
-          <h3>🤖 OLFX ASSISTANT</h3>
-          <small>● Asistente automatizado · Avisos de membresía y academia</small>
-        </div>
-        <button class="chatClose" onclick="toggleStudentChat()">✕</button>
+    <button type="button" id="chatFab" class="chatFab studentOnly" onclick="toggleStudentChat()" aria-controls="studentChatPanel" aria-expanded="false" aria-label="Abrir OLFX Assistant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l1.5-4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h.01m4 0h.01m4 0h.01"/></svg><span id="studentChatBadge" class="chatFabBadge" hidden>0</span></button>
+    <div id="olfxCommandBackdrop" class="studentOnly" hidden aria-hidden="true" onclick="toggleStudentChat()"></div>
+    <section id="studentChatPanel" class="studentChatPanel studentOnly olfxCommandInbox" role="dialog" aria-label="Centro de avisos OLFX Assistant">
+      <header class="oci-head">
+        <span class="oci-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l1.5-4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 11h.01m4 0h.01m4 0h.01"/></svg></span>
+        <div class="oci-headtext"><h3>Centro de avisos</h3><small><i></i> OLFX ASSISTANT · <span id="ociConnection">CONECTANDO</span></small></div>
+        <button type="button" class="oci-close" aria-label="Cerrar asistente" onclick="toggleStudentChat()">×</button>
+      </header>
+      <div id="olfxAssistantMembership" class="oci-member">
+        <div class="oci-memtop"><span>ESTADO DE MEMBRESÍA</span><span class="oci-status" id="ociMemberStatus">CONSULTANDO</span></div>
+        <div class="oci-memdata"><div><strong id="ociDays">—</strong><small id="ociDaysLabel">Hasta tu próxima renovación</small></div><div class="oci-renew"><span>VENCE EL</span><b id="ociRenew">—</b></div></div>
+        <div class="oci-line" aria-hidden="true"></div><div class="oci-caption" id="ociMemberCaption">Consultando membresía…</div>
       </div>
-      <div id="olfxAssistantMembership" class="olfxAssistantMembership">Consultando membresía…</div>
-      <div id="studentChatMessages" class="chatMessages" role="log" aria-label="Avisos recibidos"></div>
-      <div class="olfxAssistantFooter">🔒 Canal de solo lectura · OLON SOCIETY ACADEMY</div>
-    </div>
-
+      <div class="oci-inboxheading"><b>Actividad reciente</b><span id="ociTotal">— AVISOS</span></div>
+      <div class="oci-tools"><div class="oci-tabs" aria-label="Filtrar avisos"><button type="button" data-oci-filter="all" aria-pressed="true" onclick="assistantSetFilter('all')">Todos</button><button type="button" data-oci-filter="unread" aria-pressed="false" onclick="assistantSetFilter('unread')">Sin leer <span id="ociUnread">(0)</span></button></div><button type="button" id="ociMarkAll" class="oci-markall" onclick="assistantMarkVisibleRead()" disabled>✓ Leer todos</button></div>
+      <div id="ociFeedback" role="status" aria-live="polite" hidden></div>
+      <div id="studentChatMessages" class="oci-messages" role="log" aria-label="Avisos recibidos"></div>
+      <footer class="oci-footer">🔒 Solo lectura · OLON SOCIETY ACADEMY</footer>
+    </section>
 
     <section id="adminChat" class="page hidden">
       <div class="adminHero">
@@ -4550,7 +4623,7 @@ function init(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();</script>
-<script src="./script.js?v=20261216-olfx-assistant-v1" defer></script>
+<script src="./script.js?v=20261216-command-inbox-v2" defer></script>
 <script src="./olfx-guardian.js?v=20261215-lockdown-pair-v4" defer></script>
 <script src="./olfx-smart-pin.js?v=20261212-olon-welcome-v1" defer></script>
 <script src="./interior-typewriter.js?v=20261107-profile-nickname-fix" defer></script>
@@ -5097,7 +5170,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       topbar.insertBefore(mark, topbar.querySelector('.portalTopActions'));
       topbar.insertBefore(studentMark, topbar.querySelector('.portalTopActions'));
     }
-    $('chatFab')?.setAttribute('aria-label', 'Abrir Mentor Live');
+    $('chatFab')?.setAttribute('aria-label', 'Abrir OLFX Assistant');
     function arrange() {
       const mobile = phone.matches;
       if (workspace && inspector && welcome && account && license && goals && mobile !== lastPhone) {

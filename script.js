@@ -305,6 +305,7 @@ function assistantBadge(n,notify=false){
   lastStudentUnreadCount=n;
   badge.textContent=n>=100?"99+":String(n);
   badge.classList.toggle("show",n>0);
+  badge.hidden=n===0;
   fab?.classList.toggle("olfx-assistant-unread",n>0);
   fab?.setAttribute("aria-label","OLFX Assistant, "+n+" mensajes sin leer");
 }
@@ -315,51 +316,125 @@ function assistantRender(messages){
   const rows=[...(messages||[])].reverse();
   return rows.map(m=>'<div class="chatBubble admin olfxAssistantBubble"><span class="olfxAssistantKind">'+escapeHTML(({membership:"MEMBRESÍA",reminder:"RECORDATORIO",overdue:"RENOVACIÓN",suspended:"ACCESO",class:"CLASE",payment:"PAGO",announcement:"COMUNICADO"})[m.kind]||"AVISO")+'</span><div>'+escapeHTML(m.message)+'</div><small>'+ (m.source==="admin"?"Administración":"OLFX Assistant")+' · '+escapeHTML(chatTime(m.created_at))+'</small></div>').join("")||'<div class="top3Empty">No tienes mensajes todavía. Los avisos aparecerán aquí automáticamente.</div>';
 }
+let ociMessages=[],ociFilter="all",ociExpanded=new Set(),ociInitialized=false,ociMarking=false,ociRenderKey="";
+const ociKinds={
+ membership:["MEMBRESÍA","Estado de tu membresía","calendar"],
+ reminder:["MEMBRESÍA","Recordatorio de renovación","calendar"],
+ overdue:["RENOVACIÓN","Fecha de renovación vencida","alert"],
+ suspended:["ACCESO","Estado de tu acceso","lock"],
+ class:["ACADEMIA","Próxima clase","class"],
+ payment:["ADMINISTRACIÓN","Pago registrado","check"],
+ announcement:["ADMINISTRACIÓN","Comunicado","message"]
+};
+const ociIcons={
+ calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h3m3 0h3"/>',
+ alert:'<path d="M12 3 2 20h20L12 3Z"/><path d="M12 9v4m0 3h.01"/>',
+ lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+ class:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3Z"/>',
+ check:'<path d="m5 12 4 4 10-10"/>',
+ message:'<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H5l1.5-4A8.5 8.5 0 1 1 21 11.5Z"/>'
+};
+function ociText(id,value){const e=document.getElementById(id);if(e)e.textContent=value;}
+function ociFeedback(value=""){const el=document.getElementById("ociFeedback");if(el){el.textContent=value;el.hidden=!value;}}
 function assistantMembership(profile){
-  const el=document.getElementById("olfxAssistantMembership");
-  if(!el)return;
+  const el=document.getElementById("olfxAssistantMembership");if(!el)return;
   const d=String(profile?.next_payment_date||"");
-  if(profile?.status==="suspended"){el.textContent="🔒 Membresía suspendida";return;}
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){el.textContent="Fecha de renovación no disponible";return;}
+  const status=String(profile?.status||"");
+  const known=/^\d{4}-\d{2}-\d{2}$/.test(d);
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Puerto_Rico",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
   const part=t=>today.find(p=>p.type===t)?.value;
-  const days=Math.round((Date.parse(d+"T00:00:00Z")-Date.parse(part("year")+"-"+part("month")+"-"+part("day")+"T00:00:00Z"))/86400000);
-  el.textContent=days>0?"● "+days+" día(s) para tu próxima renovación":days===0?"● Tu membresía vence hoy":"● Renovación registrada vencida hace "+Math.abs(days)+" día(s)";
-  el.dataset.tone=days<0?"late":days<=3?"soon":"good";
+  const days=known?Math.round((Date.parse(d+"T00:00:00Z")-Date.parse(part("year")+"-"+part("month")+"-"+part("day")+"T00:00:00Z"))/86400000):NaN;
+  const daysEl=document.getElementById("ociDays");
+  if(daysEl){daysEl.textContent=Number.isFinite(days)?String(Math.max(0,days)):"—";if(Number.isFinite(days)){const unit=document.createElement("span");unit.textContent=" días";daysEl.append(unit);}}
+  ociText("ociRenew",known?new Intl.DateTimeFormat("es-PR",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}).format(new Date(d+"T00:00:00Z")).toUpperCase():"—");
+  ociText("ociDaysLabel",days<0?"Fecha de renovación vencida":"Hasta tu próxima renovación");
+  let label="NO DISPONIBLE",caption="Fecha de renovación no disponible",tone="neutral";
+  if(status==="review"){label="EN REVISIÓN";caption="Administración debe validar tu información de membresía.";}
+  else if(status==="suspended"){label="SUSPENDIDA";caption="Contacta a Administración para reactivar tu acceso.";tone="late";}
+  else if(Number.isFinite(days)&&["active","approved"].includes(status)){
+    if(days<0){label="VENCIDA";caption="Fecha registrada vencida hace "+Math.abs(days)+" día(s).";tone="late";}
+    else if(days===0){label="VENCE HOY";caption="Recuerda renovar tu membresía hoy.";tone="soon";}
+    else{label="● ACTIVA";caption=days<=3?"Tu renovación está próxima.":"Membresía vigente según el registro.";tone=days<=3?"soon":"good";}
+  }
+  el.dataset.tone=tone;ociText("ociMemberStatus",label);ociText("ociMemberCaption",caption);
 }
+function assistantSetFilter(filter){
+  if(!["all","unread"].includes(filter))return;
+  ociFilter=filter;ociRenderKey="";ociRender();
+}
+function ociRender(){
+  const box=document.getElementById("studentChatMessages");if(!box)return;
+  const unread=ociMessages.filter(m=>!m.is_read).length;
+  ociText("ociTotal",ociMessages.length+" AVISOS");ociText("ociUnread","("+unread+")");
+  const mark=document.getElementById("ociMarkAll");if(mark){mark.disabled=!unread||ociMarking;mark.textContent=ociMessages.length>=100?"✓ Leer visibles":"✓ Leer todos";}
+  document.querySelectorAll("#studentChatPanel [data-oci-filter]").forEach(e=>e.setAttribute("aria-pressed",String(e.dataset.ociFilter===ociFilter)));
+  const visible=ociMessages.filter(m=>ociFilter==="all"||!m.is_read);
+  const key=JSON.stringify([ociFilter,visible,Array.from(ociExpanded),ociMarking]);
+  if(key===ociRenderKey)return;ociRenderKey=key;
+  const old=box.scrollTop,active=document.activeElement;
+  const focused=active&&box.contains(active)?[active.dataset?.ociToggle,active.dataset?.ociRead]:null;
+  box.innerHTML=visible.map(m=>{
+    const id=String(m.id||"");if(!/^[a-f0-9-]{36}$/i.test(id))return "";
+    const [kind,title,icon]=ociKinds[m.kind]||["AVISO","Nuevo aviso","message"];
+    const expanded=ociExpanded.has(id),fresh=!m.is_read;
+    return '<article class="oci-notice'+(fresh?' new':'')+'"><button type="button" class="oci-toggle" data-oci-toggle="'+id+'" aria-controls="oci-detail-'+id+'" aria-expanded="'+expanded+'"><span class="oci-ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ociIcons[icon]+'</svg></span><span class="oci-summary"><span class="oci-kind">'+kind+'</span><strong>'+title+'</strong><small>'+escapeHTML(chatTime(m.created_at))+'</small></span><span class="oci-rowend">'+(fresh?'<i class="oci-dot" aria-label="Sin leer"></i>':'')+'<span class="oci-chevron" aria-hidden="true">⌄</span></span></button><div id="oci-detail-'+id+'" class="oci-detail"'+(expanded?'':' hidden')+'><p>'+escapeHTML(m.message)+'</p><div class="oci-detailfoot"><span>'+(m.source==="admin"?"Administración":"OLFX Assistant")+'</span>'+(fresh?'<button type="button" data-oci-read="'+id+'"'+(ociMarking?' disabled':'')+'>✓ Marcar leído</button>':'<span>✓ Leído</span>')+'</div></div></article>';
+  }).join("")||'<div class="oci-empty">'+(ociFilter==="unread"?"Estás al día. No tienes avisos sin leer.":"No tienes avisos todavía. Los mensajes aparecerán aquí automáticamente.")+'</div>';
+  box.scrollTop=old;
+  box.querySelectorAll("[data-oci-toggle]").forEach(btn=>btn.addEventListener("click",()=>{
+    const id=btn.dataset.ociToggle;
+    if(ociExpanded.has(id))ociExpanded.delete(id);else ociExpanded.add(id);
+    ociRenderKey="";ociRender();
+  }));
+  box.querySelectorAll("[data-oci-read]").forEach(btn=>btn.addEventListener("click",()=>void assistantMarkRead([btn.dataset.ociRead])));
+  if(focused){const next=[...box.querySelectorAll("button")].find(e=>(focused[0]&&e.dataset.ociToggle===focused[0])||(focused[1]&&e.dataset.ociRead===focused[1]));next?.focus({preventScroll:true});}
+}
+async function assistantMarkRead(ids){
+  if(ociMarking||!currentUser||isAdminUser(currentUser))return;
+  const owner=currentUser.id,selected=new Set(ids);
+  const targets=ociMessages.filter(m=>!m.is_read&&selected.has(m.id)).map(m=>m.id);
+  if(!targets.length)return;
+  ociMarking=true;ociFeedback();ociRender();
+  try{
+    await assistantRequest("read",{ids:targets});
+    if(currentUser?.id!==owner)return;
+    ociMessages=ociMessages.map(m=>selected.has(m.id)?{...m,is_read:true}:m);
+    assistantBadge(ociMessages.filter(m=>!m.is_read).length);
+  }catch(e){if(currentUser?.id===owner)ociFeedback("No se pudo marcar como leído. Intenta de nuevo.");}
+  finally{ociMarking=false;if(currentUser?.id===owner){ociRenderKey="";ociRender();void loadStudentChatMessages();}}
+}
+function assistantMarkVisibleRead(){return assistantMarkRead(ociMessages.filter(m=>!m.is_read).map(m=>m.id));}
 function toggleStudentChat(){
-  const panel=document.getElementById("studentChatPanel");
-  if(!panel)return;
-  panel.classList.toggle("show");
-  document.getElementById("chatFab")?.setAttribute("aria-expanded",String(panel.classList.contains("show")));
-  if(panel.classList.contains("show"))void loadStudentChatMessages();
+  const panel=document.getElementById("studentChatPanel"),fab=document.getElementById("chatFab"),back=document.getElementById("olfxCommandBackdrop");
+  if(!panel||!currentUser||isAdminUser(currentUser))return;
+  const open=!panel.classList.contains("show");
+  panel.classList.toggle("show",open);if(back)back.hidden=!open;
+  fab?.setAttribute("aria-expanded",String(open));
+  if(open){ociFeedback();if(!ociInitialized){const box=document.getElementById("studentChatMessages");if(box)box.textContent="Cargando avisos…";}void loadStudentChatMessages();}
+  else fab?.focus({preventScroll:true});
   if(typeof playClickSound==="function")playClickSound();
 }
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("studentChatPanel")?.classList.contains("show"))toggleStudentChat();});
 async function loadStudentChatMessages(){
-  if(!currentUser||isAdminUser(currentUser))return;
-  const box=document.getElementById("studentChatMessages"), panel=document.getElementById("studentChatPanel");
-  if(!box||!panel?.classList.contains("show"))return;
+  if(!currentUser||isAdminUser(currentUser)||ociMarking)return;
+  const panel=document.getElementById("studentChatPanel");
+  if(!panel?.classList.contains("show"))return;
   if(assistantInboxFlight)return assistantInboxFlight;
   const owner=currentUser.id;
   assistantInboxFlight=(async()=>{
     try{
       const {messages,profile}=await assistantRequest("inbox");
-      if(currentUser?.id!==owner||!panel.classList.contains("show"))return;
-      assistantMembership(profile);
-      const wasBottom=box.scrollHeight-box.scrollTop-box.clientHeight<45;
-      const html=assistantRender(messages);
-      if(box.innerHTML!==html){const old=box.scrollTop;box.innerHTML=html;box.scrollTop=wasBottom?box.scrollHeight:old;}
-      const ids=(messages||[]).filter(m=>!m.is_read).map(m=>m.id);
-      if(ids.length&&panel.classList.contains("show")&&!document.hidden){
-        await assistantRequest("read",{ids});
-        if(currentUser?.id===owner)assistantBadge(0);
-      }else assistantBadge(ids.length);
-    }catch(e){if(currentUser?.id===owner&&!box.querySelector(".olfxAssistantBubble"))box.textContent="No se pudieron cargar los avisos. Intenta abrir de nuevo.";}
+      if(currentUser?.id!==owner||!panel.classList.contains("show")||ociMarking)return;
+      assistantMembership(profile);ociText("ociConnection","ONLINE");
+      ociMessages=Array.isArray(messages)?messages:[];
+      if(!ociInitialized){ociInitialized=true;if(ociMessages[0]?.id)ociExpanded.add(ociMessages[0].id);}
+      assistantBadge(ociMessages.filter(m=>!m.is_read).length);
+      ociRender();
+    }catch(e){if(currentUser?.id===owner){ociText("ociConnection","SIN CONEXIÓN");ociFeedback("No se pudieron actualizar los avisos. Vuelve a abrir el asistente.");}}
   })();
   try{await assistantInboxFlight;}finally{assistantInboxFlight=null;}
 }
 async function sendStudentChatMessage(){return false;}
-async function markStudentMessagesRead(){return loadStudentChatMessages();}
+async function markStudentMessagesRead(){return assistantMarkVisibleRead();}
 async function updateStudentUnreadCount(){
   if(!currentUser||isAdminUser(currentUser)||document.hidden)return;
   if(document.getElementById("studentChatPanel")?.classList.contains("show"))return loadStudentChatMessages();
@@ -428,7 +503,10 @@ function startChatRefresh(){
     assistantOwner=currentUser?.id;selectedChatStudentId=null;assistantStudents=[];assistantLastSend=null;
     document.getElementById("studentChatPanel")?.classList.remove("show");
     const box=document.getElementById("studentChatMessages");if(box)box.textContent="";
-    const member=document.getElementById("olfxAssistantMembership");if(member)member.textContent="Consultando membresía…";
+    ociMessages=[];ociExpanded.clear();ociFilter="all";ociInitialized=false;ociRenderKey="";ociMarking=false;
+    const backdrop=document.getElementById("olfxCommandBackdrop");if(backdrop)backdrop.hidden=true;
+    document.getElementById("chatFab")?.setAttribute("aria-expanded","false");
+    assistantMembership(null);ociText("ociMemberStatus","CONSULTANDO");ociText("ociMemberCaption","Consultando membresía…");ociText("ociConnection","CONECTANDO");ociFeedback();ociRender();
     const adminBox=document.getElementById("adminChatMessages");if(adminBox)adminBox.textContent="";
     const adminInput=document.getElementById("adminChatInput");if(adminInput)adminInput.value="";
     assistantBadge(0);
