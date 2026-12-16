@@ -946,7 +946,7 @@ function secondaryPaintDeferred(now=Date.now()){return deferSecondaryPaint({busy
 let lastMatrixTelemetry=0;
 
 /* Windows maintenance telemetry: administrator-only, single latest report. */
-let wmOwner=null,wmNext=0,wmFlight=false,wmData=null,wmError=false,wmPanel=null,wmRequestBusy=false;
+let wmOwner=null,wmNext=0,wmFlight=false,wmData=null,wmError=false,wmPanel=null,wmRequestBusy=false,wmEventsKey=null,wmEventsFlight=null;
 function wmRender(){
  const host=coreMapView?.maintenanceHost; if(!host)return;
  if(!wmPanel){
@@ -965,12 +965,16 @@ function wmRender(){
   const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
   for(const [name,fn] of [["Actualizar",()=>{wmNext=0;void wmTick();}],["Vincular VPS",()=>void wmPair()]]){const b=document.createElement("button");b.type="button";b.textContent=name;b.style.cssText="background:#080e12;color:#d2edf4;border:1px solid #33464f;border-radius:4px;padding:7px 12px;cursor:pointer";b.addEventListener("click",fn);buttons.append(b);}
   const scan=document.createElement("button");scan.type="button";scan.dataset.wmScan="";scan.textContent="Escanear ahora";scan.style.cssText="background:#112b26;color:#b8f5d9;border:1px solid #33775a;border-radius:4px;padding:7px 12px;cursor:pointer";scan.addEventListener("click",()=>void wmRequest());buttons.prepend(scan);
-  panel.append(buttons);host.append(panel);wmPanel=panel;
+  panel.append(buttons);
+  const events=document.createElement("details");events.dataset.wmEvents="";events.style.cssText="border-top:1px solid #26343b;padding-top:10px";
+  const eventTitle=document.createElement("summary");eventTitle.textContent="EVENTOS DE WINDOWS · VER DETALLES";eventTitle.style.cssText="cursor:pointer;color:#bdf4ff;font-weight:700;padding:6px 0";events.append(eventTitle);
+  const eventBody=document.createElement("div");eventBody.dataset.wmEventsBody="";eventBody.style.cssText="display:grid;gap:8px;padding:8px 0;max-height:460px;overflow:auto";events.append(eventBody);
+  events.addEventListener("toggle",()=>{if(events.open){wmEventsKey=null;void wmLoadEvents();}});panel.append(events);host.append(panel);wmPanel=panel;
  }
  const active=!!(coreMapView?.maintenance&&allowed()&&visible()&&currentUser?.id===wmOwner);
  wmPanel.hidden=!active;wmPanel.style.display=active?"grid":"none";
  const body=wmPanel.querySelector("[data-wm-body]"),status=wmPanel.querySelector("[data-wm-status]");
- if(!active){body.replaceChildren();return;}
+ if(!active){body.replaceChildren();const events=wmPanel.querySelector("[data-wm-events]");events.open=false;events.querySelector("[data-wm-events-body]").replaceChildren();wmEventsKey=null;return;}
  const d=wmData,r=d?.report;
  const workerAge=Date.now()-Date.parse(d?.worker_seen_at||"");
  const workerFresh=Number.isFinite(workerAge)&&workerAge>=-300000&&workerAge<180000;
@@ -1013,12 +1017,47 @@ function wmRender(){
  "Defender: "+yes(r.antivirus)+" · Protección en tiempo real: "+yes(r.realtime),
  "Amenazas activas: "+val(r.active_threats)+" · Firmas (días): "+val(r.signature_age),
  "Escaneo: "+val(r.scan_state)+" · Actualización de firmas: "+val(r.signature_update),
- "Eventos críticos/error Windows (muestra limitada 24 h): "+val(r.windows_events),
+ "Eventos críticos/error Windows (24 h; verificar cobertura): "+val(r.windows_events),
  "CORE: "+val(r.core_state)+" · Agentes: "+val(r.agents_running)+"/"+val(r.agents_registered),
  "Advertencias: "+issues.length,...issues.slice(0,15).map(x=>"• "+String(x)),
  "Informe periódico · no equivale a vigilancia antivirus en directo."
  ]:["Vincula el Python para recibir métricas reales. No se mostrarán datos simulados."];
  const signature=JSON.stringify(lines);if(body.dataset.signature!==signature||!body.childNodes.length){body.dataset.signature=signature;body.replaceChildren(...lines.map(x=>{const t=document.createElement("span");t.textContent=x;return t;}));}
+ const ev=wmPanel.querySelector("[data-wm-events]");if(ev.open)void wmLoadEvents();
+}
+async function wmLoadEvents(){
+ if(!wmPanel||!coreMapView?.maintenance||!allowed()||!visible()||currentUser?.id!==wmOwner)return;
+ const details=wmPanel.querySelector("[data-wm-events]"),body=details.querySelector("[data-wm-events-body]");
+ if(!details.open)return;
+ const owner=currentUser.id,stamp=wmData?.report?.finished_at||"",key=owner+"|"+stamp+"|"+Boolean(wmData?.report?.event_details_available);
+ if(wmEventsKey===key||wmEventsFlight)return;
+ wmEventsKey=key;
+ const line=(txt,parent=body)=>{const n=document.createElement("div");n.textContent=txt;parent.append(n);return n;};
+ body.replaceChildren();
+ if(!wmData?.report?.event_details_available){line("El último informe aún no incluye detalles. Actualiza el agente a V1.4 y ejecuta un diagnóstico.");return;}
+ line("Consultando informe en Virginia…");
+ const flight={key};wmEventsFlight=flight;
+ try{
+  const client=nativeVirginiaClient(),ses=await readNativeVirginiaSession(client,owner);
+  if(ses.error||ses.data?.session?.user?.id!==owner)throw Error("Session");
+  const {data,error}=await client.rpc("olfx_maintenance_events_v4");
+  if(error)throw Error("Read");
+  if(!allowed()||!visible()||!coreMapView?.maintenance||!details.open||currentUser?.id!==owner||wmData?.report?.finished_at!==stamp)return;
+  body.replaceChildren();const d=data?.details;if(!d||data.finished_at!==stamp){line("Detalle no disponible para este informe.");return;}
+  const datePR=t=>t&&Number.isFinite(Date.parse(t))?new Date(t).toLocaleString("es-PR",{timeZone:"America/Puerto_Rico"}):"Sin fecha";
+  line("CRÍTICOS: "+d.critical+" · ERRORES: "+d.errors+" · REGISTROS: "+d.total+" · GRUPOS: "+d.groups_total).style.color="#bdf4ff";
+  line(d.complete?"Cobertura de los canales consultados: completa":"Cobertura parcial: consultar límites y canales no disponibles").style.color=d.complete?"#68e4a8":"#e7be74";
+  for(const c of (Array.isArray(d.coverage)?d.coverage:[])){line(String(c.Log)+" · "+c.Captured+" · "+(c.State==="ok"?(c.Limited?"límite alcanzado":"consultado"):"no disponible"));}
+  if(d.groups_omitted>0)line("Grupos omitidos del portal: "+d.groups_omitted+" · disponibles en el reporte local.").style.color="#e7be74";
+  for(const g of (Array.isArray(d.groups)?d.groups:[])){
+   const group=document.createElement("details");group.style.cssText="padding:9px;border:1px solid #26343b;border-radius:4px;overflow-wrap:anywhere";const title=document.createElement("summary");title.style.cssText="cursor:pointer;font-weight:700";title.style.color=g.level===1?"#ff879a":"#e7be74";title.textContent=(g.level===1?"CRÍTICO":"ERROR")+" · "+g.provider+" · ID "+g.event_id+" · "+g.count+" eventos";group.append(title);
+   line("Registro: "+g.log,group);line("Primero: "+datePR(g.first_at)+" · Último: "+datePR(g.last_at),group);
+   const msg=line("Último mensaje (resumido y con datos sensibles filtrados): "+(g.message||"Windows no proporcionó descripción"),group);msg.style.whiteSpace="pre-wrap";body.append(group);
+  }
+  if(!d.total)line("Sin eventos críticos o de error en los canales consultados.");
+  line("Cada ocurrencia capturada y su mensaje original se conservan en report.json del VPS (mensajes largos limitados).");
+ }catch(e){if(allowed()&&visible()&&currentUser?.id===owner&&details.open){body.replaceChildren();line("No se pudo leer el detalle. Cierra y vuelve a abrir esta sección para reintentar.");}}
+ finally{if(wmEventsFlight===flight)wmEventsFlight=null;if(!allowed()||!visible()||!details.open||currentUser?.id!==owner)wmEventsKey=null;}
 }
 async function wmRequest(){
  if(wmRequestBusy||!allowed()||!visible()||!currentUser?.id)return;
