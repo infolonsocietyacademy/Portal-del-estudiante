@@ -933,6 +933,12 @@ html{overflow-y:auto!important;overscroll-behavior-y:auto!important}
 body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-overflow-scrolling:touch}
 /* Preserve native touch scrolling; authenticated reloads restore the session. */
 #portal:not(.hidden){touch-action:auto;overscroll-behavior-y:auto!important}
+/* olfx-native-scroll-v2: keep a single native document scroller.
+   Set only the viewport's boundary behavior; never cancel touch events. */
+@media (pointer:coarse) {
+ html:has(#portal.app:not(.hidden)){overscroll-behavior-y:contain!important;scroll-behavior:auto!important}
+ body:has(#portal.app:not(.hidden)){touch-action:auto}
+}
 #portal:not(.hidden){display:grid!important;position:relative!important;z-index:50!important}
 @media(max-width:980px){#portal:not(.hidden){display:block!important}}
 #auth.hidden,#codeResult.hidden{display:none!important;pointer-events:none!important;visibility:hidden!important}
@@ -5442,7 +5448,16 @@ paint();
     if(started||portal.classList.contains('hidden'))return;
     started=true;render();watchRatio();visibilityGraphics();
     document.addEventListener('visibilitychange',visibilityGraphics);
-    window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(render,160);},{passive:true});
+    // Safari's collapsing toolbar changes only the viewport height during scroll.
+    // Device density and graphics tier do not depend on that transient height.
+    const displaySignature=()=>[window.innerWidth,window.screen?.width,window.screen?.height,window.devicePixelRatio].join(':');
+    let lastDisplaySignature=displaySignature();
+    window.addEventListener('resize',()=>{
+      const next=displaySignature();
+      if(next===lastDisplaySignature)return;
+      lastDisplaySignature=next;
+      clearTimeout(resizeTimer);resizeTimer=setTimeout(render,160);
+    },{passive:true});
     if(android){
       const value=clean(ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build\/[^;)]+)?\)/i)?.[1]);
       if(value&&!/^(K|wv|[a-z]{2}-[A-Z]{2})$|^(?:wv;|Build\/)/i.test(value))model=value;
