@@ -1,6 +1,64 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<style id="olfx-summary-radial-v1">
+/* Radial Intelligence: student summary only. Earliest cascade layer wins scoped important declarations. */
+@layer olfxSummaryRadial {
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial{
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  grid-template-areas:"title title" "win result" "win trades" "foot foot"!important;
+  grid-template-rows:auto 1fr 1fr auto!important;gap:0 18px!important;align-items:center!important;
+  width:100%!important;min-width:0!important;margin:14px 0 10px!important;padding:12px 0 16px!important;
+  border:0!important;border-bottom:1px solid #26374b!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadialTitle{
+  grid-area:title!important;display:block!important;padding:0 0 15px!important;color:#f1f5fc!important;font-size:13px!important;line-height:1.35!important;font-weight:650!important;letter-spacing:0!important;margin:0!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial>.olSummaryKPI{
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;
+  padding:10px 0!important;margin:0!important;min-height:0!important;height:auto!important;min-width:0!important;width:100%!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;overflow:visible!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial>.olSummaryKPI::before,
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial>.olSummaryKPI::after{content:none!important;display:none!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial>.olfxRadialResult{grid-area:result!important;align-self:end!important;border-bottom:1px solid #26374b!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial>.olfxRadialTrades{grid-area:trades!important;align-self:start!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial>.olfxRadialWin{grid-area:win!important;justify-content:center!important;padding:0!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial .ctMetricIcon{
+  display:grid!important;place-items:center!important;flex:none!important;width:19px!important;height:19px!important;min-height:0!important;padding:0!important;color:#f0cc79!important;background:none!important;border:0!important;box-shadow:none!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial .ctMetricIcon svg{width:18px!important;height:18px!important;color:inherit!important;stroke:currentColor!important;fill:none!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialWin>.ctMetricIcon,
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialWin .olfxWinrateTrack{display:none!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial .portalCopyMetricValue{display:block!important;min-width:0!important;flex:1!important;background:none!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial .portalCopyMetricValue>span{display:block!important;font-size:11px!important;line-height:1.35!important;min-height:0!important;color:#a6b5c8!important;letter-spacing:0!important;white-space:normal!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial .portalCopyMetricValue>strong{display:block!important;font-size:clamp(16px,4.3vw,23px)!important;line-height:1.15!important;color:#f1f5fc!important;margin:4px 0 0!important;font-weight:650!important;font-variant-numeric:tabular-nums!important;overflow-wrap:anywhere!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialResult.negative strong{color:#f37886!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialResult[data-positive="true"] strong{color:#59dbac!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialDial{
+  display:grid!important;place-items:center!important;position:relative!important;width:min(100%,160px)!important;aspect-ratio:1!important;height:auto!important;margin:auto!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialDial>svg{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;transform:rotate(-90deg)!important;fill:none!important;overflow:visible!important;pointer-events:none!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialDial .olfxRadialTrack{stroke:#23354a!important;stroke-width:4!important;fill:none!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialDial .olfxRadialArc{stroke:#72d8b1!important;stroke-width:4!important;stroke-linecap:round!important;fill:none!important;transition:stroke-dasharray .5s ease!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialDialText{position:relative!important;text-align:center!important;min-width:0!important;max-width:85%!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialDialText>strong{display:block!important;color:#72d8b1!important;font-size:clamp(22px,6.5vw,30px)!important;font-weight:650!important;line-height:1.1!important;margin:0 0 5px!important;letter-spacing:-.7px!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialDialText>span{display:block!important;color:#a6b5c8!important;font-size:10px!important;line-height:1.3!important;letter-spacing:1px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialFoot{grid-area:foot!important;display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important;gap:5px 12px!important;min-width:0!important;padding:12px 0 0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialFoot small{display:block!important;color:#91a1b5!important;font-size:10px!important;line-height:1.4!important;margin:0!important;overflow-wrap:anywhere!important;font-variant-numeric:tabular-nums!important}
+ @media(max-width:360px){
+  #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial{gap:0 9px!important}
+  #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxSummaryRadial>.olSummaryKPI{gap:5px!important}
+  #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialDialText>strong{font-size:22px!important}
+ }
+ @media(prefers-reduced-motion:reduce){
+  #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryKPIs .olfxRadialArc{transition:none!important}
+ }
+}
+</style>
+
 <style id="olfx-public-web-tablet-layout">
 /* First cascade layer: public web geometry only. The approved <=700px mobile
    layout, authentication visibility, colors and authenticated routes stay intact. */
@@ -4385,6 +4443,48 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     const crest = $('olfxTraderCrestTemplate');
     if (crest?.content) card.prepend(crest.content.cloneNode(true));
     metrics.replaceChildren(card, grid);
+    // Radial Intelligence: reuse existing KPI nodes, values, and selected period.
+    const winValue = grid.querySelector('[data-kpi-source="analyticsWinrate"]');
+    const resultValue = grid.querySelector('[data-kpi-source="analyticsNet"]');
+    const tradesValue = grid.querySelector('[data-kpi-source="analyticsSample"]');
+    const winMetric = winValue?.closest('.olSummaryKPI');
+    const resultMetric = resultValue?.closest('.olSummaryKPI');
+    const tradesMetric = tradesValue?.closest('.olSummaryKPI');
+    const winCopy = winValue?.parentElement;
+    const winLabel = winCopy?.querySelector(':scope > span');
+    const counts = $('olfxSummaryWinCounts');
+    const period = $('olfxSummaryWinPeriod');
+    if (winMetric && resultMetric && tradesMetric && winLabel && counts && period) {
+      grid.classList.add('olfxSummaryRadial');
+      grid.setAttribute('role','group');
+      grid.setAttribute('aria-label','Rendimiento del período');
+      winMetric.classList.add('olfxRadialWin');
+      resultMetric.classList.add('olfxRadialResult');
+      tradesMetric.classList.add('olfxRadialTrades');
+      grid.prepend(make('h3','olfxSummaryRadialTitle','Rendimiento del período'));
+      const dial = make('div','olfxRadialDial');
+      dial.innerHTML = '<svg viewBox="0 0 112 112" aria-hidden="true" focusable="false"><circle class="olfxRadialTrack" cx="56" cy="56" r="50"/><circle class="olfxRadialArc" cx="56" cy="56" r="50" pathLength="100" stroke-dasharray="0 100" visibility="hidden"/></svg>';
+      const dialText = make('div','olfxRadialDialText');
+      winLabel.textContent = 'WINRATE';
+      dialText.append(winValue, winLabel);
+      dial.append(dialText);
+      winCopy.prepend(dial);
+      const foot = make('div','olfxRadialFoot');
+      foot.append(counts, period);
+      grid.append(foot);
+      const arc = dial.querySelector('.olfxRadialArc');
+      const syncRadial = () => {
+        const match = winValue.textContent.trim().match(/^(\d+(?:[.,]\d+)?)\s*%$/);
+        const value = match ? Math.max(0,Math.min(100,Number(match[1].replace(',','.')))) : 0;
+        arc.setAttribute('stroke-dasharray', value + ' 100');
+        arc.setAttribute('visibility', value > 0 ? 'visible' : 'hidden');
+        resultMetric.dataset.positive = String(/^\s*\+/.test(resultValue.textContent));
+      };
+      const radialObserver = new MutationObserver(syncRadial);
+      for (const node of [winValue,resultValue]) radialObserver.observe(node,{childList:true,characterData:true,subtree:true});
+      syncRadial();
+    }
+
     const syncCard = () => {
       const linked = Boolean(window.olonMtRecords?.linked?.());
       status.textContent = linked ? 'Cuenta vinculada' : 'Sin cuenta conectada';
