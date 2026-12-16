@@ -281,305 +281,165 @@ function escapeHTML(str){
   return String(str || "").replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
 }
 
-function toggleStudentChat(){
-  const panel = document.getElementById("studentChatPanel");
-  if(panel) panel.classList.toggle("show");
-  if(panel && panel.classList.contains("show")){
-    loadStudentChatMessages();
-    markStudentMessagesRead();
-  }
-  if(typeof playClickSound === "function") playClickSound();
+// ===== OLFX ASSISTANT — VIRGINIA / READ ONLY =====
+let assistantOwner=null, assistantInboxFlight=null, assistantUnreadFlight=null, assistantAdminFlight=null;
+let assistantStudents=[], assistantLastSend=null, assistantSending=false;
+const ASSISTANT_URL="https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olfx-assistant";
+const ASSISTANT_KEY="sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE";
+async function assistantRequest(action,params={}){
+  const owner=currentUser?.id;
+  if(!owner)throw Error("session");
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error||data?.session?.user?.id!==owner||!data.session.access_token)throw Error("session");
+  const response=await fetch(ASSISTANT_URL,{method:"POST",headers:{Authorization:"Bearer "+data.session.access_token,apikey:ASSISTANT_KEY,"Content-Type":"application/json"},body:JSON.stringify({action,...params}),signal:AbortSignal.timeout(18000)});
+  if(currentUser?.id!==owner)throw Error("session changed");
+  if(!response.ok)throw Error("assistant:"+response.status);
+  return response.json();
 }
-
-async function loadStudentChatMessages(){
-  if(!currentUser || isAdminUser(currentUser)) return;
-  const box = document.getElementById("studentChatMessages");
-  if(!box) return;
-
-  const { data, error } = await supabaseClient
-    .from("chat_messages")
-    .select("*")
-    .eq("student_id", currentUser.id)
-    .order("created_at", {ascending:true});
-
-  if(error){
-    box.innerHTML = `<div class="top3Empty">No se pudo cargar el chat. Revisa la tabla chat_messages.</div>`;
-    return;
-  }
-
-  box.innerHTML = (data || []).map(m => `
-    <div class="chatBubble ${m.sender_role === "admin" ? "admin" : "student"}">
-      ${escapeHTML(m.message)}
-      <small>${m.sender_role === "admin" ? "Admin" : "Tú"} · ${chatTime(m.created_at)}</small>
-    </div>
-  `).join("") || `<div class="top3Empty">No hay mensajes todavía. Escríbele al mentor.</div>`;
-
-  box.scrollTop = box.scrollHeight;
-  updateStudentUnreadBadge(data || []);
+function assistantBadge(n,notify=false){
+  const badge=document.getElementById("studentChatBadge");
+  const fab=document.getElementById("chatFab");
+  if(!badge)return;
+  n=Math.max(0,Number(n)||0);
+  if(notify&&n>lastStudentUnreadCount&&typeof playNewMessageSound==="function")playNewMessageSound();
+  lastStudentUnreadCount=n;
+  badge.textContent=n>=100?"99+":String(n);
+  badge.classList.toggle("show",n>0);
+  fab?.classList.toggle("olfx-assistant-unread",n>0);
+  fab?.setAttribute("aria-label","OLFX Assistant, "+n+" mensajes sin leer");
 }
-
-async function sendStudentChatMessage(){
-  if(!currentUser || isAdminUser(currentUser)) return;
-  const input = document.getElementById("studentChatInput");
-  const msg = input?.value.trim();
-  if(!msg) return;
-
-  const { error } = await supabaseClient
-    .from("chat_messages")
-    .insert([{ student_id: currentUser.id, sender_role:"student", message:msg, is_read:false }]);
-
-  if(error){ alert("No se pudo enviar el mensaje."); console.error(error); return; }
-
-  input.value = "";
-  if(typeof playClickSound === "function") playClickSound();
-  await loadStudentChatMessages();
-}
-
-async function markStudentMessagesRead(){
-  lastStudentUnreadCount = 0;
-  localStorage.setItem("olon_last_student_unread", "0");
-  if(!currentUser || isAdminUser(currentUser)) return;
-  await supabaseClient
-    .from("chat_messages")
-    .update({is_read:true})
-    .eq("student_id", currentUser.id)
-    .eq("sender_role", "admin");
-  updateStudentUnreadCount();
-}
-
 function updateStudentUnreadBadge(messages){
-  const badge = document.getElementById("studentChatBadge");
-  if(!badge) return;
-  const unread = (messages || []).filter(m => m.sender_role === "admin" && !m.is_read).length;
-  badge.textContent = unread;
-  badge.classList.toggle("show", unread > 0);
+  assistantBadge((messages||[]).filter(m=>!m.is_read).length);
 }
-
+function assistantRender(messages){
+  const rows=[...(messages||[])].reverse();
+  return rows.map(m=>'<div class="chatBubble admin olfxAssistantBubble"><span class="olfxAssistantKind">'+escapeHTML(({membership:"MEMBRESÍA",reminder:"RECORDATORIO",overdue:"RENOVACIÓN",suspended:"ACCESO",class:"CLASE",payment:"PAGO",announcement:"COMUNICADO"})[m.kind]||"AVISO")+'</span><div>'+escapeHTML(m.message)+'</div><small>'+ (m.source==="admin"?"Administración":"OLFX Assistant")+' · '+escapeHTML(chatTime(m.created_at))+'</small></div>').join("")||'<div class="top3Empty">No tienes mensajes todavía. Los avisos aparecerán aquí automáticamente.</div>';
+}
+function assistantMembership(profile){
+  const el=document.getElementById("olfxAssistantMembership");
+  if(!el)return;
+  const d=String(profile?.next_payment_date||"");
+  if(profile?.status==="suspended"){el.textContent="🔒 Membresía suspendida";return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){el.textContent="Fecha de renovación no disponible";return;}
+  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Puerto_Rico",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const part=t=>today.find(p=>p.type===t)?.value;
+  const days=Math.round((Date.parse(d+"T00:00:00Z")-Date.parse(part("year")+"-"+part("month")+"-"+part("day")+"T00:00:00Z"))/86400000);
+  el.textContent=days>0?"● "+days+" día(s) para tu próxima renovación":days===0?"● Tu membresía vence hoy":"● Renovación registrada vencida hace "+Math.abs(days)+" día(s)";
+  el.dataset.tone=days<0?"late":days<=3?"soon":"good";
+}
+function toggleStudentChat(){
+  const panel=document.getElementById("studentChatPanel");
+  if(!panel)return;
+  panel.classList.toggle("show");
+  document.getElementById("chatFab")?.setAttribute("aria-expanded",String(panel.classList.contains("show")));
+  if(panel.classList.contains("show"))void loadStudentChatMessages();
+  if(typeof playClickSound==="function")playClickSound();
+}
+async function loadStudentChatMessages(){
+  if(!currentUser||isAdminUser(currentUser))return;
+  const box=document.getElementById("studentChatMessages"), panel=document.getElementById("studentChatPanel");
+  if(!box||!panel?.classList.contains("show"))return;
+  if(assistantInboxFlight)return assistantInboxFlight;
+  const owner=currentUser.id;
+  assistantInboxFlight=(async()=>{
+    try{
+      const {messages,profile}=await assistantRequest("inbox");
+      if(currentUser?.id!==owner||!panel.classList.contains("show"))return;
+      assistantMembership(profile);
+      const wasBottom=box.scrollHeight-box.scrollTop-box.clientHeight<45;
+      const html=assistantRender(messages);
+      if(box.innerHTML!==html){const old=box.scrollTop;box.innerHTML=html;box.scrollTop=wasBottom?box.scrollHeight:old;}
+      const ids=(messages||[]).filter(m=>!m.is_read).map(m=>m.id);
+      if(ids.length&&panel.classList.contains("show")&&!document.hidden){
+        await assistantRequest("read",{ids});
+        if(currentUser?.id===owner)assistantBadge(0);
+      }else assistantBadge(ids.length);
+    }catch(e){if(currentUser?.id===owner&&!box.querySelector(".olfxAssistantBubble"))box.textContent="No se pudieron cargar los avisos. Intenta abrir de nuevo.";}
+  })();
+  try{await assistantInboxFlight;}finally{assistantInboxFlight=null;}
+}
+async function sendStudentChatMessage(){return false;}
+async function markStudentMessagesRead(){return loadStudentChatMessages();}
 async function updateStudentUnreadCount(){
-  if(!currentUser || isAdminUser(currentUser)) return;
-  const { data } = await supabaseClient
-    .from("chat_messages")
-    .select("id,sender_role,is_read")
-    .eq("student_id", currentUser.id)
-    .eq("sender_role", "admin")
-    .eq("is_read", false);
-
-  const n = (data || []).length;
-
-  if(n > lastStudentUnreadCount){
-    playNewMessageSound();
-  }
-  lastStudentUnreadCount = n;
-  localStorage.setItem("olon_last_student_unread", String(n));
-
-  const badge = document.getElementById("studentChatBadge");
-  if(badge){
-    badge.textContent = n;
-    badge.classList.toggle("show", n > 0);
-  }
+  if(!currentUser||isAdminUser(currentUser)||document.hidden)return;
+  if(document.getElementById("studentChatPanel")?.classList.contains("show"))return loadStudentChatMessages();
+  if(assistantUnreadFlight)return assistantUnreadFlight;
+  const owner=currentUser.id;
+  assistantUnreadFlight=(async()=>{
+    try{const {unread}=await assistantRequest("unread");if(currentUser?.id===owner)assistantBadge(unread,true);}
+    catch(e){/* Retain the previous confirmed badge on temporary failure. */}
+  })();
+  try{await assistantUnreadFlight;}finally{assistantUnreadFlight=null;}
 }
-
-async function loadAdminChatInbox(){
-  if(!currentUser || !isAdminUser(currentUser)) return;
-  const list = document.getElementById("adminChatList");
-  if(!list) return;
-
-  const { data: messages, error } = await supabaseClient
-    .from("chat_messages")
-    .select("student_id,message,sender_role,is_read,created_at")
-    .order("created_at", {ascending:false});
-
-  if(error){
-    list.innerHTML = `<div class="top3Empty">No se pudo cargar el inbox.</div>`;
-    console.error(error);
-    return;
-  }
-
-  const studentIds = [...new Set((messages || []).map(m => m.student_id).filter(Boolean))];
-
-  if(!studentIds.length){
-    list.innerHTML = `<div class="top3Empty">No hay mensajes todavía.</div>`;
-    updateAdminChatBadge(0);
-    return;
-  }
-
-  const { data: profiles } = await supabaseClient
-    .from("profiles")
-    .select("id,full_name,access_code")
-    .in("id", studentIds);
-
-  const profileMap = {};
-  (profiles || []).forEach(p => profileMap[p.id] = p);
-
-  const grouped = {};
-  (messages || []).forEach(m=>{
-    if(!grouped[m.student_id]){
-      grouped[m.student_id] = { latest:m, unread:0 };
-    }
-    if(m.sender_role === "student" && !m.is_read) grouped[m.student_id].unread++;
-  });
-
-  const totalUnread = Object.values(grouped).reduce((a,x)=>a+x.unread,0);
-  updateAdminChatBadge(totalUnread);
-
-  list.innerHTML = studentIds.map(id=>{
-    const p = profileMap[id] || {};
-    const g = grouped[id] || {};
-    const latest = g.latest || {};
-    const unread = g.unread || 0;
-    return `
-      <button class="adminChatUser ${selectedChatStudentId === id ? "active" : ""}" onclick="selectAdminChatStudent('${id}')">
-        <b>${escapeHTML(p.full_name || "Estudiante")} ${unread ? `<span class="adminUnread">${unread}</span>` : ""}</b>
-        <small>${escapeHTML(latest.message || "")}</small>
-        <small>${escapeHTML(p.access_code || "")} · ${chatTime(latest.created_at)}</small>
-      </button>
-    `;
-  }).join("");
-}
-
 function updateAdminChatBadge(n){
-  if(currentUser && isAdminUser(currentUser) && n > lastAdminUnreadCount){
-    playNewMessageSound();
-  }
-  lastAdminUnreadCount = n;
-  localStorage.setItem("olon_last_admin_unread", String(n));
-
-  const badge = document.getElementById("adminChatBadge");
-  if(!badge) return;
-  badge.textContent = n;
-  badge.style.display = n > 0 ? "inline-flex" : "none";
+  for(const id of ["adminChatBadge","adminNavUnread"]){const el=document.getElementById(id);if(el){el.textContent="0";if(id==="adminChatBadge")el.style.display="none";}}
 }
-
+async function loadAdminChatInbox(){
+  if(!currentUser||!isAdminUser(currentUser))return;
+  const list=document.getElementById("adminChatList");if(!list)return;
+  if(assistantAdminFlight)return assistantAdminFlight;
+  assistantAdminFlight=(async()=>{
+    try{
+      const {students}=await assistantRequest("students");assistantStudents=students||[];
+      const metric=document.getElementById("adminChatMetric");if(metric)metric.textContent=String(assistantStudents.length);
+      updateAdminChatBadge(0);
+      list.replaceChildren();
+      function add(id,name,status){
+        const btn=document.createElement("button");btn.type="button";btn.className="adminChatUser"+(selectedChatStudentId===id?" active":"");
+        const b=document.createElement("b");b.textContent=name;const small=document.createElement("small");small.textContent=status;btn.append(b,small);
+        btn.addEventListener("click",()=>void selectAdminChatStudent(id));list.append(btn);
+      }
+      add("all","Todos los estudiantes activos","Comunicado general");
+      assistantStudents.forEach(p=>add(p.id,p.full_name||"Estudiante",p.status||""));
+    }catch(e){list.textContent="No se pudo cargar la lista de estudiantes de Virginia.";}
+  })();
+  try{await assistantAdminFlight;}finally{assistantAdminFlight=null;}
+}
 async function selectAdminChatStudent(studentId){
-  lastAdminUnreadCount = 0;
-  localStorage.setItem("olon_last_admin_unread", "0");
-  selectedChatStudentId = studentId;
+  selectedChatStudentId=studentId;
   await loadAdminChatInbox();
   await loadAdminChatMessages();
-  await supabaseClient
-    .from("chat_messages")
-    .update({is_read:true})
-    .eq("student_id", studentId)
-    .eq("sender_role", "student");
-  await loadAdminChatInbox();
 }
-
 async function loadAdminChatMessages(){
-  if(!selectedChatStudentId) return;
-  const box = document.getElementById("adminChatMessages");
-  const title = document.getElementById("adminChatTitle");
-  if(!box) return;
-
-  const { data: profile } = await supabaseClient
-    .from("profiles")
-    .select("full_name,access_code")
-    .eq("id", selectedChatStudentId)
-    .maybeSingle();
-
-  if(title){
-    title.textContent = "Chat con " + (profile?.full_name || "Estudiante");
-  }
-
-  const deleteBtn = document.getElementById("deleteConversationBtn");
-  if(deleteBtn) deleteBtn.style.display = "inline-flex";
-
-  const { data, error } = await supabaseClient
-    .from("chat_messages")
-    .select("*")
-    .eq("student_id", selectedChatStudentId)
-    .order("created_at", {ascending:true});
-
-  if(error){
-    box.innerHTML = `<div class="top3Empty">No se pudo cargar esta conversación.</div>`;
-    return;
-  }
-
-  box.innerHTML = (data || []).map(m => `
-    <div class="chatBubble ${m.sender_role === "admin" ? "admin" : "student"}">
-      ${escapeHTML(m.message)}
-      <small>${m.sender_role === "admin" ? "Admin" : "Estudiante"} · ${chatTime(m.created_at)}</small>
-    </div>
-  `).join("");
-
-  box.scrollTop = box.scrollHeight;
+  const target=selectedChatStudentId,box=document.getElementById("adminChatMessages"),title=document.getElementById("adminChatTitle");
+  if(!currentUser||!isAdminUser(currentUser)||!target||!box)return;
+  if(title)title.textContent=target==="all"?"Comunicado general":"Avisos para "+(assistantStudents.find(p=>p.id===target)?.full_name||"Estudiante");
+  if(target==="all"){box.textContent="El mensaje se enviará a todos los estudiantes activos de Virginia.";return;}
+  try{const {messages}=await assistantRequest("admin_inbox",{student_id:target});if(selectedChatStudentId!==target)return;box.innerHTML=assistantRender(messages);box.scrollTop=box.scrollHeight;}
+  catch(e){if(selectedChatStudentId===target)box.textContent="No se pudo cargar el historial.";}
 }
-
 async function sendAdminChatMessage(){
-  if(!currentUser || !isAdminUser(currentUser) || !selectedChatStudentId){
-    alert("Selecciona un estudiante primero.");
-    return;
-  }
-  const input = document.getElementById("adminChatInput");
-  const msg = input?.value.trim();
-  if(!msg) return;
-
-  const { error } = await supabaseClient
-    .from("chat_messages")
-    .insert([{ student_id:selectedChatStudentId, sender_role:"admin", message:msg, is_read:false }]);
-
-  if(error){ alert("No se pudo enviar la respuesta."); console.error(error); return; }
-
-  input.value = "";
-  if(typeof playClickSound === "function") playClickSound();
-  await loadAdminChatMessages();
-  await loadAdminChatInbox();
+  if(!currentUser||!isAdminUser(currentUser)||!selectedChatStudentId){alert("Selecciona un destinatario primero.");return;}
+  if(assistantSending)return;
+  const input=document.getElementById("adminChatInput"),message=input?.value.trim(),target=selectedChatStudentId;
+  if(!message)return;
+  if(message.length>3000){alert("El mensaje no puede exceder 3,000 caracteres.");return;}
+  if(target==="all"&&!confirm("¿Enviar este comunicado a todos los estudiantes activos?"))return;
+  if(!assistantLastSend||assistantLastSend.message!==message||assistantLastSend.target!==target)assistantLastSend={message,target,id:crypto.randomUUID()};
+  assistantSending=true;
+  try{const result=await assistantRequest("send",{message,student_id:target,request_id:assistantLastSend.id});assistantLastSend=null;if(input.value.trim()===message)input.value="";alert("Aviso enviado a "+result.recipients+" estudiante(s).");await loadAdminChatMessages();}
+  catch(e){alert("No se confirmó el envío. Puedes reintentar sin duplicarlo.");}
+  finally{assistantSending=false;}
 }
-
-
-async function deleteSelectedConversation(){
-  if(!currentUser || !isAdminUser(currentUser)){
-    alert("No autorizado.");
-    return;
-  }
-
-  if(!selectedChatStudentId){
-    alert("Selecciona un estudiante primero.");
-    return;
-  }
-
-  const ok = confirm("¿Seguro que quieres borrar TODA esta conversación? Esta acción no se puede deshacer.");
-  if(!ok) return;
-
-  const { error } = await supabaseClient
-    .from("chat_messages")
-    .delete()
-    .eq("student_id", selectedChatStudentId);
-
-  if(error){
-    alert("No se pudo borrar la conversación.");
-    console.error(error);
-    return;
-  }
-
-  if(typeof playClickSound === "function") playClickSound();
-
-  selectedChatStudentId = null;
-
-  const title = document.getElementById("adminChatTitle");
-  if(title) title.textContent = "Selecciona un estudiante";
-
-  const messages = document.getElementById("adminChatMessages");
-  if(messages) messages.innerHTML = `<div class="top3Empty">Conversación borrada.</div>`;
-
-  const btn = document.getElementById("deleteConversationBtn");
-  if(btn) btn.style.display = "none";
-
-  await loadAdminChatInbox();
-}
-
+async function deleteSelectedConversation(){return false;}
 function startChatRefresh(){
-  if(chatRefreshTimer) clearInterval(chatRefreshTimer);
-  chatRefreshTimer = setInterval(()=>{
-    if(!currentUser || document.hidden) return;
+  if(chatRefreshTimer)clearInterval(chatRefreshTimer);
+  if(assistantOwner!==currentUser?.id){
+    assistantOwner=currentUser?.id;selectedChatStudentId=null;assistantStudents=[];assistantLastSend=null;
+    document.getElementById("studentChatPanel")?.classList.remove("show");
+    const box=document.getElementById("studentChatMessages");if(box)box.textContent="";
+    const member=document.getElementById("olfxAssistantMembership");if(member)member.textContent="Consultando membresía…";
+    const adminBox=document.getElementById("adminChatMessages");if(adminBox)adminBox.textContent="";
+    const adminInput=document.getElementById("adminChatInput");if(adminInput)adminInput.value="";
+    assistantBadge(0);
+  }
+  chatRefreshTimer=setInterval(()=>{
+    if(!currentUser||document.hidden)return;
     if(isAdminUser(currentUser)){
-      loadAdminChatInbox();
-      if(selectedChatStudentId) loadAdminChatMessages();
-    }else{
-      updateStudentUnreadCount();
-      const panel = document.getElementById("studentChatPanel");
-      if(panel?.classList.contains("show")) loadStudentChatMessages();
-    }
-  }, 15000);
+      const page=document.getElementById("adminChat");
+      if(page&&!page.classList.contains("hidden")&&page.getClientRects().length&&selectedChatStudentId)void loadAdminChatMessages();
+    }else void updateStudentUnreadCount();
+  },60000);
 }
 
 // La sesión válida viene exclusivamente de Supabase Auth.

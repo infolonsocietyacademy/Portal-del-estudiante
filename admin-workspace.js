@@ -206,9 +206,8 @@
   async function loadChatMetric(){
     if(!authorized())return;
     try{
-      const {count,error}=await supabaseClient.from("chat_messages").select("id",{head:true,count:"exact"}).eq("sender_role","student").eq("is_read",false);
-      if(error)throw error;
-      setText("adminChatMetric",Number(count||0));setText("adminNavUnread",Number(count||0));
+      const {students}=await assistantRequest("students");
+      setText("adminChatMetric",(students||[]).length);setText("adminNavUnread",0);
     }catch(e){console.warn("Chat metric",e);setText("adminChatMetric","—");setText("adminNavUnread","—");}
   }
   async function refresh() {
