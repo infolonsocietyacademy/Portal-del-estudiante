@@ -101,6 +101,70 @@ async function readiness(){
 }
 
 let currentAccounts=[], addingAccount=false;
+let manageRequest=0;
+function ensureAccountManager(){
+ const host=$("metaapiAccountsList");if(!host)return;
+ let panel=$("olfxQuickUnlink");
+ if(panel)return panel;
+ panel=document.createElement("section");panel.id="olfxQuickUnlink";
+ panel.className="metaapi-panel";panel.setAttribute("aria-labelledby","olfxQuickUnlinkTitle");
+ panel.style.cssText="margin:0 0 16px;padding:14px;border:1px solid #32465b;border-radius:12px;scroll-margin-top:100px";
+ const title=txt("h4","Gestionar cuentas vinculadas");title.id="olfxQuickUnlinkTitle";
+ const hint=txt("p","Desvincula cualquier cuenta registrada, incluso si todavía no tiene estadísticas. Tu historial se conserva.","metaapi-muted");
+ const refresh=txt("button","Ver / actualizar mis cuentas","btn secondary");refresh.type="button";
+ refresh.style.cssText="min-height:44px;margin:8px 0";
+ refresh.addEventListener("click",()=>void loadAccountManager());
+ const state=txt("p","Consulta tus conexiones registradas.","metaapi-muted");state.id="olfxQuickUnlinkState";state.setAttribute("role","status");
+ const list=document.createElement("div");list.id="olfxQuickUnlinkList";
+ list.style.cssText="display:grid;gap:8px";
+ panel.append(title,hint,refresh,state,list);host.before(panel);
+ return panel;
+}
+async function loadAccountManager(){
+ const panel=ensureAccountManager();if(!panel)return;
+ const list=$("olfxQuickUnlinkList"),state=$("olfxQuickUnlinkState");
+ const seq=++manageRequest,owner=typeof currentUser!=="undefined"?currentUser?.id:null;
+ list.replaceChildren();state.textContent="Buscando tus cuentas registradas…";
+ try{
+  const client=typeof supabaseClient!=="undefined"?supabaseClient:null;
+  if(!client||!owner)throw Error("Inicia sesión para consultar tus cuentas.");
+  const {data:session,error:sessionError}=await client.auth.getSession();
+  if(sessionError||session?.session?.user?.id!==owner)throw Error("Tu sesión no está disponible. Vuelve a entrar.");
+  // Independent of the statistics endpoint. The existing SELECT RLS restricts
+  // rows to auth.uid(); only non-sensitive metadata is requested.
+  const {data,error}=await client.from("olon_own_accounts")
+   .select("id,login_masked,broker_server,status,is_primary")
+   .eq("student_id",owner).neq("status","revoked").order("created_at",{ascending:false}).limit(20);
+  if(seq!==manageRequest||typeof currentUser==="undefined"||currentUser?.id!==owner)return;
+  if(error)throw Error("No se pudo consultar la lista. Intenta actualizar nuevamente.");
+  const rows=data||[];
+  state.textContent=rows.length?rows.length+" cuenta(s) disponibles para desvincular.":"No hay conexiones activas en tu perfil. Si el registro dice que una cuenta ya existe, solicita a administración que revise la vinculación anterior.";
+  for(const account of rows){
+   const row=document.createElement("div");row.style.cssText="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid #32465b;border-radius:10px";
+   const name=document.createElement("div");name.style.cssText="min-width:0;flex:1";
+   const label=txt("strong","MT5 · "+account.login_masked);
+   const detail=txt("p",account.broker_server+(account.is_primary?" · Principal":""),"metaapi-muted");detail.style.margin="4px 0 0";
+   name.append(label,detail);
+   const remove=txt("button","Desvincular cuenta","btn secondary");remove.type="button";
+   remove.style.cssText="min-height:44px;color:#ff9b9b;border:1px solid #b65b5b;white-space:normal";
+   remove.addEventListener("click",()=>void unlink(account.id,remove,account.login_masked));
+   row.append(name,remove);list.append(row);
+  }
+ }catch(e){
+  if(seq===manageRequest&&typeof currentUser!=="undefined"&&currentUser?.id===owner)state.textContent=e.message;
+ }
+}
+function showDuplicateAccountManager(){
+ const feedback=$("metaapiFeedback");if(!feedback)return;
+ let button=$("olfxDuplicateManage");
+ if(!button){
+  button=txt("button","Gestionar / desvincular cuenta","btn secondary");button.id="olfxDuplicateManage";button.type="button";
+  button.style.cssText="min-height:48px;width:100%;margin-top:10px;color:#ff9b9b;border:1px solid #b65b5b";
+  button.addEventListener("click",()=>{ensureAccountManager()?.scrollIntoView({block:"start",behavior:"smooth"});void loadAccountManager();});
+  feedback.after(button);
+ }
+ button.hidden=false;
+}
 let cpTarget=null,cpRequest=false,cpError=false;
 let pendingStatusTimer=null,pendingStatusOwner=null,pendingStatusDeadline=0;
 function schedulePendingStatus(){
@@ -291,8 +355,8 @@ function renderAccounts(accounts){
   const primary=txt("button",account.is_primary?"Cuenta principal":"Mostrar en Resumen","btn "+(account.is_primary?"secondary":"metaapi-primary"));
   primary.type="button";primary.disabled=account.is_primary;
   primary.addEventListener("click",()=>void changePrimary(account.id,primary));
-  const remove=txt("button","Eliminar cuenta","btn secondary");
-  remove.type="button";remove.addEventListener("click",()=>void unlink(account.id));
+  const remove=txt("button","Desvincular cuenta","btn secondary");
+  remove.type="button";remove.style.cssText="min-height:44px;color:#ff9b9b;border:1px solid #b65b5b";remove.addEventListener("click",()=>void unlink(account.id,remove,account.login_masked));
   const retry=txt("button",account.status==="waiting"?"Sincronización pendiente":"Reintentar sincronización","btn secondary");retry.type="button";retry.addEventListener("click",()=>void retrySync(account.id,retry));
   const access=txt("button","Actualizar acceso de inversor","btn secondary");access.type="button";access.addEventListener("click",()=>showAccessUpdate(account,card));
   actions.append(primary,retry,access,remove);card.append(actions);host.append(card);
@@ -393,6 +457,7 @@ async function connect(){
  if(!/^[0-9]{4,20}$/.test(login))return notice("Escribe el número completo de tu cuenta MT5.","error");
  if(!password||password.length>256||!$("metaapiInvestorConfirm")?.checked)return notice("Escribe la contraseña de inversor (solo lectura) y marca la confirmación.","error");
  busy=true;cpRequest=true;cpError=false;cpTarget=null;renderConnectMonitor();
+ if($("olfxDuplicateManage"))$("olfxDuplicateManage").hidden=true;
  if(btn){btn.disabled=true;btn.setAttribute("aria-busy","true");btn.textContent="Verificando y conectando…";}
  notice("Verificando la sesión y la conexión segura. No cierres esta página.","info");
  try{
@@ -413,6 +478,7 @@ async function connect(){
    status:saved.queued?"waiting":"registered",is_primary:currentAccounts.length===0,last_sync_at:null,last_error:null
   };
   renderAccounts([...currentAccounts.filter(a=>a.id!==saved.accountId),linked]);
+  void loadAccountManager();
   notice(saved.queued?"Cuenta registrada. La verificación y la importación del historial comenzarán automáticamente. Si no tiene movimientos, comenzará desde cero.":"Cuenta registrada. Pulsa «Actualizar estadísticas» para verificar e importar.","info");
   window.olonMtRecords?.invalidate?.();
   try{
@@ -426,6 +492,7 @@ async function connect(){
   // No redibujar toda la aplicación al conectar; la sección permanece abierta.
  }catch(e){
   cpError=true;notice("No se pudo registrar la cuenta: "+(e?.message||"Error desconocido")+". Revisa el mensaje y vuelve a intentarlo.","error");
+  if(/ya est[áa] registrada|MT5_ACCOUNT_EXISTS/i.test(e?.message||""))showDuplicateAccountManager();
  }finally{
   if(passwordEl)passwordEl.value="";
   busy=false;cpRequest=false;renderConnectMonitor();
@@ -484,18 +551,30 @@ function showAccessUpdate(account,card){
  });
  card.append(form);login.focus();
 }
-async function unlink(accountId){
- if(busy||!accountId||!confirm("¿Eliminar esta conexión MT5? Podrás conectarla nuevamente. Su historial sincronizado se conservará."))return;
- busy=true;
+async function unlink(accountId,button,masked){
+ if(busy||!accountId||!confirm("¿Desvincular la cuenta MT5"+(masked?" "+masked:"")+"? Podrás conectarla nuevamente. Su historial sincronizado se conservará."))return;
+ busy=true;if(button){button.disabled=true;button.textContent="Desvinculando…";}
+ const owner=typeof currentUser!=="undefined"?currentUser?.id:null;
+ const state=$("olfxQuickUnlinkState");
+ if(state)state.textContent="Desvinculando cuenta…";
  try{
-  await invoke({action:"disconnect",accountId});
-  const result=await readStatus();
-  renderAccounts(result.accounts||[]);
+  const removed=await invoke({action:"disconnect",accountId});
+  if(removed?.ok!==true)throw Error("El servidor no confirmó la desvinculación.");
+  if(typeof currentUser==="undefined"||currentUser?.id!==owner)return;
+  // Disconnect succeeded; refresh failures must not turn it into a false error.
+  sharedStatus=null;lastStatus=0;addingAccount=false;
+  renderAccounts(currentAccounts.filter(a=>a.id!==accountId));
   window.olonMtRecords?.invalidate?.();
-  await window.render?.();
-  notice("Cuenta desvinculada. Las demás conexiones siguen intactas.","success");
- }catch(e){notice(e.message,"error");}
- finally{busy=false;}
+  if($("olfxDuplicateManage"))$("olfxDuplicateManage").hidden=true;
+  try{const result=await readStatus();if(Array.isArray(result?.accounts))renderAccounts(result.accounts);}catch{}
+  try{await window.render?.();}catch{}
+  await loadAccountManager();
+  void loadVault();
+  const message="Cuenta desvinculada. Su historial se conserva y las demás conexiones siguen intactas.";
+  notice(message,"success");
+  if(state)state.textContent=message+" "+state.textContent;
+ }catch(e){notice(e.message,"error");if(state)state.textContent=e.message;}
+ finally{busy=false;if(button?.isConnected){button.disabled=false;button.textContent="Desvincular cuenta";}}
 }
 
 let vaultPreviewRequest=0, vaultPreviewItems=[];
@@ -673,7 +752,8 @@ function init(){
   if(visible===pageWasVisible)return; // Ignore visual class changes while scrolling.
   pageWasVisible=visible;
   schedulePendingStatus();
-  if(visible){void status(true);void loadVault();void readiness();}
+  if(visible){void status(true);void loadVault();void readiness();void loadAccountManager();}
+  else {manageRequest++;$("olfxQuickUnlinkList")?.replaceChildren();if($("olfxQuickUnlinkState"))$("olfxQuickUnlinkState").textContent="Consulta tus conexiones registradas."; }
  };
  if(page)new MutationObserver(onPageVisibility).observe(page,{attributes:true,attributeFilter:["class"]});
  if(adminPage){
@@ -689,7 +769,7 @@ function init(){
  // MT5 account cards are stable while scrolling. No background 12-second rerender.
  window.addEventListener("pagehide",()=>{if(pendingStatusTimer)clearTimeout(pendingStatusTimer);pendingStatusTimer=null;if($("metaapiInvestorPassword"))$("metaapiInvestorPassword").value="";});
  selectPlatform("mt5");
- setupConnectSearch();renderConnectMonitor();
+ setupConnectSearch();renderConnectMonitor();ensureAccountManager();
  onPageVisibility();
 }
 // Read-only, authenticated status for the lightweight Portal Resumen. Never exposes investor passwords.
