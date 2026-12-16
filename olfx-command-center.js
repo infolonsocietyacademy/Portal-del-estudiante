@@ -1342,8 +1342,8 @@ function canPrewarmPortal(){
 }
 // Open only the socket on navigation intent; never join a private channel here.
 let vaSocketWarmFlight=null,vaSocketWarmAt=0,vaSocketWarmOwner=null;
-function warmVirginiaSocket(owner,now){
- if(visible()||!canPrewarmPortal()||vaSocketWarmFlight||
+function warmVirginiaSocket(owner,now,opening=false){
+ if((visible()&&!opening)||!canPrewarmPortal()||vaSocketWarmFlight||
     (vaSocketWarmOwner===owner&&now-vaSocketWarmAt<5000))return;
  const client=nativeVirginiaClient(),epoch=vaRealtimeEpoch;
  if(!client||client.realtime?.isConnected?.()||Date.now()<vaRealtimeBlockUntil)return;
@@ -1352,7 +1352,7 @@ function warmVirginiaSocket(owner,now){
   const result=await readNativeVirginiaSession(client,owner);
   if(result.error||result.data?.session?.user?.id!==owner||!result.data.session.access_token||
      epoch!==vaRealtimeEpoch||!canPrewarmPortal()||currentUser.id!==owner||client!==vaRealtimeClient||
-     visible()||startingLive||liveChannel||client.realtime?.isConnected?.())return;
+     (visible()&&!opening)||startingLive||liveChannel||client.realtime?.isConnected?.())return;
   client.realtime?.connect?.();
   setTimeout(()=>{
    if(client===vaRealtimeClient&&!visible()&&!startingLive&&!liveChannel&&
@@ -1564,5 +1564,5 @@ document.addEventListener("pointerover",startupIntent,{passive:true});
 document.addEventListener("pointerdown",startupIntent,{passive:true,capture:true});
 document.addEventListener("focusin",startupIntent);
 setInterval(()=>{if(!allowed()||accountOwner&&currentUser.id!==accountOwner||startupWarmOwner&&currentUser.id!==startupWarmOwner){if(accountOwner||liveChannel||startingLive||vaTicket||vaTicketFlight||startupWarmOwner){controller?.abort();clear()}return}if(!canPrewarmPortal()){if(vaTicket||vaTicketFlight||liveChannel||startingLive||vaHeartbeatFlight||pending){controller?.abort();stopLive();}startupWarmOwner=null;startupWarmAt=0;return}if(!visible()||paused){if(liveChannel||startingLive){stopLive(!paused);controller?.abort();}if(!paused)warmStartup();return}if(!networkOffline){watchTransport();if(!pending&&Date.now()>=nextAt)void refresh();startLive();prewarmVirginiaTicket();void readVirginiaHeartbeat()}if((snapshot||vaHeartbeatReceivedAt||nxHeartbeatError)&&Date.now()-lastHealthTick>=(latencyProtection()?3000:1500)&&!secondaryPaintDeferred()){lastHealthTick=Date.now();renderAgentSummary();const healthState=[agentState(heartbeatAgents(),Date.now()).s,...(snapshot?.accounts||[]).map(accountState)];if(snapshot&&changedSection("health-states",healthState))paint();else{flow();if(snapshot)refreshHealth()}}tickMatrix()},250);
-window.olfxCommandCenter={activate:()=>{if(!visible()||paused||networkOffline)return;if(!snapshot&&startupOpenedAt===null)startupOpenedAt=performance.now();if(!snapshot){const first=refresh();startLive();return first;}warmStartup(true);startLive();if(!activateNeedsHttp({hasSnapshot:!!snapshot,sameOwner:accountOwner===currentUser.id,subscribed:liveStatus==="SUBSCRIBED",hasFailed:failed,recovering:!!recoveryAt,dirtyState:dirty,httpAge:Date.now()-lastHttpAt,eventAge:Date.now()-lastReceiveAt})){paint();return;}return refresh();}};
+window.olfxCommandCenter={activate:()=>{if(!visible()||paused||networkOffline)return;if(!snapshot&&startupOpenedAt===null)startupOpenedAt=performance.now();if(!snapshot){warmVirginiaSocket(currentUser.id,Date.now(),true);const first=refresh();startLive();return first;}warmStartup(true);startLive();if(!activateNeedsHttp({hasSnapshot:!!snapshot,sameOwner:accountOwner===currentUser.id,subscribed:liveStatus==="SUBSCRIBED",hasFailed:failed,recovering:!!recoveryAt,dirtyState:dirty,httpAge:Date.now()-lastHttpAt,eventAge:Date.now()-lastReceiveAt})){paint();return;}return refresh();}};
 })();
