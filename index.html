@@ -180,6 +180,30 @@
 }
 </style>
 
+<style id="olfx-market-mobile-tiny-v1">
+@layer olfxMarketMobileTiny {
+ @media(max-width:760px){
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .ptzHeading{gap:8px!important;padding:6px 0 12px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .ptzEyebrow{gap:6px!important;margin-bottom:5px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage :is(.ptzEyebrow,.ptzProvider,.gexKicker,.gexDelay,.gexMetrics span,.gexMatrixHeading label,.gexLevel,.gexLevel strong,.gexBarTime,.gexMatrixNote,.gexHeatLegend,.gexExposureNote,.ptzAttribution,#ptzStatus){font-size:calc(10px * var(--trader-font-scale,1))!important;line-height:1.4!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .ptzWordmark{font-size:calc(12px * var(--trader-font-scale,1))!important;padding:3px 5px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage :is(.ptzHeading h2,.gexTerminalHeading h3,.gexMatrixHeading h3){font-size:calc(16px * var(--trader-font-scale,1))!important;margin:0 0 5px!important;line-height:1.25!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .ptzHeading p{font-size:calc(11px * var(--trader-font-scale,1))!important;line-height:1.4!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .ptzToolbar{gap:6px!important;margin:8px 0 6px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage #ptzStatus{margin:5px 0 8px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .gexTerminalHeading{gap:6px!important;padding:10px 0!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .gexSelectors{gap:8px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .gexSelectors label{gap:4px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .gexMetrics{margin:8px 0!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .gexMetrics>div{padding:8px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .gexMetrics span{margin-bottom:4px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .gexMetrics strong{font-size:calc(16px * var(--trader-font-scale,1))!important;line-height:1.25!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .gexLevel{padding:8px 0!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .gexMatrix{margin:8px 0!important;padding:8px!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #propTraderzPage .gexMatrixTable :is(th,td){font-size:calc(10px * var(--trader-font-scale,1))!important;padding:6px 3px!important}
+ }
+}
+</style>
 <style id="olfx-public-web-tablet-layout">
 /* First cascade layer: public web geometry only. The approved <=700px mobile
    layout, authentication visibility, colors and authenticated routes stay intact. */
@@ -4462,7 +4486,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./terminal-workspace.js?v=20261108-fluid-dashboard-1" defer></script>
 <script src="./olfx-macro-intelligence.js?v=20261210-quant-black-v1" defer></script>
 <script src="./olfx-market-access.js?v=20261215-pagehide-1" defer></script>
-<script src="./proptraderz.js?v=20261216-auto-gamma-1" defer></script>
+<script src="./proptraderz.js?v=20261216-radial-tiny-1" defer></script>
 <script src="./olfx-gex-core.js?v=20261204-gex-matrix-1" defer></script>
 <script src="./olfx-gex-terminal.js?v=20261213-graphics-v3" defer></script>
 <script src="./charts/portal.js?v=20261207-student-tools" defer></script>
