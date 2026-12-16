@@ -936,16 +936,22 @@ function secondaryPaintDeferred(now=Date.now()){return deferSecondaryPaint({busy
 let lastMatrixTelemetry=0;
 
 /* Windows maintenance telemetry: administrator-only, single latest report. */
-let wmOwner=null,wmNext=0,wmFlight=false,wmData=null,wmError=false,wmPanel=null;
+let wmOwner=null,wmNext=0,wmFlight=false,wmData=null,wmError=false,wmPanel=null,wmRequestBusy=false;
 function wmRender(){
  const host=$("nxInfraPanel"); if(!host)return;
  if(!wmPanel){
   const panel=document.createElement("section");panel.className="core-detail";panel.style.cssText="display:grid;gap:8px;padding:14px;border:1px solid #26343b;margin:12px 0;background:#000;color:#c3d2da;border-radius:5px";
   const title=document.createElement("strong");title.textContent="OLFX MAINTENANCE MONITOR · VPS";panel.append(title);
   const status=document.createElement("strong");status.dataset.wmStatus="";status.setAttribute("aria-live","polite");panel.append(status);
+  const timer=document.createElement("div");timer.style.cssText="padding:12px;border:1px solid #26343b;border-radius:4px;background:#080d10;display:grid;gap:4px";
+  const timerLabel=document.createElement("span");timerLabel.textContent="PRÓXIMO ESCANEO AUTOMÁTICO";timer.append(timerLabel);
+  const clock=document.createElement("strong");clock.dataset.wmCountdown="";clock.style.cssText="font:700 28px/1.3 ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#bdf4ff";clock.textContent="--:--:--";timer.append(clock);
+  const detail=document.createElement("span");detail.dataset.wmSchedule="";timer.append(detail);
+  const requestState=document.createElement("span");requestState.dataset.wmRequestState="";requestState.setAttribute("aria-live","polite");timer.append(requestState);panel.append(timer);
   const body=document.createElement("div");body.dataset.wmBody="";body.style.cssText="display:grid;gap:5px;font:11px/1.5 ui-monospace,monospace";panel.append(body);
   const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
   for(const [name,fn] of [["Actualizar",()=>{wmNext=0;void wmTick();}],["Vincular VPS",()=>void wmPair()]]){const b=document.createElement("button");b.type="button";b.textContent=name;b.style.cssText="background:#080e12;color:#d2edf4;border:1px solid #33464f;border-radius:4px;padding:7px 12px;cursor:pointer";b.addEventListener("click",fn);buttons.append(b);}
+  const scan=document.createElement("button");scan.type="button";scan.dataset.wmScan="";scan.textContent="Escanear ahora";scan.style.cssText="background:#112b26;color:#b8f5d9;border:1px solid #33775a;border-radius:4px;padding:7px 12px;cursor:pointer";scan.addEventListener("click",()=>void wmRequest());buttons.prepend(scan);
   panel.append(buttons);host.append(panel);wmPanel=panel;
  }
  const active=allowed()&&visible()&&currentUser?.id===wmOwner;
@@ -953,10 +959,25 @@ function wmRender(){
  const body=wmPanel.querySelector("[data-wm-body]"),status=wmPanel.querySelector("[data-wm-status]");
  if(!active){body.replaceChildren();return;}
  const d=wmData,r=d?.report;
+ const workerAge=Date.now()-Date.parse(d?.worker_seen_at||"");
+ const workerFresh=Number.isFinite(workerAge)&&workerAge>=-300000&&workerAge<180000;
+ const next=Date.parse(d?.next_scan_at||"");
+ const remaining=Math.max(0,Math.ceil((next-Date.now())/1000));
+ const clock=wmPanel.querySelector("[data-wm-countdown]"),schedule=wmPanel.querySelector("[data-wm-schedule]"),request=wmPanel.querySelector("[data-wm-request-state]"),scan=wmPanel.querySelector("[data-wm-scan]");
+ const formatClock=n=>[Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(x=>String(x).padStart(2,"0")).join(":");
+ setText(clock,Number.isFinite(next)&&!wmError&&workerFresh?formatClock(remaining):"--:--:--");
+ setText(schedule,Number.isFinite(next)?new Date(next).toLocaleString("es-PR",{timeZone:"America/Puerto_Rico"})+" · hora PR"+(workerFresh?"":" · última programación sin confirmar"):"Horario de Windows pendiente de confirmar");
+ const labels={pending:"SOLICITADO · esperando al VPS",running:"ESCANEO EN EJECUCIÓN · esperando resultado",completed:"ESCANEO MANUAL COMPLETADO",review:"ESCANEO MANUAL · revisar informe",failed:"ESCANEO NO COMPLETADO",deferred:"APLAZADO POR CARGA",expired:"SOLICITUD VENCIDA",unverified:"SIN CONFIRMACIÓN FINAL · revisar VPS"};
+ setText(request,labels[d?.scan_state]|| (workerFresh?"VPS conectado · comprobación cada minuto":"VPS sin confirmación reciente"));
+ request.style.color=d?.scan_state==="completed"?"#68e4a8":d?.scan_state==="failed"?"#ff879a":"#e7be74";
+ const cooldown=Date.now()-Date.parse(d?.scan_requested_at||"")<120000;
+ scan.disabled=wmRequestBusy||wmError||!workerFresh||cooldown||["pending","running","unverified"].includes(d?.scan_state);
+ scan.style.opacity=scan.disabled?".45":"1";
+ setText(scan,wmRequestBusy?"Enviando…":d?.scan_state==="running"?"Escaneando…":d?.scan_state==="pending"?"Solicitud enviada":"Escanear ahora");
  const age=r?.finished_at?Date.now()-Date.parse(r.finished_at):NaN;
  const fresh=Number.isFinite(age)&&age>=-300000&&age<=26*3600000;
  const issues=Array.isArray(r?.warnings)?r.warnings:[];
- const label=wmError?"LECTURA NO DISPONIBLE":!d?"ESPERANDO LECTURA":!d.paired?"VPS SIN VINCULAR":!r?"ESPERANDO PRIMER INFORME":!fresh?"INFORME VENCIDO":r.active_threats>0?"AMENAZA ACTIVA":r.state==="completed_with_review"||issues.length||r.scan_state!=="ok"?"REVISAR":"DIAGNÓSTICO Y ESCANEO REPORTADOS";
+ const label=wmError?"LECTURA NO DISPONIBLE":!d?"ESPERANDO LECTURA":!d.paired?"VPS SIN VINCULAR":!r?"ESPERANDO PRIMER INFORME":!fresh?"INFORME VENCIDO":r.active_threats>0?"AMENAZA ACTIVA":r.state==="completed_with_review"||issues.length||r.active_threats!==0||r.antivirus!==true||r.realtime!==true||r.scan_state!=="ok"?"REVISAR":"DIAGNÓSTICO Y ESCANEO REPORTADOS";
  status.textContent=label;status.style.color=label==="DIAGNÓSTICO Y ESCANEO REPORTADOS"?"#68e4a8":label==="AMENAZA ACTIVA"?"#ff879a":"#e7be74";
  const val=x=>x===null||x===undefined?"Sin verificar":String(x);
  const pct=x=>typeof x==="number"?x+" %":"Sin verificar";
@@ -973,6 +994,19 @@ function wmRender(){
  "Informe periódico · no equivale a vigilancia antivirus en directo."
  ]:["Vincula el Python para recibir métricas reales. No se mostrarán datos simulados."];
  const signature=JSON.stringify(lines);if(body.dataset.signature!==signature||!body.childNodes.length){body.dataset.signature=signature;body.replaceChildren(...lines.map(x=>{const t=document.createElement("span");t.textContent=x;return t;}));}
+}
+async function wmRequest(){
+ if(wmRequestBusy||!allowed()||!visible()||!currentUser?.id)return;
+ if(!window.confirm("Solicitar un escaneo rápido de Microsoft Defender en el VPS?"))return;
+ const owner=currentUser.id;wmRequestBusy=true;wmRender();
+ try{
+  const client=nativeVirginiaClient(),ses=await readNativeVirginiaSession(client,owner);
+  if(ses.error||ses.data?.session?.user?.id!==owner||!allowed()||!visible()||currentUser?.id!==owner)throw Error("Session");
+  const {data,error}=await client.rpc("olfx_maintenance_request_scan_v2");
+  if(error||data!==true)throw Error("Not accepted");
+  if(wmOwner===owner&&currentUser?.id===owner&&wmData)wmData={...wmData,scan_state:"pending",scan_requested_at:new Date().toISOString()};
+ }catch(e){window.alert("Solicitud no confirmada. Actualiza el monitor antes de volver a intentar.");}
+ finally{wmRequestBusy=false;wmNext=0;wmRender();void wmTick();}
 }
 async function wmPair(){
  if(!allowed()||!visible()||!currentUser?.id)return;
@@ -995,7 +1029,7 @@ async function wmTick(){
  if(owner!==wmOwner){wmOwner=owner;wmData=null;wmNext=0;wmError=false;}
  wmRender();
  if(!owner||wmFlight||Date.now()<wmNext||networkOffline||!auxiliaryReadAllowed()||infraFlight||mt5RegionFlight)return;
- wmNext=Date.now()+300000;wmFlight=true;
+ wmNext=Date.now()+(["pending","running"].includes(wmData?.scan_state)?15000:60000);wmFlight=true;
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
  try{const client=nativeVirginiaClient();const ses=await readNativeVirginiaSession(client,owner);if(ses.error||ses.data?.session?.user?.id!==owner)throw Error("Session");
   if(!allowed()||!visible()||currentUser?.id!==owner)return;
