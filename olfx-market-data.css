@@ -158,3 +158,57 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--desk-a
   .olfxUpdateTelemetry { gap: 1rem; flex-wrap: wrap; }
   .olfxRadarCheckInner { justify-items: start; text-align: left; }
 }
+
+/* OLFX Radial / Tiny — Shadow DOM has its own typography; match student portal
+   on mobile without scaling the chart, changing data, or shrinking touch targets. */
+@media(max-width:760px){
+ :host{font-size:calc(11px * var(--trader-font-scale,1));line-height:1.4;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ .olfxDataNotice{font-size:calc(10px * var(--trader-font-scale,1));padding:8px 10px;margin:0 0 10px}
+ .nqp-dataset-bar{gap:6px;padding-bottom:8px}
+ .olfxDatasetSelect{font-size:16px;min-height:44px;padding:6px 28px 6px 8px}
+ [id*="_ds_meta_"]{font-size:calc(10px * var(--trader-font-scale,1));gap:5px;padding:5px 0}
+ .nqp-gex-pills{gap:0 10px;margin:8px 0}
+ .nqp-gex-pill,.nqp-ds-pill,.olfxInstrumentButton{font-size:calc(11px * var(--trader-font-scale,1));min-height:44px;padding:6px 10px}
+ .olfxInstrumentNav{gap:6px;margin:0 0 8px}
+ .olfxInstrumentButton{min-width:54px}
+ .nqp-gex-card-hdr{gap:8px;padding:10px 0 12px;align-items:center}
+ .nqp-gex-card-hdr>div:first-child{gap:10px;min-width:0}
+ .nqp-gex-card-title{font-size:calc(22px * var(--trader-font-scale,1));padding-right:10px}
+ .nqp-gex-card-price{gap:2px;min-width:0}
+ .olfxMarketName,.olfxPrevious{font-size:calc(10px * var(--trader-font-scale,1))}
+ .olfxQuote{font-size:calc(19px * var(--trader-font-scale,1));line-height:1.2}
+ .nqp-flip-badge{font-size:calc(10px * var(--trader-font-scale,1));padding:5px 7px;white-space:normal;max-width:100%}
+ .olfxRadarCenter{padding:12px 0}
+ .olfxUpdateEyebrow{font-size:calc(10px * var(--trader-font-scale,1));margin:0 0 5px}
+ .olfxUpdateTitle{font-size:calc(16px * var(--trader-font-scale,1));line-height:1.25}
+ .olfxUpdateSubtitle{font-size:calc(11px * var(--trader-font-scale,1));line-height:1.4;margin:5px 0 12px}
+ .olfxRadarReference{gap:8px;padding:6px 0 9px;flex-wrap:wrap}
+ .olfxRadarReference>span,.olfxRadarLabel{font-size:calc(11px * var(--trader-font-scale,1));line-height:1.35}
+ .olfxRadarPrice{font-size:calc(21px * var(--trader-font-scale,1));line-height:1.15}
+ .olfxRadarRow{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;padding:9px 0}
+ .olfxRadarValue{font-size:calc(18px * var(--trader-font-scale,1));line-height:1.2;overflow-wrap:anywhere}
+ .olfxRadarHint{grid-column:1/-1;font-size:calc(10px * var(--trader-font-scale,1));line-height:1.35;padding:0;border:0}
+ .olfxRadarRange{padding:18px 5px 12px}
+ .olfxRadarTrack{height:3px}
+ .olfxRadarTrack::before,.olfxRadarTrack::after{width:7px;height:7px}
+ .olfxRadarMarker{width:11px;height:11px;box-shadow:0 0 0 3px var(--desk-panel)}
+ .olfxRadarFlip{height:14px}
+ .olfxRadarBounds{font-size:calc(11px * var(--trader-font-scale,1));margin-top:6px}
+ .olfxUpdateTelemetry{gap:8px 12px;padding-top:10px;flex-wrap:wrap}
+ .olfxPublication,.olfxRadarCheckInner{gap:3px}
+ .olfxUpdateLabel,.olfxPublicationDate,.olfxPublicationAge,.olfxRadarCheckInner,.olfxUpdateHint,.olfxUpdateState span,.olfxRadarExportNote,.olfxSourceNote{font-size:calc(10px * var(--trader-font-scale,1));line-height:1.4}
+ .olfxPublicationTime,.olfxCheckTime{font-size:calc(16px * var(--trader-font-scale,1))}
+ .olfxPublicationUnavailable,.olfxUpdateState strong{font-size:calc(12px * var(--trader-font-scale,1))}
+ .olfxUpdateHint,.olfxUpdateState{margin:8px 0}
+ .olfxRadarCenter .ptz-tv-btn{min-height:44px;padding:8px 10px;gap:8px;font-size:calc(11px * var(--trader-font-scale,1));border-radius:8px}
+ .olfxRadarCenter .ptz-tv-btn::before{width:12px;height:14px}
+ .olfxRadarExportNote{margin:5px 0 0}
+ .olfxLevelsPanel,.olfxMarketAside{padding:8px}
+ .olfxLevelsHeading{gap:6px;padding:8px 0}
+ .olfxLevelsHeading strong,.olfxLevelsHeading>span,.olfxGroupHeading,.nqp-gex-lbl,.nqp-gex-lvl,.nqp-gex-val,.nqp-copy-btn,.nqp-gex-em-lbl,.nqp-gex-em-sub,.nqp-gex-em-levels,.olfxMarketAside h3,.olfxMarketAside>p{font-size:calc(11px * var(--trader-font-scale,1))}
+ .nqp-gex-row{min-height:0;padding:8px 0;gap:4px}
+ .nqp-gex-em-box{padding:8px}
+ .nqp-gex-em-val{font-size:calc(16px * var(--trader-font-scale,1))}
+ .olfxGroupHeading{padding:8px 0 4px}
+ .nqp-copy-btn{min-height:44px;padding:7px}
+}
