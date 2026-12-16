@@ -1,6 +1,30 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<style id="olfx-welcome-license-days-v1">
+@layer olfxWelcomeLicense {
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #portalWelcomeCard .cyberWelcomeTypeRow{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;flex-wrap:wrap!important;min-width:0!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #portalWelcomeCard #portalWelcomeText{margin:0!important;min-width:0!important;max-width:100%!important;overflow-wrap:anywhere!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #olfxWelcomeLicenseDays{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;flex:none!important;width:auto!important;max-width:100%!important;min-height:24px!important;height:auto!important;padding:4px 8px!important;margin:0!important;border:1px solid #405066!important;border-radius:999px!important;background:#101b2a!important;color:#b6c3d4!important;font:650 calc(10px * var(--trader-font-scale,1))/1.2 Inter,system-ui,sans-serif!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important;box-shadow:none!important;cursor:pointer!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #olfxWelcomeLicenseDays::before{content:""!important;width:5px!important;height:5px!important;border-radius:50%!important;background:currentColor!important;flex:none!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #olfxWelcomeLicenseDays[data-tone="good"]{color:#82e2b4!important;background:#10251e!important;border-color:#396b59!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #olfxWelcomeLicenseDays[data-tone="warning"]{color:#f5ce79!important;background:#2a2111!important;border-color:#705a30!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #olfxWelcomeLicenseDays[data-tone="danger"]{color:#f58e96!important;background:#2c151b!important;border-color:#793a43!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) #olfxWelcomeLicenseDays:focus-visible{outline:2px solid #65c9ff!important;outline-offset:3px!important}
+ /* The license is available from its existing menu and the badge, not as a permanent summary card.
+    Restricted or unverified sessions always retain the original activation/retry panel. */
+ #portal #vipPayment.olfxLicenseOnDemand{display:none!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active):has(#dashboard:not(.hidden)) #vipPayment.olfxLicenseOnDemand[data-license-open="true"],
+ body:is(.olonLicenseRenewalRequired,.olonLicenseChecking) #portal.app:not(.admin-mode):not(.admin-workspace-active):has(#dashboard:not(.hidden)) #vipPayment.olfxLicenseOnDemand{
+  display:block!important;position:relative!important;box-sizing:border-box!important;width:100%!important;max-width:850px!important;min-width:0!important;margin:8px auto 16px!important;padding:16px!important;border:1px solid #263448!important;border-radius:12px!important;background:#09121d!important;color:#f1f5fc!important;box-shadow:none!important;scroll-margin-top:100px!important;
+ }
+ #portal #vipPayment.olfxLicenseOnDemand #olfxCloseLicensePanel{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:32px!important;margin:0 0 12px auto!important;padding:5px 10px!important;border:1px solid #30455c!important;border-radius:7px!important;color:#c3d1e0!important;background:transparent!important;font-size:11px!important;cursor:pointer!important}
+ body:is(.olonLicenseRenewalRequired,.olonLicenseChecking) #portal #vipPayment.olfxLicenseOnDemand #olfxCloseLicensePanel{display:none!important}
+}
+</style>
+
 <style id="olfx-summary-radial-v1">
 /* Radial Intelligence: student summary only. Earliest cascade layer wins scoped important declarations. */
 @layer olfxSummaryRadial {
@@ -2502,7 +2526,7 @@ window.addEventListener("load", () => {
       <button type="button" class="portalNavLink" data-page="notificationsPage" onclick="showPage('notificationsPage',this)" aria-label="Notificaciones"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><span class="portalNavText">Notificaciones</span></button>
       <button id="olLeadershipNav" style="display:none" type="button" class="portalNavLink studentNav" data-page="olLeadershipPage" onclick="showPage('olLeadershipPage',this)"><span class="portalNavIcon">♛</span><span class="portalNavText">Mi Grupo</span></button>
       <div class="portalNavGroup studentNav portalNavGroupSecondary">MEMBRESÍAS Y SERVICIOS</div>
-      <button type="button" class="portalNavLink studentNav" aria-label="Mi membresía" onclick="window.showPage('dashboard',document.querySelector('#sidebar [data-page=dashboard]'));requestAnimationFrame(()=>document.getElementById('vipPayment')?.scrollIntoView({block:'center',behavior:'smooth'}))"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="portalNavText">Mi membresía</span></button>
+      <button type="button" class="portalNavLink studentNav" aria-label="Mi membresía" onclick="window.olfxOpenMembership?.()"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="portalNavText">Mi membresía</span></button>
       <button type="button" class="portalNavLink studentNav" data-page="olfxStorePage" onclick="showPage('olfxStorePage',this)" aria-label="Planes y precios, ofertas"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span><span class="portalNavText">Planes y precios</span><span class="olfxStoreNavBadge" aria-hidden="true">✦ OFERTAS</span></button>
       <div class="portalNavGroup studentNav portalNavGroupSecondary">CONFIGURACIÓN</div>
       <button type="button" class="portalNavLink studentNav" data-edit-profile aria-label="Mi perfil"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="portalNavText">Mi perfil</span></button>
@@ -2637,7 +2661,7 @@ window.addEventListener("load", () => {
         <img class="profileHeroCover" data-profile-photo="cover" alt="" hidden>
         <div class="welcomeHeroContent">
           <span class="profileAvatar profileHeroAvatar" aria-hidden="true"><span data-profile-initials>O</span><img data-profile-photo="avatar" alt="" hidden></span>
-          <div class="cyberWelcomeTypeRow"><h2 id="portalWelcomeText" class="welcomeTitle">Hola, Estudiante</h2><span class="cyberBlinkCaret cyberWelcomeCaret" aria-hidden="true">_</span></div>
+          <div class="cyberWelcomeTypeRow"><h2 id="portalWelcomeText" class="welcomeTitle">Hola, Estudiante</h2><button type="button" id="olfxWelcomeLicenseDays" class="studentOnly" data-tone="neutral" aria-controls="vipPayment" aria-expanded="false" aria-label="Mi membresía: verificando">Verificando…</button><span class="cyberBlinkCaret cyberWelcomeCaret" aria-hidden="true">_</span></div>
           <p class="welcomeSub">Consulta tu rendimiento y tu progreso en la academia.</p>
 
         </div>
@@ -4417,7 +4441,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./admin-rebates.js?v=20261211-visible-load-v5" defer></script>
 <script src="./leaderboard.js?v=20261210-market-rank-v70" defer></script>
 <script src="./admin-performance.js?v=20261215-poll-budget" defer></script>
-<script src="./admin-registration.js?v=20261213-edge-poll-v1" defer></script><script src="./license-ui.js?v=20261118-vip-active-2" defer></script>
+<script src="./admin-registration.js?v=20261213-edge-poll-v1" defer></script><script src="./license-ui.js?v=20261216-welcome-days-v1" defer></script>
 <script src="./password-settings.js?v=20261107-security-hardening" defer></script>
 
 <script>
@@ -4648,7 +4672,29 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     workspace.append(metrics);
 
     // Reuse the real welcome/profile and license controls; no duplicate IDs.
-    inspector.append(license);
+    // Preserve the live license form outside the summary layout, even when the
+    // server's access gate hides the trading workspace during renewal.
+    license.classList.add('olfxLicenseOnDemand');
+    license.classList.remove('portalCopyMobilePanel');
+    document.querySelector('#portal .portalPageInfo').after(license);
+    const licenseBadge = $('olfxWelcomeLicenseDays');
+    const closeLicense = make('button','', 'Cerrar');
+    closeLicense.id = 'olfxCloseLicensePanel';closeLicense.type='button';
+    license.prepend(closeLicense);
+    window.olfxOpenMembership = () => {
+      const portal = $('portal');
+      if (!portal || portal.classList.contains('admin-mode') || portal.classList.contains('admin-workspace-active') || portal.classList.contains('hidden')) return;
+      license.dataset.licenseOpen = 'true';
+      licenseBadge?.setAttribute('aria-expanded','true');
+      window.showPage?.('dashboard',document.querySelector('#sidebar [data-page=dashboard]'));
+      requestAnimationFrame(()=>license.scrollIntoView({block:'center',behavior:'smooth'}));
+    };
+    licenseBadge?.addEventListener('click',window.olfxOpenMembership);
+    closeLicense.addEventListener('click',()=>{
+      license.removeAttribute('data-license-open');
+      licenseBadge?.setAttribute('aria-expanded','false');
+      licenseBadge?.focus({preventScroll:true});
+    });
     welcome.classList.add('ctMasterStrip');
     const avatar = welcome.querySelector('.profileHeroAvatar');
     if (avatar) { avatar.classList.add('ctMasterAvatar'); welcome.prepend(avatar); }
@@ -4917,11 +4963,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     function arrange() {
       const mobile = phone.matches;
       if (workspace && inspector && welcome && account && license && goals && mobile !== lastPhone) {
-        for (const panel of [account, license]) panel.classList.toggle('portalCopyMobilePanel', mobile);
+        account.classList.toggle('portalCopyMobilePanel', mobile);
         if (mobile) {
-          goals.after(account, license);
+          goals.after(account);
         } else {
-          inspector.append(account, license);
+          inspector.append(account);
         }
         inspector.hidden = mobile;
         account.querySelector('.portalCopyAccountDetails').open = !mobile;
