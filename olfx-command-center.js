@@ -822,6 +822,7 @@ function paintInfrastructure(region,data,ms,message,full=false){
    ["Tablas públicas",fmt(data.public_tables),"Catálogo PostgreSQL"],
    ["Última lectura",date(data.sampled_at),"Hora Puerto Rico"]);
  }
+ if(full&&data?.monitor_timing){const t=data.monitor_timing;items.push(["Ruta de ejecución",t.edge_region||"No verificada","Región real informada por Edge"],["Tiempo interno SQL",num(t.sql_ms)===null?"Sin muestra":regionMs(t.sql_ms),"Autorización y consulta"],["Tiempo interno CPU/RAM",num(t.host_ms)===null?"Sin muestra":regionMs(t.host_ms),t.host_cache==="hit"?"Caché de telemetría":"Lectura de métricas del servidor"]);}
  const memory=data?.host?.memory,cpu=data?.host?.cpu,at=Date.parse(data?.host_sampled_at||"");
  const old=infraCpuSamples.get(region);let cpuPct=old&&old.at===at?old.pct??null:null;
  if(cpu&&Number.isFinite(at)&&Number.isFinite(cpu.total)&&Number.isFinite(cpu.idle)&&Number.isInteger(cpu.cores)&&cpu.cores>0){
@@ -852,7 +853,7 @@ async function tickInfrastructure(){
    let data,error;
    if(full){
     infraHostNext=Date.now()+(latencyProtection()?240000:120000);
-    ({data,error}=await client.functions.invoke("olfx-infrastructure-monitor",{body:{},signal:abort.signal,headers:{Authorization:"Bearer "+session.data.session.access_token}}));
+    ({data,error}=await client.functions.invoke("olfx-infrastructure-monitor",{region:"us-east-1",body:{},signal:abort.signal,headers:{Authorization:"Bearer "+session.data.session.access_token}}));
     if((error||!data?.sampled_at)&&valid()&&!abort.signal.aborted&&![401,403].includes(error?.context?.status)){
      full=false;
      ({data,error}=await client.rpc("olfx_infrastructure_read_v1").abortSignal(abort.signal));
