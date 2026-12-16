@@ -346,7 +346,29 @@
         const type = extras[key];
         if (type) add(type[0], type[1], type[2], numbers(row.querySelector('.nqp-gex-val')?.textContent || '').slice(0, 1));
       });
-      return rows.join('\n');
+      if (!rows.length) return '';
+      // OLFX AUTO GAMMA: only source observation metadata, never the clipboard time.
+      const dataset = card?._olfxUpdate?.dataset || card?.closest('.nqp-ds-panel')?.id.split('_ds_').at(-1) || '';
+      const observedAt = observations.get(dataset)?.time;
+      const metadata = ['SOURCE=PropTraderz', 'GAMMA_MAPPING=' + (dataset === 'production' ? 'POSITIVE_ABOVE' : 'UNKNOWN'), 'GAMMA_MAPPING_0DTE=' + (dataset === 'production' ? 'POSITIVE_ABOVE' : 'UNKNOWN')];
+      if (Number.isSafeInteger(observedAt) && observedAt > 0) {
+        const date = new Intl.DateTimeFormat('en-CA', {timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(observedAt));
+        const get = type => date.find(part => part.type === type)?.value;
+        metadata.push('DATA_DATE=' + get('year') + '-' + get('month') + '-' + get('day'));
+        metadata.push('PUBLISHED_AT_MS=' + observedAt);
+        // Local freshness policy (24h), not a provider guarantee or options expiry.
+        metadata.push('VALID_UNTIL_MS=' + (observedAt + 24 * 60 * 60 * 1000));
+      }
+      // Never guess expiration from observation date. Accept only explicit offset-aware timestamps.
+      const expiry = raw.match(/(?:^|\n)\s*(?:0DTE Expiry|0DTE Expiration|Expiry 0DTE)\s*:\s*(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2}))\s*(?:\n|$)/i)?.[1];
+      const expiryMs = expiry ? Date.parse(expiry) : NaN;
+      if (Number.isSafeInteger(expiryMs) && expiryMs > 0) metadata.push('EXPIRY_0DTE_MS=' + expiryMs);
+      // Optional signed published totals: plain numbers only, not strike levels.
+      for (const line of raw.split('\n')) {
+        const total = line.match(/^\s*(Net GEX(?: 0DTE)?|Net Gamma Exposure(?: 0DTE)?)\s*:\s*([+−-]?\d+(?:,\d{3})*(?:\.\d+)?)\s*$/i);
+        if (total) metadata.push((/0DTE/i.test(total[1]) ? 'NET_GEX_0DTE=' : 'NET_GEX=') + total[2].replaceAll(',', '').replaceAll('−', '-'));
+      }
+      return [...metadata, ...rows].join('\n');
     }
     async function copyLevels(value, message, onSuccess) {
       if (!value) {status.textContent = 'Esta tarjeta no tiene niveles disponibles para copiar.'; return;}
@@ -381,8 +403,8 @@
       tvButton.type = 'button';
       tvButton.className = 'nqp-copy-btn ptz-tv-btn';
       tvButton.textContent = 'Copy for TradingView';
-      tvButton.title = 'Copia los niveles en formato TradingView, compatible con OLFX DATA V1.5';
-      tvButton.addEventListener('click', () => copyLevels(value, 'Formato TradingView copiado. Pégalo en la DATA de OLFX V1.5 o en un indicador compatible.', () => {copiedExports.set(key, value); unseenChanges.delete(key); stateText();}));
+      tvButton.title = 'Copia los niveles en formato TradingView, compatible con OLFX GAMMA V3.6.3';
+      tvButton.addEventListener('click', () => copyLevels(value, 'Formato TradingView copiado. Pégalo en la DATA de OLFX GAMMA V3.6.3 o en un indicador compatible.', () => {copiedExports.set(key, value); unseenChanges.delete(key); stateText();}));
       button.replaceWith(tvButton);
       if (update) update.center.append(update.actions);
     });
