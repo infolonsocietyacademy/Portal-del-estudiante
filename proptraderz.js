@@ -95,20 +95,37 @@
   function buildRadar(data) {
     const element = (tag, className, text) => {const node = document.createElement(tag); node.className = className; if (text) node.textContent = text; return node;};
     const format = value => value === null ? '—' : new Intl.NumberFormat('en-US', {maximumFractionDigits: 8}).format(value);
-    const radar = element('div', 'olfxRadar');
-    const reference = element('div', 'olfxRadarReference');
-    reference.append(element('span', '', 'Precio de referencia'), element('strong', 'olfxRadarPrice', format(data.price)));
-    radar.append(reference);
-    const row = (label, value, tone, hint) => {
-      const node = element('div', 'olfxRadarRow'); node.dataset.kind = tone;
-      node.append(element('span', 'olfxRadarLabel', label), element('strong', 'olfxRadarValue', format(value)), element('span', 'olfxRadarHint', hint));
-      radar.append(node);
-    };
-    const distance = value => data.price === null ? 'Precio no disponible' : value === null ? 'Sin nivel disponible' : `A ${format(Math.abs(value - data.price))} pts`;
-    row('Resistencia cercana', data.resistance, 'resistance', distance(data.resistance));
-    row('GEX Flip', data.flip, 'pivot', data.flip === null ? 'Sin nivel disponible' : data.price === null ? 'Precio no disponible' : data.price > data.flip ? 'Precio por encima' : data.price < data.flip ? 'Precio por debajo' : 'Precio en el nivel');
-    row('Soporte cercano', data.support, 'support', distance(data.support));
-    if (data.support !== null && data.resistance !== null && data.resistance > data.support) {
+    const radar = element('div', 'olfxRadar olfxMarketLadder');
+    const ladder = element('div', 'olfxLadder');
+    const list = element('div', 'olfxLadderList');
+    list.setAttribute('role', 'list');
+    list.setAttribute('aria-label', 'Niveles de mercado ordenados de mayor a menor precio');
+    const distance = value => value === null ? 'Sin nivel disponible' : data.price === null ? 'Precio no disponible' : `A ${format(Math.abs(value - data.price))} pts`;
+    const flipDistance = data.flip === null ? 'Sin nivel disponible' : data.price === null ? 'Precio no disponible' : data.flip === data.price ? 'En el precio de referencia' : `${format(Math.abs(data.flip - data.price))} pts ${data.flip > data.price ? 'arriba' : 'abajo'}`;
+    const entries = [
+      {label:'GEX Flip', value:data.flip, kind:'pivot', hint:flipDistance},
+      {label:'Resistencia cercana', value:data.resistance, kind:'resistance', hint:distance(data.resistance)},
+      {label:'Referencia', value:data.price, kind:'reference', hint:data.price === null ? 'Precio no disponible' : 'Precio publicado'},
+      {label:'Soporte cercano', value:data.support, kind:'support', hint:distance(data.support)}
+    ];
+    // The preview's ordering is dynamic: GEX Flip can be above OR below spot.
+    // Missing levels are displayed last, without implying a price position.
+    entries.sort((a,b) => Number.isFinite(a.value) && Number.isFinite(b.value) ? b.value-a.value : Number.isFinite(a.value) ? -1 : Number.isFinite(b.value) ? 1 : 0);
+    for (const item of entries) {
+      const node = element('div', 'olfxLadderRow');
+      node.dataset.kind = item.kind;
+      node.dataset.unavailable = String(!Number.isFinite(item.value));
+      node.setAttribute('role', 'listitem');
+      const dot = element('span', 'olfxLadderDot');
+      dot.setAttribute('aria-hidden','true');
+      const copy = element('div', 'olfxLadderText');
+      copy.append(element('span','olfxLadderLabel',item.label),element('small','olfxLadderHint',item.hint));
+      node.append(dot,copy,element('strong','olfxLadderValue',Number.isFinite(item.value) ? format(item.value) : '—'));
+      list.append(node);
+    }
+    ladder.append(list,element('p','olfxLadderCaption','Orden de niveles por precio · separación visual no proporcional. Los niveles sin datos aparecen al final.'));
+    radar.append(ladder);
+    if ([data.price,data.support,data.resistance].every(Number.isFinite) && data.resistance > data.support && data.price >= data.support && data.price <= data.resistance) {
       const range = element('div', 'olfxRadarRange');
       range.setAttribute('role', 'img');
       range.setAttribute('aria-label', `Precio de referencia ${format(data.price)}, entre soporte ${format(data.support)} y resistencia ${format(data.resistance)}`);
@@ -137,7 +154,7 @@
     // OLFX owns the presentation. Only sanitized market content comes from the source.
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = './olfx-market-data.css?v=20261216-radial-tiny-1';
+    style.href = './olfx-market-data.css?v=20261216-market-ladder-v1';
     const root = document.createElement('div');
     root.id = source.id;
     root.className = 'olfxDataRoot';
