@@ -1,6 +1,75 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<style id="olfx-identity-center-v2">
+/* OLFX Identity Center — only the real profile editor, not the dashboard. */
+@layer olfxIdentityCenter {
+ #profileDialog.olfxIdentitySheet{box-sizing:border-box!important;width:min(calc(100% - 20px),540px)!important;max-width:540px!important;max-height:calc(100dvh - 20px)!important;margin:auto!important;padding:0!important;overflow:hidden!important;border:1px solid #2c4259!important;border-radius:18px!important;background:#070c14!important;color:#edf3fc!important;box-shadow:0 25px 85px #000b!important;font:400 12px/1.5 Inter,system-ui,sans-serif!important;color-scheme:dark}
+ #profileDialog.olfxIdentitySheet:not([open]){display:none!important}
+ #profileDialog.olfxIdentitySheet[open]{display:flex!important;flex-direction:column!important}
+ #profileDialog.olfxIdentitySheet::backdrop{background:#030509d9!important;backdrop-filter:blur(6px)}
+ #profileDialog.olfxIdentitySheet *{box-sizing:border-box}
+ #profileDialog.olfxIdentitySheet [hidden]{display:none!important}
+ #profileDialog.olfxIdentitySheet #profileForm{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;min-height:0!important;min-width:0!important;max-height:inherit!important;margin:0!important;padding:0!important;gap:0!important;overflow:hidden!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityScroll{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;padding:16px 15px 10px!important;scrollbar-width:thin}
+ #profileDialog.olfxIdentitySheet svg{width:17px!important;height:17px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round;stroke-linejoin:round;flex:none}
+ #profileDialog.olfxIdentitySheet p{margin:0!important;color:#94a5ba!important;font-size:11px!important;line-height:1.5!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityHead{display:flex!important;justify-content:space-between!important;gap:12px!important;align-items:flex-start!important;margin:0 0 16px!important;padding:0!important;background:transparent!important;border:0!important;position:static!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityKicker{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:750;letter-spacing:1.7px;color:#78c9ff}
+ #profileDialog.olfxIdentitySheet .olfxIdentityKicker i,#profileDialog.olfxIdentitySheet .olfxIdentityTag i{width:5px;height:5px;border-radius:50%;background:currentColor}
+ #profileDialog.olfxIdentitySheet h2{font-size:20px!important;letter-spacing:-.7px;line-height:1.2!important;margin:5px 0 3px!important;font-weight:700!important;color:#edf3fc!important}
+ #profileDialog.olfxIdentitySheet button{cursor:pointer!important;font-family:Inter,system-ui,sans-serif!important;text-transform:none!important;letter-spacing:normal!important;box-shadow:none!important}
+ #profileDialog.olfxIdentitySheet button:disabled{opacity:.48!important;cursor:not-allowed!important}
+ #profileDialog.olfxIdentitySheet :is(button,input):focus-visible{outline:2px solid #65c9ff!important;outline-offset:2px!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityClose{width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border:1px solid #263a50!important;border-radius:9px!important;display:grid!important;place-items:center!important;flex:none!important;color:#adbed2!important;background:#0d1724!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityHero{background:#0a1420!important;border:1px solid #22374c!important;border-radius:15px!important;overflow:hidden!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityCover{height:108px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 85% 15%,#164671,#0b1c33 55%,#07111f);isolation:isolate}
+ #profileDialog.olfxIdentitySheet .olfxIdentityCover::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(125deg,transparent 0 22px,#7cc4ff12 23px 24px);z-index:-1}
+ #profileDialog.olfxIdentitySheet .olfxIdentityCover img{display:block;width:100%;height:100%;object-fit:contain;background:#e1e7e0}
+ #profileDialog.olfxIdentitySheet .olfxIdentityCoverEdit{position:absolute!important;right:9px!important;top:9px!important;display:inline-flex!important;align-items:center!important;gap:5px!important;min-height:34px!important;background:#07101ce8!important;border:1px solid #9db5cc55!important;border-radius:7px!important;padding:6px 8px!important;color:#f1f6ff!important;font-size:10px!important;font-weight:650!important;z-index:2}
+ #profileDialog.olfxIdentitySheet .olfxIdentityPerson{display:flex;align-items:center;gap:11px;padding:0 13px 10px;position:relative;min-width:0}
+ #profileDialog.olfxIdentitySheet .olfxIdentityAvatar{width:70px;height:70px;flex:0 0 70px;position:relative;margin-top:-24px;isolation:isolate;display:grid;place-items:center}
+ #profileDialog.olfxIdentitySheet .olfxIdentityRing{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#153956,#6aceff,#1b4f7d,#d6ae5c,#153956);animation:olfxIdentitySpin 7s linear infinite;z-index:-1;box-shadow:0 0 15px #43adff44}
+ #profileDialog.olfxIdentitySheet .olfxIdentityAvatar :is(#profilePreviewInitials,#profileAvatarPreview){width:64px!important;height:64px!important;object-fit:cover!important;display:grid;place-items:center;border:3px solid #0b1420;border-radius:50%;background:#183853;color:#d8eeff;font-size:23px;font-weight:750}
+ #profileDialog.olfxIdentitySheet .olfxIdentityAvatarEdit{position:absolute!important;bottom:0!important;right:-1px!important;display:grid!important;place-items:center!important;width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;background:#123b60!important;border:2px solid #0a1420!important;border-radius:50%!important;color:#b1e1ff!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityAvatarEdit svg{width:13px!important;height:13px!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityPersonName{display:grid;min-width:0;padding-top:8px;gap:1px;flex:1}
+ #profileDialog.olfxIdentitySheet .olfxIdentityPersonName strong{font-size:19px!important;line-height:1.2;overflow-wrap:anywhere;color:#edf3fc!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityPersonName span{font-size:10px;color:#92a5bb}
+ #profileDialog.olfxIdentitySheet .olfxIdentityTag{font-size:9px;letter-spacing:.8px;font-weight:750;border:1px solid #796034;background:#241d11;color:#efd084;padding:3px 7px;border-radius:99px;display:flex;gap:4px;align-items:center;align-self:center;margin-top:8px}
+ #profileDialog.olfxIdentitySheet .olfxIdentityFields{padding:15px 0 13px!important;border:0!important;border-bottom:1px solid #1f2c3c!important;margin:0!important;background:transparent!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySectionTitle{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySectionTitle>span{font:600 10px/1 monospace;color:#d7b878;border:1px solid #51442e;border-radius:5px;padding:4px}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySectionTitle h3{font-size:13px!important;margin:0!important;font-weight:650!important;color:#e6eef9!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityLabel{display:block;font-size:11px!important;font-weight:600!important;color:#aab9ca!important;margin:0 0 5px!important}
+ #profileDialog.olfxIdentitySheet input:not([type=file]){width:100%!important;min-width:0!important;border:1px solid #283b50!important;background:#0a1421!important;color:#edf3fc!important;border-radius:9px!important;min-height:42px!important;height:auto!important;padding:9px 11px!important;margin:0!important;font:500 16px/1.2 Inter,system-ui,sans-serif!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityHelp{font-size:10px!important;margin:6px 0 10px!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityHelp:empty{display:none!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityReferral{display:flex;align-items:center;gap:7px}
+ #profileDialog.olfxIdentitySheet .olfxIdentityReferral input{flex:1;font-family:monospace!important;font-weight:600!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityCopy{min-height:42px!important;display:flex!important;align-items:center;justify-content:center;gap:6px;background:#12283d!important;color:#8ed3ff!important;border:1px solid #305578!important;border-radius:9px!important;padding:8px 10px!important;font-size:11px!important;font-weight:650!important;white-space:nowrap}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySetting{display:flex;align-items:center;gap:8px;padding:8px 0;min-width:0;flex-wrap:wrap}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySettingIcon{width:33px;height:33px;flex:none;display:grid;place-items:center;background:#101e2e;color:#81b4db;border:1px solid #263c51;border-radius:9px}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySettingText{display:grid;gap:2px;min-width:65px;flex:1;text-align:left}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySettingText strong{font-size:12px!important;font-weight:600;color:#e3edf9!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySettingText small{font-size:10px!important;color:#899cb3!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+ #profileDialog.olfxIdentitySheet :is(.olfxIdentitySmallAction,.olfxIdentityDelete){width:auto!important;min-height:36px!important;height:auto!important;padding:5px 7px!important;margin:0!important;border:1px solid #30455d!important;border-radius:7px!important;background:transparent!important;color:#b6d7ef!important;font-size:10px!important;font-weight:650!important;white-space:nowrap}
+ #profileDialog.olfxIdentitySheet .olfxIdentityDelete{color:#d78b96!important;border-color:transparent!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityFile{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important;padding:0!important;border:0!important;margin:0!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySecurity{display:flex!important;align-items:center!important;width:100%!important;min-height:44px!important;gap:9px!important;padding:8px 0!important;border:0!important;background:transparent!important;color:#94adca!important;text-align:left!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySecure{color:#75d6af;background:#10241f;border-color:#284e41}
+ #profileDialog.olfxIdentitySheet .olfxIdentitySecurityFields{border:0!important;padding-bottom:5px!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityNotice{padding:9px!important;border-radius:8px!important;background:#0e1d2c!important;border:1px solid #293e54!important;color:#b7cce0!important;font-size:11px!important;margin:6px 0!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityNotice[data-error="true"]{color:#f39ba3!important;border-color:#793a43!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityFooter{flex:none!important;padding:12px 15px max(14px,env(safe-area-inset-bottom))!important;display:grid!important;grid-template-columns:.8fr 1.2fr!important;gap:9px!important;background:#080f19!important;border-top:1px solid #26384d!important;box-shadow:0 -8px 20px #0006!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityFooter button{min-height:44px!important;padding:8px 10px!important;border:1px solid #2d435b!important;border-radius:9px!important;background:#101b28!important;color:#c9d7e5!important;font-size:12px!important;font-weight:650!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important}
+ #profileDialog.olfxIdentitySheet .olfxIdentityFooter .olfxIdentitySave{background:linear-gradient(120deg,#f0d18b,#cda354)!important;border-color:#e1bd74!important;color:#211b10!important;font-weight:750!important}
+ @media(max-width:380px){#profileDialog.olfxIdentitySheet .olfxIdentityScroll{padding:14px 12px 8px!important}#profileDialog.olfxIdentitySheet .olfxIdentitySetting{gap:6px}#profileDialog.olfxIdentitySheet .olfxIdentityPersonName strong{font-size:17px!important}}
+ @media(prefers-reduced-motion:reduce){#profileDialog.olfxIdentitySheet .olfxIdentityRing{animation:none!important}}
+}
+@keyframes olfxIdentitySpin{to{transform:rotate(360deg)}}
+</style>
+
 <style id="olfx-profile-orbit-v1">
 /* Approved Profile Orbit preview. Reuse the actual profile button, avatar and editor. */
 @layer olfxProfileOrbit {
@@ -4223,40 +4292,33 @@ window.addEventListener("load", () => {
 </section>
 
 
-<dialog id="profileDialog" class="profileDialog" aria-labelledby="profileDialogTitle">
-  <header class="profileDialogHead">
-    <div><h2 id="profileDialogTitle">Editar mi perfil</h2><p>Personaliza cómo se ve tu cuenta en OLON.</p></div>
-    <button class="profileCloseButton" type="button" data-close-profile aria-label="Cerrar">×</button>
-  </header>
-  <form id="profileForm">
-    <label class="field">Nombre visible<input name="display_name" type="text" maxlength="120" autocomplete="nickname" aria-describedby="profileNameHint"></label>
-    <div class="field"><label for="olfxOwnReferral">Mi código de invitación</label><input id="olfxOwnReferral" readonly placeholder="Consultando…"><button type="button" class="btn secondary" id="olfxCopyReferral">Copiar código</button><small id="olfxOwnReferralStatus" role="status"></small></div>
-    <small id="profileNameHint">Aparece en tu perfil del Portal del Trader.</small>
-    <div class="profilePhotoFields">
-      <div class="profilePhotoField">
-        <label class="field">Foto de perfil
-          <span class="profileAvatar profilePreviewAvatar" aria-hidden="true"><span id="profilePreviewInitials">O</span><img id="profileAvatarPreview" alt="" hidden></span>
-          <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
-        </label>
-        <button class="profileRemovePhoto" type="button" data-remove-profile-photo="avatar" hidden>Quitar foto</button>
-      </div>
-      <div class="profilePhotoField">
-        <label class="field">Foto de portada
-          <span class="profilePreviewCover"><img id="profileCoverPreview" alt="" hidden></span>
-          <input type="file" name="cover" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
-        </label>
-        <small>Se muestra en la portada del menú y en tu terminal. Al quitarla, vuelve el diseño azul con ondas suaves.</small>
-        <button class="profileRemovePhoto" type="button" data-remove-profile-photo="cover" hidden>Quitar portada</button>
-      </div>
+<dialog id="profileDialog" class="profileDialog olfxIdentitySheet" aria-labelledby="profileDialogTitle">
+ <form id="profileForm">
+  <div class="olfxIdentityScroll">
+   <header class="olfxIdentityHead"><div><div class="olfxIdentityKicker"><i></i> OLFX / IDENTITY CENTER</div><h2 id="profileDialogTitle">Editar mi perfil</h2><p>Personaliza tu identidad en OLON.</p></div><button class="olfxIdentityClose" type="button" data-close-profile aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+   <div class="olfxIdentityHero">
+    <div class="olfxIdentityCover"><img id="profileCoverPreview" alt="Foto de portada" hidden><button type="button" class="olfxIdentityCoverEdit" data-identity-pick="cover"><svg viewBox="0 0 24 24" aria-hidden="true"><rect height="15" rx="3" width="18" x="3" y="5"/><path d="m7 16 4-4 3 3 3-4 4 4"/><circle cx="8" cy="10" r="1"/></svg> Cambiar portada</button></div>
+    <div class="olfxIdentityPerson">
+     <div class="olfxIdentityAvatar"><span class="olfxIdentityRing" aria-hidden="true"></span><span id="profilePreviewInitials" aria-hidden="true">O</span><img id="profileAvatarPreview" alt="Foto de perfil" hidden><button type="button" class="olfxIdentityAvatarEdit" data-identity-pick="avatar" aria-label="Cambiar foto de perfil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4a1 1 0 0 1 1 1v11H3V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3"/></svg></button></div>
+     <div class="olfxIdentityPersonName"><strong id="olfxIdentityDisplayName">Estudiante</strong><span>OLON Society Academy</span></div><span class="olfxIdentityTag"><i></i> OLFX</span>
     </div>
-    <small>JPG, PNG o WebP de hasta 20 MB. HEIC si tu navegador lo admite.</small>
-    <div class="field"><label>Seguridad de mi cuenta</label><button class="btn secondary" type="button" data-olfx-devices>Dispositivos y sesiones</button><small>Consulta y revoca tus sesiones registradas.</small></div>
-    <p id="profileFeedback" class="profileFeedback" role="status" hidden></p>
-    <div class="profileDialogActions">
-      <button class="btn secondary" type="button" data-close-profile>Cancelar</button>
-      <button class="btn" type="submit" id="profileSave" disabled>Guardar cambios</button>
-    </div>
-  </form>
+   </div>
+   <section class="olfxIdentityFields"><div class="olfxIdentitySectionTitle"><span>01</span><h3>Información personal</h3></div>
+    <label class="olfxIdentityLabel" for="olfxIdentityName">Nombre visible</label><input id="olfxIdentityName" name="display_name" type="text" maxlength="120" autocomplete="nickname" aria-describedby="profileNameHint"><p class="olfxIdentityHelp" id="profileNameHint">Así te verán dentro del Portal del Trader.</p>
+    <label class="olfxIdentityLabel" for="olfxOwnReferral">Mi código de invitación</label><div class="olfxIdentityReferral"><input id="olfxOwnReferral" readonly placeholder="Consultando…"><button type="button" class="olfxIdentityCopy" id="olfxCopyReferral"><svg viewBox="0 0 24 24" aria-hidden="true"><rect height="12" rx="2" width="12" x="8" y="8"/><path d="M16 8V4H4v12h4"/></svg> Copiar</button></div><p class="olfxIdentityHelp" id="olfxOwnReferralStatus" role="status"></p>
+   </section>
+   <section class="olfxIdentityFields"><div class="olfxIdentitySectionTitle"><span>02</span><h3>Apariencia</h3></div>
+    <div class="olfxIdentitySetting"><span class="olfxIdentitySettingIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><div class="olfxIdentitySettingText"><strong>Foto de perfil</strong><small id="olfxIdentityAvatarStatus">Sin imagen</small></div><button type="button" class="olfxIdentitySmallAction" data-identity-pick="avatar">Cambiar</button><button type="button" class="profileRemovePhoto olfxIdentityDelete" data-remove-profile-photo="avatar" hidden>Quitar foto</button></div>
+    <input type="file" name="avatar" class="olfxIdentityFile" tabindex="-1" aria-label="Archivo de foto de perfil" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
+    <div class="olfxIdentitySetting"><span class="olfxIdentitySettingIcon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect height="15" rx="3" width="18" x="3" y="5"/><path d="m7 16 4-4 3 3 3-4 4 4"/><circle cx="8" cy="10" r="1"/></svg></span><div class="olfxIdentitySettingText"><strong>Foto de portada</strong><small id="olfxIdentityCoverStatus">Sin imagen</small></div><button type="button" id="olfxIdentityCoverPick" class="olfxIdentitySmallAction" data-identity-pick="cover">Cambiar</button><button type="button" class="profileRemovePhoto olfxIdentityDelete" data-remove-profile-photo="cover" hidden>Quitar portada</button></div>
+    <input type="file" name="cover" class="olfxIdentityFile" tabindex="-1" aria-label="Archivo de foto de portada" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif">
+    <p class="olfxIdentityHelp">JPG, PNG o WebP · hasta 20 MB. HEIC si tu navegador lo admite. La portada se usa en el menú y tu terminal.</p>
+   </section>
+   <section class="olfxIdentityFields olfxIdentitySecurityFields"><div class="olfxIdentitySectionTitle"><span>03</span><h3>Seguridad de mi cuenta</h3></div><button class="olfxIdentitySecurity" type="button" data-olfx-devices><span class="olfxIdentitySettingIcon olfxIdentitySecure"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6Z"/><path d="m8 12 3 3 5-6"/></svg></span><span class="olfxIdentitySettingText"><strong>Dispositivos y sesiones</strong><small>Consulta y administra tus accesos.</small></span><svg class="olfxIdentityChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></section>
+   <p id="profileFeedback" class="profileFeedback olfxIdentityNotice" role="status" hidden></p>
+  </div>
+  <div class="olfxIdentityFooter"><button type="button" data-close-profile>Cancelar</button><button class="olfxIdentitySave" type="submit" id="profileSave" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4 10-10"/></svg> Guardar cambios</button></div>
+ </form>
 </dialog>
 
 <dialog id="appearanceDialog" class="profileDialog traderDialog" aria-labelledby="appearanceTitle">
@@ -4478,7 +4540,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./trade-history.js?v=20261215-persist-filters-2" defer></script>
 
 
-<script src="./profile-settings.js?v=20261207-referral-1" defer></script>
+<script src="./profile-settings.js?v=20261216-identity-center-v2" defer></script>
 <script src="./olfx-device-intelligence.js?v=20261215-admin-mfa-pilot" defer></script>
 <script src="./student-records.js?v=20261108-auto-ranking-2" defer></script>
 <script src="./trader-analytics.js?v=20261130-range-1" defer></script>
