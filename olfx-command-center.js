@@ -687,8 +687,9 @@ function regionalScope(){
  return owner;
 }
 function regionalCategory(path){
+ if(path.includes("/rpc/olfx_infrastructure_read_v5"))return "Monitor CPU/RAM · lectura RPC";
  if(path.includes("/rpc/olfx_infrastructure_read_v1"))return "Monitor infraestructura · SQL";
- if(path.includes("/functions/v1/olfx-infrastructure-monitor"))return "Monitor infraestructura · CPU/RAM";
+ if(path.includes("/functions/v1/olfx-infrastructure-monitor"))return "Monitor CPU/RAM · recolección Edge";
  if(path.startsWith("/auth/v1/"))return "Autenticación";
  if(path.startsWith("/storage/v1/"))return "Storage";
  if(/olfx_va_native_command_ticket|olfx_va_issue_read_ticket|olfx-command-ticket/.test(path))return "Tickets";
@@ -809,7 +810,7 @@ function infraMB(value){return num(value)===null?"No disponible":fmt(Number(valu
 function infraUse(value,limit){if(num(value)===null||!Number.isFinite(limit)||limit<=0)return "No disponible";const pct=100*Number(value)/limit;return fmt(pct)+" % · "+(pct>=95?"CRÍTICO":pct>=85?"ALTO":pct>=70?"AVISO":"Normal");}
 function paintInfrastructure(region,data,ms,message,full=false){
  const suffix=region==="Virginia"?"Va":"Or",target=$("nxInfra"+suffix),state=$("nxInfra"+suffix+"State");if(!target||!state)return;
- setText(state,data?(full?"Lectura completa":"Lectura SQL")+" OK · "+ms+" ms":message);
+ setText(state,data?(data.host_source==="virginia_persisted_sample"?"Lectura regional V5":full?"Recolección Edge":"Lectura SQL")+" OK · "+ms+" ms":message);
  const items=[["Plan verificado","Free","Consulta administrativa 12 dic 2026; no se actualiza automáticamente"]];
  if(data){
   items.push(["Base de datos",infraMB(data.database_bytes),"Cuota Free: 500 MB por proyecto · "+infraUse(data.database_bytes,500000000)],
@@ -823,6 +824,7 @@ function paintInfrastructure(region,data,ms,message,full=false){
    ["Última lectura",date(data.sampled_at),"Hora Puerto Rico"]);
  }
  if(full&&data?.monitor_timing){const t=data.monitor_timing;items.push(["Ruta de ejecución",t.edge_region||"No verificada","Región real informada por Edge"],["Tiempo interno SQL",num(t.sql_ms)===null?"Sin muestra":regionMs(t.sql_ms),"Autorización y consulta"],["Tiempo interno CPU/RAM",num(t.host_ms)===null?"Sin muestra":regionMs(t.host_ms),t.host_cache==="hit"?"Caché de telemetría":"Lectura de métricas del servidor"]);}
+ if(data?.host_source==="virginia_persisted_sample")items.push(["Origen CPU/RAM","Virginia · muestra guardada",data.host_sampled_at?"Muestra real · hace "+Math.max(0,Math.floor((Date.now()-Date.parse(data.host_sampled_at))/1000))+" s":"Esperando recolección"]); 
  const memory=data?.host?.memory,cpu=data?.host?.cpu,at=Date.parse(data?.host_sampled_at||"");
  const old=infraCpuSamples.get(region);let cpuPct=old&&old.at===at?old.pct??null:null;
  if(cpu&&Number.isFinite(at)&&Number.isFinite(cpu.total)&&Number.isFinite(cpu.idle)&&Number.isInteger(cpu.cores)&&cpu.cores>0){
@@ -849,25 +851,22 @@ async function tickInfrastructure(){
    if(session.error||session.data?.session?.user?.id!==owner||!session.data.session.access_token)throw Error("Inicia sesión nuevamente");
    if(!valid()||abort.signal.aborted)return;
    const start=performance.now();
-   let full=Date.now()>=infraHostNext;
-   let data,error;
-   if(full){
-    infraHostNext=Date.now()+(latencyProtection()?240000:120000);
-    ({data,error}=await client.functions.invoke("olfx-infrastructure-monitor",{region:"us-east-1",body:{},signal:abort.signal,headers:{Authorization:"Bearer "+session.data.session.access_token}}));
-    if((error||!data?.sampled_at)&&valid()&&!abort.signal.aborted&&![401,403].includes(error?.context?.status)){
-     full=false;
-     ({data,error}=await client.rpc("olfx_infrastructure_read_v1").abortSignal(abort.signal));
-    }
-   }else ({data,error}=await client.rpc("olfx_infrastructure_read_v1").abortSignal(abort.signal));
+   let {data,error}=await client.rpc("olfx_infrastructure_read_v5").abortSignal(abort.signal);
    if(error||!data||num(data.database_bytes)===null||!data.sampled_at)throw Error("Lectura no autorizada o no disponible");
    if(!valid()||abort.signal.aborted)return;
-   if(full){
-    if(data.host&&Number.isFinite(Date.parse(data.host_sampled_at)))infraHostSamples.set(region,{host:data.host,host_sampled_at:data.host_sampled_at});
-    else infraHostSamples.delete(region);
+   const savedAt=Date.parse(data.host_sampled_at||"");
+   paintInfrastructure(region,data,Math.round(performance.now()-start),"",false);
+   // Read the authorized persisted telemetry first. Collection is an independent
+   // measured request; never report its latency as the RPC latency.
+   if(Date.now()>=infraHostNext&&(!Number.isFinite(savedAt)||Date.now()-savedAt>=90000)){
+    infraHostNext=Date.now()+(latencyProtection()?120000:60000);
+    const collected=await client.functions.invoke("olfx-infrastructure-monitor",{region:"us-east-1",body:{},signal:abort.signal,headers:{Authorization:"Bearer "+session.data.session.access_token}});
+    if(!valid()||abort.signal.aborted)return;
+    if(!collected.error&&collected.data?.monitor_timing?.persisted){
+     // Read a new actual database response after successful persistence.
+     infraNext=Math.min(infraNext,Date.now()+1000);
+    }
    }
-   const saved=infraHostSamples.get(region);
-   if(!full&&saved&&Date.now()-Date.parse(saved.host_sampled_at)<180000)data={...data,...saved};
-   paintInfrastructure(region,data,Math.round(performance.now()-start),"",full);
   }catch(e){if(valid())paintInfrastructure(region,null,null,abort.signal.aborted?"Tiempo agotado":String(e.message||"Sin lectura"));}
  }
  try{await read("Virginia",nativeVirginiaClient());}
