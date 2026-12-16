@@ -6,12 +6,14 @@
  const host=document.getElementById("olfxLiveConsoleMount"),portal=document.getElementById("portal");
  if(!host||!portal)return;
  const eventsPanel=document.getElementById("nxEvents"),adminPanel=document.getElementById("olfxCommandCenterBlock");
- const LIMIT=120, prefix="olfx_admin_local_trace_v1:";
- const labels={"navigation":"Navegación","screen-change":"Vista activa","scroll":"Scroll","resize":"Viewport","visibility":"Visibilidad","pagehide":"Salida de página","pageshow":"Página visible","auth":"Autenticación","javascript-error":"Error JavaScript","promise-error":"Error asíncrono","online":"Conexión","offline":"Sin conexión","license-check":"Licencia","monitor-start":"Monitor iniciado"};
+ const LIMIT=240, prefix="olfx_admin_local_trace_v1:";
+ const labels={"navigation":"Navegación","screen-change":"Vista activa","scroll":"Scroll","resize":"Viewport","visibility":"Visibilidad","pagehide":"Salida de página","pageshow":"Página visible","auth":"Autenticación","javascript-error":"Error JavaScript","promise-error":"Error asíncrono","online":"Conexión","offline":"Sin conexión","license-check":"Licencia","monitor-start":"Monitor iniciado","api":"API Virginia","agent":"OLFX Core"};
  const allowed=new Set(Object.keys(labels));
  const validRow=e=>e&&allowed.has(e.event)&&typeof e.t==="string"&&typeof e.info==="string"&&["info","ok","warn","error"].includes(e.level);
- let owner=null,rows=[],paused=false,lastScroll=0,lastScreen="",lastSize="",scheduled=false,filter="all";
- const time=()=>new Intl.DateTimeFormat("es-PR",{timeZone:"America/Puerto_Rico",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(new Date());
+ let owner=null,rows=[],paused=false,lastScroll=0,lastScreen="",lastSize="",scheduled=false,filter="all",follow=true;
+ const agentStates=new Map(),apiSamples=new Map();
+ const clock=new Intl.DateTimeFormat("es-PR",{timeZone:"America/Puerto_Rico",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
+ const time=()=>clock.format(new Date());
  const safeType=value=>["navigate","reload","back_forward","prerender"].includes(value)?value:"unknown";
  function adminId(){
   try{const user=typeof currentUser==="undefined"?null:currentUser;
@@ -36,25 +38,32 @@
  button,select{min-height:36px;max-width:100%;padding:6px 9px;border:1px solid #30495a;border-radius:6px;background:#101c27;color:#cbe3f2;font:600 11px system-ui;cursor:pointer;box-sizing:border-box}
  button:focus-visible,select:focus-visible{outline:2px solid #6acaff;outline-offset:2px}
  .tools{margin:10px 0}.tools select{flex:1;min-width:100px}
- .console{max-height:340px;min-height:128px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#020609;border:1px solid #223542;border-radius:6px}
- .row{display:grid;grid-template-columns:60px minmax(85px,115px) minmax(0,1fr);gap:6px;padding:7px 8px;border-bottom:1px solid #14232c;font:10px/1.4 ui-monospace,monospace;overflow-wrap:anywhere}
- .row time{color:#91a4b5}.row b{color:#84c6e8}.row[data-level=ok] b{color:#75e1ab}.row[data-level=warn] b{color:#f0c879}.row[data-level=error] b{color:#ff8797}
- .row span{color:#b7c8d6}.empty{padding:14px;color:#889eae}.note{font-size:10px;color:#8ca3b5;margin:8px 0 0}
- @media(max-width:380px){.row{grid-template-columns:52px 77px minmax(0,1fr);gap:4px;padding:6px}.box{padding:9px}}
- </style><section class="box" aria-label="OLFX Live Console"><div class="head"><div><div class="eyebrow">OLFX / BROWSER DIAGNOSTICS</div><strong>Live Console</strong></div><span class="badge" id="state">● LIVE LOCAL</span></div><div class="stats"><div class="metric"><b id="total">0</b><span>Eventos</span></div><div class="metric"><b id="reloads">0</b><span>Recargas</span></div><div class="metric"><b id="errors">0</b><span>Errores</span></div></div><div class="tools"><select id="filter" aria-label="Filtrar eventos"><option value="all">Todos</option><option value="navigation">Navegación y recargas</option><option value="scroll">Scroll y pantalla</option><option value="error">Errores y alertas</option><option value="auth">Autenticación</option></select><button id="pause" type="button">Pausar</button><button id="copy" type="button">Copiar</button><button id="clear" type="button">Limpiar</button></div><div class="console" id="log" role="region" aria-label="Eventos recientes" tabindex="0"></div><p class="note" id="note" role="status">Solo este navegador · últimos 120 eventos · sin contraseñas, tokens ni datos de estudiantes · sin tráfico al servidor.</p></section>`;
+ .console{height:clamp(230px,44vh,460px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#000;border:1px solid #24343d;border-radius:0 0 7px 7px;padding:9px 10px;box-sizing:border-box;font:11px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace}
+ .terminalbar{display:flex;align-items:center;gap:8px;background:#111921;border:1px solid #24343d;border-bottom:0;padding:7px 9px;border-radius:7px 7px 0 0;font:10px ui-monospace,monospace;color:#a6bac8}
+ .lights{display:inline-flex;gap:4px}.lights i{width:7px;height:7px;border-radius:50%;background:#e96969}.lights i:nth-child(2){background:#d9b35f}.lights i:nth-child(3){background:#59cf94}.terminalbar>span:last-child{margin-left:auto;color:#72c8ae}
+ .row{display:block;padding:0;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;color:#c4d0d9}
+ .row time{color:#738697}.row b{color:#70bce8;font-weight:600}.row[data-level=ok] b{color:#75e1ab}.row[data-level=warn] b{color:#f0c879}.row[data-level=error] b{color:#ff8797}.row[data-level=error] span{color:#ffb5be}
+ .empty{padding:6px 0;color:#889eae}.note{font-size:10px;color:#8ca3b5;margin:8px 0 0}
+ .follow{display:inline-flex;gap:5px;align-items:center;color:#a9c3d3;font-size:10px}.follow input{accent-color:#70cda4}
+ @media(max-width:380px){.console{font-size:10px;padding:7px}.box{padding:9px}}
+ </style><section class="box" aria-label="OLFX Live Console"><div class="head"><div><div class="eyebrow">OLFX / DEVELOPER MODE</div><strong>Live Console V2.0</strong></div><span class="badge" id="state">● LIVE LOCAL</span></div><div class="stats"><div class="metric"><b id="total">0</b><span>Eventos</span></div><div class="metric"><b id="reloads">0</b><span>Recargas</span></div><div class="metric"><b id="errors">0</b><span>Errores</span></div></div><div class="tools"><select id="filter" aria-label="Filtrar eventos"><option value="all">Todos</option><option value="navigation">Navegación y recargas</option><option value="scroll">Scroll y pantalla</option><option value="error">Errores y alertas</option><option value="auth">Autenticación</option><option value="api">API Virginia</option><option value="agent">Agentes OLFX</option></select><button id="pause" type="button">Pausar</button><button id="copy" type="button">Copiar</button><button id="clear" type="button">Limpiar</button><label class="follow"><input id="follow" type="checkbox" checked>Auto-scroll</label></div><div class="terminalbar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>olfx://developer/live</span><span>READ ONLY</span></div><div class="console" id="log" role="region" aria-label="Eventos recientes" tabindex="0"></div><p class="note" id="note" role="status">Solo este navegador · últimos 240 eventos · sin contraseñas, tokens ni datos de estudiantes · sin tráfico al servidor.</p></section>`;
  const $=id=>root.getElementById(id);
- function match(e){return filter==="all"||filter==="error"&&["warn","error"].includes(e.level)||filter==="navigation"&&["navigation","pagehide","pageshow","screen-change"].includes(e.event)||filter==="scroll"&&["scroll","resize","screen-change"].includes(e.event)||filter==="auth"&&e.event==="auth";}
+ function match(e){return filter==="all"||filter==="error"&&["warn","error"].includes(e.level)||filter==="navigation"&&["navigation","pagehide","pageshow","screen-change"].includes(e.event)||filter==="scroll"&&["scroll","resize","screen-change"].includes(e.event)||filter==="auth"&&e.event==="auth"||filter==="api"&&e.event==="api"||filter==="agent"&&e.event==="agent";}
+ const category=e=>({navigation:"SYSTEM","screen-change":"UI",scroll:"SCROLL",resize:"VIEWPORT",visibility:"SYSTEM",pagehide:"SYSTEM",pageshow:"SYSTEM",auth:"AUTH","javascript-error":"JS","promise-error":"JS",online:"NETWORK",offline:"NETWORK","license-check":"LICENSE","monitor-start":"SYSTEM",api:"VIRGINIA",agent:"CORE"}[e.event]||"SYSTEM");
+ const severity=e=>({ok:"SUCCESS",warn:"WARN",error:"ERROR",info:"INFO"}[e.level]||"INFO");
+ const message=e=>e.event==="navigation"?(e.info==="reload"?"PAGE_RELOAD — recarga del documento":e.info==="navigate"?"PAGE_NAVIGATE — navegación inicial":"PAGE_NAVIGATION · "+e.info):e.event.toUpperCase().replace(/-/g,"_")+" · "+e.info;
+ const line=e=>"["+e.t+"] ["+category(e)+"] ["+severity(e)+"] "+message(e);
  function paint(){
   scheduled=false;if(!visible())return;
   $("state").textContent=paused?"● EN PAUSA":"● LIVE LOCAL";$("state").dataset.paused=String(paused);
   $("pause").textContent=paused?"Reanudar":"Pausar";
   $("total").textContent=String(rows.length);$("reloads").textContent=String(rows.filter(e=>e.event==="navigation"&&e.info==="reload").length);
   $("errors").textContent=String(rows.filter(e=>e.level==="error").length);
-  const frag=document.createDocumentFragment(),filtered=rows.filter(match).slice().reverse();
+  const log=$("log"),previousTop=log.scrollTop,frag=document.createDocumentFragment(),filtered=rows.filter(match);
   for(const e of filtered){const row=document.createElement("div");row.className="row";row.dataset.level=e.level;
-   const t=document.createElement("time"),b=document.createElement("b"),span=document.createElement("span");t.textContent=e.t;b.textContent=e.event;span.textContent=e.info;row.append(t,b,span);frag.append(row);}
+   const t=document.createElement("time"),b=document.createElement("b"),span=document.createElement("span");t.textContent="["+e.t+"] ";b.textContent="["+category(e)+"] ["+severity(e)+"] ";span.textContent=message(e);row.append(t,b,span);frag.append(row);}
   if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Sin eventos para este filtro.";frag.append(empty);}
-  $("log").replaceChildren(frag);
+  log.replaceChildren(frag);log.scrollTop=follow?log.scrollHeight:previousTop;
  }
  function schedule(){if(!scheduled&&visible()){scheduled=true;requestAnimationFrame(paint);}}
  function record(event,info="",level="info"){if(!active()||!allowed.has(event))return;rows.push({t:time(),event,info:String(info).slice(0,80),level});rows=rows.slice(-LIMIT);save();schedule();}
@@ -62,7 +71,7 @@
  function syncScreen(){if(!active())return;const next=screen();if(next!==lastScreen){lastScreen=next;record("screen-change",next);}}
  function syncOwner(){
   const next=adminId();if(next===owner)return;
-  owner=next;rows=[];paused=false;lastScreen="";lastScroll=0;lastSize="";
+  owner=next;rows=[];paused=false;lastScreen="";lastScroll=0;lastSize="";agentStates.clear();apiSamples.clear();
   host.hidden=!owner;
   if(!owner){$("log").replaceChildren();return;}
   rows=read();
@@ -70,9 +79,33 @@
   record("monitor-start","Administrador · captura local","ok");syncScreen();schedule();
  }
  $("filter").addEventListener("change",()=>{filter=$("filter").value;paint();});
+ $("follow").addEventListener("change",()=>{follow=$("follow").checked;paint();});
  $("pause").addEventListener("click",()=>{if(!owner)return;paused=!paused;if(!paused)record("monitor-start","Captura reanudada","ok");paint();});
  $("clear").addEventListener("click",()=>{if(!owner)return;rows=[];save();paint();});
- $("copy").addEventListener("click",async()=>{if(!owner)return;const report="OLFX LIVE CONSOLE — DIAGNÓSTICO LOCAL\n"+rows.map((e,i)=>String(i+1).padStart(2,"0")+" "+JSON.stringify(e)).join("\n");try{await navigator.clipboard.writeText(report);$("note").textContent="Registro copiado. Solo eventos locales.";}catch{$("note").textContent="El navegador no permitió copiar el registro."; }});
+ $("copy").addEventListener("click",async()=>{if(!owner)return;const report="OLFX LIVE CONSOLE — DIAGNÓSTICO LOCAL\n"+rows.map(line).join("\n");try{await navigator.clipboard.writeText(report);$("note").textContent="Registro copiado. Solo eventos locales.";}catch{$("note").textContent="El navegador no permitió copiar el registro."; }});
+ // Existing browser resource timings, not extra HTTP calls. Never retain URLs, query strings or response bodies.
+ const apiPaths=new Map([["/rest/v1/rpc/olfx_va_heartbeat","HEARTBEAT"],["/rest/v1/rpc/olfx_command_delta_snapshot","DELTA_SNAPSHOT"],["/rest/v1/rpc/olfx_va_command_shadow","COMMAND_SNAPSHOT"],["/functions/v1/olfx-direct-transport","DIRECT_TRANSPORT"]]);
+ try{if(typeof PerformanceObserver==="function"){const perf=new PerformanceObserver(list=>{
+  if(!active())return;
+  for(const entry of list.getEntries()){
+   let url;try{url=new URL(entry.name);}catch{continue;}
+   if(url.hostname!=="ucmfiqvppsemplfarqme.supabase.co"||!apiPaths.has(url.pathname))continue;
+   const service=apiPaths.get(url.pathname),ms=Number.isFinite(entry.duration)?Math.round(entry.duration):null,status=Number(entry.responseStatus)||0;
+   const level=status>=400?"error":status>=200&&status<300?"ok":"info";
+   const key=service+":"+level,now=Date.now();if(now-(apiSamples.get(key)||0)<(level==="error"?2000:10000))continue;apiSamples.set(key,now);
+   record("api",service+" · "+(status?"HTTP "+status:"HTTP no expuesto")+(ms!==null?" · "+ms+" ms (Resource Timing)":""),level);
+  }
+ });perf.observe({entryTypes:["resource"]});}}catch{}
+ const modules=new Set(["mt5","data_engine","operations","latency_intelligence","optimization_intelligence","security_intelligence","self_healing","database_intelligence"]);
+ window.addEventListener("olfx:core-diagnostics",event=>{
+  if(!active()||!Array.isArray(event.detail))return;
+  for(const row of event.detail){
+   if(!modules.has(row?.key)||!["ok","warn","error","unknown"].includes(row.state))continue;
+   if(agentStates.get(row.key)===row.state)continue;
+   agentStates.set(row.key,row.state);
+   record("agent",row.key.toUpperCase()+" · "+({ok:"CONFIRMED",warn:"STALE",error:"FAULT",unknown:"UNVERIFIED"}[row.state]),row.state==="unknown"?"info":row.state);
+  }
+ });
  // Capture only passive signals. Never cancel, block or alter scroll/touch events.
  window.addEventListener("scroll",()=>{if(!active())return;const now=Date.now();if(now-lastScroll<1000)return;lastScroll=now;record("scroll","Desplazamiento vertical");},{passive:true});
  window.addEventListener("resize",()=>{if(!active())return;const next=window.innerWidth+"×"+window.innerHeight;if(next===lastSize)return;const before=lastSize;lastSize=next;record("resize",next+(before&&before.split("×")[0]===next.split("×")[0]?" · solo altura":""));},{passive:true});
