@@ -1017,6 +1017,8 @@ function wmRender(){
  "Defender: "+yes(r.antivirus)+" · Protección en tiempo real: "+yes(r.realtime),
  "Amenazas activas: "+val(r.active_threats)+" · Firmas (días): "+val(r.signature_age),
  "Escaneo: "+val(r.scan_state)+" · Actualización de firmas: "+val(r.signature_update),
+ "Duración del escaneo (s): "+val(r.scan_seconds)+" · Fin del último escaneo rápido: "+val(r.quick_scan_end),
+ "Versión de firmas: "+val(r.signature_version),
  "Eventos críticos/error Windows (24 h; verificar cobertura): "+val(r.windows_events),
  "CORE: "+val(r.core_state)+" · Agentes: "+val(r.agents_running)+"/"+val(r.agents_registered),
  "Advertencias: "+issues.length,...issues.slice(0,15).map(x=>"• "+String(x)),
