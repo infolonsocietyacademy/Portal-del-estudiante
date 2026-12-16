@@ -1,6 +1,60 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<style id="olfx-profile-orbit-v1">
+/* Approved Profile Orbit preview. Reuse the actual profile button, avatar and editor. */
+@layer olfxProfileOrbit {
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) .portalTopActions .olfxProfileOrbit{
+  --orbit-size:43px;--orbit-avatar:37px;position:relative!important;isolation:isolate!important;overflow:visible!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
+  flex:0 0 49px!important;width:49px!important;min-width:49px!important;max-width:49px!important;height:57px!important;min-height:57px!important;
+  padding:3px 0 0!important;gap:5px!important;margin:0!important;background:transparent!important;border:0!important;border-radius:13px!important;
+  box-shadow:none!important;cursor:pointer!important;transition:transform .2s ease,background .2s ease;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) .olfxProfileOrbit .olfxOrbitRing{
+  display:block!important;position:absolute!important;top:0!important;left:50%!important;width:var(--orbit-size)!important;height:var(--orbit-size)!important;margin-left:calc(var(--orbit-size) / -2)!important;
+  border-radius:50%!important;background:conic-gradient(from 0deg,#112b47 0deg,#2987d0 75deg,#a5eaff 110deg,#225c94 150deg,#112b47 205deg,#e0b558 275deg,#fff0b0 301deg,#112b47 360deg)!important;
+  box-shadow:0 0 11px #42a7ed55!important;animation:olfxProfileOrbitSpin 5.8s linear infinite!important;z-index:-1!important;pointer-events:none!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) .portalTopActions .olfxProfileOrbit .cyberProfileAvatar{
+  display:grid!important;place-items:center!important;position:relative!important;width:var(--orbit-avatar)!important;height:var(--orbit-avatar)!important;min-width:var(--orbit-avatar)!important;flex:0 0 var(--orbit-avatar)!important;
+  margin:0!important;padding:0!important;border:2px solid #06101d!important;border-radius:50%!important;overflow:hidden!important;
+  background:radial-gradient(circle at 30% 20%,#26537e,#0a1728 78%)!important;color:#eff8ff!important;box-shadow:0 0 0 1px #4384b7 inset!important;font-size:15px!important;font-weight:700!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) .olfxProfileOrbit .cyberProfileAvatar img:not([hidden]){width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) .olfxProfileOrbit .olfxOrbitDot{
+  display:block!important;position:absolute!important;top:calc(var(--orbit-size) - 12px)!important;right:2px!important;width:10px!important;height:10px!important;border:2px solid #05090f!important;border-radius:50%!important;
+  background:#59dbac!important;box-shadow:0 0 6px #59dbac77!important;pointer-events:none!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) .olfxProfileOrbit .olfxOrbitCaption{
+  display:block!important;color:#d9bb78!important;font:750 8px/1 Inter,system-ui,sans-serif!important;letter-spacing:.65px!important;white-space:nowrap!important;text-align:center!important;
+ }
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) .olfxProfileOrbit :is(.cyberProfileInfo,.cyberProfileEdit){display:none!important}
+ #portal.app.admin-mode .olfxProfileOrbit :is(.olfxOrbitRing,.olfxOrbitDot,.olfxOrbitCaption),
+ #portal.app.admin-workspace-active .olfxProfileOrbit :is(.olfxOrbitRing,.olfxOrbitDot,.olfxOrbitCaption){display:none!important}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) .olfxProfileOrbit:hover{background:#0d1928!important;transform:translateY(-1px)}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) .olfxProfileOrbit:active{transform:scale(.95)}
+ #portal.app:not(.admin-mode):not(.admin-workspace-active) .olfxProfileOrbit:focus-visible{outline:2px solid #65c9ff!important;outline-offset:3px!important}
+ body:has(#portal.app:not(.admin-mode):not(.admin-workspace-active):not(.hidden)) #profileDialog[open]{animation:olfxProfileOrbitReveal .24s ease-out}
+ @media(max-width:400px){
+  #portal.app:not(.admin-mode):not(.admin-workspace-active) .portalTopActions .olfxProfileOrbit{--orbit-size:39px;--orbit-avatar:33px;flex-basis:44px!important;width:44px!important;min-width:44px!important;max-width:44px!important;height:53px!important;min-height:53px!important}
+  #portal.app:not(.admin-mode):not(.admin-workspace-active) .olfxProfileOrbit .olfxOrbitCaption{font-size:7px!important;letter-spacing:.45px!important}
+  #portal.app:not(.admin-mode):not(.admin-workspace-active) .olfxProfileOrbit .olfxOrbitDot{right:1px!important;width:9px!important;height:9px!important}
+  #portal.app:not(.admin-mode):not(.admin-workspace-active) .portalTopActions{gap:4px!important}
+ }
+ @media(max-width:340px){
+  #portal.app:not(.admin-mode):not(.admin-workspace-active) .portalTopActions{gap:3px!important}
+  #portal.app:not(.admin-mode):not(.admin-workspace-active) .portalTopActions :is(.pushBellButton,.traderAppearanceTrigger,.portalTopLogout){width:27px!important;min-width:27px!important;padding-inline:3px!important}
+ }
+ @media(prefers-reduced-motion:reduce){
+  #portal.app .olfxProfileOrbit .olfxOrbitRing,#profileDialog[open]{animation:none!important}
+  #portal.app .olfxProfileOrbit{transition:none!important}
+ }
+}
+@keyframes olfxProfileOrbitSpin{to{transform:rotate(360deg)}}
+@keyframes olfxProfileOrbitReveal{from{opacity:0;transform:translateY(7px) scale(.98)}to{opacity:1;transform:none}}
+</style>
+
 <style id="olfx-welcome-license-days-v1">
 @layer olfxWelcomeLicense {
  #portal.app:not(.admin-mode):not(.admin-workspace-active) #portalWelcomeCard .cyberWelcomeTypeRow{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;flex-wrap:wrap!important;min-width:0!important}
@@ -2509,7 +2563,7 @@ window.addEventListener("load", () => {
       </div>
       <div class="portalSidebarEyebrow"><span class="portalLiveDot" aria-hidden="true"></span><span id="portalMode">Portal del Trader</span></div>
     </div>
-    <button type="button" class="cyberSidebarProfile studentOnly" data-edit-profile aria-label="Editar mi perfil"><span class="profileAvatar" aria-hidden="true"><span data-profile-initials>O</span><img data-profile-photo="avatar" alt="" hidden></span><span><strong>MI PERFIL</strong><small>Personalizar cuenta</small></span></button>
+    
     <nav class="nav portalNav" aria-label="Navegación del portal">
       <div class="portalNavGroup studentNav">TRADING</div>
       <button type="button" class="portalNavLink terminalPrimaryLink studentNav active" data-page="dashboard" onclick="showPage('dashboard',this)" aria-label="Resumen de rendimiento"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span class="portalNavText">Resumen</span></button>
@@ -2529,7 +2583,7 @@ window.addEventListener("load", () => {
       <button type="button" class="portalNavLink studentNav" aria-label="Mi membresía" onclick="window.olfxOpenMembership?.()"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg></span><span class="portalNavText">Mi membresía</span></button>
       <button type="button" class="portalNavLink studentNav" data-page="olfxStorePage" onclick="showPage('olfxStorePage',this)" aria-label="Planes y precios, ofertas"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1"/></svg></span><span class="portalNavText">Planes y precios</span><span class="olfxStoreNavBadge" aria-hidden="true">✦ OFERTAS</span></button>
       <div class="portalNavGroup studentNav portalNavGroupSecondary">CONFIGURACIÓN</div>
-      <button type="button" class="portalNavLink studentNav" data-edit-profile aria-label="Mi perfil"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="portalNavText">Mi perfil</span></button>
+      
       <button type="button" class="portalNavLink studentNav" data-olfx-devices onclick="if(typeof setPortalMenu==='function')setPortalMenu(false)" aria-label="Seguridad, dispositivos y sesiones"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></span><span class="portalNavText">Seguridad</span></button>
       <div class="portalNavGroup adminNav hidden">ADMINISTRACIÓN</div>
       <button type="button" class="portalNavLink terminalPrimaryLink adminNav hidden" data-page="admin" onclick="showPage('admin',this)" aria-label="Centro administrativo"><span class="portalNavIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M9 15h6M12 15v3"/></svg></span><span class="portalNavText">Centro administrativo</span></button>
@@ -2566,7 +2620,8 @@ window.addEventListener("load", () => {
         <button type="button" class="terminalCoverButton" data-edit-profile data-profile-focus="cover" aria-label="Cambiar portada de la terminal" title="Cambiar portada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8" cy="9" r="1.5"/><path d="m3 16 5-5 5 5 3-3 5 5"/></svg><span>Portada</span></button>
         <button type="button" class="pushBellButton" data-open-notifications aria-label="Abrir notificaciones" title="Notificaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span data-push-active-dot hidden></span></button>
         <button class="traderAppearanceTrigger" type="button" data-open-appearance aria-label="Apariencia" title="Apariencia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.6 0 2.5-1.4 1.5-2.5s-.2-2.6 1.2-2.6H17a4 4 0 0 0 4-4A9 9 0 0 0 12 3Z"/><path d="M7.5 11h.01m3-4h.01m4 1h.01m3 3h.01" stroke-width="2.6"/></svg><span>Apariencia</span></button>
-        <button type="button" class="userPill portalUserPill cyberProfileCard" data-edit-profile aria-label="Editar mi perfil">
+        <button type="button" class="userPill portalUserPill cyberProfileCard olfxProfileOrbit" data-edit-profile aria-label="Mi perfil, editar cuenta" aria-haspopup="dialog" title="Mi perfil · Editar cuenta">
+          <span class="olfxOrbitRing" aria-hidden="true"></span>
           <span class="avatar profileAvatar cyberProfileAvatar" aria-hidden="true"><span id="avatarText" data-profile-initials>O</span><img data-profile-photo="avatar" alt="" hidden></span>
           <span class="cyberProfileInfo">
             <span class="cyberProfileTop"><b id="studentName">Estudiante</b><span id="planBadge" class="planBadge cyberVipBadge">VIP</span></span>
@@ -2576,6 +2631,8 @@ window.addEventListener("load", () => {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L10 16l-4 1 1-4 9.5-9.5Z"/></svg>
             <span>Editar</span>
           </span>
+          <span class="olfxOrbitDot" aria-hidden="true"></span>
+          <span class="olfxOrbitCaption" aria-hidden="true">MI PERFIL</span>
         </button>
         <button id="portalLogoutTop" type="button" class="portalTopLogout" data-olon-logout onclick="logout(event)" aria-label="Salir del portal y bloquear con PIN" title="Bloquear portal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M17 16l4-4-4-4M21 12H9"/></svg><span>Salir</span></button>
       </div>
