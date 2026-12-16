@@ -169,30 +169,6 @@
     window.addEventListener("olon:mt5-status",event=>void load(true,event.detail));
     return {block,load,setPeriodRecords};
   }
-  function quickLinks(){
-    const block=section("olSummaryQuickBlock","Todo tu portal en un lugar","Abre cualquiera de tus herramientas sin sobrecargar el Resumen.");
-    block.id="olonSummaryQuickLinks";
-    const links=[
-      ["Mis cuentas MT4/MT5","metaapiAccountsPage","Conecta y revisa cuentas"],
-      ["Resultados","comparacion","Estadísticas y reportes"],
-      ["Historial","historial","Operaciones y calendario"],
-      ["Checklist","academyChecklistPage","Rutina y disciplina"],
-      ["Clases","academyClassesPage","Contenido educativo"],
-      ["Noticias","newsProPage","Eventos del mercado"],
-      ["Notificaciones","notificationsPage","Mensajes importantes"]
-    ];
-    const grid=document.createElement("div");grid.className="olSummaryQuickGrid";
-    links.forEach(([label,page,description])=>{
-      const button=document.createElement("button");
-      button.type="button";button.dataset.summaryGoto=page;
-      button.className="olSummaryQuickLink";
-      button.append(textEl("strong",label),textEl("span",description));
-      grid.append(button);
-    });
-    block.append(grid);
-    return block;
-  }
-
   function init() {
     const dashboard=byId("dashboard"), results=byId("comparacion"), register=byId("registro");
     if(!dashboard||!results||!register||byId("olonSummaryKPIs"))return;
@@ -350,7 +326,6 @@
       if(period)period.textContent=(bounds.start||"Todo el historial")+" → "+bounds.end;
       if(linked&&periodReady)connectionNote.textContent="Período: "+(bounds.start||"Inicio del historial")+" → "+bounds.end+" · WinRate: "+stats.wins+" G / "+stats.losses+" P · "+stats.flat+" BE excluidos.";
     }
-    const shortcutPanel=quickLinks();
 
     const growth=section("olSummaryGrowthBlock","Evolución de tu cuenta","Balance registrado · Historial MT4/MT5", "comparacion");
     growth.id="olonSummaryGrowth";
@@ -436,7 +411,7 @@
 
     // Cohesive dashboard: VIP profile, KPIs, MT5, chart, goals, calendar, Top 3 and shortcuts.
     const layout=document.createDocumentFragment();
-    layout.append(top,welcome,kpiBlock,mtOverview.block,growth,goalBlock,calendarBlock,shortcutPanel);
+    layout.append(top,welcome,kpiBlock,mtOverview.block,growth,goalBlock,calendarBlock);
     dashboard.replaceChildren(layout);
     dashboard.classList.add("olSummaryFocused");
 
