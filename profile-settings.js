@@ -27,6 +27,11 @@
     return Array.from(name.trim())[0]?.toLocaleUpperCase("es") || "O";
   }
 
+  // Cosmetic identity preview; saving, authorization and media handling stay unchanged.
+  function updateIdentityPreview(){
+    const label=byId("olfxIdentityDisplayName");
+    if(label)label.textContent=nameInput.value.trim()||draft?.account.originalName||"Estudiante";
+  }
   function displayName(state){
     return state.row?.display_name || state.originalName;
   }
@@ -154,6 +159,8 @@
     const existing = editing.baseline?.[photo.column];
     const remove = form.querySelector('[data-remove-profile-photo="' + photo.key + '"]');
     showImage(byId(photo.preview),selection.previewUrl || (!selection.remove && editing.account.urls[photo.key]));
+    const fileStatus=byId(photo.key==="avatar"?"olfxIdentityAvatarStatus":"olfxIdentityCoverStatus");
+    if(fileStatus)fileStatus.textContent=selection.file?.name||(selection.remove?"Se quitará al guardar":existing?"Imagen actual":"Sin imagen");
     remove.hidden = !existing && !selection.file;
     remove.textContent = selection.remove && existing ? "Conservar " + (photo.key === "cover" ? "portada" : "foto")
       : "Quitar " + (photo.key === "cover" ? "portada" : "foto");
@@ -168,6 +175,7 @@
     setBusy(false,false);
     nameInput.value = displayName(state);
     byId("profilePreviewInitials").textContent = initial(nameInput.value);
+    updateIdentityPreview();
     photos.forEach(photo => renderDraftPhoto(editing,photo));
     note("Cargando tu perfil…");
     dialog.showModal();
@@ -179,13 +187,15 @@
       editing.ready = true;
       nameInput.value = displayName(state);
       byId("profilePreviewInitials").textContent = initial(nameInput.value);
+    updateIdentityPreview();
       photos.forEach(photo => renderDraftPhoto(editing,photo));
       note();
       setBusy(false,true);
       if(focusPhoto === "cover"){
         const coverInput = form.elements.namedItem("cover");
-        coverInput.focus({preventScroll:true});
-        coverInput.scrollIntoView({block:"center",behavior:"instant"});
+        const trigger=byId("olfxIdentityCoverPick")||coverInput;
+        trigger.focus({preventScroll:true});
+        trigger.scrollIntoView({block:"center",behavior:"instant"});
       }
     }catch{
       if(draft === editing) note("No se pudo cargar tu perfil. Cierra la ventana y vuelve a abrirla.",true);
@@ -201,6 +211,7 @@
 
   nameInput.addEventListener("input", () => {
     byId("profilePreviewInitials").textContent = initial(nameInput.value || draft?.account.originalName || "O");
+    updateIdentityPreview();
   });
 
   for(const photo of photos){
@@ -336,6 +347,13 @@
     }
   });
 
+  dialog.addEventListener("click", event => {
+    const pick=event.target.closest("[data-identity-pick]");
+    if(pick&&!pick.disabled&&draft?.ready&&!draft.saving){
+      const key=pick.dataset.identityPick;
+      if(key==="avatar"||key==="cover")form.elements.namedItem(key)?.click();
+    }
+  });
   document.addEventListener("click", event => {
     const profileTrigger = event.target.closest("[data-edit-profile]");
     if(profileTrigger) void open(profileTrigger.dataset.profileFocus);
