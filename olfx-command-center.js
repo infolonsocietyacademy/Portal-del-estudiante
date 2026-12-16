@@ -1474,6 +1474,7 @@ try{data=await readVirginiaNative(owner,requestController.signal,known);}
 finally{phaseVa=Math.round(performance.now()-nativeStart);vaLastAttemptMs=phaseVa;}
 if(requestEpoch!==networkEpoch||networkOffline||!allowed()||currentUser.id!==owner||!visible()||paused)return;
 lastApiBytes=data.wireBytes??new TextEncoder().encode(JSON.stringify(data)).length;
+const mergeStarted=performance.now();
 const modern=["full","delta","light"].includes(data?.mode);
 const mode=modern?data.mode:data?.unchanged===true?"light":"full";
 if(modern&&nativeRead){
@@ -1481,21 +1482,31 @@ if(modern&&nativeRead){
  const keys=Object.keys(data.keys),validKey=x=>typeof x==="string"&&/^[a-f0-9]{32}$/.test(x);
  if(keys.some(k=>!validKey(data.keys[k])))throw Error("Claves delta inválidas");
  if(mode!=="full"&&(!known||!Array.isArray(confirmedAccounts)))throw Error("Base delta no disponible");
- const merged=new Map((mode==="full"?[]:confirmedAccounts).map(a=>[a.id,a]));
- if(mode==="light"&&(data.accounts.length!==0||Object.keys(known).length!==keys.length))throw Error("Respuesta ligera delta inválida");
- const incoming=new Map(data.accounts.map(a=>[a.id,a]));
- if(incoming.size!==data.accounts.length||[...incoming.keys()].some(id=>!Object.prototype.hasOwnProperty.call(data.keys,id)))throw Error("Cuentas delta inválidas");
- for(const id of keys){if(!incoming.has(id)&&(!known||known[id]!==data.keys[id]||!merged.has(id)))throw Error("Faltan cambios delta");}
- for(const [id,row] of incoming)merged.set(id,row);
- for(const id of merged.keys())if(!Object.prototype.hasOwnProperty.call(data.keys,id))merged.delete(id);
- data={...data,accounts:[...merged.values()].sort((a,b)=>time(b.last_sync_at)-time(a.last_sync_at)||String(a.id).localeCompare(String(b.id)))};
+ if(mode==="light"){
+  // Light responses do not contain changed accounts. Validate the entire key set,
+  // then reuse the previously verified order without rebuilding/sorting a map.
+  if(data.accounts.length!==0||Object.keys(known).length!==keys.length)throw Error("Respuesta ligera delta inválida");
+  const baseIds=new Set(confirmedAccounts.map(a=>a.id));
+  for(const id of keys){if(known[id]!==data.keys[id]||!baseIds.has(id))throw Error("Faltan cambios delta");}
+  // Preserve the old behavior if a malformed base contains extra or duplicate IDs.
+  if(baseIds.size!==confirmedAccounts.length||baseIds.size!==keys.length)throw Error("Base delta no válida");
+  data={...data,accounts:confirmedAccounts.map(a=>({...a}))};
+ }else{
+  const merged=new Map((mode==="full"?[]:confirmedAccounts).map(a=>[a.id,a]));
+  const incoming=new Map(data.accounts.map(a=>[a.id,a]));
+  if(incoming.size!==data.accounts.length||[...incoming.keys()].some(id=>!Object.prototype.hasOwnProperty.call(data.keys,id)))throw Error("Cuentas delta inválidas");
+  for(const id of keys){if(!incoming.has(id)&&(!known||known[id]!==data.keys[id]||!merged.has(id)))throw Error("Faltan cambios delta");}
+  for(const [id,row] of incoming)merged.set(id,row);
+  for(const id of merged.keys())if(!Object.prototype.hasOwnProperty.call(data.keys,id))merged.delete(id);
+  data={...data,accounts:[...merged.values()].sort((a,b)=>time(b.last_sync_at)-time(a.last_sync_at)||String(a.id).localeCompare(String(b.id)))};
+ }
 }else if(nativeRead&&mode==="light"){if(!revision||data.revision!==revision||!Array.isArray(confirmedAccounts))throw Error("Revisión de snapshot no válida");data={...data,accounts:confirmedAccounts};}
 if(!Array.isArray(data?.accounts)||!Array.isArray(data?.agents))throw Error("Snapshot no disponible");
-if(region==="Virginia"&&nativeRead)publishConsoleApi(owner,"DELTA_SNAPSHOT",data.consoleHttpStatus,data.requestPhases?.http,"VERIFIED",data.networkTiming?.ttfb);
+if(region==="Virginia"&&nativeRead){if(data.requestPhases)data.requestPhases.merge=Math.round(performance.now()-mergeStarted);publishConsoleApi(owner,"DELTA_SNAPSHOT",data.consoleHttpStatus,data.requestPhases?.http,"VERIFIED",data.networkTiming?.ttfb);}
 accessDenied=false;lastRtt=Math.round(performance.now()-start);if(startupOpenedAt!==null&&startupReadyMs===null)startupReadyMs=Math.round(performance.now()-startupOpenedAt);phaseOutcome="OK";httpFailures=0;
 vaNetworkTiming=region==="Virginia"?data.networkTiming:null;vaRequestPhases=region==="Virginia"?data.requestPhases:null;if(vaRequestPhases){for(const key of ["auth","http","merge"]){const v=vaRequestPhases[key];if(Number.isFinite(v)){vaPhaseSamples[key].push(v);if(vaPhaseSamples[key].length>60)vaPhaseSamples[key].shift();}}}apiRegion=region;vaAge=nativeRead?null:Number(data.replica_age_seconds);vaFallback=fallback;vaRouteSamples[region].push(lastRtt);if(vaRouteSamples[region].length>60)vaRouteSamples[region].shift();lastApiMode=region+" · "+(nativeRead?"Nativa · ":"")+(mode==="light"?"Ligera · sin cambios MT5":mode==="delta"?"Delta · cuentas modificadas":"Completa");
 if(mode==="light"){lastFastRtt=lastRtt;fastHits++;}else if(mode==="delta"){lastDeltaRtt=lastRtt;deltaHits++;}else{lastFullRtt=lastRtt;fullHits++;lastFullAt=Date.now();}
-apiKeys=nativeRead&&modern?data.keys:null;apiRevision=null;confirmedAccounts=data.accounts.map(a=>({...a}));
+apiKeys=nativeRead&&modern?data.keys:null;apiRevision=null;if(!(nativeRead&&modern&&mode==="light"))confirmedAccounts=data.accounts.map(a=>({...a}));
 dbMs=num(data.database_ms);sampleMode(modeSamples,mode,lastRtt);sampleMode(modeDbSamples,mode,dbMs);if(dbMs!==null){dbSamples.push(dbMs);dbSamples=dbSamples.slice(-60)}if(recoveryAt){recoveryMs=Date.now()-recoveryAt;recoveryAt=0;watchdogReason="Conexión reconciliada"}const wallEnd=Date.now(),serverStart=time(data.server_at),serverEnd=time(data.server_finished_at);if(nativeRead&&serverStart&&serverEnd>=serverStart){const lower=serverEnd-wallEnd,upper=serverStart-wallStart,uncertainty=(upper-lower)/2;if(uncertainty>=0&&(clockUncertainty===null||uncertainty<=clockUncertainty*1.2)){clockOffset=(upper+lower)/2;clockUncertainty=uncertainty;}}if(!initialVirginia&&region==="Virginia"&&vaRequestPhases&&Number.isFinite(vaRequestPhases.http))observeAdaptiveLatency(vaRequestPhases.http);samples.push(lastRtt);samples=samples.slice(-30);pollCount++;matrixLog("Consulta "+region+" "+mode+" OK · "+lastRtt+" ms · "+data.accounts.length+" cuentas"+(region==="Virginia"&&vaRequestPhases?" · auth "+vaRequestPhases.auth+" / HTTP "+vaRequestPhases.http+" / merge "+vaRequestPhases.merge+" ms":"")+(nativeRead&&fallback?" · Reconciliación Virginia: "+fallback:""),"ok");lastHttpAt=Date.now();lastHttpServerAt=time(data.server_at);const replayedVersions=new Map(liveVersions);liveVersions.clear();if(!nativeRead){if(initialVirginia)vaOriginRequired=dirty||liveStatus!=="SUBSCRIBED";for(const [key,row] of vaReplay){if(time(row.changed_at)>lastHttpServerAt){const queued=liveQueue.get(key);if(!queued||time(row.changed_at)>=time(queued.changed_at))liveQueue.set(key,row);}}}else{vaOriginRequired=dirty||liveStatus!=="SUBSCRIBED";vaReplayOverflow=false;}for(const [key,row] of vaReplay){if(time(row.changed_at)<=lastHttpServerAt)vaReplay.delete(key);}/* Replay newer live events into the authoritative HTTP base before painting; do not double-count already delivered events. */for(const [key,row] of liveDuringHttp){const queued=liveQueue.get(key);if(!queued||time(row.changed_at)>=time(queued.changed_at))liveQueue.set(key,row);}acceptSnapshot(flushLive(data,replayedVersions)||data,"http");
 }catch(e){if(requestEpoch===networkEpoch&&!networkOffline&&!paused&&allowed()&&currentUser.id===owner&&visible()){httpFailures++;if(!failed)addEvent("No se pudo consultar el snapshot","error");matrixLog("Virginia · consulta fallida · "+String(e.message||"Sin datos nuevos").slice(0,120),"error");nxHasDelta=false;failed=true;state($("ocConnection"),"error").textContent=/sesión|sesion/i.test(String(e.message||""))?"● Virginia · vuelve a iniciar sesión":"● Error de consulta Virginia";$("ocUpdated").textContent=snapshot?"Datos anteriores: "+date(snapshot.server_at):"Sin datos verificados";changedAccounts.clear();heartbeatChanged=false;if(snapshot)paint();else flow()}}finally{if(phaseStarted&&requestEpoch===networkEpoch&&allowed()&&currentUser.id===owner&&visible()&&!paused&&!networkOffline){recordSpike(phaseOutcome==="OK"?lastRtt:performance.now()-start,phaseVa,phaseOr,phaseRegion,phaseReason,phaseOutcome);}clearTimeout(timer);liveDuringHttp.clear();controller=null;pending=false;nextAt=networkOffline?0:requestEpoch!==networkEpoch?Date.now():dirty&&!failed?Math.max(Date.now()+100,lastStarted+MIN_QUERY_MS):Date.now()+(initialVirginia&&apiRegion==="Virginia"&&!failed?Math.min(15000,backupDelay()):backupDelay());scheduleLive();$("ocRefresh").disabled=false;if(visible())paintMatrix();}}
 
