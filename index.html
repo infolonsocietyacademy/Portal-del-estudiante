@@ -2037,6 +2037,10 @@ body>dialog#olfxNexusAuthorization#olfxNexusAuthorization#olfxNexusAuthorization
 @media(max-width:700px){#portal #olfxStorePage .olfxOfferHeroArt{display:none}#portal #olfxStorePage .olfxOfferGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#portal #olfxStorePage .olfxOfferSummary{padding:12px;min-height:275px}#portal #olfxStorePage .olfxOfferDetails{padding:0 12px 12px}#portal #olfxStorePage .olfxOfferBonus{padding:7px;grid-template-columns:16px minmax(0,1fr)}#portal #olfxStorePage .olfxOfferBonus svg{width:16px;height:16px}#portal #olfxStorePage .olfxOfferFirst{flex-wrap:wrap}#portal #olfxStorePage .olfxStoreFeatured{grid-column:1/-1}}
 @media(max-width:360px){#portal #olfxStorePage .olfxOfferGrid{grid-template-columns:minmax(0,1fr)!important}}
 @media(prefers-reduced-motion:reduce){#portal #olfxStorePage .olfxOffer,#portal #olfxStorePage .olfxOfferToggle svg{transition:none}}
+
+#portal #olfxStorePage .olfxOfferPair{grid-template-columns:repeat(2,minmax(0,1fr))!important;max-width:760px;margin-bottom:28px}
+#portal #olfxStorePage .olfxOfferPair .olfxOfferSummary{min-height:220px}
+@media(max-width:360px){#portal #olfxStorePage .olfxOfferPair{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 </head>
 <body class="trader-themed atlas-dark olonMaintenancePending">
@@ -3026,8 +3030,8 @@ window.addEventListener("load", () => {
 
     <section id="olfxStorePage" class="page hidden" aria-label="OLFX Store, planes y precios">
       <div class="olfxStoreWrap">
-        <header class="olfxStoreHero olfxOfferHero"><div><span class="olfxStoreEyebrow">OLON SOCIETY ACADEMY / OLFX STORE</span><h2>OLFX DATA<span class="olfxOfferHeroAccent">.</span></h2><p>Datos y niveles institucionales. Elige tu acceso y descubre los beneficios de cada suscripción.</p><div class="olfxOfferHeroMeta"><span>Desde $145 · primera activación</span><span>Hasta 38.5% de ahorro en DATA</span></div></div><svg class="olfxOfferHeroArt" viewBox="0 0 300 140" fill="none" aria-hidden="true"><g stroke="#746039" opacity=".4"><path d="M0 35h300M0 70h300M0 105h300M50 0v140M100 0v140M150 0v140M200 0v140M250 0v140"/></g><path d="m0 112 30-15 25 8 30-36 35 12 30-35 30 13 35-32 35 12 50-33" stroke="#e3c77c" stroke-width="2"/><g fill="#e3c77c"><circle cx="85" cy="69" r="3"/><circle cx="150" cy="46" r="3"/><circle cx="215" cy="27" r="3"/></g></svg></header>
-        <div class="olfxOfferHeading"><div><h3 class="olfxStoreSectionTitle">Selecciona tu plan</h3><p>Presiona cualquier tarjeta para conocer todo lo que incluye.</p></div><span class="olfxStoreEyebrow">05 PLANES</span></div>
+        <header class="olfxStoreHero olfxOfferHero"><div><span class="olfxStoreEyebrow">OLON SOCIETY ACADEMY / OLFX STORE</span><h2>OLFX STORE<span class="olfxOfferHeroAccent">.</span></h2><p>VIP Academia, datos institucionales y acceso combinado. Compara los planes y descubre los beneficios de cada suscripción.</p><div class="olfxOfferHeroMeta"><span>VIP desde $60</span><span>Hasta 38.5% de ahorro en DATA</span></div></div><svg class="olfxOfferHeroArt" viewBox="0 0 300 140" fill="none" aria-hidden="true"><g stroke="#746039" opacity=".4"><path d="M0 35h300M0 70h300M0 105h300M50 0v140M100 0v140M150 0v140M200 0v140M250 0v140"/></g><path d="m0 112 30-15 25 8 30-36 35 12 30-35 30 13 35-32 35 12 50-33" stroke="#e3c77c" stroke-width="2"/><g fill="#e3c77c"><circle cx="85" cy="69" r="3"/><circle cx="150" cy="46" r="3"/><circle cx="215" cy="27" r="3"/></g></svg></header>
+        <div class="olfxOfferHeading"><div><h3 class="olfxStoreSectionTitle">OLFX DATA · Planes institucionales</h3><p>Presiona cualquier tarjeta para conocer todo lo que incluye.</p></div><span class="olfxStoreEyebrow">05 PLANES</span></div>
         <div class="olfxStoreGrid olfxOfferGrid">
           <details class="olfxStoreCard olfxOffer">
             <summary class="olfxOfferSummary">
@@ -3121,8 +3125,62 @@ window.addEventListener("load", () => {
           </details>
         </div>
         <div class="olfxOfferPolicy"><div class="olfxStoreEyebrow">POLÍTICA DE ACTIVACIÓN</div><h3>Activation Fee · $25</h3><p>Primera suscripción de 30 días o más. Cargo único de activación en los planes de 1 y 3 meses; exonerado en los de 6 y 12 meses. El plan quincenal es exclusivo de renovaciones consecutivas, que no pagan el cargo de activación.</p><p>Precios en USD. Ahorros calculados frente a dos quincenas de $65 por mes, sin incluir el cargo de activación ni el valor de los beneficios VIP. Los planes de 3, 6 y 12 meses se pagan por adelantado. OLFX DATA es un servicio separado de la Academia, salvo los beneficios VIP expresamente incluidos en los planes de 6 y 12 meses. Para contratar o renovar, consulta con Administración.</p></div>
+        <div id="olfxVipOffers" class="olfxOfferHeading"><div><h3 class="olfxStoreSectionTitle">VIP · OLON Society Academy</h3><p>Elige tu membresía de formación y clases.</p></div><span class="olfxStoreEyebrow">02 PLANES</span></div>
+        <div class="olfxStoreGrid olfxOfferGrid olfxOfferPair">
+          <details class="olfxStoreCard olfxOffer">
+            <summary class="olfxOfferSummary">
+              <span class="olfxStorePill">VIP ACADEMIA</span>
+              <span class="olfxOfferName">VIP Quincenal</span>
+              <strong class="olfxStorePrice">$60</strong>
+              <span class="olfxStorePeriod">15 días</span>
+              <span class="olfxStoreSaving">Acceso a la Academia</span>
+              <span class="olfxOfferFirst">Membresía <strong>$60</strong></span>
+              <span class="olfxOfferToggle"><span class="olfxOfferMore">Ver qué incluye</span><span class="olfxOfferLess">Ocultar detalles</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="olfxOfferDetails"><h4>Qué incluye</h4><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Membresía VIP de OLON Society Academy durante 15 días</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Acceso a clases y formación de la Academia</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>OLFX DATA se contrata por separado</span></li></ul><dl><div><dt>Membresía VIP</dt><dd>$60</dd></div><div><dt>Duración</dt><dd>15 días</dd></div></dl><p class="olfxOfferContact">Para contratar o renovar, consulta con Administración.</p></div>
+          </details>
+          <details class="olfxStoreCard olfxOffer">
+            <summary class="olfxOfferSummary">
+              <span class="olfxStorePill">VIP ACADEMIA</span>
+              <span class="olfxOfferName">VIP Mensual</span>
+              <strong class="olfxStorePrice">$120</strong>
+              <span class="olfxStorePeriod">30 días</span>
+              <span class="olfxStoreSaving">Acceso a la Academia</span>
+              <span class="olfxOfferFirst">Membresía <strong>$120</strong></span>
+              <span class="olfxOfferToggle"><span class="olfxOfferMore">Ver qué incluye</span><span class="olfxOfferLess">Ocultar detalles</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="olfxOfferDetails"><h4>Qué incluye</h4><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Membresía VIP de OLON Society Academy durante 30 días</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Acceso a clases y formación de la Academia</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>OLFX DATA se contrata por separado</span></li></ul><dl><div><dt>Membresía VIP</dt><dd>$120</dd></div><div><dt>Duración</dt><dd>30 días</dd></div></dl><p class="olfxOfferContact">Para contratar o renovar, consulta con Administración.</p></div>
+          </details>
+        </div>
+        <div id="olfxComboOffers" class="olfxOfferHeading"><div><h3 class="olfxStoreSectionTitle">VIP + OLFX DATA · Acceso combinado</h3><p>Ambos servicios en una sola vista. Totales calculados con las tarifas individuales, sin descuento adicional.</p></div><span class="olfxStoreEyebrow">02 PLANES</span></div>
+        <div class="olfxStoreGrid olfxOfferGrid olfxOfferPair">
+          <details class="olfxStoreCard olfxOffer olfxOfferPremium">
+            <summary class="olfxOfferSummary">
+              <span class="olfxStorePill">VIP + DATA · RENOVACIÓN</span>
+              <span class="olfxOfferName">Combo Quincenal</span>
+              <strong class="olfxStorePrice">$125</strong>
+              <span class="olfxStorePeriod">15 días</span>
+              <span class="olfxStoreSaving">VIP $60 + DATA $65</span>
+              <span class="olfxOfferFirst">Disponibilidad <strong>Solo renovación</strong></span>
+              <span class="olfxOfferToggle"><span class="olfxOfferMore">Ver qué incluye</span><span class="olfxOfferLess">Ocultar detalles</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="olfxOfferDetails"><h4>Qué incluye</h4><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>VIP Academia por 15 días</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>OLFX DATA y niveles institucionales por 15 días</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Solo para renovaciones consecutivas de DATA; no permite primera activación</span></li></ul><dl><div><dt>VIP</dt><dd>$60</dd></div><div><dt>DATA</dt><dd>$65</dd></div><div><dt>Total renovación</dt><dd>$125</dd></div></dl><p class="olfxOfferContact">Para contratar o renovar, consulta con Administración.</p></div>
+          </details>
+          <details class="olfxStoreCard olfxOffer olfxOfferPremium">
+            <summary class="olfxOfferSummary">
+              <span class="olfxStorePill">VIP + DATA · MENSUAL</span>
+              <span class="olfxOfferName">Combo Mensual</span>
+              <strong class="olfxStorePrice">$240</strong>
+              <span class="olfxStorePeriod">30 días</span>
+              <span class="olfxStoreSaving">VIP $120 + DATA $120</span>
+              <span class="olfxOfferFirst">Primera activación DATA <strong>$265</strong></span>
+              <span class="olfxOfferToggle"><span class="olfxOfferMore">Ver qué incluye</span><span class="olfxOfferLess">Ocultar detalles</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="olfxOfferDetails"><h4>Qué incluye</h4><ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>VIP Academia por 30 días</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>OLFX DATA y niveles institucionales por 30 días</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Cargo de activación de DATA de $25 si es la primera suscripción; renovaciones consecutivas sin cargo</span></li></ul><dl><div><dt>VIP</dt><dd>$120</dd></div><div><dt>DATA</dt><dd>$120</dd></div><div><dt>Activación inicial DATA</dt><dd>$25</dd></div><div><dt>Primer pago</dt><dd>$265</dd></div><div><dt>Renovación consecutiva</dt><dd>$240</dd></div></dl><p class="olfxOfferContact">Para contratar o renovar, consulta con Administración.</p></div>
+          </details>
+        </div>
+        <p class="olfxStoreNotice">¿Buscas beneficios adicionales? El plan DATA de 6 meses incluye 1 mes de VIP gratis y el anual incluye 3 meses de VIP gratis; ambos incluyen clases y estrategias con el indicador OLFX DATA. Consulta los planes institucionales de arriba.</p>
         <h3 class="olfxStoreSectionTitle">Otros servicios</h3><div class="olfxStoreServices">
-        <article class="olfxStoreService"><h3>OLON Society Academy</h3><p>Consulta las membresías disponibles con Administración.</p></article>
         <article class="olfxStoreService"><h3>Mentoría privada 1:1</h3><p>Consulta disponibilidad y precios con Administración.</p></article>
         <article class="olfxStoreService"><h3>Mentoría grupal</h3><p>Consulta disponibilidad y precios con Administración.</p></article>
         </div>
