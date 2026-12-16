@@ -69,7 +69,7 @@ function buildCoreMap(){
  const ns="http://www.w3.org/2000/svg",svgEl=(tag,attrs={},value)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(value!==undefined)n.textContent=value;return n;};
  const css=document.createElement("style");
  css.textContent=`
- .core-toggle{display:flex;align-items:center;gap:6px;padding:8px 9px 4px;background:#000;font:10px/1.4 ui-monospace,monospace}
+ .core-toggle{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 9px 4px;background:#000;font:10px/1.4 ui-monospace,monospace}
  .core-toggle button{appearance:none;background:#080e12;color:#9bb0ba;border:1px solid #233842;border-radius:4px;padding:8px 11px;font:600 10px/1.4 ui-monospace,monospace;cursor:pointer}
  .core-toggle button[aria-pressed=true]{border-color:#49c9e8;color:#bdf4ff;background:#071c24}
  .core-toggle span{margin-left:auto;color:#82919c;font-size:9px}
@@ -119,9 +119,9 @@ function buildCoreMap(){
  @media(prefers-reduced-motion:reduce){.core-pulse{opacity:0!important}}
  `;
  const toolbar=document.createElement("div");toolbar.className="core-toggle";
- const coreButton=document.createElement("button"),transportButton=document.createElement("button"),caption=document.createElement("span");
- coreButton.type=transportButton.type="button";coreButton.textContent="OLFX CORE";transportButton.textContent="RED / API";caption.textContent="VIRGINIA · LIVE";
- toolbar.append(coreButton,transportButton,caption);
+ const coreButton=document.createElement("button"),transportButton=document.createElement("button"),maintenanceButton=document.createElement("button"),caption=document.createElement("span");
+ coreButton.type=transportButton.type=maintenanceButton.type="button";coreButton.textContent="OLFX CORE";transportButton.textContent="RED / API";maintenanceButton.textContent="MAINTENANCE";caption.textContent="VIRGINIA · LIVE";
+ toolbar.append(coreButton,transportButton,maintenanceButton,caption);
  const map=svgEl("svg",{class:"core-map",viewBox:"0 0 580 360",role:"group","aria-label":"OLFX CORE, ocho módulos con estado confirmado"});
  const defs=svgEl("defs"),pattern=svgEl("pattern",{id:"coreGrid",width:20,height:20,patternUnits:"userSpaceOnUse"});pattern.append(svgEl("circle",{cx:2,cy:2,r:.6,fill:"#21343d"}));defs.append(pattern);map.append(defs,svgEl("rect",{class:"core-board",width:580,height:360}),svgEl("rect",{width:580,height:360,fill:"url(#coreGrid)"}));
  const refs=new Map();
@@ -152,9 +152,19 @@ function buildCoreMap(){
  const deviceButton=document.createElement("button");deviceButton.type="button";deviceButton.className="core-session-exit";deviceButton.style.cssText="background:#10252d;color:#b2f3ff;border-color:#286072";deviceButton.textContent="Dispositivos y sesiones";deviceButton.setAttribute("data-olfx-devices","");deviceButton.hidden=true;
  detail.append(detailTitle,detailText,detailTime,deviceButton,sessionExit);
  flowGraphic.append(css);flowGraphic.insertBefore(toolbar,flowGraphicSvg);flowGraphic.append(map,detail);
- coreMapView={map,refs,detail,detailTitle,detailText,detailTime,sessionExit,deviceButton,count,health,ram,rtt,security,stamp,coreButton,transportButton,selected:"mt5",rows:[],confirmed:false,transport:false};
- const switchView=transport=>{coreMapView.transport=transport;flowGraphicSvg.hidden= !transport;flowGraphicSvg.toggleAttribute("hidden",!transport);map.toggleAttribute("hidden",transport);detail.hidden=transport;coreButton.setAttribute("aria-pressed",String(!transport));transportButton.setAttribute("aria-pressed",String(transport));if(!transport)stopFlowMotion();else for(const ref of refs.values())ref.animation?.cancel();};
- coreButton.addEventListener("click",()=>switchView(false));transportButton.addEventListener("click",()=>switchView(true));switchView(false);
+ const maintenanceHost=document.createElement("div");maintenanceHost.hidden=true;maintenanceHost.setAttribute("aria-label","OLFX Maintenance Monitor");flowGraphic.append(maintenanceHost);
+ coreMapView={map,refs,detail,detailTitle,detailText,detailTime,sessionExit,deviceButton,count,health,ram,rtt,security,stamp,coreButton,transportButton,maintenanceButton,maintenanceHost,selected:"mt5",rows:[],confirmed:false,transport:false,maintenance:false};
+ const switchView=view=>{
+  const transport=view==="transport",maintenance=view==="maintenance",core=view==="core";
+  coreMapView.transport=transport;coreMapView.maintenance=maintenance;
+  flowGraphicSvg.toggleAttribute("hidden",!transport);map.toggleAttribute("hidden",!core);detail.hidden=!core;maintenanceHost.hidden=!maintenance;
+  coreButton.setAttribute("aria-pressed",String(core));transportButton.setAttribute("aria-pressed",String(transport));maintenanceButton.setAttribute("aria-pressed",String(maintenance));
+  const partner=flowGraphic.querySelector("[data-olfx-partner-monitor]");if(partner)partner.hidden=!core;
+  if(!transport)stopFlowMotion();if(!core)for(const ref of refs.values())ref.animation?.cancel();
+ };
+ coreButton.addEventListener("click",()=>switchView("core"));transportButton.addEventListener("click",()=>switchView("transport"));
+ maintenanceButton.addEventListener("click",()=>{if(!allowed()||!visible())return;switchView("maintenance");wmNext=0;void wmTick();});
+ switchView("core");
  return coreMapView;
 }
 // Local, bounded runtime diagnostics. No network requests or sensitive error payloads.
@@ -224,7 +234,7 @@ function renderCoreMap(rows,confirmed,serverNow){
   if(row.state!=="ok"){ref.animation?.cancel();continue;}
   if(stamp>ref.seen){
    ref.seen=stamp;
-   if(!v.transport&&visible()&&!document.hidden&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&typeof ref.pulse.animate==="function"){
+   if(!v.transport&&!v.maintenance&&visible()&&!document.hidden&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches&&typeof ref.pulse.animate==="function"){
     ref.animation?.cancel();ref.animation=ref.pulse.animate([{strokeDashoffset:"10",opacity:0},{strokeDashoffset:"0",opacity:1,offset:.12},{strokeDashoffset:"-100",opacity:0}],{duration:1050,easing:"linear"});
    }
   }
@@ -938,7 +948,7 @@ let lastMatrixTelemetry=0;
 /* Windows maintenance telemetry: administrator-only, single latest report. */
 let wmOwner=null,wmNext=0,wmFlight=false,wmData=null,wmError=false,wmPanel=null,wmRequestBusy=false;
 function wmRender(){
- const host=$("nxInfraPanel"); if(!host)return;
+ const host=coreMapView?.maintenanceHost; if(!host)return;
  if(!wmPanel){
   const panel=document.createElement("section");panel.className="core-detail";panel.style.cssText="display:grid;gap:8px;padding:14px;border:1px solid #26343b;margin:12px 0;background:#000;color:#c3d2da;border-radius:5px";
   const title=document.createElement("strong");title.textContent="OLFX MAINTENANCE MONITOR · VPS";panel.append(title);
@@ -954,7 +964,7 @@ function wmRender(){
   const scan=document.createElement("button");scan.type="button";scan.dataset.wmScan="";scan.textContent="Escanear ahora";scan.style.cssText="background:#112b26;color:#b8f5d9;border:1px solid #33775a;border-radius:4px;padding:7px 12px;cursor:pointer";scan.addEventListener("click",()=>void wmRequest());buttons.prepend(scan);
   panel.append(buttons);host.append(panel);wmPanel=panel;
  }
- const active=allowed()&&visible()&&currentUser?.id===wmOwner;
+ const active=!!(coreMapView?.maintenance&&allowed()&&visible()&&currentUser?.id===wmOwner);
  wmPanel.hidden=!active;wmPanel.style.display=active?"grid":"none";
  const body=wmPanel.querySelector("[data-wm-body]"),status=wmPanel.querySelector("[data-wm-status]");
  if(!active){body.replaceChildren();return;}
@@ -1028,7 +1038,7 @@ async function wmTick(){
  const owner=allowed()&&visible()&&!document.hidden?currentUser?.id:null;
  if(owner!==wmOwner){wmOwner=owner;wmData=null;wmNext=0;wmError=false;}
  wmRender();
- if(!owner||wmFlight||Date.now()<wmNext||networkOffline||!auxiliaryReadAllowed()||infraFlight||mt5RegionFlight)return;
+ if(!owner||!coreMapView?.maintenance||wmFlight||Date.now()<wmNext||networkOffline||!auxiliaryReadAllowed()||infraFlight||mt5RegionFlight)return;
  wmNext=Date.now()+(["pending","running"].includes(wmData?.scan_state)?15000:60000);wmFlight=true;
  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
  try{const client=nativeVirginiaClient();const ses=await readNativeVirginiaSession(client,owner);if(ses.error||ses.data?.session?.user?.id!==owner)throw Error("Session");
@@ -1071,9 +1081,9 @@ function renderPartnerMonitor(){
  if(!panel){panel=document.createElement("div");panel.dataset.olfxPartnerMonitor="";panel.className="core-detail";v.detail.after(panel);}
  const owner=allowed()&&visible()?currentUser?.id:null;
  if(owner!==partnerMonitorOwner){partnerMonitorOwner=owner;partnerMonitorData=null;partnerMonitorNext=Date.now()+8000;partnerMonitorError=false;partnerMonitorFlight=null;}
- panel.hidden=!owner||v.transport;
+ panel.hidden=!owner||v.transport||v.maintenance;
  if(!owner){panel.replaceChildren();delete panel.dataset.signature;return;}
- if(v.transport)return;
+ if(v.transport||v.maintenance)return;
  const d=partnerMonitorData,s=d?.snapshot,c=d?.config;
  const age=s?.agent_at?Date.now()-Date.parse(s.agent_at):Infinity;
  const done=!!(c?.request_id&&s?.request_id===c.request_id&&s?.last_success);
