@@ -957,7 +957,10 @@ function wmRender(){
   const timerLabel=document.createElement("span");timerLabel.textContent="PRÓXIMO ESCANEO AUTOMÁTICO";timer.append(timerLabel);
   const clock=document.createElement("strong");clock.dataset.wmCountdown="";clock.style.cssText="font:700 28px/1.3 ui-monospace,monospace;font-variant-numeric:tabular-nums;color:#bdf4ff";clock.textContent="--:--:--";timer.append(clock);
   const detail=document.createElement("span");detail.dataset.wmSchedule="";timer.append(detail);
-  const requestState=document.createElement("span");requestState.dataset.wmRequestState="";requestState.setAttribute("aria-live","polite");timer.append(requestState);panel.append(timer);
+  const requestState=document.createElement("span");requestState.dataset.wmRequestState="";requestState.setAttribute("aria-live","polite");timer.append(requestState);
+  const progressLabel=document.createElement("span");progressLabel.dataset.wmProgressLabel="";progressLabel.textContent="PROGRESO DEL MANTENIMIENTO MANUAL · —";timer.append(progressLabel);
+  const progress=document.createElement("progress");progress.dataset.wmProgress="";progress.max=100;progress.value=0;progress.setAttribute("aria-label","Etapas del mantenimiento manual completadas");progress.style.cssText="width:100%;height:9px;accent-color:#68e4a8";timer.append(progress);
+  const phase=document.createElement("small");phase.dataset.wmPhase="";phase.textContent="Esperando solicitud";timer.append(phase);panel.append(timer);
   const body=document.createElement("div");body.dataset.wmBody="";body.style.cssText="display:grid;gap:5px;font:11px/1.5 ui-monospace,monospace";panel.append(body);
   const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
   for(const [name,fn] of [["Actualizar",()=>{wmNext=0;void wmTick();}],["Vincular VPS",()=>void wmPair()]]){const b=document.createElement("button");b.type="button";b.textContent=name;b.style.cssText="background:#080e12;color:#d2edf4;border:1px solid #33464f;border-radius:4px;padding:7px 12px;cursor:pointer";b.addEventListener("click",fn);buttons.append(b);}
@@ -980,6 +983,18 @@ function wmRender(){
  const labels={pending:"SOLICITADO · esperando al VPS",running:"ESCANEO EN EJECUCIÓN · esperando resultado",completed:"ESCANEO MANUAL COMPLETADO",review:"ESCANEO MANUAL · revisar informe",failed:"ESCANEO NO COMPLETADO",deferred:"APLAZADO POR CARGA",expired:"SOLICITUD VENCIDA",unverified:"SIN CONFIRMACIÓN FINAL · revisar VPS"};
  setText(request,labels[d?.scan_state]|| (workerFresh?"VPS conectado · comprobación cada minuto":"VPS sin confirmación reciente"));
  request.style.color=d?.scan_state==="completed"?"#68e4a8":d?.scan_state==="failed"?"#ff879a":"#e7be74";
+ const progress=wmPanel.querySelector("[data-wm-progress]"),progressLabel=wmPanel.querySelector("[data-wm-progress-label]"),phase=wmPanel.querySelector("[data-wm-phase]");
+ const stage=Number.isInteger(d?.progress_stage)&&d.progress_stage>=0&&d.progress_stage<=4?d.progress_stage:null;
+ const sc=d?.scan_state, busy=sc==="pending"||sc==="running";
+ const pctStage=wmError?null:sc==="pending"?0:stage!==null?stage*25:sc==="completed"?100:null;
+ const pLabel=pctStage===null?"—":pctStage+"%";
+ setText(progressLabel,"PROGRESO POR ETAPAS · "+pLabel);
+ if(sc==="running"&&stage===null&&!wmError){progress.removeAttribute("value");}else if(progress.value!==(pctStage??0)||!progress.hasAttribute("value"))progress.value=pctStage??0;
+ progress.setAttribute("aria-valuetext",pctStage===null?"Sin porcentaje confirmado":pLabel+" de etapas del mantenimiento");
+ const phases=["Preparando diagnóstico","Actualizando firmas","Escaneando con Defender","Verificando y enviando informe","Informe recibido en Virginia"];
+ const terminal={completed:"Escaneo completado y resultado confirmado.",review:"Finalizado con observaciones; revisa el informe.",failed:"Escaneo no completado.",deferred:"Aplazado por carga del servidor.",expired:"Solicitud vencida.",unverified:"Sin confirmación final."};
+ const phaseText=wmError?"Lectura no disponible":sc==="pending"?"Esperando recepción del VPS":sc==="running"?(stage===null?"En ejecución · esperando telemetría V1.3":phases[stage]+(stage===2?" · Defender no informa porcentaje de archivos":"")):terminal[sc]||"Esperando solicitud";
+ setText(phase,phaseText+(busy&&d?.progress_at?" · "+new Date(d.progress_at).toLocaleTimeString("es-PR",{timeZone:"America/Puerto_Rico"}):""));
  const cooldown=Date.now()-Date.parse(d?.scan_requested_at||"")<120000;
  scan.disabled=wmRequestBusy||wmError||!workerFresh||cooldown||["pending","running","unverified"].includes(d?.scan_state);
  scan.style.opacity=scan.disabled?".45":"1";
@@ -1014,7 +1029,7 @@ async function wmRequest(){
   if(ses.error||ses.data?.session?.user?.id!==owner||!allowed()||!visible()||currentUser?.id!==owner)throw Error("Session");
   const {data,error}=await client.rpc("olfx_maintenance_request_scan_v2");
   if(error||data!==true)throw Error("Not accepted");
-  if(wmOwner===owner&&currentUser?.id===owner&&wmData)wmData={...wmData,scan_state:"pending",scan_requested_at:new Date().toISOString()};
+  if(wmOwner===owner&&currentUser?.id===owner&&wmData)wmData={...wmData,scan_state:"pending",progress_stage:null,progress_at:null,scan_requested_at:new Date().toISOString()};
  }catch(e){window.alert("Solicitud no confirmada. Actualiza el monitor antes de volver a intentar.");}
  finally{wmRequestBusy=false;wmNext=0;wmRender();void wmTick();}
 }
