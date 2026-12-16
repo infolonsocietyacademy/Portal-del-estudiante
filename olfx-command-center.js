@@ -934,7 +934,79 @@ function auxiliaryReadAllowed(){
 function deferSecondaryPaint({busy,started,now}){return busy&&now>=started&&now-started<2000;}
 function secondaryPaintDeferred(now=Date.now()){return deferSecondaryPaint({busy:pending,started:lastStarted,now});}
 let lastMatrixTelemetry=0;
-function tickMatrix(){if(!allowed()||!visible())return;const now=Date.now();if(now-lastMatrixTelemetry>=(latencyProtection(now)?2000:1000)&&!secondaryPaintDeferred(now)){lastMatrixTelemetry=now;updateNexusClock();renderRegionalTelemetry();}void tickInfrastructure();tickMt5Region();const mode=networkOffline?"—":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
+
+/* Windows maintenance telemetry: administrator-only, single latest report. */
+let wmOwner=null,wmNext=0,wmFlight=false,wmData=null,wmError=false,wmPanel=null;
+function wmRender(){
+ const host=$("nxInfraPanel"); if(!host)return;
+ if(!wmPanel){
+  const panel=document.createElement("section");panel.className="core-detail";panel.style.cssText="display:grid;gap:8px;padding:14px;border:1px solid #26343b;margin:12px 0;background:#000;color:#c3d2da;border-radius:5px";
+  const title=document.createElement("strong");title.textContent="OLFX MAINTENANCE MONITOR · VPS";panel.append(title);
+  const status=document.createElement("strong");status.dataset.wmStatus="";status.setAttribute("aria-live","polite");panel.append(status);
+  const body=document.createElement("div");body.dataset.wmBody="";body.style.cssText="display:grid;gap:5px;font:11px/1.5 ui-monospace,monospace";panel.append(body);
+  const buttons=document.createElement("div");buttons.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+  for(const [name,fn] of [["Actualizar",()=>{wmNext=0;void wmTick();}],["Vincular VPS",()=>void wmPair()]]){const b=document.createElement("button");b.type="button";b.textContent=name;b.style.cssText="background:#080e12;color:#d2edf4;border:1px solid #33464f;border-radius:4px;padding:7px 12px;cursor:pointer";b.addEventListener("click",fn);buttons.append(b);}
+  panel.append(buttons);host.append(panel);wmPanel=panel;
+ }
+ const active=allowed()&&visible()&&currentUser?.id===wmOwner;
+ wmPanel.hidden=!active;wmPanel.style.display=active?"grid":"none";
+ const body=wmPanel.querySelector("[data-wm-body]"),status=wmPanel.querySelector("[data-wm-status]");
+ if(!active){body.replaceChildren();return;}
+ const d=wmData,r=d?.report;
+ const age=r?.finished_at?Date.now()-Date.parse(r.finished_at):NaN;
+ const fresh=Number.isFinite(age)&&age>=-300000&&age<=26*3600000;
+ const issues=Array.isArray(r?.warnings)?r.warnings:[];
+ const label=wmError?"LECTURA NO DISPONIBLE":!d?"ESPERANDO LECTURA":!d.paired?"VPS SIN VINCULAR":!r?"ESPERANDO PRIMER INFORME":!fresh?"INFORME VENCIDO":r.active_threats>0?"AMENAZA ACTIVA":r.state==="completed_with_review"||issues.length||r.scan_state!=="ok"?"REVISAR":"DIAGNÓSTICO Y ESCANEO REPORTADOS";
+ status.textContent=label;status.style.color=label==="DIAGNÓSTICO Y ESCANEO REPORTADOS"?"#68e4a8":label==="AMENAZA ACTIVA"?"#ff879a":"#e7be74";
+ const val=x=>x===null||x===undefined?"Sin verificar":String(x);
+ const pct=x=>typeof x==="number"?x+" %":"Sin verificar";
+ const yes=x=>x===true?"Activo":x===false?"Desactivado":"Sin verificar";
+ const lines=r?[
+ "Último diagnóstico: "+val(r.finished_at),"Recibido en Virginia: "+val(d.received_at),
+ "CPU: "+pct(r.cpu_percent)+" · RAM: "+pct(r.ram_percent)+" · Disco: "+pct(r.disk_percent),
+ "Defender: "+yes(r.antivirus)+" · Protección en tiempo real: "+yes(r.realtime),
+ "Amenazas activas: "+val(r.active_threats)+" · Firmas (días): "+val(r.signature_age),
+ "Escaneo: "+val(r.scan_state)+" · Actualización de firmas: "+val(r.signature_update),
+ "Eventos críticos/error Windows (muestra limitada 24 h): "+val(r.windows_events),
+ "CORE: "+val(r.core_state)+" · Agentes: "+val(r.agents_running)+"/"+val(r.agents_registered),
+ "Advertencias: "+issues.length,...issues.slice(0,15).map(x=>"• "+String(x)),
+ "Informe periódico · no equivale a vigilancia antivirus en directo."
+ ]:["Vincula el Python para recibir métricas reales. No se mostrarán datos simulados."];
+ const signature=JSON.stringify(lines);if(body.dataset.signature!==signature||!body.childNodes.length){body.dataset.signature=signature;body.replaceChildren(...lines.map(x=>{const t=document.createElement("span");t.textContent=x;return t;}));}
+}
+async function wmPair(){
+ if(!allowed()||!visible()||!currentUser?.id)return;
+ if(!window.confirm("Generar nueva clave de envío del VPS? La clave anterior dejará de funcionar."))return;
+ const owner=currentUser.id,client=nativeVirginiaClient();
+ try{
+  const ses=await readNativeVirginiaSession(client,owner);if(ses.error||ses.data?.session?.user?.id!==owner)throw Error("Sesión no válida");
+  if(!allowed()||!visible()||currentUser?.id!==owner)return;
+  const token=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,"0")).join("");
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,"0")).join("");
+  const {data,error}=await client.rpc("olfx_maintenance_pair_v1",{p_hash:hash});
+  if(error||data!==true)throw Error("No se pudo vincular");
+  if(!allowed()||!visible()||currentUser?.id!==owner)return;
+  window.prompt("Copia esta clave de envío y pégala únicamente en el Python del VPS (comando pair). No la compartas.",token);
+  wmNext=0;wmData=null;void wmTick();
+ }catch(e){window.alert("No se pudo vincular el monitor. Verifica tu sesión administrativa.");}
+}
+async function wmTick(){
+ const owner=allowed()&&visible()&&!document.hidden?currentUser?.id:null;
+ if(owner!==wmOwner){wmOwner=owner;wmData=null;wmNext=0;wmError=false;}
+ wmRender();
+ if(!owner||wmFlight||Date.now()<wmNext||networkOffline||!auxiliaryReadAllowed()||infraFlight||mt5RegionFlight)return;
+ wmNext=Date.now()+300000;wmFlight=true;
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
+ try{const client=nativeVirginiaClient();const ses=await readNativeVirginiaSession(client,owner);if(ses.error||ses.data?.session?.user?.id!==owner)throw Error("Session");
+  if(!allowed()||!visible()||currentUser?.id!==owner)return;
+  const {data,error}=await client.rpc("olfx_maintenance_read_v1").abortSignal(abort.signal);
+  if(error||!data)throw Error("Read");
+  if(wmOwner===owner&&currentUser?.id===owner){wmData=data;wmError=false;}
+ }catch(e){if(wmOwner===owner){wmError=true;wmData=null;}}
+ finally{clearTimeout(timer);wmFlight=false;wmRender();}
+}
+
+function tickMatrix(){if(!allowed()||!visible())return;void wmTick();const now=Date.now();if(now-lastMatrixTelemetry>=(latencyProtection(now)?2000:1000)&&!secondaryPaintDeferred(now)){lastMatrixTelemetry=now;updateNexusClock();renderRegionalTelemetry();}void tickInfrastructure();tickMt5Region();const mode=networkOffline?"—":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
 // The heartbeat is read from Virginia only, never from the Oregon account snapshot.
 let vaHeartbeatAgents=[],vaHeartbeatOwner=null,vaHeartbeatReceivedAt=0,vaHeartbeatNext=0,vaHeartbeatFlight=null,vaHeartbeatRtt=null;
 let vaServiceAgents=[],vaServiceServerAt=0,vaServiceReceivedMono=null;
