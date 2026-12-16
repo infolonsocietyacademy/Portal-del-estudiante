@@ -744,7 +744,7 @@ function renderRegionalTelemetry(){
   const items=[];
   const add=(name,value,note="")=>items.push([name,value,note]);
   if(isVa){
-   add("API Command Center",regionMs(lastRtt),lastHttpAt?"Última consulta completa · "+Math.max(0,Math.floor((now-lastHttpAt)/1000))+" s":"Aún sin lectura");
+   add("API Command Center",regionMs(lastRtt),lastHttpAt?(lastApiMode.includes("Ligera")?"RPC nativa · ligera":lastApiMode.includes("Delta")?"RPC nativa · delta":"RPC nativa · completa")+" · "+Math.max(0,Math.floor((now-lastHttpAt)/1000))+" s":"Aún sin lectura");
    add("Heartbeat OLFX Connect",regionMs(vaHeartbeatRtt),vaHeartbeatReceivedAt?"Última respuesta directa":"Sin confirmación");
    add("Tickets · autorización",regionMs(vaAuthMs),vaTicket?.auth_region==="Virginia"?"RPC nativa":"Última emisión registrada");
    const mt=mt5RegionSample;
@@ -1445,29 +1445,13 @@ async function readVirginia(owner,outerSignal,initial=false){
 function initialReadWait(hasSnapshot,force,subscribed,deadline,now){return hasSnapshot&&!force&&!subscribed&&deadline>now;}
 function originReconciliationReason({overflow,recovering,hasFailed,subscribed,dirtyState,reason,originRequired}){if(overflow)return "Desborde de eventos pendientes";if(recovering)return "Recuperación de red";if(hasFailed)return "Recuperación de consulta";if(!subscribed)return "Realtime no suscrito";if(dirtyState)return reason||"Invalidación de datos";if(originRequired)return "Base Virginia pendiente";return "Reconciliación Virginia";}
 function recordSpike(total,va,origin,region,reason,outcome){if(!Number.isFinite(total)||total<150)return;const label=Math.round(total)+" ms · "+region+" · VA "+(va===null?"—":va+" ms")+" · OR "+(origin===null?"—":origin+" ms")+" · "+outcome+(outcome==="OK"&&region==="Virginia"&&vaRequestPhases?" · auth "+vaRequestPhases.auth+" / HTTP "+vaRequestPhases.http+" / merge "+vaRequestPhases.merge+" ms":"")+(reason?" · "+reason:"");spikeCount++;lastSpike=label;if(!highestSpike||total>highestSpike.total)highestSpike={total,label};matrixLog("Pico RTT · "+label,"warn");}
-async function refresh(force=false){if(networkOffline||!visible()||paused)return;if(pending){if(force)coalescedRequests++;return}if(initialReadWait(!!snapshot,force,liveStatus==="SUBSCRIBED",initialJoinDeadline,Date.now())){initialJoinDeferrals++;nextAt=initialJoinDeadline;return;}const owner=currentUser.id;if(accountOwner&&accountOwner!==owner)clear();accountOwner=owner;const initialVirginia=!snapshot;const virginiaEligible=eligibleVirginia(initialVirginia),circuitOpen=Date.now()<vaCircuitUntil,originReason=originReconciliationReason({overflow:vaReplayOverflow,recovering:!!recoveryAt,hasFailed:failed,subscribed:liveStatus==="SUBSCRIBED",dirtyState:dirty,reason:dirtyReason,originRequired:vaOriginRequired});const preferVirginia=virginiaEligible&&!circuitOpen&&(ticketUsable(vaTicket,vaTicketOwner,owner)||Date.now()>=vaTicketRetryAt);liveDuringHttp=new Map(liveQueue);pending=true;dirty=false;lastStarted=Date.now();tickMatrix();$("ocRefresh").disabled=true;controller=new AbortController();const requestEpoch=networkEpoch,wallStart=Date.now(),requestController=controller,timer=setTimeout(()=>requestController.abort(),12000),start=performance.now();let phaseVa=null,phaseOr=null,phaseRegion="Sin respuesta",phaseReason="",phaseOutcome="Error",phaseStarted=false;try{const conditional=canReuseHttpBase({recovering:!!recoveryAt,hasFailed:failed,knownKeys:apiKeys,revision:apiRevision,accounts:confirmedAccounts,age:Date.now()-lastFullAt});
+async function refresh(force=false){if(networkOffline||!visible()||paused)return;if(pending){if(force)coalescedRequests++;return}if(initialReadWait(!!snapshot,force,liveStatus==="SUBSCRIBED",initialJoinDeadline,Date.now())){initialJoinDeferrals++;nextAt=initialJoinDeadline;return;}const owner=currentUser.id;if(accountOwner&&accountOwner!==owner)clear();accountOwner=owner;const initialVirginia=!snapshot;/* V6: authoritative native delta RPC is the sole production HTTP route. Signed heartbeat and private Realtime retain their existing independent ticket checks. */liveDuringHttp=new Map(liveQueue);pending=true;dirty=false;lastStarted=Date.now();tickMatrix();$("ocRefresh").disabled=true;controller=new AbortController();const requestEpoch=networkEpoch,wallStart=Date.now(),requestController=controller,timer=setTimeout(()=>requestController.abort(),12000),start=performance.now();let phaseVa=null,phaseOr=null,phaseRegion="Sin respuesta",phaseReason="",phaseOutcome="Error",phaseStarted=false;try{const conditional=canReuseHttpBase({recovering:!!recoveryAt,hasFailed:failed,knownKeys:apiKeys,revision:apiRevision,accounts:confirmedAccounts,age:Date.now()-lastFullAt});
 const known=conditional?apiKeys:null,revision=conditional?apiRevision:null;
-let data,region="Virginia",nativeRead=false,fallback=preferVirginia?"":circuitOpen?"Virginia en recuperación · "+vaCircuitReason:virginiaEligible?"Autorización en recuperación":originReason;
-phaseStarted=true;phaseReason=fallback;
-if(preferVirginia){
- const attempted=performance.now();
- try{data=await readVirginia(owner,requestController.signal,initialVirginia);region="Virginia";
-  if(requestEpoch===networkEpoch&&allowed()&&currentUser.id===owner&&visible()&&!paused){vaConsecutiveFailures=0;vaCircuitUntil=0;vaCircuitReason="";}
- }catch(e){
-  vaBase=null;
-  fallback=e.name==="AbortError"?"Timeout Virginia":String(e.message||"Virginia no disponible").slice(0,100);
-  if(requestEpoch===networkEpoch&&!requestController.signal.aborted&&allowed()&&currentUser.id===owner&&visible()&&!paused)recordVirginiaFailure(fallback);
- }finally{phaseVa=Math.round(performance.now()-attempted);phaseReason=fallback;if(requestEpoch===networkEpoch&&allowed()&&currentUser.id===owner&&visible()&&!paused)vaLastAttemptMs=phaseVa;}
-}
-phaseRegion=region;
-if(!data){
- vaBase=null;
- if(requestController.signal.aborted)return;
- nativeRead=true;
- const nativeStart=performance.now();
- try{data=await readVirginiaNative(owner,requestController.signal,known);}
- finally{phaseVa=(phaseVa||0)+Math.round(performance.now()-nativeStart);}
-}
+let data,region="Virginia",nativeRead=true,fallback="";
+phaseStarted=true;phaseRegion=region;
+const nativeStart=performance.now();
+try{data=await readVirginiaNative(owner,requestController.signal,known);}
+finally{phaseVa=Math.round(performance.now()-nativeStart);vaLastAttemptMs=phaseVa;}
 if(requestEpoch!==networkEpoch||networkOffline||!allowed()||currentUser.id!==owner||!visible()||paused)return;
 lastApiBytes=data.wireBytes??new TextEncoder().encode(JSON.stringify(data)).length;
 const modern=["full","delta","light"].includes(data?.mode);
@@ -1478,6 +1462,7 @@ if(modern&&nativeRead){
  if(keys.some(k=>!validKey(data.keys[k])))throw Error("Claves delta inválidas");
  if(mode!=="full"&&(!known||!Array.isArray(confirmedAccounts)))throw Error("Base delta no disponible");
  const merged=new Map((mode==="full"?[]:confirmedAccounts).map(a=>[a.id,a]));
+ if(mode==="light"&&(data.accounts.length!==0||Object.keys(known).length!==keys.length))throw Error("Respuesta ligera delta inválida");
  const incoming=new Map(data.accounts.map(a=>[a.id,a]));
  if(incoming.size!==data.accounts.length||[...incoming.keys()].some(id=>!Object.prototype.hasOwnProperty.call(data.keys,id)))throw Error("Cuentas delta inválidas");
  for(const id of keys){if(!incoming.has(id)&&(!known||known[id]!==data.keys[id]||!merged.has(id)))throw Error("Faltan cambios delta");}
