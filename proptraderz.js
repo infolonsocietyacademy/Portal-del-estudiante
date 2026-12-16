@@ -137,7 +137,7 @@
     // OLFX owns the presentation. Only sanitized market content comes from the source.
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = './olfx-market-data.css?v=20261130-radar-1';
+    style.href = './olfx-market-data.css?v=20261216-radial-tiny-1';
     const root = document.createElement('div');
     root.id = source.id;
     root.className = 'olfxDataRoot';
