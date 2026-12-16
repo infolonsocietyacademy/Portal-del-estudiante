@@ -212,3 +212,34 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--desk-a
  .olfxGroupHeading{padding:8px 0 4px}
  .nqp-copy-btn{min-height:44px;padding:7px}
 }
+
+/* OLFX Market Ladder v1 — approved concept 03; categorical vertical spacing. */
+.olfxLadder{padding:12px 0 8px;border-block:1px solid var(--desk-border);min-width:0}
+.olfxLadderRow{--ladder-tone:var(--desk-ink);display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,auto);align-items:center;gap:10px;position:relative;min-height:60px;padding:8px 5px 8px 0;color:var(--ladder-tone)}
+.olfxLadderRow:not(:last-child)::before{content:'';position:absolute;left:8px;top:50%;height:100%;width:1px;background:var(--desk-border);pointer-events:none}
+.olfxLadderDot{width:11px;height:11px;border:2px solid currentColor;border-radius:50%;background:var(--desk-panel);z-index:1;justify-self:center}
+.olfxLadderRow[data-kind="pivot"]{--ladder-tone:var(--olfx-pivot,var(--desk-accent));border-bottom:1px dashed color-mix(in srgb,var(--desk-accent) 35%,transparent)}
+.olfxLadderRow[data-kind="resistance"]{--ladder-tone:var(--desk-down)}
+.olfxLadderRow[data-kind="support"]{--ladder-tone:var(--desk-up)}
+.olfxLadderRow[data-kind="reference"]{--ladder-tone:var(--desk-ink);background:linear-gradient(90deg,#65c9ff22,transparent);border-radius:5px}
+.olfxLadderRow[data-kind="reference"] .olfxLadderDot{color:#65c9ff;background:currentColor;box-shadow:0 0 0 4px #65c9ff22}
+.olfxLadderRow[data-unavailable="true"]{--ladder-tone:var(--desk-muted)}
+.olfxLadderRow[data-unavailable="true"] .olfxLadderDot{background:var(--desk-panel);box-shadow:none}
+.olfxLadderText{min-width:0}
+.olfxLadderLabel{display:block;font-size:13px;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.olfxLadderHint{display:block;font-size:11px;color:var(--desk-muted);line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.olfxLadderValue{font-size:23px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere;min-width:0}
+.olfxLadderCaption{font-size:10px;color:var(--desk-muted);line-height:1.4;margin:8px 0 0}
+.olfxRadar.olfxMarketLadder .olfxRadarRange{padding:16px 5px 12px}
+@media(max-width:760px){
+ .olfxLadder{padding:8px 0 6px}
+ .olfxLadderRow{grid-template-columns:15px minmax(0,1fr) minmax(0,auto);gap:8px;min-height:49px;padding:7px 4px 7px 0}
+ .olfxLadderRow:not(:last-child)::before{left:7px}
+ .olfxLadderDot{width:10px;height:10px}
+ .olfxLadderLabel{font-size:calc(12px * var(--trader-font-scale,1))}
+ .olfxLadderHint{font-size:calc(10px * var(--trader-font-scale,1))}
+ .olfxLadderValue{font-size:calc(20px * var(--trader-font-scale,1))}
+ .olfxLadderCaption{font-size:calc(9px * var(--trader-font-scale,1));margin:6px 0 0}
+ .olfxRadar.olfxMarketLadder .olfxRadarRange{padding:12px 3px 9px}
+}
+@media(max-width:360px){.olfxLadderRow{gap:6px}.olfxLadderValue{font-size:calc(17px * var(--trader-font-scale,1))}}
