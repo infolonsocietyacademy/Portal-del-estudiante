@@ -59,6 +59,125 @@
 }
 </style>
 
+
+<style id="olfx-radial-portal-system-v1">
+/* OLFX Radial Intelligence — shared student design system, based on the complete HTML preview.
+   Only presentation. Keep the original page lifecycle, access rules, controls, and data. */
+@layer olfxRadialPortalSystem {
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active){
+  --radial-bg:#030509;--radial-ink:#f1f5fc;--radial-muted:#9ba9bb;
+  --radial-gold:#f0cc79;--radial-blue:#65c9ff;--radial-line:#263448;
+  --radial-green:#59dbac;--radial-loss:#f18a94;--radial-soft:#09121d;
+  --radial-gap:clamp(12px,2vw,22px);
+  --olfx-bg:var(--radial-bg)!important;--olfx-ink:var(--radial-ink)!important;--olfx-muted:var(--radial-muted)!important;--olfx-line:var(--radial-line)!important;
+  --cyber-ui-panel:var(--radial-bg)!important;--cyber-ui-panel-2:var(--radial-soft)!important;--cyber-ui-border:var(--radial-line)!important;
+  --cyber-ui-ink:var(--radial-ink)!important;--cyber-ui-muted:var(--radial-muted)!important;
+  background:var(--radial-bg)!important;color:var(--radial-ink)!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active)>main.main{background:var(--radial-bg)!important;color:var(--radial-ink)!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) :is(.portalTopbar,#portalDock){background:#05080df5!important;border-color:var(--radial-line)!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .portalPageInfo{border-color:var(--radial-line)!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .portalPageInfo #pageTitle{color:var(--radial-ink)!important;font-weight:650!important;letter-spacing:-.025em!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .portalPageInfo :is(#pageSubtitle,.portalTopBreadcrumb){color:var(--radial-muted)!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage){min-width:0!important;color:var(--radial-ink)!important;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;background:transparent!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.academyHero,.marketNewsHero,.pushPageHeader,.metaapi-head,.ptzHeading,.olDetailedResultsIntro,.indicatorAccessHeader,.olfxStoreHero){
+  background:transparent!important;border:0!important;border-bottom:1px solid var(--radial-line)!important;border-radius:0!important;box-shadow:none!important;padding-block:12px 18px!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.academyHero,.marketNewsHero,.pushPageHeader,.metaapi-head,.ptzHeading,.olDetailedResultsIntro,.indicatorAccessHeader,.olfxStoreHero) :is(h2,h3){color:var(--radial-ink)!important;font-weight:650!important;letter-spacing:-.025em!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.academyHero,.marketNewsHero,.pushPageHeader,.metaapi-head,.ptzHeading,.olDetailedResultsIntro,.indicatorAccessHeader,.olfxStoreHero) p{color:var(--radial-muted)!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.pushEyebrow,.metaapi-kicker,.ptzEyebrow,.indicatorKicker,.newsKicker,.gexKicker,.olfxStoreEyebrow,.traderKicker,.academyHero>span){
+  color:#83b3d9!important;letter-spacing:.12em!important;font-weight:700!important;
+ }
+ /* Open sections, not a wall of individual outlined cards. Functional controls, media, charts,
+    offer tiles, calendar day cells, badges, dialogs and specialized trading panels keep their geometry. */
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage):not(#dashboard) > :is(.card,.academyCard,.historyDirectory,.indicatorAccessCard),
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.olDetailedBlock,.metaapi-panel,.pushPanel,.newsCard){
+  border:0!important;border-bottom:1px solid var(--radial-line)!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;min-width:0!important;padding-block:14px 18px!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.olDetailedBlock,.metaapi-panel,.pushPanel,.newsCard,.academyCard)::before,
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.olDetailedBlock,.metaapi-panel,.pushPanel,.newsCard,.academyCard)::after{box-shadow:none!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.historyMetrics>div,.terminalSummaryMetrics>.v3Card,.terminalAccountStrip>.metric,.gexMetrics>div,.ledgerMetrics>.metric){
+  border:0!important;border-bottom:1px solid var(--radial-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;min-width:0!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.historyMetrics>div,.terminalSummaryMetrics>.v3Card,.terminalAccountStrip>.metric,.gexMetrics>div) :is(strong,dd,h3){font-variant-numeric:tabular-nums!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.olSummaryBlockHeader h3,.olDetailedResultsIntro h3,.academyCard h4,.historyDirectoryHead h3,.metaapi-panel h3,.pushPanel h4,.newsResultsHeader h3){
+  font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;font-weight:650!important;color:var(--radial-ink)!important;letter-spacing:-.02em!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.olSummaryBlockHeader p,.metaapi-muted,.olfxWinrateCounts,.olfxWinratePeriod){color:var(--radial-muted)!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.btn.secondary,.olSummaryDetail,.olSummaryMT5Refresh,.newsFilterBtn,.olfxOfferToggle){
+  background:var(--radial-soft)!important;border-color:#30455c!important;color:var(--radial-ink)!important;box-shadow:none!important;border-radius:8px!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(button,a,input,select,textarea,summary):focus-visible{outline:2px solid var(--radial-blue)!important;outline-offset:3px!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage) :is(.olfxOffer,.indicatorCatalogTile){border-color:var(--radial-line)!important;box-shadow:none!important}
+ /* Full dashboard, including every section below the fold. */
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused :is(#olonSummaryGoals,#olonSummaryGrowth,#olonSummaryCalendar,#olonSummaryQuickLinks,#olonSummaryMT5){
+  border:0!important;border-top:1px solid var(--radial-line)!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;padding:clamp(16px,2.4vw,24px) 0 18px!important;margin:0 0 12px!important;min-width:0!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused :is(#olonSummaryGoals,#olonSummaryGrowth,#olonSummaryCalendar,#olonSummaryQuickLinks,#olonSummaryMT5) .olSummaryBlockHeader{
+  border:0!important;background:transparent!important;padding:0!important;margin:0 0 16px!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryGoals .goalCard{
+  background:transparent!important;border:0!important;border-bottom:1px solid var(--radial-line)!important;
+  border-radius:0!important;box-shadow:none!important;padding:12px 0!important;min-height:0!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryGoals .goalCard::before,
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryGoals .goalCard::after{display:none!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryGoalsGrid{gap:8px 20px!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryMT5Metrics{gap:0 16px!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryMT5Metric{
+  background:transparent!important;border:0!important;border-bottom:1px solid #1b2836!important;
+  border-radius:0!important;box-shadow:none!important;min-height:0!important;padding:12px 0!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryMT5Metric>span{color:var(--radial-muted)!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryMT5Metric>strong{font-variant-numeric:tabular-nums!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryMT5Metric>strong.negative{color:var(--radial-loss)!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryQuickGrid{gap:0 18px!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryQuickLink{
+  min-height:48px!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--radial-line)!important;
+  border-radius:0!important;box-shadow:none!important;padding:12px 0!important;text-align:left!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryQuickLink strong{color:var(--radial-ink)!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryQuickLink span{color:var(--radial-muted)!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryGrowth .olGrowthPeriods button{border-color:#30455c!important;border-radius:6px!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused #olonSummaryGrowth .olGrowthPeriods button[aria-pressed=true]{background:#152c40!important;color:#8cd8ff!important;border-color:#4c86af!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olfxCreditCard{
+  background:radial-gradient(ellipse at 85% 35%,#12365d55,transparent 65%),linear-gradient(130deg,#08182e,#040914)!important;
+  border:1px solid #51bfe8!important;border-radius:13px!important;box-shadow:0 0 18px #3acbff22!important;
+ }
+ /* Keep a real gauge only where a WinRate actually exists. The history node is never cloned. */
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .periodInsight.olfxHistoryRadial{grid-template-columns:repeat(3,minmax(0,1fr))!important;align-items:center!important;gap:10px!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .periodInsight.olfxHistoryRadial>.olfxHistoryWinCell{
+  display:grid!important;place-items:center!important;position:relative!important;aspect-ratio:1!important;
+  width:min(100%,132px)!important;min-width:0!important;padding:9px!important;margin:auto!important;isolation:isolate;
+  border:0!important;border-radius:50%!important;text-align:center!important;align-content:center!important;gap:3px!important;
+  background:transparent!important;box-shadow:none!important;
+ }
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .olfxHistoryWinCell>.olfxHistoryRing{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;transform:rotate(-90deg)!important;fill:none!important;pointer-events:none!important;z-index:-1!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .olfxHistoryWinCell .olfxHistoryTrack{stroke:#23354a!important;stroke-width:4!important;fill:none!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .olfxHistoryWinCell .olfxHistoryArc{stroke:#72d8b1!important;stroke-width:4!important;stroke-linecap:round!important;fill:none!important;transition:stroke-dasharray .4s ease!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .olfxHistoryWinCell>#historyWinrate{font-size:clamp(15px,4vw,24px)!important;color:#72d8b1!important;line-height:1.15!important;margin:0!important;white-space:nowrap!important;font-variant-numeric:tabular-nums!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .olfxHistoryWinCell>small{font-size:10px!important;color:var(--radial-muted)!important;line-height:1.3!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .periodInsight.olfxHistoryRadial>:is(.performanceChart,.insightNote){grid-column:1/-1!important}
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .periodInsight.olfxHistoryRadial>div:nth-child(2),
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .periodInsight.olfxHistoryRadial>div:nth-child(3){border:0!important;border-left:1px solid var(--radial-line)!important;min-width:0!important}
+ /* Shadow DOM macro module consumes these theme tokens without changing its charts or forecasts. */
+ body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #olfxMacroHost{
+  --mi-bg:#030509!important;--mi-soft:#09121d!important;--mi-raised:#101d2d!important;
+  --mi-ink:#f1f5fc!important;--mi-muted:#9ba9bb!important;--mi-line:#263448!important;
+  --mi-accent:#f0cc79!important;--mi-positive:#59dbac!important;--mi-negative:#f18a94!important;
+ }
+ @media(max-width:700px){
+  body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) .page:not(#admin,#adminChat,#academyAdminClassesPage,#academyAdminVipPage,#olonOwnAdminPage,#olfxChallengeAdminPage):not(#dashboard){gap:12px!important}
+  body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryQuickGrid{grid-template-columns:minmax(0,1fr)!important}
+  body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #dashboard.olSummaryFocused .olSummaryMT5Metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .periodInsight.olfxHistoryRadial{gap:5px!important}
+ }
+ @media(prefers-reduced-motion:reduce){body.atlas-dark #portal.app:not(.admin-mode):not(.admin-workspace-active) #historial .olfxHistoryArc{transition:none!important}}
+}
+</style>
+
 <style id="olfx-public-web-tablet-layout">
 /* First cascade layer: public web geometry only. The approved <=700px mobile
    layout, authentication visibility, colors and authenticated routes stay intact. */
@@ -5153,6 +5272,36 @@ paint();
   });
   observer.observe(portal,{attributes:true,attributeFilter:['class']});start();
 })();
+</script>
+<script id="olfx-radial-portal-enhancement-v1">
+document.addEventListener('DOMContentLoaded',()=>{
+ 'use strict';
+ const win=document.getElementById('historyWinrate');
+ const cell=win?.parentElement, grid=cell?.parentElement;
+ if(cell&&grid?.classList.contains('periodInsight')&&!cell.querySelector('.olfxHistoryRing')){
+  cell.classList.add('olfxHistoryWinCell');
+  grid.classList.add('olfxHistoryRadial');
+  const ns='http://www.w3.org/2000/svg';
+  const svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 112 112');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.classList.add('olfxHistoryRing');
+  const circle=(cls)=>{const c=document.createElementNS(ns,'circle');c.setAttribute('cx','56');c.setAttribute('cy','56');c.setAttribute('r','50');c.setAttribute('pathLength','100');c.classList.add(cls);return c;};
+  const track=circle('olfxHistoryTrack'),arc=circle('olfxHistoryArc');
+  svg.append(track,arc);cell.append(svg);
+  const sync=()=>{
+   const m=win.textContent.trim().match(/^(\d+(?:[.,]\d+)?)\s*%$/);
+   const v=m?Math.max(0,Math.min(100,Number(m[1].replace(',','.')))):0;
+   arc.setAttribute('stroke-dasharray',v+' 100');arc.setAttribute('visibility',v>0?'visible':'hidden');
+  };
+  new MutationObserver(sync).observe(win,{childList:true,characterData:true,subtree:true});sync();
+ }
+ // Lockdown is a shadow-root component. Match the preview without touching its native pairing or restrictions.
+ const root=document.getElementById('olfxGuardianMount')?.shadowRoot;
+ if(root&&!root.querySelector('[data-olfx-radial-skin]')){
+  const style=document.createElement('style');style.dataset.olfxRadialSkin='1';
+  style.textContent=':host{color:#f1f5fc}.shell{background:#030509;border:0;border-radius:0;box-shadow:none;padding:clamp(12px,2.4vw,24px) 0}.eyebrow{color:#83b3d9;letter-spacing:.12em}p,small{color:#9ba9bb}.grid{gap:12px 20px}.card{border:0;border-bottom:1px solid #263448;border-radius:0;background:transparent;box-shadow:none;padding:14px 0}.row{border-color:#263448}.device{color:#9ba9bb}input,select{background:#09121d;border-color:#30455c}button:not(:disabled){background:#152c40;border-color:#4c86af;color:#f1f5fc}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #65c9ff;outline-offset:3px}';
+  root.append(style);
+ }
+},{once:true});
 </script>
 </body>
 </html>
