@@ -12,6 +12,7 @@
  const validRow=e=>e&&allowed.has(e.event)&&typeof e.t==="string"&&typeof e.info==="string"&&["info","ok","warn","error"].includes(e.level);
  let owner=null,rows=[],paused=false,lastScroll=0,lastScreen="",lastSize="",scheduled=false,filter="all",follow=true,opened=false,expanded=false,returnFocus=null;
  const agentStates=new Map(),apiSamples=new Map();
+ let metricExpiry=null;
  const clock=new Intl.DateTimeFormat("es-PR",{timeZone:"America/Puerto_Rico",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});
  const time=()=>clock.format(new Date());
  const safeType=value=>["navigate","reload","back_forward","prerender"].includes(value)?value:"unknown";
@@ -44,6 +45,7 @@
  .badge{border:1px solid #24513e;color:#72e0a9;background:#0d2119;padding:4px 8px;border-radius:99px;font-weight:700;font-size:10px}
  .badge[data-paused=true]{color:#f1cc82;background:#251d0d;border-color:#67532d}
  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}.metric{border:1px solid #263642;padding:8px;background:#0b121b;border-radius:6px;min-width:0}
+ .latency .metric small{display:block;color:#7894a6;font-size:9px;overflow-wrap:anywhere}.latency .metric[data-level=warn] b{color:#f0c879}.latency .metric[data-level=error] b{color:#ff8797}.latency .metric[data-level=ok] b{color:#75e1ab}
  .metric b{display:block;font:650 20px/1.2 ui-monospace,monospace;color:#cce6f3}.metric span{color:#879ba9;font-size:10px}
  button,select{min-height:36px;max-width:100%;padding:6px 9px;border:1px solid #30495a;border-radius:6px;background:#101c27;color:#cbe3f2;font:600 11px system-ui;cursor:pointer;box-sizing:border-box}
  button:focus-visible,select:focus-visible{outline:2px solid #6acaff;outline-offset:2px}
@@ -56,19 +58,34 @@
  .empty{padding:6px 0;color:#889eae}.note{font-size:10px;color:#8ca3b5;margin:8px 0 0}
  .follow{display:inline-flex;gap:5px;align-items:center;color:#a9c3d3;font-size:10px}.follow input{accent-color:#70cda4}
  @media(max-width:380px){.console{font-size:10px;padding:7px}.box{padding:9px}}
- </style><button type="button" id="launcher" class="launch" aria-label="Abrir Live Console" aria-expanded="false" aria-controls="panel"><span class="dot" aria-hidden="true"></span><span class="prompt">&gt;_</span><span class="launchText">LIVE CONSOLE</span><span class="count" id="globalErrors">0</span></button><section id="panel" class="box" role="region" aria-label="OLFX Live Console" hidden><div class="head"><div><div class="eyebrow">OLFX / DEVELOPER MODE</div><strong>Live Console V3.0</strong></div><div class="headActions"><span class="badge" id="state">● LIVE LOCAL</span><button type="button" id="expand" aria-label="Expandir consola" aria-pressed="false">⛶</button><button type="button" id="close" aria-label="Cerrar consola">✕</button></div></div><div class="stats"><div class="metric"><b id="total">0</b><span>Eventos</span></div><div class="metric"><b id="reloads">0</b><span>Recargas</span></div><div class="metric"><b id="errors">0</b><span>Errores</span></div></div><div class="tools"><select id="filter" aria-label="Filtrar eventos"><option value="all">Todos</option><option value="navigation">Navegación y recargas</option><option value="scroll">Scroll y pantalla</option><option value="error">Errores y alertas</option><option value="auth">Autenticación</option><option value="api">API Virginia</option><option value="agent">Agentes OLFX</option></select><button id="pause" type="button">Pausar</button><button id="copy" type="button">Copiar</button><button id="clear" type="button">Limpiar</button><label class="follow"><input id="follow" type="checkbox" checked>Auto-scroll</label></div><div class="terminalbar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>olfx://developer/live</span><span>READ ONLY</span></div><div class="console" id="log" role="region" aria-label="Eventos recientes" tabindex="0"></div><p class="note" id="note" role="status">F8 / &gt;_ · Solo este navegador · últimos 240 eventos · sin datos de estudiantes ni solicitudes extra.</p></section>`;
+ </style><button type="button" id="launcher" class="launch" aria-label="Abrir Live Console" aria-expanded="false" aria-controls="panel"><span class="dot" aria-hidden="true"></span><span class="prompt">&gt;_</span><span class="launchText">LIVE CONSOLE</span><span class="count" id="globalErrors">0</span></button><section id="panel" class="box" role="region" aria-label="OLFX Live Console" hidden><div class="head"><div><div class="eyebrow">OLFX / DEVELOPER MODE</div><strong>Live Console V3.1</strong></div><div class="headActions"><span class="badge" id="state">● LIVE LOCAL</span><button type="button" id="expand" aria-label="Expandir consola" aria-pressed="false">⛶</button><button type="button" id="close" aria-label="Cerrar consola">✕</button></div></div><div class="stats"><div class="metric"><b id="total">0</b><span>Eventos</span></div><div class="metric"><b id="reloads">0</b><span>Recargas</span></div><div class="metric"><b id="errors">0</b><span>Errores</span></div></div><div class="stats latency"><div class="metric"><b id="heartbeatValue">—</b><span>RTT HTTP · Heartbeat</span><small id="heartbeatStatus">Sin muestra</small></div><div class="metric"><b id="apiValue">—</b><span>API Virginia · RPC</span><small id="apiStatus">Sin muestra</small></div><div class="metric"><b id="ttfbValue">—</b><span>TTFB API · navegador</span><small id="ttfbStatus">Sin muestra</small></div></div><div class="tools"><select id="filter" aria-label="Filtrar eventos"><option value="all">Todos</option><option value="navigation">Navegación y recargas</option><option value="scroll">Scroll y pantalla</option><option value="error">Errores y alertas</option><option value="auth">Autenticación</option><option value="api">API Virginia</option><option value="agent">Agentes OLFX</option></select><button id="pause" type="button">Pausar</button><button id="copy" type="button">Copiar</button><button id="clear" type="button">Limpiar</button><label class="follow"><input id="follow" type="checkbox" checked>Auto-scroll</label></div><div class="terminalbar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>olfx://developer/live</span><span>READ ONLY</span></div><div class="console" id="log" role="region" aria-label="Eventos recientes" tabindex="0"></div><p class="note" id="note" role="status">F8 / &gt;_ · Solo este navegador · últimos 240 eventos · sin datos de estudiantes ni solicitudes extra.</p></section>`;
  const $=id=>root.getElementById(id);
  function match(e){return filter==="all"||filter==="error"&&["warn","error"].includes(e.level)||filter==="navigation"&&["navigation","pagehide","pageshow","screen-change"].includes(e.event)||filter==="scroll"&&["scroll","resize","screen-change"].includes(e.event)||filter==="auth"&&e.event==="auth"||filter==="api"&&e.event==="api"||filter==="agent"&&e.event==="agent";}
  const category=e=>({navigation:"SYSTEM","screen-change":"UI",scroll:"SCROLL",resize:"VIEWPORT",visibility:"SYSTEM",pagehide:"SYSTEM",pageshow:"SYSTEM",auth:"AUTH","javascript-error":"JS","promise-error":"JS",online:"NETWORK",offline:"NETWORK","license-check":"LICENSE","monitor-start":"SYSTEM",api:"VIRGINIA",agent:"CORE"}[e.event]||"SYSTEM");
  const severity=e=>({ok:"SUCCESS",warn:"WARN",error:"ERROR",info:"INFO"}[e.level]||"INFO");
  const message=e=>e.event==="navigation"?(e.info==="reload"?"PAGE_RELOAD — recarga del documento":e.info==="navigate"?"PAGE_NAVIGATE — navegación inicial":"PAGE_NAVIGATION · "+e.info):e.event.toUpperCase().replace(/-/g,"_")+" · "+e.info;
  const line=e=>"["+e.t+"] ["+category(e)+"] ["+severity(e)+"] "+message(e);
+ function renderLatency(){
+  const now=Date.now(),hb=apiSamples.get("HEARTBEAT"),api=apiSamples.get("DELTA_SNAPSHOT");
+  function tile(name,sample,field,ttl){
+   const value=$(name+"Value"),status=$(name+"Status"),fresh=sample&&now-sample.at<=ttl,measured=fresh&&Number.isFinite(sample[field]);
+   value.textContent=measured?sample[field]+" ms":"—";
+   const label=!sample?"Sin muestra":!fresh?"Muestra vencida":!measured?"No disponible":sample.outcome==="VERIFIED"?(sample.status?"HTTP "+sample.status:"HTTP no informado"):sample.outcome;
+   status.textContent=label+(fresh&&measured?" · "+sample.t:"");
+   value.parentElement.dataset.level=!fresh||!measured?"info":sample.outcome!=="VERIFIED"?"error":sample[field]>=200?"warn":"ok";
+  }
+  tile("heartbeat",hb,"ms",40000);tile("api",api,"ms",90000);tile("ttfb",api,"ttfb",90000);
+  clearTimeout(metricExpiry);metricExpiry=null;
+  const due=[hb&&hb.at+40001,api&&api.at+90001].filter(t=>Number.isFinite(t)&&t>now);
+  if(due.length&&visible())metricExpiry=setTimeout(()=>{if(visible())renderLatency();},Math.min(...due)-now);
+ }
  function paint(){
   scheduled=false;if(!canOpen())return;
   const errorCount=rows.filter(e=>e.level==="error").length;
   $("globalErrors").textContent=String(errorCount);$("launcher").dataset.errors=String(errorCount>0);
   $("launcher").setAttribute("aria-label","Abrir Live Console · "+errorCount+" errores");
   if(!visible())return;
+  renderLatency();
   $("state").textContent=paused?"● EN PAUSA":"● LIVE LOCAL";$("state").dataset.paused=String(paused);
   $("pause").textContent=paused?"Reanudar":"Pausar";
   $("total").textContent=String(rows.length);$("reloads").textContent=String(rows.filter(e=>e.event==="navigation"&&e.info==="reload").length);
@@ -87,7 +104,7 @@
   if(next&&!canOpen())return;
   if(next&&!opened)returnFocus=document.activeElement;
   opened=!!next;host.dataset.open=String(opened);
-  if(!opened){expanded=false;host.dataset.full="false";}
+  if(!opened){expanded=false;host.dataset.full="false";clearTimeout(metricExpiry);metricExpiry=null;}
   $("panel").hidden=!opened;$("launcher").hidden=opened;
   $("launcher").setAttribute("aria-expanded",String(opened));
   $("expand").setAttribute("aria-pressed",String(expanded));$("expand").setAttribute("aria-label",expanded?"Reducir consola":"Expandir consola");
@@ -104,7 +121,7 @@
  }
  function syncOwner(){
   const next=adminId();if(next===owner){syncAccess();return;}
-  owner=next;rows=[];paused=false;lastScreen="";lastScroll=0;lastSize="";agentStates.clear();apiSamples.clear();
+  owner=next;rows=[];paused=false;lastScreen="";lastScroll=0;lastSize="";agentStates.clear();apiSamples.clear();clearTimeout(metricExpiry);metricExpiry=null;
   setOpen(false,false);syncAccess();
   if(!owner){$("log").replaceChildren();$("globalErrors").textContent="0";return;}
   rows=read();
@@ -128,19 +145,18 @@
  $("pause").addEventListener("click",()=>{if(!owner)return;paused=!paused;if(!paused)record("monitor-start","Captura reanudada","ok");paint();});
  $("clear").addEventListener("click",()=>{if(!owner)return;rows=[];save();paint();});
  $("copy").addEventListener("click",async()=>{if(!owner)return;const report="OLFX LIVE CONSOLE — DIAGNÓSTICO LOCAL\n"+rows.map(line).join("\n");try{await navigator.clipboard.writeText(report);$("note").textContent="Registro copiado. Solo eventos locales.";}catch{$("note").textContent="El navegador no permitió copiar el registro."; }});
- // Existing browser resource timings, not extra HTTP calls. Never retain URLs, query strings or response bodies.
- const apiPaths=new Map([["/rest/v1/rpc/olfx_va_heartbeat","HEARTBEAT"],["/rest/v1/rpc/olfx_command_delta_snapshot","DELTA_SNAPSHOT"],["/rest/v1/rpc/olfx_va_command_shadow","COMMAND_SNAPSHOT"],["/functions/v1/olfx-direct-transport","DIRECT_TRANSPORT"]]);
- try{if(typeof PerformanceObserver==="function"){const perf=new PerformanceObserver(list=>{
+ // Direct telemetry from the actual authenticated request handlers. No extra requests.
+ window.addEventListener("olfx:api-diagnostics",event=>{
   if(!active())return;
-  for(const entry of list.getEntries()){
-   let url;try{url=new URL(entry.name);}catch{continue;}
-   if(url.hostname!=="ucmfiqvppsemplfarqme.supabase.co"||!apiPaths.has(url.pathname))continue;
-   const service=apiPaths.get(url.pathname),ms=Number.isFinite(entry.duration)?Math.round(entry.duration):null,status=Number(entry.responseStatus)||0;
-   const level=status>=400?"error":status>=200&&status<300?"ok":"info";
-   const key=service+":"+level,now=Date.now();if(now-(apiSamples.get(key)||0)<(level==="error"?2000:10000))continue;apiSamples.set(key,now);
-   record("api",service+" · "+(status?"HTTP "+status:"HTTP no expuesto")+(ms!==null?" · "+ms+" ms (Resource Timing)":""),level);
-  }
- });perf.observe({entryTypes:["resource"]});}}catch{}
+  const d=event.detail;
+  if(!d||!["HEARTBEAT","DELTA_SNAPSHOT"].includes(d.service)||!["VERIFIED","HTTP_ERROR","RESPONSE_ERROR","NO_RESPONSE","TIMEOUT"].includes(d.outcome))return;
+  const number=n=>typeof n==="number"&&Number.isFinite(n)&&n>=0?Math.round(n):null;
+  const status=Number.isInteger(d.status)&&d.status>=100&&d.status<=599?d.status:null,ms=number(d.ms),ttfb=number(d.ttfb);
+  const sample={status,ms,ttfb,outcome:d.outcome,at:Date.now(),t:time()};
+  apiSamples.set(d.service,sample);
+  const level=d.outcome!=="VERIFIED"?"error":ms!==null&&ms>=200?"warn":"ok";
+  record("api",d.service+" · "+(status?"HTTP "+status:"HTTP sin código")+" · "+(ms!==null?(d.service==="HEARTBEAT"?"RTT HTTP ":"RPC ")+ms+" ms":"sin tiempo")+" · "+d.outcome,level);
+ });
  const modules=new Set(["mt5","data_engine","operations","latency_intelligence","optimization_intelligence","security_intelligence","self_healing","database_intelligence"]);
  window.addEventListener("olfx:core-diagnostics",event=>{
   if(!active()||!Array.isArray(event.detail))return;
