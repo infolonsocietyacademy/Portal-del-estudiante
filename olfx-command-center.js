@@ -1165,6 +1165,8 @@ function renderAgentSummary(){
  const serverNow=vaServiceServerAt+(confirmed?Math.max(0,performance.now()-vaServiceReceivedMono):0);
  const rows=serviceAgentStates(confirmed,serverNow,vaHeartbeatAgents,vaServiceAgents,vaHeartbeatRtt);
  renderCoreMap(rows,confirmed,serverNow);
+ // Publish only existing admin monitor states; no account or credential data.
+ if(allowed()&&visible())window.dispatchEvent(new CustomEvent("olfx:core-diagnostics",{detail:rows.map(({key,state})=>({key,state}))}));
  safeRenderPartnerMonitor();
  // Remove the obsolete summary in older cached HTML; the Core map owns the module status.
  const legacy=$("flowAgents");if(legacy)legacy.closest(".nx-flow-metric")?.remove();
