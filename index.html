@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<style id="olfx-money-cursor-v2">
+<style id="olfx-money-cursor-v3">
 /* Native CSS cursors; desktop only. No global pointer overlays, no chart cursor overrides. */
 @layer olfxMoneyCursor {
  @media (hover:hover) and (pointer:fine) {
@@ -32,6 +32,7 @@
  20%{opacity:.85;transform:translate(1px,3px) scale(1)}
  100%{opacity:0;transform:translate(4px,-13px) scale(.45) rotate(28deg)}
 }
+.olfxMoneyBurst.olfxMoneyTouch .olfxMoneyCoin {top:-5px!important;left:-5px!important;width:10px!important;height:10px!important;font-size:7px!important;animation:olfxMoneyScatter .42s cubic-bezier(.2,.65,.3,1) both!important}
 @media (prefers-reduced-motion:reduce){.olfxMoneyBurst{display:none!important}}
 </style>
 <style id="olfx-identity-center-v2">
@@ -5705,7 +5706,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 },{once:true});
 </script>
 <div id="olfxLiveConsoleMount" hidden></div>
-<script id="olfx-money-cursor-effects-v2">
+<script id="olfx-money-cursor-effects-v3">
 (() => {
  "use strict";
  const fine = matchMedia("(hover:hover) and (pointer:fine)");
@@ -5721,9 +5722,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   // Respect the chart's crosshair, resize and drag cursors.
   return getComputedStyle(target).cursor.includes("olfxMoneyCursor") ? target : null;
  }
- function effect(target,x,y,trail,coins) {
+ function effect(target,x,y,trail,coins,touch=false) {
   const burst = document.createElement("span");
-  burst.className = "olfxMoneyBurst" + (trail ? " olfxMoneyTrail" : "");
+  burst.className = "olfxMoneyBurst" + (trail ? " olfxMoneyTrail" : touch ? " olfxMoneyTouch" : "");
   burst.setAttribute("aria-hidden","true");
   burst.style.left = x + "px";
   burst.style.top = y + "px";
@@ -5737,8 +5738,86 @@ document.addEventListener('DOMContentLoaded',()=>{
    burst.append(coin);
   }
   (target.closest("dialog[open]") || document.body).append(burst);
-  setTimeout(() => burst.remove(), trail ? 430 : 560);
+  setTimeout(() => burst.remove(), trail ? 430 : touch ? 480 : 560);
  }
+ // Money Touch: real touch input only. Audio is synthesized once; no fetch, timer or media file before playback.
+ const touchActions = 'button,a[href],summary,[role="button"],[role="tab"],input:is([type="button"],[type="submit"],[type="reset"],[type="checkbox"],[type="radio"])';
+ let audio = null, clickBuffer = null, touchTap = null, recentTap = null;
+ function touchControl(event) {
+  const portal = document.getElementById("portal");
+  const target = event.target instanceof Element ? event.target : null;
+  if (!portal || portal.classList.contains("hidden") || !target || (!portal.contains(target) && !target.closest("dialog[open]"))) return null;
+  if(target.closest('canvas,iframe,textarea,select,[contenteditable="true"],[disabled],[aria-disabled="true"]')) return null;
+  const path = typeof event.composedPath === "function" ? event.composedPath() : [target];
+  const control = path.find(el => el instanceof Element && el.matches(touchActions)) || target.closest(touchActions);
+  if (!control || control.matches(':disabled,[aria-disabled="true"]') || control.closest('[inert],[aria-disabled="true"]')) return null;
+  return control;
+ }
+ function ensureClickAudio() {
+  if (audio && audio.state !== "closed" && clickBuffer) return audio;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return null;
+  try {
+   try { audio = new Audio({latencyHint:"interactive"}); } catch { audio = new Audio(); }
+   // A soft, short mechanical click (32 ms). No autoplay, no sustained sound.
+   const frames = Math.ceil(audio.sampleRate * .032);
+   clickBuffer = audio.createBuffer(1,frames,audio.sampleRate);
+   const samples = clickBuffer.getChannelData(0);
+   let seed = 19317;
+   for(let i=0;i<frames;i++) {
+    const t=i/audio.sampleRate;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    const envelope=Math.min(1,t/.0006)*Math.exp(-t*170)*Math.min(1,(frames-i)/24);
+    samples[i]=.17*envelope*(.58*Math.sin(2*Math.PI*1750*t)+.42*noise);
+   }
+   return audio;
+  } catch { clickBuffer=null;return null; }
+ }
+ function soundTap(tap) {
+  if (!tap || tap.sounded || tap.cancelled) return;
+  const context=ensureClickAudio();
+  if (!context) return;
+  const play=()=>{
+   if(tap.sounded || tap.cancelled || context.state!=="running" || performance.now()-tap.gestureAt>180) return;
+   try {
+    const source=context.createBufferSource();
+    source.buffer=clickBuffer;
+    source.connect(context.destination);
+    source.onended=()=>{try{source.disconnect();}catch{}};
+    // Play immediately during the trusted touch gesture when audio is already unlocked.
+    source.start(0);
+    tap.sounded=true;
+   } catch {}
+  };
+  if(context.state==="running") play();
+  else { try { const resume=context.resume(); if(resume && typeof resume.then==="function") resume.then(play,()=>{}); play(); } catch {} }
+ }
+ function cancelTouch(event) {
+  if(touchTap && touchTap.id===event.pointerId){touchTap.cancelled=true;touchTap=null;}
+ }
+ document.addEventListener("pointerdown",event=>{
+  if(!event.isTrusted || event.pointerType!=="touch" || event.isPrimary===false || event.button!==0) return;
+  if(touchTap){touchTap.cancelled=true;touchTap=null;}
+  recentTap=null;
+  const control=touchControl(event);
+  if(!control)return;
+  touchTap={id:event.pointerId,control,x:event.clientX,y:event.clientY,gestureAt:performance.now(),sounded:false,cancelled:false};
+  soundTap(touchTap);
+ },{capture:true,passive:true});
+ document.addEventListener("pointermove",event=>{
+  if(touchTap && touchTap.id===event.pointerId && Math.hypot(event.clientX-touchTap.x,event.clientY-touchTap.y)>12) cancelTouch(event);
+ },{capture:true,passive:true});
+ document.addEventListener("pointercancel",cancelTouch,{capture:true,passive:true});
+ document.addEventListener("pointerup",event=>{
+  if(!event.isTrusted || event.pointerType!=="touch" || !touchTap || touchTap.id!==event.pointerId)return;
+  const tap=touchTap;touchTap=null;
+  if(tap.cancelled || Math.hypot(event.clientX-tap.x,event.clientY-tap.y)>12 || touchControl(event)!==tap.control){tap.cancelled=true;return;}
+  tap.gestureAt=performance.now();tap.releasedAt=tap.gestureAt;recentTap=tap;
+  // Some mobile browsers unlock Web Audio only on touch release. Never duplicate the sound.
+  soundTap(tap);
+  if(!reduced.matches)effect(event.target,event.clientX,event.clientY,false,[[-14,-17,-20],[1,-25,10],[16,-13,25]],true);
+ },{capture:true,passive:true});
  document.addEventListener("pointermove", event => {
   if (!fine.matches || reduced.matches || event.pointerType !== "mouse" || event.buttons) return;
   const now=performance.now();
@@ -5752,6 +5831,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.addEventListener("click", event => {
   if (event.button !== 0 || !event.detail) return;
   const now=performance.now();
+  // A touch-generated click may be the first audio-authorizing gesture on Safari.
+  if(event.isTrusted && recentTap && now-recentTap.releasedAt<450 && (event.pointerType!=="mouse" || event.sourceCapabilities?.firesTouchEvents) && touchControl(event)===recentTap.control){recentTap.gestureAt=now;soundTap(recentTap);return;}
+  if(event.pointerType==="touch" || event.sourceCapabilities?.firesTouchEvents || (recentTap && now-recentTap.releasedAt<450 && !event.pointerType && touchControl(event)===recentTap.control))return;
   if(now-lastBurst<85) return;
   const target=activeTarget(event);
   if(!target) return;
