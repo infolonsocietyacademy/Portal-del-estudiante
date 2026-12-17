@@ -22,7 +22,7 @@
   const safeError = message => Object.assign(new Error(message), {safe:true});
   let classDraft = null, classCreateId = null, journal = null;
   let rules = {}, rulesOwner = null, dayRules = {}, dayRequest = 0, dayReady = null;
-  let classNotifications = null, studentClassRequest = 0, studentClassesLoading = false;
+  let studentClassRequest = 0, studentClassesLoading = false;
 
   function student(){
     return currentUser && !isAdminUser(currentUser) ? currentUser.id : null;
@@ -232,65 +232,11 @@
     return card;
   }
 
-  function renderClassUnread(count){
-    const badge = byId("classUnreadBadge");
-    const dot = byId("classUnreadMenuDot");
-    const detail = count === 1 ? "1 clase nueva" : count + " clases nuevas";
-    badge.textContent = count > 99 ? "99+" : count ? String(count) : "";
-    badge.hidden = dot.hidden = !count;
-    badge.parentElement.setAttribute("aria-label", count ? "Clases, " + detail : "Clases");
-    dot.parentElement.setAttribute("aria-label", count ? "Abrir menú, " + detail : "Abrir menú");
-  }
-
-  function classesVisible(){
-    return !document.hidden && !byId("academyClassesPage").classList.contains("hidden");
-  }
-
-  async function refreshClassUnread(state = classNotifications, openNew = true){
-    if(!state || classNotifications !== state || student() !== state.owner || document.hidden) return;
-    const request = ++state.request;
-    try{
-      const count = Number(unwrap(await supabaseClient.rpc("olon_unread_class_count"))) || 0;
-      if(classNotifications !== state || student() !== state.owner || request !== state.request) return;
-      renderClassUnread(count);
-      if(count && openNew && classesVisible()) void loadClasses(false, true);
-    }catch(error){
-      console.warn("No se pudieron actualizar los avisos de clases", error.message);
-    }
-  }
-
+  // Class pages load only on demand; no notification channel or polling.
   function stopClassNotifications(){
-    const state = classNotifications;
-    classNotifications = null;
     studentClassRequest++;
     studentClassesLoading = false;
-    renderClassUnread(0);
-    if(!state) return;
-    clearInterval(state.timer);
-    void supabaseClient.removeChannel(state.channel);
   }
-
-  function startClassNotifications(){
-    const owner = student();
-    if(classNotifications?.owner === owner) return;
-    stopClassNotifications();
-    if(!owner) return;
-    const state = {owner, request:0};
-    classNotifications = state;
-    const subscribed = status => { if(status === "SUBSCRIBED") void refreshClassUnread(state); };
-    state.channel = supabaseClient.channel("olon-class-notifications")
-      .on("postgres_changes", {event:"*",schema:"public",table:"olon_classes"}, () => {
-        void refreshClassUnread(state);
-        if(classesVisible()) void loadClasses(false, true);
-      })
-      .subscribe(window.olfxRegionMonitor?.observeJoin("Oregon","Clases",subscribed)||subscribed);
-    state.timer = setInterval(() => void refreshClassUnread(state), 20_000);
-    void refreshClassUnread(state);
-  }
-
-  document.addEventListener("visibilitychange", () => {
-    if(!document.hidden) void refreshClassUnread();
-  });
 
   async function readClassRows(){
     const rows = [];
@@ -320,14 +266,6 @@
       setList(sections[0],rows.filter(recent).map(row=>classCard(row)),"Todavía no hay clases programadas.");
       setList(sections[1],rows.filter(row=>!recent(row)).reverse().map(row=>classCard(row)),"Las clases pasadas aparecerán aquí.");
       updateClassCountdowns();
-      if(classesVisible()){
-        const publications = rows.map(row => row.publication_id).filter(Boolean);
-        if(publications.length){
-          const {error} = await supabaseClient.rpc("olon_mark_classes_read", {p_publications:publications});
-          if(error) console.warn("No se pudieron marcar las clases como vistas", error.message);
-        }
-        if(student() === owner) void refreshClassUnread(classNotifications, false);
-      }
     }catch{
       if(!quiet && (manage || request === studentClassRequest)){
         sections.forEach(id=>listMessage(id,"No se pudieron cargar las clases. Abre esta sección de nuevo."));
@@ -618,7 +556,6 @@
   });
 
   window.olonAcademy = {
-    startClassNotifications,
     stopClassNotifications,
     allows(page){
       return studentPages.has(page) ? Boolean(student()) : adminPages.has(page) ? Boolean(admin()) : true;

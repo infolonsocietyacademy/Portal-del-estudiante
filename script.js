@@ -1493,8 +1493,6 @@ function showWelcome(user){
     catch(error){console.error('[OLON] Navegación inicial falló; se conserva la sesión',error);}
     try{window.olonProfile?.start();}
     catch(error){console.error('[OLON] Perfil no inició; se conserva la sesión',error);}
-    try{window.olonAcademy?.startClassNotifications();}
-    catch(error){console.error('[OLON] Clases no iniciaron; se conserva la sesión',error);}
     try{await safeBackgroundRender(isAdmin);}
     catch(error){console.error('[OLON] Render secundario no inició; se conserva la sesión',error);}
   }
@@ -1546,7 +1544,6 @@ function showWelcome(user){
     academyClassesPage:"Próximas sesiones y material de repaso.",
     academyChecklistPage:"Tus reglas y la revisión de cada día.",
     academyJournalPage:"Captura y notas privadas de tu operación.",
-    notificationsPage:"Avisos de clases y acceso en tus dispositivos.",
     academyAdminClassesPage:"Agenda, acceso y grabaciones de la academia.",
     academyAdminVipPage:"Revisión de comprobantes de membresía.",
     admin:"Panel administrativo profesional.",
@@ -2271,9 +2268,6 @@ document.addEventListener("DOMContentLoaded", function(){
         await window.olfxVirginiaRealtime.signOutAll(currentUser.id);
         if(status)status.textContent="Virginia confirmada. Revocando sesiones de Oregón…";
       }
-      if(globalExit){
-        await Promise.race([Promise.resolve().then(()=>window.olonPush?.beforeLogout()).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1200))]);
-      }else await window.olonPush?.beforeLogout();
       const {error}=await supabaseClient.auth.signOut({scope:globalExit?'global':'local'});
       if(error)throw error;
       window.olfxSmartPin?.stop();
