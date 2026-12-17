@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const VIEW_IDS = ["olfxEmailIntelligenceBlock","olfxCommunicationBlock", "adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "olfxCommandCenterBlock", "adminBillingBlock", "adminRebatesBlock", "olfxPartnerApiBlock", "adminReminderBlock", "olonMaintenanceAdminBlock"];
+  const VIEW_IDS = ["olfxBacktestBlock","olfxEmailIntelligenceBlock","olfxCommunicationBlock", "adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "olfxCommandCenterBlock", "adminBillingBlock", "adminRebatesBlock", "olfxPartnerApiBlock", "adminReminderBlock", "olonMaintenanceAdminBlock"];
   const MENU = [
     {group:"General",id:"adminOverviewBlock",icon:"overview",name:"Resumen",desc:"Actividad y prioridades de la academia",tab:"overview"},
     {group:"Academia",id:"adminStudentsBlock",icon:"people",name:"Estudiantes",desc:"Directorio, membresías y acceso",tab:"people"},
@@ -17,6 +17,7 @@
     {group:"Trading",id:"adminIndicatorBlock",icon:"key",name:"OLFX Indicators",desc:"Catálogo, solicitudes, vencimientos y activaciones",tab:"trading"},
     {id:"adminMt5AccountsBlock",icon:"connect",name:"Cuentas MT5",desc:"Identifica al dueño de cada cuenta y revisa su conexión",tab:"trading"},
     {id:"olfxCommandCenterBlock",icon:"pulse",name:"OLFX Command Center",desc:"Live data y rastreo eléctrico de sincronización",tab:"trading"},
+    {id:"olfxBacktestBlock",icon:"chart",name:"Backtesting Intelligence",desc:"XAUUSD · Simulaciones históricas por año, rango y spread",tab:"trading"},
     {id:"olonPerformanceBlock",icon:"pulse",name:"Rendimiento",desc:"Resultados de los traders por período",tab:"trading"},
     {id:"olonRankingAdmin",icon:"star",name:"Ranking",desc:"Clasificaciones semanales, mensuales y anuales",tab:"trading"},
     {group:"Comunicación",route:"adminChat",icon:"message",name:"Mensajes",desc:"Conversaciones privadas con estudiantes",counter:"adminNavUnread",tab:"overview"},
@@ -30,7 +31,7 @@
     {key:"command",name:"Command Center",icon:"pulse",members:["olfxCommandCenterBlock","adminOverviewBlock","adminMt5AccountsBlock","olonMaintenanceAdminBlock"],labels:["Infraestructura","Resumen","Cuentas MT5","Mantenimiento"]},
     {key:"students",name:"Student Management",icon:"people",members:["adminStudentsBlock","adminRequestsBlock","olonLicenseAdminBlock"],labels:["Estudiantes","Solicitudes","Licencias VIP"],counter:"adminRequestsNavCount"},
     {key:"academy",name:"Academy Management",icon:"calendar",members:["academyAdminClassesPage","olLeadershipAdminBlock","olfxReferralAdminBlock"],labels:["Clases","Leadership","Referidos"]},
-    {key:"trading",name:"Trading Intelligence",icon:"chart",members:["olonPerformanceBlock","olonRankingAdmin","adminIndicatorBlock"],labels:["Rendimiento","Ranking","OLFX Indicators"]},
+    {key:"trading",name:"Trading Intelligence",icon:"chart",members:["olonPerformanceBlock","olonRankingAdmin","adminIndicatorBlock","olfxBacktestBlock"],labels:["Rendimiento","Ranking","OLFX Indicators","Backtesting Intelligence"]},
     {key:"finance",name:"Financial Center",icon:"invoice",members:["adminBillingBlock","adminRebatesBlock","olfxPartnerApiBlock"],labels:["Facturación","Volumen y rebates","OLFX Partner API"]},
     {key:"communication",name:"Communication Center",icon:"message",members:["olfxCommunicationBlock","adminChat","olfxEmailIntelligenceBlock","adminReminderBlock"],labels:["Comunicados","Mensajes","Email Intelligence","Recordatorios"],counter:"adminNavUnread"},
   ];
@@ -530,6 +531,52 @@
       if(child===nav)continue;
       (views.get(child.id)||views.get("adminOverviewBlock")).append(child);
     }
+    const btHost=views.get("olfxBacktestBlock");
+    let btJob=null;
+    function clearBacktest(){
+      if(!btJob)return;
+      btJob.abort();btJob=null;
+      btHost.replaceChildren();
+    }
+    async function showBacktest(){
+      if(btJob||!isAdmin()||btHost.hidden||shell.hidden||admin.classList.contains("hidden"))return;
+      const job=btJob=new AbortController(), owner=currentUser.id;
+      const valid=()=>btJob===job&&isAdmin()&&currentUser.id===owner&&!btHost.hidden&&!shell.hidden&&!admin.classList.contains("hidden");
+      const status=document.createElement("p");
+      status.setAttribute("role","status");
+      status.textContent="Cargando simulaciones de XAUUSD…";
+      btHost.replaceChildren(status);
+      const timer=setTimeout(()=>job.abort(),20000);
+      try{
+        const {data,error}=await supabaseClient.auth.getSession();
+        if(!valid())return;
+        if(error||!data.session?.access_token||data.session.user.id!==owner)throw Error("session");
+        const res=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olfx-admin-backtesting",{
+          method:"POST",cache:"no-store",credentials:"omit",signal:job.signal,
+          headers:{Authorization:"Bearer "+data.session.access_token,apikey:"sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE"}});
+        if(!res.ok)throw Error([401,403].includes(res.status)?"session":"network");
+        const bytes=Uint8Array.from(atob(await res.text()),ch=>ch.charCodeAt(0));
+        const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+        const html=await new Response(stream).text();
+        if(!valid()||job.signal.aborted)throw Error("expired");
+        const frame=document.createElement("iframe");
+        frame.setAttribute("sandbox","allow-scripts allow-downloads");
+        frame.referrerPolicy="no-referrer";
+        frame.title="Backtesting Intelligence · Simulaciones de XAUUSD";
+        frame.style.cssText="display:block;width:100%;height:clamp(510px,78dvh,1100px);border:0;border-radius:14px;background:#090f17";
+        frame.srcdoc=html;
+        btHost.replaceChildren(frame);
+      }catch(err){
+        if(!valid())return;
+        status.textContent=err.message==="session"?"Se necesita una sesión administrativa activa.":"No se pudo abrir el informe. Comprueba tu conexión y usa un navegador actualizado.";
+        const retry=document.createElement("button");
+        retry.className="btn secondary";retry.type="button";retry.textContent="Reintentar";
+        retry.onclick=()=>{clearBacktest();void showBacktest();};
+        btHost.append(retry);
+      }finally{clearTimeout(timer);}
+    }
+    window.addEventListener("pagehide",clearBacktest);
+    window.addEventListener("pageshow",()=>{if(!btHost.hidden)void showBacktest();});
     admin.replaceChildren(viewContainer);
     pageHost.append(admin);
     const routePages=ROUTE_ITEMS.filter(item=>item.route).map(item=>$(item.route)).filter(Boolean);
@@ -676,6 +723,7 @@
       if(admin.classList.contains("hidden")&&typeof window.showPage==="function"){
         window.showPage("admin",document.querySelector('.portalNavLink[data-page="admin"]'));
       }
+      if(id!=="olfxBacktestBlock")clearBacktest();
       selected=id;
       try{sessionStorage.setItem("olon_admin_view_"+currentUser.id,id);}catch{}
       views.forEach((view,key)=>{view.hidden=key!==id;});
@@ -695,6 +743,7 @@
       if(id==="olLeadershipAdminBlock")void window.olfxLeadership?.refresh?.();
       if(id==="olfxReferralAdminBlock")void window.olonRequests?.loadReferrals?.();
       if(id==="olonRankingAdmin")$("olonRankReload")?.click();
+      if(id==="olfxBacktestBlock")void showBacktest();
       if(id==="olonPerformanceBlock")$("olonPerformanceReload")?.click();
       return true;
     }
@@ -738,6 +787,7 @@
     function ensureWorkspace(){
       const visible=[admin,...routePages].find(page=>!page.classList.contains("hidden"));
       const active=!!visible&&isAdmin();
+      if(!active||visible!==admin||restoredFor!==currentUser?.id)clearBacktest();
       shell.hidden=!active;
       if(portal.classList.contains("admin-workspace-active")!==active)portal.classList.toggle("admin-workspace-active",active);
       if(!active){closeMenu();syncEmail();return;}
@@ -749,6 +799,7 @@
         }
         if(views.get(selected).hidden)open(selected,{scroll:false});
         else select(MENU.find(item=>item.id===selected));
+        if(selected==="olfxBacktestBlock")void showBacktest();
       }else select(itemByKey(visible.id));
       syncEmail();
     }
