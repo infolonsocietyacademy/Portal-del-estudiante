@@ -1,6 +1,33 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<style id="olfx-money-cursor-v1">
+/* Native CSS cursors; desktop only. No global pointer overlays, no chart cursor overrides. */
+@layer olfxMoneyCursor {
+ @media (hover:hover) and (pointer:fine) {
+  #portal:not(.hidden), body:has(#portal:not(.hidden)) dialog[open] {
+   --olfx-money-arrow:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%20id%3D%22olfxMoneyCursor%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff6bf%22%2F%3E%3Cstop%20offset%3D%22.45%22%20stop-color%3D%22%23e7b950%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23a76b16%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M3%202.5%2021.5%2017.5%2013.6%2019.1%2018%2027.7%2013.5%2030%209.1%2021.5%203%2027Z%22%20fill%3D%22url(%23g)%22%20stroke%3D%22%235a3810%22%20stroke-width%3D%221.5%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M5.5%206.3%205.5%2022.2%209.9%2018.5%22%20fill%3D%22none%22%20stroke%3D%22%23fff6c3%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2222%22%20r%3D%227%22%20fill%3D%22%23f7d369%22%20stroke%3D%22%23643d0b%22%20stroke-width%3D%221.2%22%2F%3E%3Ccircle%20cx%3D%2224%22%20cy%3D%2222%22%20r%3D%225.1%22%20fill%3D%22none%22%20stroke%3D%22%23fff4ac%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M24%2017.9v8.2m2.5-6.3c-.7-1-3.8-1.4-4.4.3-.8%202.1%204.4%201.4%204.1%203.6-.3%201.9-3.7%201.8-4.8.5%22%20fill%3D%22none%22%20stroke%3D%22%2364400d%22%20stroke-width%3D%221.35%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") 3 3, default;
+   --olfx-money-action:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%20id%3D%22olfxMoneyCursorAction%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%23fff6bf%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23eac65f%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23bb811e%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M9%203.5a2.2%202.2%200%200%201%204.4%200v10l1.2-.9a2.3%202.3%200%200%201%203.6%201.2%202.5%202.5%200%200%201%203.8%201.5%202.4%202.4%200%200%201%203.7%202.4v4.2c0%203.5-2.7%205.8-3.5%208H11c-1.4-3.4-4.8-6.7-6.4-10.3-.8-1.8%201.5-3.6%203-1.5L9%2020Z%22%20fill%3D%22url(%23g)%22%20stroke%3D%22%235a3810%22%20stroke-width%3D%221.35%22%20stroke-linejoin%3D%22round%22%2F%3E%3Ccircle%20cx%3D%2225%22%20cy%3D%228%22%20r%3D%226.2%22%20fill%3D%22%23f6d26c%22%20stroke%3D%22%2367420d%22%20stroke-width%3D%221.2%22%2F%3E%3Cpath%20d%3D%22M25%204.6v6.8m2-5.1c-.8-1-3.4-1-3.5.4s3.1%201%203.2%202.3-2.6%201.8-3.8.7%22%20fill%3D%22none%22%20stroke%3D%22%2369420c%22%20stroke-width%3D%221.2%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") 11 3, pointer;
+   cursor:var(--olfx-money-arrow)!important;
+  }
+  :is(#portal:not(.hidden),body:has(#portal:not(.hidden)) dialog[open]) :is(button:not(:disabled):not([aria-disabled="true"]),a[href],summary,[role="button"]:not([aria-disabled="true"]),input:is([type="button"],[type="submit"],[type="reset"],[type="checkbox"],[type="radio"]):not(:disabled)) {
+   cursor:var(--olfx-money-action)!important;
+  }
+  :is(#portal:not(.hidden),body:has(#portal:not(.hidden)) dialog[open]) :is(button:disabled,input:disabled,[role="button"][aria-disabled="true"]) {cursor:not-allowed!important}
+  :is(#portal:not(.hidden),body:has(#portal:not(.hidden)) dialog[open]) :is(textarea,input:not([type]),input:is([type="text"],[type="email"],[type="password"],[type="search"],[type="tel"],[type="url"],[type="number"]),[contenteditable="true"]) {cursor:text!important}
+ }
+}
+.olfxMoneyBurst,.olfxMoneyBurst * {pointer-events:none!important;user-select:none!important}
+.olfxMoneyBurst {position:fixed!important;z-index:2147483647!important;width:0!important;height:0!important;overflow:visible!important;opacity:1!important;display:block!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
+.olfxMoneyBurst .olfxMoneyCoin {position:absolute!important;display:grid!important;place-items:center!important;top:-8px!important;left:-8px!important;width:16px!important;height:16px!important;border-radius:50%!important;border:1px solid #b98123!important;box-shadow:inset 0 0 0 1px #fff0a5,0 2px 6px #0006!important;background:radial-gradient(circle at 30% 25%,#fff8cf,#edc45f 55%,#b87a1f)!important;color:#71440b!important;font:800 11px/1 Arial,sans-serif!important;animation:olfxMoneyScatter .58s cubic-bezier(.2,.65,.3,1) both!important;will-change:transform,opacity}
+@keyframes olfxMoneyScatter {
+ 0%{opacity:0;transform:translate(0,0) scale(.4)}
+ 12%{opacity:1}
+ 58%{opacity:1}
+ 100%{opacity:0;transform:translate(var(--olfx-dx),var(--olfx-dy)) scale(.72) rotate(var(--olfx-rot))}
+}
+@media (prefers-reduced-motion:reduce){.olfxMoneyBurst{display:none!important}}
+</style>
 <style id="olfx-identity-center-v2">
 /* OLFX Identity Center — only the real profile editor, not the dashboard. */
 @layer olfxIdentityCenter {
@@ -5672,6 +5699,45 @@ document.addEventListener('DOMContentLoaded',()=>{
 },{once:true});
 </script>
 <div id="olfxLiveConsoleMount" hidden></div>
+<script id="olfx-money-cursor-effects-v1">
+(() => {
+ "use strict";
+ const fine = matchMedia("(hover:hover) and (pointer:fine)");
+ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+ let lastBurst = -Infinity;
+ document.addEventListener("click", event => {
+  if (!fine.matches || reduced.matches || event.button !== 0 || !event.detail || (event.pointerType && event.pointerType !== "mouse")) return;
+  const portal = document.getElementById("portal");
+  if (!portal || portal.classList.contains("hidden")) return;
+  const target = event.target instanceof Element ? event.target : null;
+  if (!target || (!portal.contains(target) && !target.closest("dialog[open]"))) return;
+  if (target.closest("canvas,iframe,textarea,select,[contenteditable=true],input:not([type=button]):not([type=submit]):not([type=reset]):not([type=checkbox]):not([type=radio])")) return;
+  if (target.closest("[disabled],[aria-disabled=true]")) return;
+  // Do not decorate chart crosshairs, drag handles or other special native cursors.
+  const cursor = getComputedStyle(target).cursor;
+  if (!cursor.includes("olfxMoneyCursor")) return;
+  const now = performance.now();
+  if (now-lastBurst < 85) return;
+  lastBurst = now;
+  const burst = document.createElement("span");
+  burst.className = "olfxMoneyBurst";
+  burst.setAttribute("aria-hidden","true");
+  burst.style.left = event.clientX + "px";
+  burst.style.top = event.clientY + "px";
+  for (const [x,y,r] of [[-24,-28,-28],[3,-40,15],[29,-23,38]]) {
+   const coin = document.createElement("span");
+   coin.className = "olfxMoneyCoin";
+   coin.textContent = "$";
+   coin.style.setProperty("--olfx-dx",x+"px");
+   coin.style.setProperty("--olfx-dy",y+"px");
+   coin.style.setProperty("--olfx-rot",r+"deg");
+   burst.append(coin);
+  }
+  (target.closest("dialog[open]") || document.body).append(burst);
+  setTimeout(() => burst.remove(), 650);
+ }, {capture:true,passive:true});
+})();
+</script>
 </body>
 </html>
 
