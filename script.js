@@ -460,7 +460,7 @@ async function loadAdminChatInbox(){
       updateAdminChatBadge(0);
       list.replaceChildren();
       function add(id,name,status){
-        const btn=document.createElement("button");btn.type="button";btn.className="adminChatUser"+(selectedChatStudentId===id?" active":"");
+        const btn=document.createElement("button");btn.type="button";btn.dataset.assistantStudentId=id;btn.className="adminChatUser"+(selectedChatStudentId===id?" active":"");btn.setAttribute("aria-pressed",String(selectedChatStudentId===id));
         const b=document.createElement("b");b.textContent=name;const small=document.createElement("small");small.textContent=status;btn.append(b,small);
         btn.addEventListener("click",()=>void selectAdminChatStudent(id));list.append(btn);
       }
@@ -471,8 +471,16 @@ async function loadAdminChatInbox(){
   try{await assistantAdminFlight;}finally{assistantAdminFlight=null;}
 }
 async function selectAdminChatStudent(studentId){
+  if(!currentUser||!isAdminUser(currentUser))return;
+  const changed=selectedChatStudentId!==studentId;
   selectedChatStudentId=studentId;
-  await loadAdminChatInbox();
+  // The list is already loaded. Highlight the selection immediately instead of refetching the roster before the actual inbox.
+  document.querySelectorAll("#adminChatList [data-assistant-student-id]").forEach(btn=>{
+    const selected=btn.dataset.assistantStudentId===studentId;
+    btn.classList.toggle("active",selected);
+    btn.setAttribute("aria-pressed",String(selected));
+  });
+  if(changed&&studentId!=="all"){const box=document.getElementById("adminChatMessages");if(box)box.textContent="Cargando avisos…";}
   await loadAdminChatMessages();
 }
 async function loadAdminChatMessages(){
