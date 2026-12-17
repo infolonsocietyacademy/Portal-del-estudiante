@@ -322,7 +322,61 @@
       audience.addEventListener("change",()=>{individual.hidden=audience.value!=="individual";if(!individual.hidden)void loadRecipients();else{++requestVersion;recipients=[];recipientOwner=null;search.value="";renderRecipients();}});
       search.addEventListener("input",()=>{if(isAdmin()&&recipientOwner===currentUser.id)renderRecipients();});
       
+      // Private institutional certificates: only the assigned profile may receive its file.
+      const certificateCard=document.createElement("section");
+      certificateCard.className="adminWorkspaceCard";
+      certificateCard.id="olfxCommCertificateCard";
+      certificateCard.innerHTML='<span class="adminSectionEyebrow">OLON SOCIETY ACADEMY · RECONOCIMIENTOS</span><h3 style="margin:8px 0">Certificados de Consistencia del Mercado</h3><p>Selecciona un certificado para preparar un correo individual con su archivo PNG adjunto.</p><div id="olfxCommCertificateList" style="display:grid;gap:8px"></div><div class="adminActions" style="margin-top:10px"><button type="button" class="btn secondary" id="olfxCommCertificateLoad">Consultar certificados</button><button type="button" class="btn secondary" id="olfxCommCertificateClear" hidden>Quitar certificado</button></div><p id="olfxCommCertificateState" role="status">Los archivos son privados y solo se envían al estudiante correspondiente.</p>';
+      audience.closest("label").before(certificateCard);
+      let selectedCertificate=null,certificateOwner=null,certificateLoading=false;
+      const certState=$("olfxCommCertificateState"),certList=$("olfxCommCertificateList"),certLoad=$("olfxCommCertificateLoad"),certClear=$("olfxCommCertificateClear");
+      function clearCertificate(){
+        if(!selectedCertificate)return;
+        selectedCertificate=null;audience.disabled=false;search.disabled=false;student.disabled=false;certClear.hidden=true;
+        subject.value="";body.value="";preview();
+        audience.dispatchEvent(new Event("change"));
+        certState.textContent="Certificado retirado del borrador.";
+      }
+      function selectCertificate(c){
+        if(!isAdmin()||certificateOwner!==currentUser.id||$("olfxCommSend")?.disabled)return;
+        selectedCertificate=c;
+        ++requestVersion;recipients=[];recipientOwner=null;
+        audience.value="individual";audience.disabled=true;individual.hidden=false;search.value="";search.disabled=true;
+        student.replaceChildren(new Option(c.profile_name||c.display_name,c.student_id,true,true));student.disabled=true;certClear.hidden=false;
+        subject.value="Reconocimiento oficial | Certificado de Consistencia del Mercado";
+        body.value="Estimado "+c.display_name+":\n\nEn nombre de Olon Society Academy, te felicitamos por tu disciplina, constancia, compromiso y gestión del riesgo en los mercados financieros.\n\nAdjuntamos tu Certificado de Consistencia del Mercado como reconocimiento a tu esfuerzo y evolución como trader.\n\nContinúa trabajando con disciplina, paciencia y compromiso con tu plan de trading. Que este reconocimiento sea el comienzo de muchos más logros.\n\n¡Felicidades!";
+        preview();
+        certState.textContent="Adjunto: "+c.filename+" · Destinatario: "+(c.profile_name||c.display_name)+". Listo para revisar.";
+        $("olfxCommStatus").textContent="Comunicado individual preparado. Ningún correo ha sido enviado.";
+      }
+      async function loadCertificates(){
+        if(!isAdmin()||certificateLoading)return;
+        const owner=currentUser.id;certificateLoading=true;certLoad.disabled=true;certState.textContent="Consultando certificados privados en Virginia…";
+        try{
+          const {data:{session}}=await supabaseClient.auth.getSession();
+          if(!session)throw Error("Inicia sesión nuevamente.");
+          const res=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olfx-communication-ai",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"certificates"})});
+          const data=await res.json();if(!res.ok||!Array.isArray(data.certificates))throw Error(data.error||"No se pudieron consultar los certificados.");
+          if(!isAdmin()||currentUser.id!==owner)return;
+          certificateOwner=owner;certList.replaceChildren();
+          for(const c of data.certificates){
+            const button=document.createElement("button");button.type="button";button.className="btn secondary";button.textContent="Preparar certificado · "+c.display_name;button.onclick=()=>selectCertificate(c);certList.append(button);
+          }
+          certState.textContent=selectedCertificate?"Adjunto: "+selectedCertificate.filename:data.certificates.length+" certificados disponibles · envío individual.";
+        }catch(e){if(isAdmin()&&currentUser.id===owner)certState.textContent=e.message||"Consulta fallida.";}
+        finally{certificateLoading=false;certLoad.disabled=false;}
+      }
+      certLoad.onclick=()=>void loadCertificates();certClear.onclick=()=>{if(!$("olfxCommSend")?.disabled)clearCertificate();};
+      let lastCertAttempt=0;
+      setInterval(()=>{
+        if(!isAdmin()){if(certificateOwner||selectedCertificate){clearCertificate();certificateOwner=null;certList.replaceChildren();}return;}
+        if(certificateOwner&&certificateOwner!==currentUser.id){clearCertificate();certificateOwner=null;certList.replaceChildren();}
+        if(!certificateOwner&&certificateCard.getClientRects().length&&Date.now()-lastCertAttempt>30000){lastCertAttempt=Date.now();void loadCertificates();}
+      },1500);
       const updates=$("olfxCommUpdates"), scan=$("olfxCommScan");
+      const templatePanel=updates?.parentElement;
+      templatePanel?.addEventListener("click",e=>{if(e.target.closest("button")&&e.target.closest("button")!==scan&&selectedCertificate)clearCertificate();},true);
+      $("olfxCommTemplate")?.addEventListener("click",()=>{if(selectedCertificate)clearCertificate();},true);
       const graphicsUpdate={commit:{message:"OLFX Graphics V3.0 — Full Compact y Tiny Typography",committer:{date:"2026-12-14T00:00:00-04:00"}},officialGraphics:true};
       const graphicsSubject="Nueva actualización | OLFX Graphics V3.0 — Full Compact y Tiny";
       const graphicsBody="Estimados estudiantes de Olon Society Academy:\n\nComo parte de la evolución continua del Portal del Trader, presentamos OLFX Graphics V3.0 — Full Compact y Tiny Typography, una actualización enfocada en mejorar la experiencia de navegación desde dispositivos móviles.\n\n¿QUÉ HEMOS MEJORADO?\n\n• Diseño compacto y uniforme en las secciones del portal.\n• Tipografía Tiny: textos más pequeños y organizados para visualizar más información en pantalla.\n• Optimización de botones, menús, formularios, tablas y cuadros de estadísticas.\n• Nueva distribución del catálogo de indicadores OLFX y de la Trader Card.\n• Mejor aprovechamiento del espacio en el inicio de sesión y el registro.\n• Conservación de la identidad visual, las animaciones y la nitidez adaptativa según la resolución nativa de cada dispositivo.\n\nLa actualización es visual y no modifica las operaciones, el historial ni las cuentas MT5. Los campos de escritura conservan un tamaño adecuado para evitar el zoom automático de Safari. Puedes ajustar el tamaño de letra desde Personalización.\n\nCuando la actualización esté disponible, recarga el Portal del Trader para visualizar los cambios.\n\nGracias por formar parte de nuestra comunidad. Seguimos desarrollando una plataforma más organizada, moderna y profesional para nuestros traders.\n\nAtentamente,\nErick Delgado | NOLO";
@@ -386,6 +440,13 @@
         find("[data-nxa-log-count]").textContent=String(count);
         find("[data-nxa-audience]").textContent=audienceLabel;
         find("[data-nxa-subject]").textContent=payload.subject;
+        if(data.attachment){
+          find("[data-nxa-audience]").textContent=audienceLabel+" · "+data.attachment.email;
+          const attached=document.createElement("div");attached.className="nxa-row nxa-field";
+          const label=document.createElement("span");label.className="nxa-label";label.textContent="Adjunto";
+          const value=document.createElement("span");value.className="nxa-value";value.textContent=data.attachment.filename;
+          attached.append(label,value);find(".nxa-details").append(attached);
+        }
         const check=find("[data-nxa-check]"), accept=find("[data-nxa-accept]");
         accept.textContent="Autorizar envío · "+count;
         return new Promise((resolve,reject)=>{
@@ -415,7 +476,11 @@
       if(send)send.addEventListener("click",async()=>{
         if(!isAdmin())return;
         const status=$("olfxCommStatus"), payload={audience:["all","active","expired","individual","suspended"][audience.selectedIndex],student:student.value,subject:subject.value,message:body.value};
-        const audienceLabel=audience.options[audience.selectedIndex]?.textContent||"Destinatarios";
+        if(selectedCertificate){
+          if(certificateOwner!==currentUser.id){status.textContent="Vuelve a consultar los certificados.";return;}
+          payload.audience="individual";payload.student=selectedCertificate.student_id;payload.certificate=selectedCertificate.filename;
+        }
+        const audienceLabel=selectedCertificate?(selectedCertificate.profile_name||selectedCertificate.display_name)+" · Certificado individual":audience.options[audience.selectedIndex]?.textContent||"Destinatarios";
         send.disabled=true;
         status.textContent="Verificando destinatarios…";
         try{
@@ -426,11 +491,12 @@
             const result=await res.json();if(!res.ok)throw Error(result.error||"Error del servicio");return result;
           };
           const preview=await call("preview");
+          if(payload.certificate&&(preview.count!==1||preview.attachment?.filename!==payload.certificate))throw Error("No se pudo validar el certificado y su destinatario.");
           if(previewFrame&&!renderCampaignPreview(preview.html))throw Error("No se pudo verificar el diseño HTML del correo. Recarga el portal.");
           if(!await confirmNexusCampaign(preview,payload,audienceLabel)){status.textContent="Envío cancelado. No se ha enviado ningún correo.";return;}
           status.textContent="Enviando comunicado…";
           const result=await call("send",{confirm:true,digest:preview.digest});
-          status.textContent="Aceptados por Resend: "+result.sent+" · Fallidos: "+result.failed;
+          status.textContent="Aceptados por Resend: "+result.sent+" · Fallidos: "+result.failed+(payload.certificate?" · "+payload.certificate:"");
         }catch(e){status.textContent=e.message||"No se pudo completar el envío.";}finally{send.disabled=false;}
       });
       $("olfxCommTemplate").addEventListener("click",()=>{if(!isAdmin())return;subject.value="Comunicado oficial | Nuevo dominio del Portal del Trader";body.value="Estimados estudiantes de Olon Society Academy:\n\nNos complace anunciar un nuevo paso en la evolución de nuestra infraestructura tecnológica: el lanzamiento del dominio oficial del Portal del Trader.\n\nNUEVO ACCESO OFICIAL\nhttps://portal.olonsocietyacademy.com\n\nEsta actualización consolida nuestra identidad digital y forma parte de nuestro compromiso continuo con la seguridad, la innovación y la experiencia de nuestra comunidad de traders.\n\nA partir de hoy, recomendamos utilizar esta dirección para acceder al portal y actualizar sus favoritos o accesos directos. Verifiquen siempre que la dirección corresponda al dominio oficial antes de introducir sus credenciales.\n\nAgradecemos su confianza y el respaldo que nos brindan mientras continuamos desarrollando una plataforma exclusiva para nuestra comunidad.\n\nAtentamente,\nErick Delgado (NOLO)\nFundador y desarrollador del Portal del Trader\nOlon Society Academy";preview();});
