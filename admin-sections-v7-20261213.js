@@ -261,6 +261,9 @@
     const subject=$("olfxCommSubject"), body=$("olfxCommBody");
     if(subject&&body){
       const previewFrame=$("olfxCommEmailFrame");
+      let certificateImage=null;
+      const certAnchor='<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:24px 0;">';
+      const localCertificateHtml=html=>certificateImage?html.replace(certAnchor,'<div style="margin:24px 0;text-align:center"><div style="font-size:12px;font-weight:bold;color:#475569;margin-bottom:10px">CERTIFICADO OFICIAL</div><img src="'+certificateImage.src+'" alt="Certificado de Consistencia del Mercado" width="536" style="display:block;width:100%;max-width:536px;height:auto;margin:0 auto;border:0"></div>'+certAnchor):html;
       const resizeCampaignPreview=()=>{
         if(!previewFrame)return;
         try{
@@ -288,7 +291,7 @@
         return true;
       };
       const preview=()=>{
-        if(typeof window.olfxRenderEmail==="function"&&renderCampaignPreview(window.olfxRenderEmail(subject.value,body.value)))return;
+        if(typeof window.olfxRenderEmail==="function"&&renderCampaignPreview(localCertificateHtml(window.olfxRenderEmail(subject.value,body.value))))return;
         // Retain compatibility with the previous HTML during a cached-page transition.
         const oldSubject=$("olfxCommPreviewSubject"),oldBody=$("olfxCommPreviewBody");
         if(oldSubject)oldSubject.textContent=subject.value||"Asunto del correo";
@@ -326,11 +329,44 @@
       const certificateCard=document.createElement("section");
       certificateCard.className="adminWorkspaceCard";
       certificateCard.id="olfxCommCertificateCard";
-      certificateCard.innerHTML='<span class="adminSectionEyebrow">OLON SOCIETY ACADEMY · RECONOCIMIENTOS</span><h3 style="margin:8px 0">Certificados de Consistencia del Mercado</h3><p>Selecciona un certificado para preparar un correo individual con su archivo PNG adjunto.</p><div id="olfxCommCertificateList" style="display:grid;gap:8px"></div><div class="adminActions" style="margin-top:10px"><button type="button" class="btn secondary" id="olfxCommCertificateLoad">Consultar certificados</button><button type="button" class="btn secondary" id="olfxCommCertificateClear" hidden>Quitar certificado</button></div><p id="olfxCommCertificateState" role="status">Los archivos son privados y solo se envían al estudiante correspondiente.</p>';
+      certificateCard.innerHTML='<span class="adminSectionEyebrow">OLON SOCIETY ACADEMY · RECONOCIMIENTOS</span><h3 style="margin:8px 0">Certificados de Consistencia del Mercado</h3><p>Selecciona un certificado para preparar un correo individual con su archivo PNG adjunto.</p><div id="olfxCommCertificateList" style="display:grid;gap:8px"></div><div class="adminActions" style="margin-top:10px"><button type="button" class="btn secondary" id="olfxCommCertificateLoad">Consultar certificados</button><button type="button" class="btn secondary" id="olfxCommCertificateClear" hidden>Quitar certificado</button></div><div id="olfxCommCertificateVisual" hidden style="margin-top:14px"><div id="olfxCommCertificateScroll" style="overflow:auto;max-height:70vh;border-radius:8px;background:#e9edf3;text-align:center"><img id="olfxCommCertificateImage" alt="Certificado original" style="display:block;width:100%;max-width:560px;height:auto;margin:auto;cursor:zoom-in"></div><div class="adminActions" style="margin-top:10px"><button type="button" class="btn secondary" id="olfxCommCertificateZoom">Ampliar certificado</button><a class="btn secondary" id="olfxCommCertificateDownload" download>Descargar PNG original</a></div></div><p id="olfxCommCertificateState" role="status">Los archivos son privados y solo se envían al estudiante correspondiente.</p>';
       audience.closest("label").before(certificateCard);
       let selectedCertificate=null,certificateOwner=null,certificateLoading=false;
       const certState=$("olfxCommCertificateState"),certList=$("olfxCommCertificateList"),certLoad=$("olfxCommCertificateLoad"),certClear=$("olfxCommCertificateClear");
+      const certVisual=$("olfxCommCertificateVisual"),certImg=$("olfxCommCertificateImage"),certZoom=$("olfxCommCertificateZoom"),certDownload=$("olfxCommCertificateDownload");
+      let imageVersion=0,certZoomed=false;
+      const certAccess=()=>isAdmin()&&!portal.inert&&!portal.classList.contains("olfxPinLocked")&&!portal.classList.contains("hidden");
+      function zoomCertificate(){
+        if(!certAccess()||!certificateImage)return;
+        certZoomed=!certZoomed;certImg.style.width=certZoomed?Math.max(1200,certImg.naturalWidth)+"px":"100%";certImg.style.maxWidth=certZoomed?"none":"560px";certImg.style.margin=certZoomed?"0":"auto";certImg.style.cursor=certZoomed?"zoom-out":"zoom-in";certZoom.textContent=certZoomed?"Reducir certificado":"Ampliar certificado";
+        if(!certZoomed){$("olfxCommCertificateScroll").scrollLeft=0;$("olfxCommCertificateScroll").scrollTop=0;}
+      }
+      certZoom.onclick=zoomCertificate;certImg.onclick=zoomCertificate;
+      certDownload.addEventListener("click",e=>{if(!certAccess()||!certificateImage)e.preventDefault();});
+      function resetCertificateImage(){
+        ++imageVersion;certificateImage=null;certVisual.hidden=true;certImg.removeAttribute("src");certDownload.removeAttribute("href");certDownload.removeAttribute("download");certZoomed=false;certImg.style.width="100%";certImg.style.maxWidth="560px";certImg.style.margin="auto";certImg.style.cursor="zoom-in";certZoom.textContent="Ampliar certificado";
+      }
+      async function loadCertificateImage(c){
+        const version=imageVersion,owner=currentUser.id;
+        const stillCurrent=()=>version===imageVersion&&certAccess()&&currentUser.id===owner&&selectedCertificate===c;
+        try{
+          const {data:{session}}=await supabaseClient.auth.getSession();
+          if(!session)throw Error("Inicia sesión nuevamente.");
+          const res=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olfx-communication-ai",{method:"POST",cache:"no-store",headers:{Authorization:"Bearer "+session.access_token,"Content-Type":"application/json"},body:JSON.stringify({action:"certificate_image",audience:"individual",student:c.student_id,certificate:c.filename})});
+          const data=await res.json();
+          if(!stillCurrent())return;
+          if(!res.ok)throw Error(data.error||"No se pudo cargar el certificado.");
+          if(data.filename!==c.filename||data.student_id!==c.student_id||!(/^[a-f0-9]{64}$/).test(data.hash)||typeof data.content_b64!=="string"||data.content_b64.length>8000000||!(/^iVBORw0KGgo[A-Za-z0-9+/=]+$/).test(data.content_b64))throw Error("La imagen no corresponde al certificado.");
+          const src="data:image/png;base64,"+data.content_b64;
+          const probe=new Image();
+          await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=()=>reject(Error("No se pudo abrir el PNG original."));probe.src=src;});
+          if(!stillCurrent())return;
+          certificateImage={src,hash:data.hash};certImg.src=src;certImg.alt="Certificado de "+c.display_name;certDownload.href=src;certDownload.download=c.filename;certVisual.hidden=false;preview();
+          certState.textContent="Imagen original y adjunto verificados · "+(c.profile_name||c.display_name)+". Listo para revisar.";
+        }catch(e){if(stillCurrent())certState.textContent=(e.message||"No se pudo cargar la imagen.")+" Selecciona nuevamente el certificado para reintentar.";}
+      }
       function clearCertificate(){
+        resetCertificateImage();
         if(!selectedCertificate)return;
         selectedCertificate=null;audience.disabled=false;search.disabled=false;student.disabled=false;certClear.hidden=true;
         subject.value="";body.value="";preview();
@@ -338,15 +374,16 @@
         certState.textContent="Certificado retirado del borrador.";
       }
       function selectCertificate(c){
-        if(!isAdmin()||certificateOwner!==currentUser.id||$("olfxCommSend")?.disabled)return;
-        selectedCertificate=c;
+        if(!certAccess()||certificateOwner!==currentUser.id||$("olfxCommSend")?.disabled)return;
+        resetCertificateImage();selectedCertificate=c;
         ++requestVersion;recipients=[];recipientOwner=null;
         audience.value="individual";audience.disabled=true;individual.hidden=false;search.value="";search.disabled=true;
         student.replaceChildren(new Option(c.profile_name||c.display_name,c.student_id,true,true));student.disabled=true;certClear.hidden=false;
         subject.value="Reconocimiento oficial | Certificado de Consistencia del Mercado";
         body.value="Estimado "+c.display_name+":\n\nEn nombre de Olon Society Academy, te felicitamos por tu disciplina, constancia, compromiso y gestión del riesgo en los mercados financieros.\n\nAdjuntamos tu Certificado de Consistencia del Mercado como reconocimiento a tu esfuerzo y evolución como trader.\n\nContinúa trabajando con disciplina, paciencia y compromiso con tu plan de trading. Que este reconocimiento sea el comienzo de muchos más logros.\n\n¡Felicidades!";
         preview();
-        certState.textContent="Adjunto: "+c.filename+" · Destinatario: "+(c.profile_name||c.display_name)+". Listo para revisar.";
+        certState.textContent="Cargando imagen original de "+(c.profile_name||c.display_name)+"…";
+        void loadCertificateImage(c);
         $("olfxCommStatus").textContent="Comunicado individual preparado. Ningún correo ha sido enviado.";
       }
       async function loadCertificates(){
@@ -369,7 +406,7 @@
       certLoad.onclick=()=>void loadCertificates();certClear.onclick=()=>{if(!$("olfxCommSend")?.disabled)clearCertificate();};
       let lastCertAttempt=0;
       setInterval(()=>{
-        if(!isAdmin()){if(certificateOwner||selectedCertificate){clearCertificate();certificateOwner=null;certList.replaceChildren();}return;}
+        if(!certAccess()){if(certificateOwner||selectedCertificate){clearCertificate();certificateOwner=null;certList.replaceChildren();}return;}
         if(certificateOwner&&certificateOwner!==currentUser.id){clearCertificate();certificateOwner=null;certList.replaceChildren();}
         if(!certificateOwner&&certificateCard.getClientRects().length&&Date.now()-lastCertAttempt>30000){lastCertAttempt=Date.now();void loadCertificates();}
       },1500);
@@ -477,7 +514,8 @@
         if(!isAdmin())return;
         const status=$("olfxCommStatus"), payload={audience:["all","active","expired","individual","suspended"][audience.selectedIndex],student:student.value,subject:subject.value,message:body.value};
         if(selectedCertificate){
-          if(certificateOwner!==currentUser.id){status.textContent="Vuelve a consultar los certificados.";return;}
+          if(!certAccess()||certificateOwner!==currentUser.id){status.textContent="Vuelve a consultar los certificados.";return;}
+          if(!certificateImage){status.textContent="Primero carga y revisa la imagen original del certificado.";return;}
           payload.audience="individual";payload.student=selectedCertificate.student_id;payload.certificate=selectedCertificate.filename;
         }
         const audienceLabel=selectedCertificate?(selectedCertificate.profile_name||selectedCertificate.display_name)+" · Certificado individual":audience.options[audience.selectedIndex]?.textContent||"Destinatarios";
@@ -491,9 +529,10 @@
             const result=await res.json();if(!res.ok)throw Error(result.error||"Error del servicio");return result;
           };
           const preview=await call("preview");
-          if(payload.certificate&&(preview.count!==1||preview.attachment?.filename!==payload.certificate))throw Error("No se pudo validar el certificado y su destinatario.");
-          if(previewFrame&&!renderCampaignPreview(preview.html))throw Error("No se pudo verificar el diseño HTML del correo. Recarga el portal.");
+          if(payload.certificate&&(!certAccess()||!certificateImage||preview.count!==1||preview.attachment?.filename!==payload.certificate||preview.attachment?.hash!==certificateImage.hash||!preview.html?.includes('src="cid:olfx-certificate"')))throw Error("No se pudo validar la imagen del certificado y su destinatario. Selecciona nuevamente el certificado.");
+          if(previewFrame&&!renderCampaignPreview(payload.certificate?preview.html.replace('src="cid:olfx-certificate"','src="'+certificateImage.src+'"'):preview.html))throw Error("No se pudo verificar el diseño HTML del correo. Recarga el portal.");
           if(!await confirmNexusCampaign(preview,payload,audienceLabel)){status.textContent="Envío cancelado. No se ha enviado ningún correo.";return;}
+          if(!certAccess()||(payload.certificate&&(!selectedCertificate||!certificateImage||selectedCertificate.filename!==payload.certificate||certificateImage.hash!==preview.attachment?.hash)))throw Error("La sesión o el certificado cambió. Vuelve a revisar el comunicado.");
           status.textContent="Enviando comunicado…";
           const result=await call("send",{confirm:true,digest:preview.digest});
           status.textContent="Aceptados por Resend: "+result.sent+" · Fallidos: "+result.failed+(payload.certificate?" · "+payload.certificate:"");
