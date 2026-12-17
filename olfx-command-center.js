@@ -1179,14 +1179,14 @@ function deferHeartbeatForApi({now,due,pending,next,first}){
 }
 // Actual request/response measurements from existing authenticated Virginia calls.
  // Keep telemetry separate from the trading path and never emit payloads or credentials.
- function publishConsoleApi(owner,service,status,ms,outcome,ttfb=null){
+ function publishConsoleApi(owner,service,status,ms,outcome,ttfb=null,attempt=1){
   try{
    if(!allowed()||currentUser.id!==owner||!visible())return;
    window.dispatchEvent(new CustomEvent("olfx:api-diagnostics",{detail:{
     service,status:Number.isInteger(status)&&status>=100&&status<=599?status:null,
     ms:Number.isFinite(ms)&&ms>=0?Math.round(ms):null,
     ttfb:Number.isFinite(ttfb)&&ttfb>=0?Math.round(ttfb):null,
-    outcome
+    outcome,attempt:attempt===2?2:1
    }}));
   }catch{}
  }
@@ -1197,8 +1197,9 @@ function deferHeartbeatForApi({now,due,pending,next,first}){
  if(deferHeartbeatForApi({now,due:vaHeartbeatDueSince,pending,next:nextAt,first:!snapshot})){vaHeartbeatDeferrals++;return;}
  vaHeartbeatDueSince=null;
  const owner=currentUser.id,abort=new AbortController();vaHeartbeatFlight=abort;vaHeartbeatNext=now+10000;
- let timedOut=false,requestStart=null,responseStatus=null,reported=false,headersMs=null;
- const report=(outcome)=>{if(reported||requestStart===null)return;reported=true;publishConsoleApi(owner,"HEARTBEAT",responseStatus,performance.now()-requestStart,outcome,headersMs);};
+ let timedOut=false,requestStart=null,responseStatus=null,reported=false,headersMs=null,attempt=1;
+ const deadline=performance.now()+4000;
+ const report=(outcome)=>{if(reported||requestStart===null)return;reported=true;publishConsoleApi(owner,"HEARTBEAT",responseStatus,performance.now()-requestStart,outcome,headersMs,attempt);};
  const failHeartbeat=()=>{
   if(vaHeartbeatFlight!==abort||!allowed()||!visible()||networkOffline||currentUser.id!==owner)return;
   if(!nxHeartbeatError)matrixLog("Heartbeat Virginia sin confirmar · enlace interrumpido","error");
@@ -1210,8 +1211,24 @@ function deferHeartbeatForApi({now,due,pending,next,first}){
  try{
   const ticket=await ensureVirginiaTicket(owner);
   if(abort.signal.aborted||!visible()||paused||currentUser.id!==owner)return;
-  const start=performance.now();requestStart=start;
-  const res=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/rest/v1/rpc/olfx_va_heartbeat",{method:"POST",headers:{"apikey":"sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE","Content-Type":"application/json"},body:JSON.stringify({p_payload:ticket.payload,p_signature:ticket.signature}),signal:abort.signal,cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+  let res;
+  // A rejected fetch has no HTTP status and is not an RTT sample. Retry only once,
+  // on the same idempotent read, within the original four-second deadline.
+  for(let n=1;n<=2;n++){
+   if(abort.signal.aborted||!allowed()||!visible()||paused||networkOffline||currentUser?.id!==owner||vaHeartbeatFlight!==abort)return;
+   attempt=n;requestStart=performance.now();responseStatus=null;headersMs=null;reported=false;
+   try{
+    res=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/rest/v1/rpc/olfx_va_heartbeat",{method:"POST",headers:{"apikey":"sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE","Content-Type":"application/json"},body:JSON.stringify({p_payload:ticket.payload,p_signature:ticket.signature}),signal:abort.signal,cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+    break;
+   }catch(e){
+    if(timedOut||abort.signal.aborted)return;
+    const retry=n===1&&allowed()&&visible()&&!paused&&!networkOffline&&currentUser?.id===owner&&vaHeartbeatFlight===abort&&performance.now()+550<deadline;
+    if(!retry)throw e;
+    report("NO_RESPONSE_RETRY");
+    await new Promise(resolve=>setTimeout(resolve,220));
+   }
+  }
+  const start=requestStart;
   responseStatus=res.status;headersMs=performance.now()-start;
   if(!res.ok){report("HTTP_ERROR");if((res.status===401||res.status===403)&&vaTicket===ticket){vaTicket=null;vaTicketOwner=null;}throw Error("Heartbeat Virginia HTTP "+res.status);}
   const data=await res.json();

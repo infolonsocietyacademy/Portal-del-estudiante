@@ -59,7 +59,7 @@
  .empty{padding:6px 0;color:#889eae}.note{font-size:10px;color:#8ca3b5;margin:8px 0 0}
  .follow{display:inline-flex;gap:5px;align-items:center;color:#a9c3d3;font-size:10px}.follow input{accent-color:#70cda4}
  @media(max-width:380px){.console{font-size:10px;padding:7px}.box{padding:9px}}
- </style><button type="button" id="launcher" class="launch" aria-label="Abrir Live Console" aria-expanded="false" aria-controls="panel"><span class="dot" aria-hidden="true"></span><span class="prompt">&gt;_</span><span class="launchText">LIVE CONSOLE</span><span class="count" id="globalErrors">0</span></button><section id="panel" class="box" role="region" aria-label="OLFX Live Console" hidden><div class="head"><div><div class="eyebrow">OLFX / DEVELOPER MODE</div><strong>Live Console V3.2</strong></div><div class="headActions"><span class="badge" id="state">● LIVE LOCAL</span><button type="button" id="expand" aria-label="Expandir consola" aria-pressed="false">⛶</button><button type="button" id="close" aria-label="Cerrar consola">✕</button></div></div><div class="stats"><div class="metric"><b id="total">0</b><span>Eventos</span></div><div class="metric"><b id="reloads">0</b><span>Recargas</span></div><div class="metric"><b id="errors">0</b><span>Errores</span></div></div><div class="stats latency"><div class="metric"><b id="heartbeatValue">—</b><span>RTT HTTP · Heartbeat</span><small id="heartbeatStatus">Sin muestra</small></div><div class="metric"><b id="apiValue">—</b><span>API Virginia · RPC</span><small id="apiStatus">Sin muestra</small></div><div class="metric"><b id="ttfbValue">—</b><span>TTFB API · navegador</span><small id="ttfbStatus">Sin muestra</small></div></div><div class="tools"><select id="filter" aria-label="Filtrar eventos"><option value="all">Todos</option><option value="navigation">Navegación y recargas</option><option value="scroll">Scroll y pantalla</option><option value="error">Errores y alertas</option><option value="auth">Autenticación</option><option value="api">API Virginia</option><option value="agent">Agentes OLFX</option></select><button id="pause" type="button">Pausar</button><button id="copy" type="button">Copiar</button><button id="clear" type="button">Limpiar</button><label class="follow"><input id="follow" type="checkbox" checked>Auto-scroll</label></div><div class="terminalbar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>olfx://developer/live</span><span>READ ONLY</span></div><div class="console" id="log" role="region" aria-label="Eventos recientes" tabindex="0"></div><p class="note" id="note" role="status">F8 / &gt;_ · Solo este navegador · últimos 240 eventos · sin datos de estudiantes ni solicitudes extra.</p></section>`;
+ </style><button type="button" id="launcher" class="launch" aria-label="Abrir Live Console" aria-expanded="false" aria-controls="panel"><span class="dot" aria-hidden="true"></span><span class="prompt">&gt;_</span><span class="launchText">LIVE CONSOLE</span><span class="count" id="globalErrors">0</span></button><section id="panel" class="box" role="region" aria-label="OLFX Live Console" hidden><div class="head"><div><div class="eyebrow">OLFX / DEVELOPER MODE</div><strong>Live Console V3.3</strong></div><div class="headActions"><span class="badge" id="state">● LIVE LOCAL</span><button type="button" id="expand" aria-label="Expandir consola" aria-pressed="false">⛶</button><button type="button" id="close" aria-label="Cerrar consola">✕</button></div></div><div class="stats"><div class="metric"><b id="total">0</b><span>Eventos</span></div><div class="metric"><b id="reloads">0</b><span>Recargas</span></div><div class="metric"><b id="errors">0</b><span>Errores</span></div></div><div class="stats latency"><div class="metric"><b id="heartbeatValue">—</b><span>RTT HTTP · Heartbeat</span><small id="heartbeatStatus">Sin muestra</small></div><div class="metric"><b id="apiValue">—</b><span>API Virginia · RPC</span><small id="apiStatus">Sin muestra</small></div><div class="metric"><b id="ttfbValue">—</b><span>TTFB API · navegador</span><small id="ttfbStatus">Sin muestra</small></div></div><div class="tools"><select id="filter" aria-label="Filtrar eventos"><option value="all">Todos</option><option value="navigation">Navegación y recargas</option><option value="scroll">Scroll y pantalla</option><option value="error">Errores y alertas</option><option value="auth">Autenticación</option><option value="api">API Virginia</option><option value="agent">Agentes OLFX</option></select><button id="pause" type="button">Pausar</button><button id="copy" type="button">Copiar</button><button id="clear" type="button">Limpiar</button><label class="follow"><input id="follow" type="checkbox" checked>Auto-scroll</label></div><div class="terminalbar"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span><span>olfx://developer/live</span><span>READ ONLY</span></div><div class="console" id="log" role="region" aria-label="Eventos recientes" tabindex="0"></div><p class="note" id="note" role="status">F8 / &gt;_ · Solo este navegador · últimos 240 eventos · sin datos de estudiantes ni solicitudes extra.</p></section>`;
  const $=id=>root.getElementById(id);
  function match(e){return filter==="all"||filter==="error"&&["warn","error"].includes(e.level)||filter==="navigation"&&["navigation","pagehide","pageshow","screen-change"].includes(e.event)||filter==="scroll"&&["scroll","resize","screen-change"].includes(e.event)||filter==="auth"&&e.event==="auth"||filter==="api"&&e.event==="api"||filter==="agent"&&e.event==="agent";}
  const category=e=>({navigation:"SYSTEM","screen-change":"UI",scroll:"SCROLL",resize:"VIEWPORT",visibility:"SYSTEM",pagehide:"SYSTEM",pageshow:"SYSTEM",auth:"AUTH","javascript-error":"JS","promise-error":"JS",online:"NETWORK",offline:"NETWORK","license-check":"LICENSE","monitor-start":"SYSTEM",api:"VIRGINIA",agent:"CORE"}[e.event]||"SYSTEM");
@@ -69,11 +69,13 @@
  function renderLatency(){
   const now=Date.now(),hb=apiSamples.get("HEARTBEAT"),api=apiSamples.get("DELTA_SNAPSHOT");
   function tile(name,sample,field,ttl){
-   const value=$(name+"Value"),status=$(name+"Status"),fresh=sample&&now-sample.at<=ttl,measured=fresh&&Number.isFinite(sample[field]);
+   const value=$(name+"Value"),status=$(name+"Status"),fresh=sample&&now-sample.at<=ttl;
+   // A failed connection attempt's elapsed time is NOT HTTP RTT or TTFB.
+   const measured=fresh&&Number.isInteger(sample.status)&&Number.isFinite(sample[field]);
    value.textContent=measured?sample[field]+" ms":"—";
-   const label=!sample?"Sin muestra":!fresh?"Muestra vencida":!measured?"No disponible":sample.outcome==="VERIFIED"?(sample.status?"HTTP "+sample.status:"HTTP no informado"):sample.outcome;
-   status.textContent=label+(fresh&&measured?" · "+sample.t:"");
-   value.parentElement.dataset.level=!fresh||!measured?"info":sample.outcome!=="VERIFIED"?"error":sample[field]>=200?"warn":"ok";
+   const label=!sample?"Sin muestra":!fresh?"Muestra vencida":sample.outcome==="NO_RESPONSE_RETRY"?"Sin respuesta · reintentando":sample.outcome!=="VERIFIED"?sample.outcome:!measured?"No disponible":"HTTP "+sample.status+(sample.attempt===2?" · recuperado":"");
+   status.textContent=label+(fresh?" · "+sample.t:"");
+   value.parentElement.dataset.level=!fresh?"info":sample.outcome==="NO_RESPONSE_RETRY"?"warn":sample.outcome!=="VERIFIED"?"error":!measured?"info":sample[field]>=200?"warn":"ok";
   }
   tile("heartbeat",hb,"ms",40000);tile("api",api,"ms",90000);tile("ttfb",api,"ttfb",90000);
   clearTimeout(metricExpiry);metricExpiry=null;
@@ -163,13 +165,16 @@
  window.addEventListener("olfx:api-diagnostics",event=>{
   if(!active())return;
   const d=event.detail;
-  if(!d||!["HEARTBEAT","DELTA_SNAPSHOT"].includes(d.service)||!["VERIFIED","HTTP_ERROR","RESPONSE_ERROR","NO_RESPONSE","TIMEOUT"].includes(d.outcome))return;
+  if(!d||!["HEARTBEAT","DELTA_SNAPSHOT"].includes(d.service)||!["VERIFIED","HTTP_ERROR","RESPONSE_ERROR","NO_RESPONSE","NO_RESPONSE_RETRY","TIMEOUT"].includes(d.outcome))return;
   const number=n=>typeof n==="number"&&Number.isFinite(n)&&n>=0?Math.round(n):null;
   const status=Number.isInteger(d.status)&&d.status>=100&&d.status<=599?d.status:null,ms=number(d.ms),ttfb=number(d.ttfb);
-  const sample={status,ms,ttfb,outcome:d.outcome,at:Date.now(),t:time()};
+  const attempt=d.attempt===2?2:1;
+  const sample={status,ms,ttfb,outcome:d.outcome,attempt,at:Date.now(),t:time()};
   apiSamples.set(d.service,sample);
-  const level=d.outcome!=="VERIFIED"?"error":ms!==null&&ms>=200?"warn":"ok";
-  record("api",d.service+" · "+(status?"HTTP "+status:"HTTP sin código")+" · "+(ms!==null?(d.service==="HEARTBEAT"?"RTT HTTP ":"RPC ")+ms+" ms":"sin tiempo")+" · "+d.outcome,level);
+  const level=d.outcome==="NO_RESPONSE_RETRY"?"warn":d.outcome!=="VERIFIED"?"error":ms!==null&&ms>=200?"warn":"ok";
+  const elapsed=ms===null?"sin tiempo":(status?(d.service==="HEARTBEAT"?"RTT HTTP ":"RPC "):"transcurrido ")+ms+" ms";
+  const result=d.outcome==="NO_RESPONSE_RETRY"?"REINTENTO 1/2":d.outcome+(attempt===2?" · intento 2":"");
+  record("api",d.service+" · "+(status?"HTTP "+status:"HTTP sin respuesta")+" · "+elapsed+" · "+result,level);
  });
  const modules=new Set(["mt5","data_engine","operations","latency_intelligence","optimization_intelligence","security_intelligence","self_healing","database_intelligence"]);
  window.addEventListener("olfx:core-diagnostics",event=>{
