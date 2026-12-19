@@ -806,8 +806,73 @@ function paintMatrix(){
 let infraOwner=null,infraNext=0,infraFlight=null,infraEpoch=0;
 const infraCpuSamples=new Map(),infraHostSamples=new Map();
 let infraHostNext=0;
+let txBaseline=null,txLatestRate=null,txQueryFlight=null;
+function txSample(data){
+ const at=Date.parse(data?.sampled_at||""),reset=Date.parse(data?.stats_reset||""),total=num(data?.transactions),rollbacks=num(data?.rollbacks);
+ return Number.isFinite(at)&&Number.isFinite(reset)&&Number.isSafeInteger(total)&&Number.isSafeInteger(rollbacks)&&rollbacks>=0&&total>=rollbacks?{at,reset,total,rollbacks}:null;
+}
+function txRate(old,sample){
+ if(!old||!sample||sample.reset!==old.reset)return null;
+ const seconds=(sample.at-old.at)/1000,delta=sample.total-old.total,rb=sample.rollbacks-old.rollbacks;
+ if(seconds<10||seconds>300||delta<0||rb<0||rb>delta)return null;
+ return {seconds,delta,rb,tps:delta/seconds,rpm:rb*60/seconds,pct:delta?100*rb/delta:null};
+}
+
+function txRows(data){
+ const sample=txSample(data);if(!sample){txBaseline=null;txLatestRate=null;return [["Transaction Intelligence","Sin muestra","Contadores o reinicio de estadísticas no confirmados"]];}
+ if(!txBaseline||sample.reset!==txBaseline.reset||sample.at<txBaseline.at||sample.total<txBaseline.total||sample.rollbacks<txBaseline.rollbacks||sample.at-txBaseline.at>300000){txBaseline=sample;txLatestRate=null;}
+ else if(sample.at-txBaseline.at>=10000){txLatestRate=txRate(txBaseline,sample);txBaseline=sample;}
+ const rate=txLatestRate,ratio=sample.total?100*sample.rollbacks/sample.total:null;
+ const conn=num(data.connections),max=num(data.max_connections),usage=conn!==null&&max>0?100*conn/max:null;
+ const flags=[];if(rate&&rate.delta>=20&&rate.pct!==null&&rate.pct>=5)flags.push("Rollbacks elevados (revisar)");
+ if(usage!==null&&usage>=70)flags.push("Conexiones ≥70 %");
+ const span=rate?"Ventana real: "+fmt(rate.seconds)+" s":"Esperando segunda lectura válida";
+ return [["TRANSACTION INTELLIGENCE · V1",flags.length?"AVISO":rate?"Monitor activo":"Calculando",flags.join(" · ")||"Virginia · sin solicitudes adicionales para las tasas"],
+ ["Transacciones confirmadas",fmt(sample.total-sample.rollbacks),"Commit acumulado · desde "+date(data.stats_reset)],
+ ["Transacciones / segundo",rate?fmt(rate.tps):"Sin muestra",span],
+ ["Transacciones / minuto",rate?fmt(rate.tps*60):"Sin muestra","Tasa equivalente · "+span],
+ ["Transacciones / hora",rate?fmt(rate.tps*3600):"Sin muestra","Proyección de la tasa actual; no es un total histórico"],
+ ["Rollbacks / minuto",rate?fmt(rate.rpm):"Sin muestra",span],
+ ["Rollbacks · ventana",rate&&rate.pct!==null?fmt(rate.pct)+" %":"Sin muestra",rate?fmt(rate.rb)+" de "+fmt(rate.delta)+" transacciones; no equivale a errores":"Se necesitan dos muestras"],
+ ["Rollbacks · acumulado",ratio===null?"Sin muestra":fmt(ratio)+" %","Desde el reinicio de estadísticas"],
+ ["Carga de conexiones",usage===null?"Sin muestra":fmt(usage)+" %",usage!==null&&usage>=70?"Aviso operativo · revisar carga":"Umbral de aviso: 70 %"]];
+}
+function txQueryPanel(target){
+ let panel=$("nxTxQueryPanel");if(panel)return;
+ panel=el("section","","nx-region-note");panel.id="nxTxQueryPanel";
+ const button=el("button","Analizar consultas SQL","adminSmallButton");button.type="button";
+ const result=el("div","Consultas lentas, frecuentes y de mayor coste · análisis manual.","nx-region-note");
+ result.setAttribute("aria-live","polite");panel.append(button,result);target.after(panel);
+ button.addEventListener("click",async()=>{
+  if(txQueryFlight||!infrastructureVisible()||networkOffline||paused)return;
+  if(pending||vaHeartbeatFlight||vaTicketFlight||infraFlight||mt5RegionFlight||partnerMonitorFlight||wmFlight||startingLive){setText(result,"El monitor está ocupado. Intenta nuevamente en unos segundos.");return;}
+  const owner=currentUser.id,epoch=infraEpoch,abort=new AbortController();txQueryFlight=abort;button.disabled=true;
+  setText(result,"Consultando estadísticas acumuladas en Virginia…");
+  const timer=setTimeout(()=>abort.abort(),10000);
+  const valid=()=>!abort.signal.aborted&&infraEpoch===epoch&&infrastructureVisible()&&currentUser?.id===owner;
+  try{
+   const client=nativeVirginiaClient(),ses=await readNativeVirginiaSession(client,owner);
+   if(!valid()||ses.error||ses.data?.session?.user?.id!==owner)throw Error("Sesión no disponible");
+   const {data,error}=await client.rpc("olfx_transaction_queries_v1").abortSignal(abort.signal);
+   if(!valid())return;
+   if(error||!data||!Array.isArray(data.slow)||!Array.isArray(data.frequent)||!Array.isArray(data.costly))throw Error("Consulta no disponible");
+   result.replaceChildren(el("p","Lectura "+date(data.sampled_at)+" · acumulado desde "+date(data.stats_reset)+" · mínimo 10 ejecuciones."));
+   for(const [title,key] of [["Más lentas · promedio SQL","slow"],["Más repetidas · llamadas","frequent"],["Mayor tiempo SQL acumulado","costly"]]){
+    result.append(el("strong",title));
+    for(const q of data[key].slice(0,5)){
+     const label=q.function_name||("Query ID "+q.query_id),row=el("div","","nx-region-row"),left=el("div","");
+     left.append(el("span",label),el("small",fmt(q.calls)+" llamadas · "+fmt(q.total_ms/1000)+" s SQL acumulados"));
+     row.append(left,el("strong",fmt(q.mean_ms)+" ms"));result.append(row);
+    }
+    if(!data[key].length)result.append(el("p","Sin muestras suficientes."));
+   }
+   result.append(el("p","Estadísticas SQL históricas; no son RTT ni identifican por sí solas errores. No se muestra el texto de las consultas."));
+  }catch(e){if(infraEpoch===epoch&&currentUser?.id===owner)setText(result,"No se pudo completar el diagnóstico. Intenta nuevamente.");}
+  finally{clearTimeout(timer);if(txQueryFlight===abort)txQueryFlight=null;button.disabled=false;}
+ });
+}
 function resetInfrastructure(){
- infraEpoch++;infraFlight?.abort();infraFlight=null;infraOwner=null;infraNext=0;infraHostNext=0;infraCpuSamples.clear();infraHostSamples.clear();
+ infraEpoch++;infraFlight?.abort();infraFlight=null;infraOwner=null;infraNext=0;infraHostNext=0;infraCpuSamples.clear();infraHostSamples.clear();txBaseline=null;txLatestRate=null;txQueryFlight?.abort();txQueryFlight=null;$("nxTxQueryPanel")?.remove();
  for(const region of ["Va"]){const target=$("nxInfra"+region),state=$("nxInfra"+region+"State");if(target)target.replaceChildren(el("p","Esperando lectura autorizada…","nx-region-note"));if(state)setText(state,"Sin verificar");}
 }
 function infrastructureVisible(){const section=$("nxInfraPanel");return visible()&&section&&!section.closest("[hidden],.page.hidden");}
@@ -827,6 +892,7 @@ function paintInfrastructure(region,data,ms,message,full=false){
    ["Rollbacks",fmt(data.rollbacks),"Acumulados; no equivalen a errores HTTP"],
    ["Tablas públicas",fmt(data.public_tables),"Catálogo PostgreSQL"],
    ["Última lectura",date(data.sampled_at),"Hora Puerto Rico"]);
+  if(region==="Virginia")items.push(...txRows(data));
  }
  if(full&&data?.monitor_timing){const t=data.monitor_timing;items.push(["Ruta de ejecución",t.edge_region||"No verificada","Región real informada por Edge"],["Tiempo interno SQL",num(t.sql_ms)===null?"Sin muestra":regionMs(t.sql_ms),"Autorización y consulta"],["Tiempo interno CPU/RAM",num(t.host_ms)===null?"Sin muestra":regionMs(t.host_ms),t.host_cache==="hit"?"Caché de telemetría":"Lectura de métricas del servidor"]);}
  if(data?.host_source==="virginia_persisted_sample")items.push(["Origen CPU/RAM","Virginia · muestra guardada",data.host_sampled_at?"Muestra real · hace "+Math.max(0,Math.floor((Date.now()-Date.parse(data.host_sampled_at))/1000))+" s":"Esperando recolección"]); 
@@ -838,6 +904,7 @@ function paintInfrastructure(region,data,ms,message,full=false){
  }else infraCpuSamples.delete(region);
  items.push(["CPU Supabase",cpuPct===null?"Sin muestra":fmt(cpuPct)+" %",cpuPct===null?(cpu?"Necesita dos lecturas válidas":"Métrica no disponible"):"Actividad no idle entre muestras · "+infraUse(cpuPct,100)],["RAM Supabase",memory&&num(memory.used_bytes)!==null&&Number(memory.total_bytes)>0?infraUse(memory.used_bytes,memory.total_bytes):"No disponible",memory?infraMB(memory.used_bytes)+" / "+infraMB(memory.total_bytes)+" · Muestra hace "+Math.max(0,Math.floor((Date.now()-at)/1000))+" s":"Métrica no disponible"]);
  for(const name of ["Disco físico / IOPS","Edge Functions / consumo","API / errores globales","Egress / cuota facturada","WebSockets globales"])items.push([name,"No disponible","Requiere métricas de plataforma autorizadas"]);
+ if(region==="Virginia"&&data)txQueryPanel(target);
  target.replaceChildren(...items.map(([label,value,note])=>{const row=el("div","","nx-region-row"),left=el("div",""),metric=el("strong",value);left.append(el("span",label),el("small",note));row.append(left,metric);return row;}));
 }
 async function tickInfrastructure(){
@@ -947,7 +1014,7 @@ function auxiliaryWindow({hasSnapshot,busy,heartbeatBusy,ticketBusy,now,nextQuer
  return hasSnapshot&&!busy&&!heartbeatBusy&&!ticketBusy&&nextQuery>now+2500&&nextHeartbeat>now+2500;
 }
 function auxiliaryReadAllowed(){
- return !partnerMonitorFlight&&!startingLive&&liveStatus!=="CONNECTING"&&auxiliaryWindow({hasSnapshot:!!snapshot,busy:pending,heartbeatBusy:!!vaHeartbeatFlight,ticketBusy:!!vaTicketFlight,now:Date.now(),nextQuery:nextAt,nextHeartbeat:vaHeartbeatNext});
+ return !txQueryFlight&&!partnerMonitorFlight&&!startingLive&&liveStatus!=="CONNECTING"&&auxiliaryWindow({hasSnapshot:!!snapshot,busy:pending,heartbeatBusy:!!vaHeartbeatFlight,ticketBusy:!!vaTicketFlight,now:Date.now(),nextQuery:nextAt,nextHeartbeat:vaHeartbeatNext});
 }
 // Prioritize the first real network response over secondary UI work.
 // Bound the deferral to two seconds so slow requests never freeze diagnostics.
