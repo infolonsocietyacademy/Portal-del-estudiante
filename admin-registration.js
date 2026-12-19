@@ -10,8 +10,11 @@ let last=[];
 let automaticOwner=null,automaticAt=0,requestSectionWasOpen=false;
 function autoRefresh(force=false){
  if(!isAdmin()||document.hidden||$("admin")?.classList.contains("hidden")||$("portal")?.classList.contains("hidden")||$("portal")?.inert||$("portal")?.classList.contains("olfxPinLocked"))return;
- const owner=currentUser.id,open=window.olonAdminSections?.current?.()==="adminRequestsBlock";
+ const owner=currentUser.id,section=window.olonAdminSections?.current?.(),open=section==="adminRequestsBlock";
  if(automaticOwner!==owner){automaticOwner=owner;automaticAt=0;requestSectionWasOpen=false;}
+ // The Command Center has priority: never start background Oregon registration
+ // requests while its real network measurements are running.
+ if(section==="olfxCommandCenterBlock"){requestSectionWasOpen=false;return;}
  const entering=open&&!requestSectionWasOpen;requestSectionWasOpen=open;
  if(busy||loading)return;
  const period=open?15000:120000;

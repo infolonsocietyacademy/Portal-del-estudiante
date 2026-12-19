@@ -432,7 +432,13 @@ function init(){
   const person=adminStudents.find(u=>u.id===id&&u.phase==="eligible"&&!u.pending_payment);
   if(person)window.olonRequests?.manageAccount(person,"delete");
  });
- const admin=$("admin");if(admin)new MutationObserver(()=>{if(!admin.classList.contains("hidden")&&currentUser?.role==="admin")void adminRefresh();}).observe(admin,{attributes:true,attributeFilter:["class"]});
+ const admin=$("admin"),licenseView=$("olAdminView-olonLicenseAdminBlock");
+ // Load the admin list only when its view is opened. Student access checks
+ // and explicit post-mutation refreshes remain independent.
+ const adminLicenseVisible=()=>adminAuthorized()&&!!admin&&!admin.classList.contains("hidden")&&!!$("olonLicenseAdminBlock")&&!$("olonLicenseAdminBlock").closest("[hidden],.page.hidden")&&(!window.olonAdminSections||window.olonAdminSections.current?.()==="olonLicenseAdminBlock");
+ let adminLicenseWasVisible=false;
+ const syncAdminLicenseView=()=>{const open=adminLicenseVisible();if(open&&!adminLicenseWasVisible)void adminRefresh();adminLicenseWasVisible=open;};
+ if(admin){const observer=new MutationObserver(syncAdminLicenseView);observer.observe(admin,{attributes:true,attributeFilter:["class"]});if(licenseView)observer.observe(licenseView,{attributes:true,attributeFilter:["hidden"]});}
  const portal=$("portal");
   if(portal){
    let wasHidden=portal.classList.contains("hidden");
@@ -467,7 +473,7 @@ function init(){
   }
  },true);
  window.olonLicense={refresh:status,adminRefresh};
- if(adminAuthorized()&&!admin?.classList.contains("hidden"))void adminRefresh();
+ syncAdminLicenseView();
  if(currentUser?.role==="student"&&!portal?.classList.contains("hidden"))void status();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();

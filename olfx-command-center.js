@@ -764,7 +764,12 @@ function renderRegionalTelemetry(){
   }
   if(!isVa&&!rows.size)add("API / otros servicios","Sin muestra","Sin solicitudes observadas en esta sesión");
   const sig=JSON.stringify(items);if(target.dataset.signature===sig)continue;target.dataset.signature=sig;
-  target.replaceChildren(...items.map(([name,value,note])=>{const row=el("div","","nx-region-row"),label=el("div",""),metric=el("strong",value);label.append(el("span",name),el("small",note));row.append(label,metric);return row;}));
+  // Reuse existing rows when only a measured value or its age changes.
+  // Avoid rebuilding the entire live region table every second on mobile.
+  const current=Array.from(target.children);
+  if(current.length===items.length&&current.every((row,i)=>row.children.length===2&&row.children[0].children.length===2&&row.children[0].children[0].textContent===items[i][0])){
+   items.forEach(([,value,note],i)=>{const row=current[i];setText(row.children[0].children[1],note);setText(row.children[1],value);});
+  }else target.replaceChildren(...items.map(([name,value,note])=>{const row=el("div","","nx-region-row"),label=el("div",""),metric=el("strong",value);label.append(el("span",name),el("small",note));row.append(label,metric);return row;}));
  }
 }
 function renderNexusHealth(health,agent){
@@ -948,7 +953,7 @@ function auxiliaryReadAllowed(){
 // Bound the deferral to two seconds so slow requests never freeze diagnostics.
 function deferSecondaryPaint({busy,started,now}){return busy&&now>=started&&now-started<2000;}
 function secondaryPaintDeferred(now=Date.now()){return deferSecondaryPaint({busy:pending,started:lastStarted,now});}
-let lastMatrixTelemetry=0;
+let lastMatrixTelemetry=0,lastMaintenanceTick=0;
 
 /* Windows maintenance telemetry: administrator-only, single latest report. */
 let wmOwner=null,wmNext=0,wmFlight=false,wmData=null,wmError=false,wmPanel=null,wmRequestBusy=false,wmEventsKey=null,wmEventsFlight=null;
@@ -1111,7 +1116,7 @@ async function wmTick(){
  finally{clearTimeout(timer);wmFlight=false;wmRender();}
 }
 
-function tickMatrix(){if(!allowed()||!visible())return;const now=Date.now();if(prioritizeFirstSnapshot(!!snapshot,pending,lastStarted,now))return;void wmTick();if(now-lastMatrixTelemetry>=(latencyProtection(now)?2000:1000)&&!secondaryPaintDeferred(now)){lastMatrixTelemetry=now;updateNexusClock();renderRegionalTelemetry();}void tickInfrastructure();tickMt5Region();const mode=networkOffline?"—":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
+function tickMatrix(){if(!allowed()||!visible())return;const now=Date.now();if(prioritizeFirstSnapshot(!!snapshot,pending,lastStarted,now))return;if(now-lastMaintenanceTick>=1000){lastMaintenanceTick=now;void wmTick();}if(now-lastMatrixTelemetry>=(latencyProtection(now)?2000:1000)&&!secondaryPaintDeferred(now)){lastMatrixTelemetry=now;updateNexusClock();renderRegionalTelemetry();}void tickInfrastructure();tickMt5Region();const mode=networkOffline?"—":pending?"RX…":nextAt?String(Math.max(0,Math.ceil((nextAt-Date.now())/1000))).padStart(2,"0")+"s":"—";if($("ocNext").textContent!==mode)$("ocNext").textContent=mode;}
 // The heartbeat is read from Virginia only, never from the Oregon account snapshot.
 let vaHeartbeatAgents=[],vaHeartbeatOwner=null,vaHeartbeatReceivedAt=0,vaHeartbeatNext=0,vaHeartbeatFlight=null,vaHeartbeatRtt=null;
 let vaServiceAgents=[],vaServiceServerAt=0,vaServiceReceivedMono=null;
