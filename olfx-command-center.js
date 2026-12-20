@@ -316,7 +316,8 @@ function updateFlowMotion(states,enabled){
 
 
 const allowed=()=>typeof currentUser!=="undefined"&&currentUser?.status==="active"&&typeof isAdminUser==="function"&&isAdminUser(currentUser);
-const visible=()=>{const portal=document.getElementById("portal");return allowed()&&!document.hidden&&!!portal&&!portal.inert&&!portal.classList.contains("olfxPinLocked")&&!!root.closest("#olAdminView-olfxCommandCenterBlock")&&!root.closest("[hidden],.page.hidden")&&portal.classList.contains("admin-mode");};
+let pageLeaving=false;
+const visible=()=>{const portal=document.getElementById("portal");return allowed()&&!pageLeaving&&!document.hidden&&!!portal&&!portal.inert&&!portal.classList.contains("olfxPinLocked")&&!!root.closest("#olAdminView-olfxCommandCenterBlock")&&!root.closest("[hidden],.page.hidden")&&portal.classList.contains("admin-mode");};
 const el=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value===undefined?"":String(value??"—");if(cls)e.className=cls;return e};
 const num=x=>x!==null&&x!==undefined&&Number.isFinite(Number(x))?Number(x):null;
 const fmt=x=>num(x)===null?"—":num(x).toLocaleString("es-PR",{maximumFractionDigits:2});
@@ -905,7 +906,10 @@ function paintInfrastructure(region,data,ms,message,full=false){
  items.push(["CPU Supabase",cpuPct===null?"Sin muestra":fmt(cpuPct)+" %",cpuPct===null?(cpu?"Necesita dos lecturas válidas":"Métrica no disponible"):"Actividad no idle entre muestras · "+infraUse(cpuPct,100)],["RAM Supabase",memory&&num(memory.used_bytes)!==null&&Number(memory.total_bytes)>0?infraUse(memory.used_bytes,memory.total_bytes):"No disponible",memory?infraMB(memory.used_bytes)+" / "+infraMB(memory.total_bytes)+" · Muestra hace "+Math.max(0,Math.floor((Date.now()-at)/1000))+" s":"Métrica no disponible"]);
  for(const name of ["Disco físico / IOPS","Edge Functions / consumo","API / errores globales","Egress / cuota facturada","WebSockets globales"])items.push([name,"No disponible","Requiere métricas de plataforma autorizadas"]);
  if(region==="Virginia"&&data)txQueryPanel(target);
- target.replaceChildren(...items.map(([label,value,note])=>{const row=el("div","","nx-region-row"),left=el("div",""),metric=el("strong",value);left.append(el("span",label),el("small",note));row.append(left,metric);return row;}));
+ const current=Array.from(target.children);
+ if(current.length===items.length&&current.every((row,i)=>row.children.length===2&&row.children[0].children.length===2&&row.children[0].children[0].textContent===items[i][0])){
+  items.forEach(([,value,note],i)=>{const row=current[i];setText(row.children[0].children[1],note);setText(row.children[1],value);});
+ }else target.replaceChildren(...items.map(([label,value,note])=>{const row=el("div","","nx-region-row"),left=el("div",""),metric=el("strong",value);left.append(el("span",label),el("small",note));row.append(left,metric);return row;}));
 }
 async function tickInfrastructure(){
  if(!infrastructureVisible())return;
@@ -1437,22 +1441,37 @@ async function readVirginiaNative(owner,signal,known){
  // The native RPC independently verifies auth.uid() and active administrator role in Virginia.
  // Signed tickets remain mandatory for private Realtime, signed reads and heartbeat.
  if(signal.aborted||!visible()||!allowed()||currentUser.id!==owner)throw Error("Sesión Virginia no disponible");
- const authMs=Math.round(performance.now()-authStart),httpStart=performance.now();
- const query=client.rpc("olfx_command_delta_snapshot",{p_known:known});
- let result;
- try{result=await (typeof query.abortSignal==="function"?query.abortSignal(signal):query);}
- catch(e){if(!signal.aborted)publishConsoleApi(owner,"DELTA_SNAPSHOT",null,performance.now()-httpStart,"NO_RESPONSE");throw e;}
- const httpMs=Math.round(performance.now()-httpStart);
- if(result.error){if(!signal.aborted)publishConsoleApi(owner,"DELTA_SNAPSHOT",result.status,httpMs,result.status>=400?"HTTP_ERROR":result.status>=200?"RESPONSE_ERROR":"NO_RESPONSE");throw result.error;}
+ const authMs=Math.round(performance.now()-authStart),deadline=performance.now()+5000;
+ let result,httpStart,httpMs,attempt=1;
+ const active=()=>!signal.aborted&&visible()&&!paused&&!networkOffline&&currentUser?.id===owner;
+ for(let n=1;n<=2;n++){
+  if(!active())throw Error("Sesión cambiada");
+  attempt=n;httpStart=performance.now();
+  try{
+   const query=client.rpc("olfx_command_delta_snapshot",{p_known:known});
+   result=await (typeof query.abortSignal==="function"?query.abortSignal(signal):query);
+  }catch(e){result={error:e,status:0};}
+  httpMs=Math.round(performance.now()-httpStart);
+  if(!active())throw Error("Sesión cambiada");
+  if(!result.error)break;
+  const noResponse=!(result.status>=100&&result.status<=599);
+  if(noResponse&&n===1&&performance.now()+500<deadline){
+   publishConsoleApi(owner,"DELTA_SNAPSHOT",null,httpMs,"NO_RESPONSE_RETRY");
+   await new Promise(resolve=>setTimeout(resolve,220));
+   continue;
+  }
+  publishConsoleApi(owner,"DELTA_SNAPSHOT",result.status,httpMs,noResponse?"NO_RESPONSE":result.status>=400?"HTTP_ERROR":"RESPONSE_ERROR",null,attempt);
+  throw result.error;
+ }
  if(signal.aborted||!visible()||currentUser.id!==owner)throw Error("Sesión cambiada");
  const payload=result.data;
  if(!payload||!time(payload.server_at)||!Array.isArray(payload.accounts)||!Array.isArray(payload.agents)||!["full","delta","light"].includes(payload.mode)){publishConsoleApi(owner,"DELTA_SNAPSHOT",result.status,httpMs,"RESPONSE_ERROR");throw Error("Snapshot Virginia inválido");}
- return {...payload,consoleHttpStatus:result.status,wireBytes:new TextEncoder().encode(JSON.stringify(payload)).length,networkTiming:readNetworkTiming("https://ucmfiqvppsemplfarqme.supabase.co/rest/v1/rpc/olfx_command_delta_snapshot",httpStart),requestPhases:{auth:authMs,http:httpMs,merge:0}};
+ return {...payload,consoleHttpStatus:result.status,consoleAttempt:attempt,wireBytes:new TextEncoder().encode(JSON.stringify(payload)).length,networkTiming:readNetworkTiming("https://ucmfiqvppsemplfarqme.supabase.co/rest/v1/rpc/olfx_command_delta_snapshot",httpStart),requestPhases:{auth:authMs,http:httpMs,merge:0}};
 }
 function canWarmStartup({admin,portalReady,hidden,locked,paused,offline,denied}){return !!(admin&&portalReady&&!hidden&&!locked&&!paused&&!offline&&!denied);}
 function canPrewarmPortal(){
  const portal=$("portal");
- return canWarmStartup({admin:allowed(),portalReady:!!portal&&portal.classList.contains("admin-mode")&&portal.classList.contains("portalReady")&&!portal.classList.contains("hidden"),hidden:document.hidden,locked:!!portal&&(portal.inert||portal.classList.contains("olfxPinLocked")),paused,offline:networkOffline,denied:accessDenied});
+ return !pageLeaving&&canWarmStartup({admin:allowed(),portalReady:!!portal&&portal.classList.contains("admin-mode")&&portal.classList.contains("portalReady")&&!portal.classList.contains("hidden"),hidden:document.hidden,locked:!!portal&&(portal.inert||portal.classList.contains("olfxPinLocked")),paused,offline:networkOffline,denied:accessDenied});
 }
 // Open only the socket on navigation intent; never join a private channel here.
 let vaSocketWarmFlight=null,vaSocketWarmAt=0,vaSocketWarmOwner=null;
@@ -1591,7 +1610,7 @@ if(modern&&nativeRead){
  }
 }else if(nativeRead&&mode==="light"){if(!revision||data.revision!==revision||!Array.isArray(confirmedAccounts))throw Error("Revisión de snapshot no válida");data={...data,accounts:confirmedAccounts};}
 if(!Array.isArray(data?.accounts)||!Array.isArray(data?.agents))throw Error("Snapshot no disponible");
-if(region==="Virginia"&&nativeRead){if(data.requestPhases)data.requestPhases.merge=Math.round(performance.now()-mergeStarted);publishConsoleApi(owner,"DELTA_SNAPSHOT",data.consoleHttpStatus,data.requestPhases?.http,"VERIFIED",data.networkTiming?.ttfb);}
+if(region==="Virginia"&&nativeRead){if(data.requestPhases)data.requestPhases.merge=Math.round(performance.now()-mergeStarted);publishConsoleApi(owner,"DELTA_SNAPSHOT",data.consoleHttpStatus,data.requestPhases?.http,"VERIFIED",data.networkTiming?.ttfb,data.consoleAttempt);}
 accessDenied=false;lastRtt=Math.round(performance.now()-start);if(startupOpenedAt!==null&&startupReadyMs===null){startupReadyMs=Math.round(performance.now()-startupOpenedAt);startupFirstRtt=lastRtt;startupFirstRpc=Number.isFinite(data.requestPhases?.http)?data.requestPhases.http:null;matrixLog("Inicio Virginia · RTT "+startupFirstRtt+" ms · meta <70 ms "+(startupFirstRtt<70?"cumplida":"no cumplida"),startupFirstRtt<70?"ok":"warn");}phaseOutcome="OK";httpFailures=0;
 vaNetworkTiming=region==="Virginia"?data.networkTiming:null;vaRequestPhases=region==="Virginia"?data.requestPhases:null;if(vaRequestPhases){for(const key of ["auth","http","merge"]){const v=vaRequestPhases[key];if(Number.isFinite(v)){vaPhaseSamples[key].push(v);if(vaPhaseSamples[key].length>60)vaPhaseSamples[key].shift();}}}apiRegion=region;vaAge=nativeRead?null:Number(data.replica_age_seconds);vaFallback=fallback;vaRouteSamples[region].push(lastRtt);if(vaRouteSamples[region].length>60)vaRouteSamples[region].shift();lastApiMode=region+" · "+(nativeRead?"Nativa · ":"")+(mode==="light"?"Ligera · sin cambios MT5":mode==="delta"?"Delta · cuentas modificadas":"Completa");
 if(mode==="light"){lastFastRtt=lastRtt;fastHits++;}else if(mode==="delta"){lastDeltaRtt=lastRtt;deltaHits++;}else{lastFullRtt=lastRtt;fullHits++;lastFullAt=Date.now();}
@@ -1669,11 +1688,11 @@ async function probeVirginia(){
 }
 vaProbe.addEventListener("click",()=>void probeVirginia());
 
-$("ocRefresh").addEventListener("click",()=>void refresh(true));$("ocFlow").addEventListener("click",e=>{const b=e.target.closest("[data-node]");if(b){activeNode=Number(b.dataset.node);flow();showNexusDetail("nxTrace")}});$("ocTrace").addEventListener("change",flow);$("ocSearch").addEventListener("input",accounts);$("ocFilter").addEventListener("change",accounts);$("ocRows").addEventListener("click",e=>{const b=e.target.closest("[data-account]");if(b){selectedAccount=b.dataset.account;$("ocTrace").value=selectedAccount;accounts();flow()}});document.addEventListener("visibilitychange",()=>{if(visible()&&!paused&&!networkOffline){void window.olfxCommandCenter?.activate()}else stopLive()});window.addEventListener("offline",()=>networkChange("Red desconectada",true));window.addEventListener("online",()=>networkChange("Red recuperada",false));const net=navigator.connection;if(net?.addEventListener){let networkType=net.type;net.addEventListener("change",()=>{if(net.type&&networkType!==net.type){networkType=net.type;if(visible()&&!paused&&!networkOffline)networkChange("Cambio de conexión",false)}})}
+$("ocRefresh").addEventListener("click",()=>void refresh(true));$("ocFlow").addEventListener("click",e=>{const b=e.target.closest("[data-node]");if(b){activeNode=Number(b.dataset.node);flow();showNexusDetail("nxTrace")}});$("ocTrace").addEventListener("change",flow);$("ocSearch").addEventListener("input",accounts);$("ocFilter").addEventListener("change",accounts);$("ocRows").addEventListener("click",e=>{const b=e.target.closest("[data-account]");if(b){selectedAccount=b.dataset.account;$("ocTrace").value=selectedAccount;accounts();flow()}});document.addEventListener("visibilitychange",()=>{if(visible()&&!paused&&!networkOffline){void window.olfxCommandCenter?.activate()}else{controller?.abort();stopLive();}});window.addEventListener("pagehide",()=>{pageLeaving=true;controller?.abort();stopLive();});window.addEventListener("pageshow",e=>{pageLeaving=false;if(e.persisted&&visible()&&!paused&&!networkOffline)void window.olfxCommandCenter?.activate();});window.addEventListener("offline",()=>networkChange("Red desconectada",true));window.addEventListener("online",()=>networkChange("Red recuperada",false));const net=navigator.connection;if(net?.addEventListener){let networkType=net.type;net.addEventListener("change",()=>{if(net.type&&networkType!==net.type){networkType=net.type;if(visible()&&!paused&&!networkOffline)networkChange("Cambio de conexión",false)}})}
 const startupIntent=e=>{if(e.target instanceof Element&&e.target.closest('[data-admin-open="olfxCommandCenterBlock"]')&&canPrewarmPortal()){warmVirginiaSocket(currentUser.id,Date.now(),true);warmStartup(true);}};
 document.addEventListener("pointerover",startupIntent,{passive:true});
 document.addEventListener("pointerdown",startupIntent,{passive:true,capture:true});
 document.addEventListener("focusin",startupIntent);
 setInterval(()=>{if(!allowed()||accountOwner&&currentUser.id!==accountOwner||startupWarmOwner&&currentUser.id!==startupWarmOwner){if(accountOwner||liveChannel||startingLive||vaTicket||vaTicketFlight||startupWarmOwner){controller?.abort();clear()}return}if(!canPrewarmPortal()){if(vaTicket||vaTicketFlight||liveChannel||startingLive||vaHeartbeatFlight||pending){controller?.abort();stopLive();}startupWarmOwner=null;startupWarmAt=0;return}if(!visible()||paused){if(liveChannel||startingLive){stopLive(!paused);controller?.abort();}if(!paused)warmStartup();return}if(!networkOffline){watchTransport();if(!pending&&Date.now()>=nextAt)void refresh();startLive();prewarmVirginiaTicket();void readVirginiaHeartbeat()}if((snapshot||vaHeartbeatReceivedAt||nxHeartbeatError)&&Date.now()-lastHealthTick>=(latencyProtection()?3000:1500)&&!secondaryPaintDeferred()){lastHealthTick=Date.now();renderAgentSummary();const healthState=[agentState(heartbeatAgents(),Date.now()).s,...(snapshot?.accounts||[]).map(accountState)];if(snapshot&&changedSection("health-states",healthState))paint();else{flow();if(snapshot)refreshHealth()}}tickMatrix()},250);
-window.olfxCommandCenter={activate:()=>{if(!visible()||paused||networkOffline)return;if(!snapshot&&startupOpenedAt===null)startupOpenedAt=performance.now();if(!snapshot){warmVirginiaSocket(currentUser.id,Date.now(),true);const first=refresh();void first.then(()=>{if(visible()&&!paused&&!networkOffline)startLive();});return first;}warmStartup(true);startLive();if(!activateNeedsHttp({hasSnapshot:!!snapshot,sameOwner:accountOwner===currentUser.id,subscribed:liveStatus==="SUBSCRIBED",hasFailed:failed,recovering:!!recoveryAt,dirtyState:dirty,httpAge:Date.now()-lastHttpAt,eventAge:Date.now()-lastReceiveAt})){paint();return;}return refresh();}};
+window.olfxCommandCenter={activate:()=>{if(!visible()||paused||networkOffline)return;if(!snapshot&&startupOpenedAt===null)startupOpenedAt=performance.now();if(!snapshot){const first=refresh();void first.then(()=>{if(visible()&&!paused&&!networkOffline)startLive();});return first;}warmStartup(true);startLive();if(!activateNeedsHttp({hasSnapshot:!!snapshot,sameOwner:accountOwner===currentUser.id,subscribed:liveStatus==="SUBSCRIBED",hasFailed:failed,recovering:!!recoveryAt,dirtyState:dirty,httpAge:Date.now()-lastHttpAt,eventAge:Date.now()-lastReceiveAt})){paint();return;}return refresh();}};
 })();
