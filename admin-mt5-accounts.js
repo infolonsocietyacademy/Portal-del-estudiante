@@ -9,9 +9,11 @@
   const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const date=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString("es-PR",{timeZone:"America/Puerto_Rico",dateStyle:"short",timeStyle:"short"}):"Sin sincronizar";
   let accounts=[],selected=null,loading=false,working=false,generation=0,historyGeneration=0,historyPage=0,historyTotal=0,historyLoading=false;
-  const labels={active:"Sincronizada",waiting:"En espera",registered:"Sin verificar",error:"Error de conexión",revoked:"Desconectada"};
+  const labels={active:"Conectada",waiting:"En espera / sincronizando",registered:"Sin verificar",error:"Error de conexión",revoked:"Desconectada"};
+  const visible=()=>allowed()&&!document.hidden&&!root.closest("[hidden],.hidden")&&root.getClientRects().length>0;
+  const linked=a=>a.status!=="revoked";
   const attention=a=>!!a.last_error||["registered","error"].includes(a.status);
-  const state=a=>a.last_error&&a.status==="active"?"Sincronizada · con aviso":labels[a.status]||"Sin verificar";
+  const state=a=>a.last_error&&a.status==="active"?"Conectada · con aviso":labels[a.status]||"Sin verificar";
   function feedback(message,error=false){$("amtFeedback").textContent=message;$("amtFeedback").dataset.error=String(error);}
   async function invoke(body){
     if(!allowed())throw Error("Solo el administrador puede consultar estas cuentas.");
@@ -26,17 +28,20 @@
   function empty(body,message,cols){const tr=text("tr",""),td=text("td",message);td.colSpan=cols;tr.append(td);body.replaceChildren(tr);}
   function paint(){
     if(!allowed())return;
-    $("amtStudents").textContent=new Set(accounts.map(a=>a.student_id)).size;
-    $("amtAccounts").textContent=accounts.length;
-    $("amtPending").textContent=accounts.filter(a=>["registered","waiting","error"].includes(a.status)).length;
+    const connected=accounts.filter(linked);
+    $("amtStudents").textContent=new Set(connected.map(a=>a.student_id)).size;
+    $("amtAccounts").textContent=connected.length;
+    $("amtActive").textContent=connected.filter(a=>a.status==="active"&&!a.last_error).length;
+    $("amtPending").textContent=connected.filter(a=>a.status!=="active"||!!a.last_error).length;
     const query=norm($("amtSearch").value),filter=$("amtFilter").value;
-    const list=accounts.filter(a=>(filter==="all"||(filter==="attention"?attention(a):a.status===filter))&&norm([a.student?.full_name,a.student?.email,a.login_masked,a.broker_server].join(" ")).includes(query));
-    list.sort((a,b)=>String(a.student?.full_name||a.student_id).localeCompare(String(b.student?.full_name||b.student_id),"es")||Number(b.is_primary)-Number(a.is_primary)||String(a.id).localeCompare(String(b.id)));
+    const list=accounts.filter(a=>(filter==="all"||(filter==="linked"?linked(a):filter==="attention"?linked(a)&&(attention(a)||a.status==="waiting"):a.status===filter))&&norm([a.student?.full_name,a.student?.email,a.login_masked,a.broker_server].join(" ")).includes(query));
+    list.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0)||String(a.id).localeCompare(String(b.id)));
     const body=$("amtRows");body.replaceChildren();
     for(const a of list){
       const tr=document.createElement("tr");tr.dataset.selected=String(a.id===selected);
       const student=text("td","");student.append(text("strong",a.student?.full_name||"Estudiante no disponible"),text("small",a.student?.email||"Correo no disponible"));
       const account=text("td","");account.append(text("strong",a.login_masked));if(a.is_primary)account.append(text("small","Principal","amtPrimary"));
+      if(a.created_at)account.append(text("small","Registro · "+date(a.created_at)));
       const status=text("td","");status.append(text("span",state(a),"amtBadge "+(attention(a)?"warning":a.status)));
       const action=text("td","");const button=text("button","Ver detalle","btn");button.type="button";button.dataset.accountId=a.id;button.setAttribute("aria-label","Ver detalle de "+(a.student?.full_name||"estudiante")+" · "+a.login_masked);button.setAttribute("aria-expanded",String(a.id===selected));action.append(button);
       const remove=text("button","Eliminar","btn secondary amtDelete");remove.type="button";remove.dataset.deleteAccountId=a.id;remove.disabled=working;remove.setAttribute("aria-label","Eliminar cuenta "+a.login_masked+" de "+(a.student?.full_name||"estudiante"));action.append(remove);
@@ -44,14 +49,15 @@
     }
     if(!list.length)empty(body,accounts.length?"No hay cuentas que coincidan con estos filtros.":"Todavía no hay cuentas MT5 registradas.",6);
   }
-  function detail(id,focus=false){
-    const a=accounts.find(x=>x.id===id);selected=a?.id||null;historyGeneration++;historyLoading=false;
-    $("amtDetail").hidden=!a;$("amtHistoryPanel").hidden=true;
-    $("amtHistoryRows").replaceChildren();
+  function detail(id,focus=false,preserveHistory=false){
+    const a=accounts.find(x=>x.id===id),keepHistory=preserveHistory&&!!a&&selected===a.id;
+    selected=a?.id||null;
+    if(!keepHistory){historyGeneration++;historyLoading=false;$("amtHistoryPanel").hidden=true;$("amtHistoryRows").replaceChildren();}
+    $("amtDetail").hidden=!a;
     if(!a)return;
     $("amtDetailTitle").textContent="Detalle de la cuenta · "+a.login_masked;
     const dl=$("amtDetails");dl.replaceChildren();
-    for(const [key,value] of [["Estudiante",a.student?.full_name],["Correo",a.student?.email],["Plataforma","MetaTrader 5"],["Servidor",a.broker_server],["Estado",state(a)],["Cuenta principal",a.is_primary?"Sí":"No"],["Última sincronización (PR)",date(a.last_sync_at)]]){const pair=document.createElement("div");pair.append(text("dt",key),text("dd",value));dl.append(pair);}
+    for(const [key,value] of [["Estudiante",a.student?.full_name],["Correo",a.student?.email],["Plataforma","MetaTrader 5"],["Servidor",a.broker_server],["Estado",state(a)],["Cuenta principal",a.is_primary?"Sí":"No"],["Registro (PR)",a.created_at?date(a.created_at):"No disponible"],["Última sincronización (PR)",date(a.last_sync_at)]]){const pair=document.createElement("div");pair.append(text("dt",key),text("dd",value));dl.append(pair);}
     $("amtError").textContent=a.last_error?"Último aviso: "+a.last_error:"";
     $("amtRetry").disabled=working||a.status==="revoked"||a.status==="waiting";
     $("amtRetry").textContent=a.status==="waiting"?"Sincronización solicitada":"Reintentar conexión";
@@ -59,10 +65,10 @@
     $("amtStudent").disabled=!a.student;
     paint();if(focus)$("amtDetailTitle").focus();
   }
-  async function refresh(){
-    if(!allowed()||loading)return;
+  async function refresh({automatic=false}={}){
+    if(!allowed()||loading||(automatic&&(!visible()||working||historyLoading)))return;
     const user=owner(),ticket=++generation;loading=true;$("amtRefresh").disabled=true;
-    feedback("Consultando cuentas MT5…");
+    if(!automatic)feedback("Consultando cuentas MT5…");
     try{
       const all=[];let page=0,total=0;
       do{
@@ -72,9 +78,22 @@
         all.push(...data.accounts);total=data.total;page++;
         if(!data.accounts.length&&all.length<total)throw Error("El listado cambió durante la consulta. Actualiza nuevamente.");
       }while(all.length<total);
-      accounts=[...new Map(all.map(a=>[a.id,a])).values()];
-      detail(selected);paint();feedback(accounts.length+" cuentas · actualizado "+date(new Date().toISOString())+" (PR)");
-    }catch(e){if(ticket===generation&&owner()===user)feedback(e.message,true);}
+      const next=[...new Map(all.filter(a=>a.platform==="mt5").map(a=>[a.id,a])).values()];
+      const changed=JSON.stringify(next)!==JSON.stringify(accounts);
+      accounts=next;
+      if(changed||!automatic){
+        const focused=document.activeElement;
+        const focusedId=focused?.dataset?.accountId||focused?.dataset?.deleteAccountId;
+        const focusedDelete=!!focused?.dataset?.deleteAccountId;
+        detail(selected,false,true);if(!selected)paint();
+        if(automatic&&focusedId){
+          const field=focusedDelete?"deleteAccountId":"accountId";
+          [...$("amtRows").querySelectorAll("button")].find(b=>b.dataset[field]===focusedId)?.focus({preventScroll:true});
+        }
+      }
+      const count=accounts.filter(linked).length;
+      feedback(count+" vinculadas · "+(accounts.length-count)+" desconectadas · actualizado "+date(new Date().toISOString())+" (PR)");
+    }catch(e){if(ticket===generation&&owner()===user)feedback((accounts.length?"Mostrando última consulta. ":"")+e.message,true);}
     finally{if(ticket===generation){loading=false;$("amtRefresh").disabled=false;}}
   }
   async function history(page=0){
@@ -131,12 +150,16 @@
     }catch(e){if(owner()===user)feedback(e.message,true);}
     finally{working=false;if(owner()===user)detail(selected);}
   });
-  window.olonAdminMt5={activate:refresh};
+  // The server action validates admin privileges; refresh only the visible directory.
+  window.olonAdminMt5={activate:()=>refresh()};
+  setInterval(()=>{if(visible())void refresh({automatic:true});},20000);
+  document.addEventListener("visibilitychange",()=>{if(visible())void refresh({automatic:true});});
   new MutationObserver(()=>{
     if(allowed())return;
     generation++;historyGeneration++;loading=false;historyLoading=false;accounts=[];selected=null;
     $("amtRows").replaceChildren();$("amtDetails").replaceChildren();$("amtHistoryRows").replaceChildren();$("amtDetail").hidden=true;
-    $("amtRefresh").disabled=false;for(const id of ["amtStudents","amtAccounts","amtPending"])$(id).textContent="—";
+    $("amtRefresh").disabled=false;for(const id of ["amtStudents","amtAccounts","amtActive","amtPending"])$(id).textContent="—";
+    $("amtFilter").value="linked";$("amtSearch").value="";
     feedback("Abre esta sección para consultar las cuentas.");
   }).observe($("portal"),{attributes:true,attributeFilter:["class"]});
 })();
