@@ -9,6 +9,8 @@
   const norm=v=>String(v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const date=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString("es-PR",{timeZone:"America/Puerto_Rico",dateStyle:"short",timeStyle:"short"}):"Sin sincronizar";
   let accounts=[],selected=null,loading=false,working=false,generation=0,historyGeneration=0,historyPage=0,historyTotal=0,historyLoading=false;
+  let lastAttempt=-Infinity,refreshFailures=0;
+  const refreshDelay=()=>refreshFailures?Math.min(60000,15000*2**Math.min(2,refreshFailures)):accounts.some(a=>["registered","waiting"].includes(a.status))?5000:15000;
   const labels={active:"Conectada",waiting:"En espera / sincronizando",registered:"Sin verificar",error:"Error de conexión",revoked:"Desconectada"};
   const visible=()=>allowed()&&!document.hidden&&!root.closest("[hidden],.hidden")&&root.getClientRects().length>0;
   const linked=a=>a.status!=="revoked";
@@ -67,7 +69,7 @@
   }
   async function refresh({automatic=false}={}){
     if(!allowed()||loading||(automatic&&(!visible()||working||historyLoading)))return;
-    const user=owner(),ticket=++generation;loading=true;$("amtRefresh").disabled=true;
+    const user=owner(),ticket=++generation;loading=true;lastAttempt=performance.now();$("amtRefresh").disabled=true;
     if(!automatic)feedback("Consultando cuentas MT5…");
     try{
       const all=[];let page=0,total=0;
@@ -80,7 +82,7 @@
       }while(all.length<total);
       const next=[...new Map(all.filter(a=>a.platform==="mt5").map(a=>[a.id,a])).values()];
       const changed=JSON.stringify(next)!==JSON.stringify(accounts);
-      accounts=next;
+      accounts=next;refreshFailures=0;
       if(changed||!automatic){
         const focused=document.activeElement;
         const focusedId=focused?.dataset?.accountId||focused?.dataset?.deleteAccountId;
@@ -93,7 +95,7 @@
       }
       const count=accounts.filter(linked).length;
       feedback(count+" vinculadas · "+(accounts.length-count)+" desconectadas · actualizado "+date(new Date().toISOString())+" (PR)");
-    }catch(e){if(ticket===generation&&owner()===user)feedback((accounts.length?"Mostrando última consulta. ":"")+e.message,true);}
+    }catch(e){if(ticket===generation&&owner()===user){refreshFailures=Math.min(2,refreshFailures+1);lastAttempt=performance.now();feedback((accounts.length?"Mostrando última consulta. ":"")+e.message,true);}}
     finally{if(ticket===generation){loading=false;$("amtRefresh").disabled=false;}}
   }
   async function history(page=0){
@@ -152,11 +154,13 @@
   });
   // The server action validates admin privileges; refresh only the visible directory.
   window.olonAdminMt5={activate:()=>refresh()};
-  setInterval(()=>{if(visible())void refresh({automatic:true});},20000);
-  document.addEventListener("visibilitychange",()=>{if(visible())void refresh({automatic:true});});
+  const pollIfDue=()=>{if(visible()&&performance.now()-lastAttempt>=refreshDelay())void refresh({automatic:true});};
+  // Fast feedback for registrations; back off on errors and never poll hidden views.
+  setInterval(pollIfDue,5000);
+  document.addEventListener("visibilitychange",pollIfDue);
   new MutationObserver(()=>{
     if(allowed())return;
-    generation++;historyGeneration++;loading=false;historyLoading=false;accounts=[];selected=null;
+    generation++;historyGeneration++;loading=false;historyLoading=false;accounts=[];selected=null;lastAttempt=-Infinity;refreshFailures=0;
     $("amtRows").replaceChildren();$("amtDetails").replaceChildren();$("amtHistoryRows").replaceChildren();$("amtDetail").hidden=true;
     $("amtRefresh").disabled=false;for(const id of ["amtStudents","amtAccounts","amtActive","amtPending"])$(id).textContent="—";
     $("amtFilter").value="linked";$("amtSearch").value="";
