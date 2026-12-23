@@ -6,6 +6,7 @@
   const MENU = [
     {group:"General",id:"adminOverviewBlock",icon:"overview",name:"Resumen",desc:"Actividad y prioridades de la academia",tab:"overview"},
     {group:"Academia",id:"adminStudentsBlock",icon:"people",name:"Estudiantes",desc:"Directorio, membresías y acceso",tab:"people"},
+    {id:"adminMt5AccountsBlock",icon:"connect",name:"Cuentas MT5 de estudiantes",desc:"Cuentas vinculadas y estado de sincronización",tab:"people"},
     {id:"adminRequestsBlock",icon:"requests",name:"Solicitudes",desc:"Revisa los nuevos registros",counter:"adminRequestsNavCount",tab:"people"},
     {id:"olLeadershipAdminBlock",icon:"star",name:"Leadership Management",desc:"Crear grupos, líderes y subgrupos",tab:"people"},
     {id:"olfxReferralAdminBlock",icon:"people",name:"Referidos",desc:"Estudiantes, códigos y sus invitados",tab:"people"},
@@ -15,7 +16,6 @@
     {id:"adminRebatesBlock",icon:"chart",name:"Volumen y rebates",desc:"Importa y consulta los reportes del bróker",tab:"finance"},
     {id:"olfxPartnerApiBlock",icon:"connect",name:"OLFX Partner API",desc:"Axi IB Partner · Session Guardian · Paid USD",tab:"finance"},
     {group:"Trading",id:"adminIndicatorBlock",icon:"key",name:"OLFX Indicators",desc:"Catálogo, solicitudes, vencimientos y activaciones",tab:"trading"},
-    {id:"adminMt5AccountsBlock",icon:"connect",name:"Cuentas MT5",desc:"Identifica al dueño de cada cuenta y revisa su conexión",tab:"trading"},
     {id:"olfxCommandCenterBlock",icon:"pulse",name:"OLFX Command Center",desc:"Live data y rastreo eléctrico de sincronización",tab:"trading"},
     {id:"olfxBacktestBlock",icon:"chart",name:"Backtesting Intelligence",desc:"Bot oficial · OLFX Precision Scalper · XAUUSD en simulación",tab:"trading"},
     {id:"olonPerformanceBlock",icon:"pulse",name:"Rendimiento",desc:"Resultados de los traders por período",tab:"trading"},
@@ -28,8 +28,8 @@
   ];
 
   const GROUPS = [
-    {key:"command",name:"Command Center",icon:"pulse",members:["olfxCommandCenterBlock","adminOverviewBlock","adminMt5AccountsBlock","olonMaintenanceAdminBlock"],labels:["Infraestructura","Resumen","Cuentas MT5","Mantenimiento"]},
-    {key:"students",name:"Student Management",icon:"people",members:["adminStudentsBlock","adminRequestsBlock","olonLicenseAdminBlock"],labels:["Estudiantes","Solicitudes","Licencias VIP"],counter:"adminRequestsNavCount"},
+    {key:"command",name:"Command Center",icon:"pulse",members:["olfxCommandCenterBlock","adminOverviewBlock","olonMaintenanceAdminBlock"],labels:["Infraestructura","Resumen","Mantenimiento"]},
+    {key:"students",name:"Student Management",icon:"people",members:["adminStudentsBlock","adminMt5AccountsBlock","adminRequestsBlock","olonLicenseAdminBlock"],labels:["Estudiantes","Cuentas MT5","Solicitudes","Licencias VIP"],counter:"adminRequestsNavCount"},
     {key:"academy",name:"Academy Management",icon:"calendar",members:["academyAdminClassesPage","olLeadershipAdminBlock","olfxReferralAdminBlock"],labels:["Clases","Leadership","Referidos"]},
     {key:"trading",name:"Trading Intelligence",icon:"chart",members:["olonPerformanceBlock","olonRankingAdmin","adminIndicatorBlock","olfxBacktestBlock"],labels:["Rendimiento","Ranking","OLFX Indicators","Backtesting Intelligence"]},
     {key:"finance",name:"Financial Center",icon:"invoice",members:["adminBillingBlock","adminRebatesBlock","olfxPartnerApiBlock"],labels:["Facturación","Volumen y rebates","OLFX Partner API"]},
