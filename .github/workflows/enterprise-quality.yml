@@ -82,6 +82,10 @@ jobs:
           python-version: '3.12'
       - name: Compile connector without connecting to MT5
         run: python -m py_compile olfx-connector/olfx_agent.py
+      - name: Compile and test V8.5 candidate without MT5 or secrets
+        run: |
+          python -m py_compile olfx-connector/releases/olfx_agent_v85.py
+          python -m unittest discover -s olfx-connector/releases -p test_adaptive_v85.py -v
       - name: Validate capacity preflight syntax
         shell: pwsh
         run: |
