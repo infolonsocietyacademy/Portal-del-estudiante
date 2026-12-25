@@ -147,6 +147,70 @@ class AdaptiveCadence:
         return self.refresh() not in ('protect', 'critical')
 
 
+class _ProcessMemory(ctypes.Structure):
+    _fields_ = [('cb', ctypes.c_uint32), ('faults', ctypes.c_uint32)] + [
+        (name, ctypes.c_size_t) for name in ('peak_working', 'working', 'peak_paged',
+        'paged', 'peak_nonpaged', 'nonpaged', 'pagefile', 'peak_pagefile', 'private_usage')]
+
+
+def process_memory_mib():
+    """Read only the current process working set and private allocation."""
+    if os.name != 'nt':
+        return None
+    try:
+        counters = _ProcessMemory()
+        counters.cb = ctypes.sizeof(counters)
+        current = ctypes.windll.kernel32.GetCurrentProcess
+        current.restype = ctypes.c_void_p
+        read = ctypes.windll.psapi.GetProcessMemoryInfo
+        read.argtypes = (ctypes.c_void_p, ctypes.POINTER(_ProcessMemory), ctypes.c_uint32)
+        read.restype = ctypes.c_int
+        if not read(current(), ctypes.byref(counters), counters.cb):
+            return None
+        return counters.working / 1048576, counters.private_usage / 1048576
+    except (AttributeError, OSError, ValueError, TypeError):
+        return None
+
+
+class ProcessMemoryTrend:
+    """Report sustained growth as a diagnostic, never treat it as a proven leak."""
+    def __init__(self, label, measure=process_memory_mib, clock=time.monotonic):
+        self.label, self.measure, self.clock = label, measure, clock
+        self.next_sample = float('-inf')
+        self.samples = []
+        self.last_warning = float('-inf')
+
+    def sample(self):
+        now = self.clock()
+        if now < self.next_sample:
+            return False
+        self.next_sample = now + 60
+        try:
+            reading = self.measure()
+            if reading is None:
+                self.samples.clear()
+                return False
+            working, private = reading
+            if not (0 <= working < float('inf') and 0 <= private < float('inf')):
+                self.samples.clear()
+                return False
+        except (OSError, TypeError, ValueError):
+            self.samples.clear()
+            return False
+        self.samples.append((now, private))
+        self.samples = self.samples[-6:]
+        print(f'RESOURCE V8.5 {self.label}: working={working:.0f} MiB private={private:.0f} MiB', flush=True)
+        if len(self.samples) < 6 or now-self.last_warning < 900:
+            return False
+        if not 300 <= now-self.samples[0][0] <= 420:
+            return False
+        if private-self.samples[0][1] >= 128 and all(b[1] >= a[1] for a,b in zip(self.samples,self.samples[1:])):
+            self.last_warning = now
+            print('RESOURCE V8.5 '+self.label+': crecimiento sostenido; revisar, no confirma fuga.', flush=True)
+            return True
+        return False
+
+
 def configured_axi_path(cfg):
     expected = (Path(os.environ.get('ProgramFiles', r'C:\Program Files')) / 'Axi MetaTrader 5 Terminal' / 'terminal64.exe').resolve(strict=True)
     path = Path(cfg['mt5_path']).resolve(strict=True)
@@ -525,6 +589,7 @@ def worker(jobs, completed):
     delta_cache = DeltaCache(HOME / 'delta_confirmed_v82.sqlite3')
     next_cache_maintenance = time.monotonic()
     cadence = AdaptiveCadence()
+    memory_trend = ProcessMemoryTrend('worker')
 
     def tracked_incremental(*args, **kwargs):
         nonlocal incremental_verified
@@ -575,6 +640,7 @@ def worker(jobs, completed):
     core.api = leased_api
     try:
         while True:
+            memory_trend.sample()
             parent = mp.parent_process()
             if parent is not None and not parent.is_alive():
                 return
@@ -658,6 +724,7 @@ def coordinator(once=False):
     last_signal = {}
     next_signal_check = 0.0
     cadence = AdaptiveCadence()
+    memory_trend = ProcessMemoryTrend('coordinator')
     release_check_at = time.monotonic() + 20
     release_ready = False
     # Preserve the existing coordinator lock so another managed version cannot run concurrently.
@@ -665,6 +732,7 @@ def coordinator(once=False):
         try:
             print('OLFX V8.5 ENTERPRISE RESOURCE CANDIDATE: '+cfg['mt5_path']+' | 1 terminal, 1 lector, sin copias.', flush=True)
             while True:
+                memory_trend.sample()
                 while True:
                     try:
                         account_id, lease, ok = completed.get_nowait()
