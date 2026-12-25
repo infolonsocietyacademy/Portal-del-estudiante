@@ -593,6 +593,8 @@ function renderNexusSummary(){
  const valid=!!snapshot&&!failed&&!networkOffline;
  renderAgentSummary();
  setText($("flowAccounts"),valid?String(unique(snapshot.accounts||[]).length).padStart(2,"0"):"—");
+ const accountNote=$("flowAccounts")?.parentElement?.querySelector("em");
+ if(accountNote)setText(accountNote,valid?"Cuentas registradas · no implica sync live":"Sin lectura vigente");
  setText($("flowRealtime"),valid?(liveStatus==="SUBSCRIBED"?"Conectado":"Sin confirmar"):"—");
  if(!valid){for(const id of ["flowSync","flowPush"])setText($(id),"—");setText($("flowSyncState"),"Sin verificar");setText($("flowInfra"),"Sin verificar");}
  setText($("nxSamples"),samples.length?samples.length+(samples.length===1?" muestra":" muestras"):"Sin muestras");
@@ -653,7 +655,7 @@ function renderNexusRoutes(nodes){
   const lane=flowGraphicLane(i);if(lane){if(lane.dataset.state!==visualStatus)lane.dataset.state=visualStatus;const receipt=String(nxIsOpen(visualStatus)&&now-flowReceiptAt[i]<1400);if(lane.dataset.rx!==receipt)lane.dataset.rx=receipt;}
   const liveLabels={0:"CONNECT",2:"HEARTBEAT",5:"CLIENT",3:"VIRGINIA",4:"DIRECT",1:"STREAM"};
   setText(flowGraphicText(i),"● "+(nxIsOpen(visualStatus)?liveLabels[i]:({warn:"AVISO",error:"ERROR",unknown:"SIN DATOS"}[visualStatus]||"SIN DATOS")));
-  if(i===4){setText($("flowSync"),enabled&&nxIsOpen(status)?"Confirmado":"—");setText($("flowSyncState"),enabled?stateText[status]:"Sin verificar");}
+  if(i===4){const summary=mt5SyncPresentation(rows,enabled&&nodes[0][2]!=="unknown",status);setText($("flowSync"),summary.value);setText($("flowSyncState"),summary.detail);}
   if(i===2)setText($("flowInfra"),enabled?stateText[status]:"Sin verificar");
  }
  updateFlowMotion(visualStates,enabled);
@@ -1335,6 +1337,13 @@ function deferHeartbeatForApi({now,due,pending,next,first}){
 }
 function agentState(agents,at){const seen=Math.max(0,...agents.map(a=>time(a.last_seen_at)));if(!seen)return {s:"unknown",seen};const age=Math.max(0,(at-seen)/1000);return {s:age>90?"warn":"ok",seen,age}}
 const accountState=a=>a.has_error||a.status==="error"?"error":a.status==="waiting"||a.status==="registered"?"warn":a.status==="active"&&time(a.last_success_at||a.last_sync_at)?"ok":"unknown";
+function mt5SyncPresentation(rows,verified,processing){
+ if(!verified||!rows.length)return {value:"—",detail:"Sin lectura vigente"};
+ const counts={ok:0,warn:0,error:0,unknown:0};
+ for(const row of rows)counts[accountState(row)]++;
+ const detail=counts.ok+"/"+rows.length+" sin error · "+counts.warn+" pendiente(s) · "+counts.error+" error(es)"+(counts.unknown?" · "+counts.unknown+" sin verificar":"");
+ return {value:counts.error||counts.warn||counts.unknown?"Parcial":processing==="live"?"Actualización recibida":"Último éxito registrado",detail};
+}
 function describeFlow(){
  const choice=$("ocTrace").value,all=snapshot?.accounts||[],rows=choice?all.filter(a=>a.id===choice):all;
  const agents=heartbeatAgents().filter(a=>!choice||rows.some(r=>r.agent_id===a.id));
@@ -1348,7 +1357,7 @@ function describeFlow(){
  const processing=processed.length?processed.some(a=>changedAccounts.has(a.id))?"live":"ok":"unknown";
  const ram=monitorValue(agents,"ram_pct"," %",90000);
  const n=[
-  ["▤","Cuentas MT5",current?mt5:"unknown",good.length+" de "+rows.length+" sincronizadas","El pulso requiere una nueva sincronización confirmada. Una cuenta con error corta el enlace del grupo seleccionado."],
+  ["▤","Cuentas MT5",current?mt5:"unknown",good.length+" de "+rows.length+" sin error registrado","El pulso requiere una nueva sincronización confirmada. El estado activo no garantiza datos actuales. Una cuenta con error corta el enlace del grupo seleccionado."],
   ["ϟ","OLFX Connect",nxHeartbeatError?"error":agent.s==="ok"&&heartbeatChanged?"live":agent.s,agent.seen?date(new Date(agent.seen).toISOString()):"Sin heartbeat","Heartbeat directo de Virginia. Una consulta fallida corta el enlace. El agente pasa a aviso si supera 90 segundos sin reportarse."],
   ["⌁","VPS Miami",agent.s==="ok"&&ram!=="Sin muestra reciente"?"ok":"unknown","RAM · "+ram,"Requiere un heartbeat válido y una muestra de memoria de los últimos 90 segundos."],
   ["▧","Supabase",failed?"error":apiOk?"ok":"unknown",apiOk&&lastRtt!==null?lastRtt+" ms · consulta":"Sin lectura válida","El pulso se genera al recibir una respuesta verificada de la API."],
