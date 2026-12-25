@@ -78,5 +78,35 @@ class AdaptiveTests(unittest.TestCase):
         self.assertIn("OLFX_RELEASE_READY", SOURCE)
         self.assertIn("release_control.maybe_stage", SOURCE)
 
+TREND = next(n for n in TREE.body if isinstance(n, ast.ClassDef) and n.name == "ProcessMemoryTrend")
+NS["process_memory_mib"] = lambda: None
+exec(compile(ast.Module(body=[TREND], type_ignores=[]), "<trend>", "exec"), NS)
+Trend = NS["ProcessMemoryTrend"]
+
+
+class TrendTests(unittest.TestCase):
+    def test_growth_and_throttle(self):
+        t, private = 0, 100
+        monitor = Trend("test", lambda: (80, private), lambda: t)
+        for i in range(6):
+            t, private = i*60, 100+i*32
+            self.assertEqual(monitor.sample(), i == 5)
+        t += 60
+        private += 32
+        self.assertFalse(monitor.sample())
+        self.assertEqual(len(monitor.samples), 6)
+
+    def test_stable_and_missing(self):
+        t, reading = 0, (80, 100)
+        monitor = Trend("test", lambda: reading, lambda: t)
+        for i in range(8):
+            t = i*60
+            self.assertFalse(monitor.sample())
+        t += 60
+        reading = None
+        self.assertFalse(monitor.sample())
+        self.assertEqual(monitor.samples, [])
+
+
 if __name__ == "__main__":
     unittest.main()
