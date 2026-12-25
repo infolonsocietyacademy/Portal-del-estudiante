@@ -23,7 +23,7 @@ concurrency:
 jobs:
   portal-regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,8 +37,39 @@ jobs:
           for file in script.js olfx-command-center.js olfx-live-console.js admin-mt5-accounts.js admin-sections-v7-20261213.js olon-own-connect.js; do
             node --check "$file"
           done
-      - name: Run portal regression suite
-        run: npm test
+      - name: Run isolated portal regression suites
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/olfx-test-results"
+          export RESULTS="$RUNNER_TEMP/olfx-test-results"
+          printf '%s\n' tests/*.test.cjs tests/*.test.mjs | xargs -r -P 4 -I '{}' bash -c '
+            file="$1"
+            name="$(basename "$file")"
+            timeout --kill-after=5s 120s node --test --test-reporter=tap "$file" > "$RESULTS/$name.log" 2>&1
+            code=$?
+            printf "%s\n" "$code" > "$RESULTS/$name.exit"
+            if [ "$code" -ne 0 ]; then
+              echo "::error file=$file::Suite failed or timed out (exit $code)"
+            fi
+          ' _ '{}'
+          failed=0
+          for file in tests/*.test.cjs tests/*.test.mjs; do
+            name="$(basename "$file")"
+            echo "::group::$file"
+            cat "$RESULTS/$name.log" 2>/dev/null || true
+            echo "::endgroup::"
+            code="$(cat "$RESULTS/$name.exit" 2>/dev/null || echo missing)"
+            if [ "$code" != 0 ]; then failed=1; fi
+          done
+          exit "$failed"
+      - name: Preserve test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-regression-results
+          path: ${{ runner.temp }}/olfx-test-results
+          retention-days: 7
   connector-syntax:
     runs-on: windows-latest
     timeout-minutes: 8
