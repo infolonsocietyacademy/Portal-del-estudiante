@@ -1,0 +1,60 @@
+name: OLFX Enterprise quality checks
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - '**.js'
+      - '**.mjs'
+      - '**.cjs'
+      - '**.html'
+      - '**.css'
+      - 'package*.json'
+      - 'supabase/**'
+      - 'olfx-connector/**'
+      - '.github/workflows/enterprise-quality.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: enterprise-quality-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  portal-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts
+      - name: Validate critical browser scripts
+        run: |
+          for file in script.js olfx-command-center.js olfx-live-console.js admin-mt5-accounts.js admin-sections-v7-20261213.js olon-own-connect.js; do
+            node --check "$file"
+          done
+      - name: Run portal regression suite
+        run: npm test
+  connector-syntax:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile connector without connecting to MT5
+        run: python -m py_compile olfx-connector/olfx_agent.py
+      - name: Validate capacity preflight syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$pwd/olfx-connector/parallel-capacity-preflight.ps1", [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | Write-Error; exit 1 }
