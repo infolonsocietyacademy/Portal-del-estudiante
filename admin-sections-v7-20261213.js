@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const VIEW_IDS = ["olfxBacktestBlock","olfxEmailIntelligenceBlock","olfxCommunicationBlock", "adminIndicatorBlock", "adminOverviewBlock", "adminStudentsBlock", "adminRequestsBlock", "olfxReferralAdminBlock", "olLeadershipAdminBlock", "olonLicenseAdminBlock", "olonRankingAdmin", "olonPerformanceBlock", "adminMt5AccountsBlock", "olfxCommandCenterBlock", "adminBillingBlock", "adminRebatesBlock", "olfxPartnerApiBlock", "adminReminderBlock", "olonMaintenanceAdminBlock"];
   const MENU = [
-    {group:"General",id:"adminOverviewBlock",icon:"overview",name:"Resumen",desc:"Actividad y prioridades de la academia",tab:"overview"},
+    {group:"General",id:"adminOverviewBlock",icon:"overview",name:"Resumen ejecutivo",desc:"Indicadores, seguimiento y decisiones de la academia",tab:"overview"},
     {group:"Academia",id:"adminStudentsBlock",icon:"people",name:"Estudiantes",desc:"Directorio, membresías y acceso",tab:"people"},
     {id:"adminMt5AccountsBlock",icon:"connect",name:"Cuentas MT5 de estudiantes",desc:"Cuentas vinculadas y estado de sincronización",tab:"people"},
     {id:"adminRequestsBlock",icon:"requests",name:"Solicitudes",desc:"Revisa los nuevos registros",counter:"adminRequestsNavCount",tab:"people"},
@@ -19,7 +19,7 @@
     {id:"olfxCommandCenterBlock",icon:"pulse",name:"OLFX Command Center",desc:"Live data y rastreo eléctrico de sincronización",tab:"trading"},
     {id:"olfxBacktestBlock",icon:"chart",name:"Backtesting Intelligence",desc:"Bot oficial · OLFX Precision Scalper · XAUUSD en simulación",tab:"trading"},
     {id:"olonPerformanceBlock",icon:"pulse",name:"Rendimiento",desc:"Resultados de los traders por período",tab:"trading"},
-    {id:"olonRankingAdmin",icon:"star",name:"Ranking",desc:"Clasificaciones semanales, mensuales y anuales",tab:"trading"},
+    {id:"olonRankingAdmin",icon:"star",name:"Ranking / TOP LOTS",desc:"Clasificación de rendimiento y lotaje operado",tab:"trading"},
     {group:"Comunicación",route:"adminChat",icon:"message",name:"Mensajes",desc:"Conversaciones privadas con estudiantes",counter:"adminNavUnread",tab:"overview"},
     {id:"olfxCommunicationBlock",icon:"message",name:"OLFX Communication Center",desc:"Comunicaciones globales y borradores de correo",tab:"overview"},
     {id:"olfxEmailIntelligenceBlock",icon:"chart",name:"OLFX Email Intelligence",desc:"Consumo de Resend y actividad Auth en Virginia",tab:"overview"},
@@ -28,7 +28,8 @@
   ];
 
   const GROUPS = [
-    {key:"command",name:"Command Center",icon:"pulse",members:["olfxCommandCenterBlock","adminOverviewBlock","olonMaintenanceAdminBlock"],labels:["Infraestructura","Resumen","Mantenimiento"]},
+    {key:"overview",name:"General",icon:"overview",members:["adminOverviewBlock"],labels:["Resumen ejecutivo"]},
+    {key:"command",name:"System Control",icon:"pulse",members:["olfxCommandCenterBlock","olonMaintenanceAdminBlock","olonOwnAdminPage"],labels:["Command Center","Mantenimiento","Configuración avanzada"]},
     {key:"students",name:"Student Management",icon:"people",members:["adminStudentsBlock","adminMt5AccountsBlock","adminRequestsBlock","olonLicenseAdminBlock"],labels:["Estudiantes","Cuentas MT5","Solicitudes","Licencias VIP"],counter:"adminRequestsNavCount"},
     {key:"academy",name:"Academy Management",icon:"calendar",members:["academyAdminClassesPage","olLeadershipAdminBlock","olfxReferralAdminBlock"],labels:["Clases","Leadership","Referidos"]},
     {key:"trading",name:"Trading Intelligence",icon:"chart",members:["olonPerformanceBlock","olonRankingAdmin","adminIndicatorBlock","olfxBacktestBlock"],labels:["Rendimiento","Ranking","OLFX Indicators","Backtesting Intelligence"]},
@@ -39,7 +40,7 @@
   const ROUTE_ITEMS = [...MENU,...ADVANCED_ROUTES];
   const itemKey=item=>item.id||item.route;
   const itemByKey=key=>ROUTE_ITEMS.find(item=>itemKey(item)===key);
-  const groupByKey=key=>GROUPS.find(group=>group.members.includes(key==="olonOwnAdminPage"?"olonMaintenanceAdminBlock":key));
+  const groupByKey=key=>GROUPS.find(group=>group.members.includes(key));
   function setDestination(button,key){
     const item=itemByKey(key);
     if(!item)return;
@@ -543,7 +544,7 @@
     }
     const shell=document.createElement("div");
     shell.id="olAdminWorkspace";
-    shell.className="olAdminShell";
+    shell.className="olAdminShell olAdminExecutive";
     shell.hidden=true;
     admin.before(shell);
     const repo=document.createElement("header");
@@ -691,40 +692,42 @@
     nav.className="adminWorkspaceNav olAdminRepoNav";
     nav.setAttribute("aria-label","Secciones administrativas");
     nav.dataset.sectionsVersion="7";
-    sidebar.querySelector(".olAdminSidebarHeading strong").textContent="Secciones · 07";
-    const menuButtons=new Map();
-    for(const group of GROUPS){
+    sidebar.querySelector(".olAdminSidebarHeading strong").textContent="OLFX · ADMIN EXECUTIVE";
+    const menuButtons=new Map(),menuHeadings=new Map();
+    const navGroups=[...GROUPS].sort((a,b)=>["overview","students","academy","trading","finance","communication","command"].indexOf(a.key)-["overview","students","academy","trading","finance","communication","command"].indexOf(b.key));
+    for(const group of navGroups){
+      const heading=document.createElement("div");heading.className="olAdminExecutiveGroup";heading.textContent=group.name;nav.append(heading);menuHeadings.set(group.key,heading);
+      for(const [index,key] of group.members.entries()){
       const button=document.createElement("button");
       button.type="button";
       button.className="olAdminNavItem";
-      setDestination(button,group.members[0]);
-      button.innerHTML='<span class="olAdminNavIcon">'+icon(group.icon)+'</span><span class="olAdminNavName">'+group.name+'</span>';
-      button.title=group.labels.join(" · ");
-      if(group.counter){
+      setDestination(button,key);
+      button.innerHTML='<span class="olAdminNavIcon">'+icon(itemByKey(key).icon)+'</span><span class="olAdminNavName">'+group.labels[index]+'</span>';
+      button.title=itemByKey(key).desc;
+      if(itemByKey(key).counter){
         const count=document.createElement("span");
         count.className="olAdminNavCounter";
-        count.id=group.counter;
+        count.id=itemByKey(key).counter;
         count.textContent="0";
         button.append(count);
       }
       nav.append(button);
-      menuButtons.set(group.key,button);
+      menuButtons.set(key,button);
+      }
     }
     const search=finder.querySelector("input");
     const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es");
     function filterNavigation(){
       const query=norm(search.value.trim());
       let any=false;
-      for(const group of GROUPS){
-        const button=menuButtons.get(group.key);
-        const found=group.members.find((key,index)=>{
-          const item=itemByKey(key);
-          return norm(group.labels[index]+" "+item.name+" "+item.desc).includes(query);
-        });
-        const groupMatch=norm(group.name).includes(query);
-        button.hidden=!!query&&!groupMatch&&!found;
-        setDestination(button,query&&!groupMatch&&found?found:group.members[0]);
-        if(!button.hidden)any=true;
+      for(const group of navGroups){
+        let groupVisible=false;
+        for(const [index,key] of group.members.entries()){
+          const item=itemByKey(key),button=menuButtons.get(key);
+          button.hidden=!!query&&!norm(group.name+" "+group.labels[index]+" "+item.name+" "+item.desc).includes(query);
+          if(!button.hidden){any=true;groupVisible=true;}
+        }
+        menuHeadings.get(group.key).hidden=!groupVisible;
       }
       empty.hidden=any;
     }
@@ -745,7 +748,7 @@
       }
       subnav.hidden=group.members.length<2;
       for(const button of subnav.querySelectorAll("button")){
-        const on=button.dataset.groupModule===(key==="olonOwnAdminPage"?"olonMaintenanceAdminBlock":key);
+        const on=button.dataset.groupModule===key;
         button.classList.toggle("active",on);
         if(on)button.setAttribute("aria-current","page");
         else button.removeAttribute("aria-current");
@@ -759,7 +762,7 @@
       }
       if(event.key==="Escape"){search.value="";filterNavigation();}
     });
-    let selected="olfxCommandCenterBlock",restoredFor=null;
+    let selected="adminOverviewBlock",restoredFor=null;
     const toggle=mobileBar.querySelector("button");
     // Keep the existing navigation and keyboard shortcuts available in the wide monitor.
     let flowSidebarOpen=true;
@@ -807,7 +810,7 @@
       else if(subnav.parentElement!==content)content.insertBefore(subnav,pageHost);
       renderGroupTabs(group,key);
       menuButtons.forEach((button,id)=>{
-        const active=id===group?.key;
+        const active=id===key;
         button.classList.toggle("active",active);
         if(active)button.setAttribute("aria-current","true");
         else button.removeAttribute("aria-current");
@@ -899,7 +902,7 @@
       if(visible===admin){
         if(restoredFor!==currentUser.id){
           restoredFor=currentUser.id;
-          selected="olfxCommandCenterBlock";
+          selected="adminOverviewBlock";
           try{const saved=sessionStorage.getItem("olon_admin_view_"+currentUser.id);if(views.has(saved))selected=saved;}catch{}
         }
         if(views.get(selected).hidden)open(selected,{scroll:false});
