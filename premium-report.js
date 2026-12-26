@@ -20,7 +20,7 @@
       logoData = canvas.toDataURL("image/png");
     }catch{ /* The report can use its text mark when the logo is unavailable. */ }
   };
-  logo.src = "./assets/logo.png";
+  logo.src = "./assets/logo.webp";
 
   function feedback(message, tone = ""){
     const status = byId("reportPdfStatus");

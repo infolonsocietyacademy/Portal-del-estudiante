@@ -48,7 +48,7 @@
 
 /* OLON Welcome — original academy mark, no additional network origin. */
 .olfxPinDialog.olfxPinFocus{isolation:isolate;}
-.olfxPinFocus::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:url("./assets/logo.png") center center / min(92vw,760px) auto no-repeat;opacity:.065;mix-blend-mode:screen;}
+.olfxPinFocus::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:url("./assets/logo.webp") center center / min(92vw,760px) auto no-repeat;opacity:.065;mix-blend-mode:screen;}
 .olfxPinFocus .olfxFocusShell{position:relative;z-index:1;}
 .olfxPinFocus .olfxFocusName{display:block;margin-top:3px;color:#90caff;overflow-wrap:anywhere;animation:olfxWelcomeReveal .7s ease-out both;}
 .olfxPinFocus .olfxFocusSymbol{position:relative;animation:olfxWelcomeGlow 4s ease-in-out infinite;}
