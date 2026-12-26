@@ -1009,7 +1009,30 @@ async function readMt5StudentRpc(name,args){
  mt5StudentReads.set(key,request);
  try{return await request;}finally{if(mt5StudentReads.get(key)===request)mt5StudentReads.delete(key);}
 }
-window.olfxVirginiaMt5={readAdminStatus:readMt5VirginiaStatus,readStudentRpc:readMt5StudentRpc};
+// TOP LOTS: strictly Virginia, authenticated admin or active student. No regional fallback.
+let topLotsFlight=null;
+async function readTopLots(){
+ const u=typeof currentUser!=="undefined"?currentUser:null;
+ if(!u||u.status!=="active"||!(allowed()||u.role==="student"))throw Error("Sesión activa requerida");
+ const owner=u.id,c=nativeVirginiaClient();
+ if(!c)throw Error("Inicia sesión nuevamente para activar Virginia");
+ if(topLotsFlight?.owner===owner)return topLotsFlight.promise;
+ const promise=(async()=>{
+  const {data,error}=await readNativeVirginiaSession(c,owner);
+  if(error||data?.session?.user?.id!==owner||!data.session.access_token||currentUser?.id!==owner)throw Error("Sesión Virginia no disponible");
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+  try{
+   const result=await c.rpc("olfx_top_lots_bundle").abortSignal(abort.signal);
+   if(currentUser?.id!==owner||currentUser.status!=="active"||!(allowed()||currentUser.role==="student"))throw Error("Sesión modificada");
+   if(result.error)throw result.error;
+   if(result.data?.region!=="Virginia"||!result.data.periods)throw Error("Respuesta Virginia inválida");
+   return result.data;
+  }finally{clearTimeout(timer);}
+ })();
+ topLotsFlight={owner,promise};
+ try{return await promise;}finally{if(topLotsFlight?.promise===promise)topLotsFlight=null;}
+}
+window.olfxVirginiaMt5={readAdminStatus:readMt5VirginiaStatus,readStudentRpc:readMt5StudentRpc,readTopLots};
 function tickMt5Region(){
  if(!infrastructureVisible()||networkOffline||mt5RegionFlight||infraFlight||!auxiliaryReadAllowed()||Date.now()<mt5RegionNext)return;
  mt5RegionNext=Date.now()+60000;
