@@ -316,7 +316,7 @@ function updateFlowMotion(states,enabled){
 
 
 const allowed=()=>typeof currentUser!=="undefined"&&currentUser?.status==="active"&&typeof isAdminUser==="function"&&isAdminUser(currentUser);
-let pageLeaving=false;
+let pageLeaving=false,vaResumeUntil=0;
 const visible=()=>{const portal=document.getElementById("portal");return allowed()&&!pageLeaving&&!document.hidden&&!!portal&&!portal.inert&&!portal.classList.contains("olfxPinLocked")&&!!root.closest("#olAdminView-olfxCommandCenterBlock")&&!root.closest("[hidden],.page.hidden")&&portal.classList.contains("admin-mode");};
 const el=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value===undefined?"":String(value??"—");if(cls)e.className=cls;return e};
 const num=x=>x!==null&&x!==undefined&&Number.isFinite(Number(x))?Number(x):null;
@@ -538,7 +538,7 @@ function activateNeedsHttp({hasSnapshot,sameOwner,subscribed,hasFailed,recoverin
 function bindPostgres(ch,owner,isShadow){ch.on("postgres_changes",{event:"*",schema:"public",table:"olfx_command_live"},event=>{if((isShadow?shadowChannel:liveChannel)!==ch||!visible()||paused||currentUser.id!==owner||accessDenied)return;if(event.eventType==="DELETE")invalidate("Cuenta o agente eliminado");else queueLive(event.new,"postgres")});}
 function startShadow(owner){if(shadowChannel||transport!=="broadcast")return;if(!liveClient||liveRegion!=="Virginia")return;const ch=liveClient.channel("olfx-command-shadow-"+owner);shadowChannel=ch;bindPostgres(ch,owner,true);ch.subscribe(status=>{if(shadowChannel!==ch)return;shadowStatus=status;if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status))dropShadow()});}
 function prioritizeFirstSnapshot(hasSnapshot,busy,started,now){return !hasSnapshot&&busy&&now>=started&&now-started<2500;}
-async function startLive(){if(prioritizeFirstSnapshot(!!snapshot,pending,lastStarted,Date.now())||networkOffline||startingLive||liveChannel||accessDenied||!visible()||paused||Date.now()<reconnectAt||!nativeVirginiaClient())return;const owner=currentUser.id,epoch=++joinEpoch;startingLive=true;liveStatus="CONNECTING";if(startupJoinMs===null&&startupJoinStarted===null)startupJoinStarted=performance.now();if(!initialJoinDeadline)initialJoinDeadline=Date.now()+900;/* Overlap the Virginia authorization round trip with the private Realtime handshake on cold start. Never bypass ticket or snapshot validation. */if(!snapshot&&!accessDenied&&allowed()&&!ticketUsable(vaTicket,vaTicketOwner,owner)&&!vaTicketFlight&&Date.now()>=Math.max(vaTicketRetryAt,vaCircuitUntil))void ensureVirginiaTicket(owner,true).catch(()=>{});let selected=null;try{selected=await verifiedVirginiaRealtime(owner);if(epoch!==joinEpoch||!visible()||paused||currentUser.id!==owner)return;if(!selected){liveStatus="OFFLINE";reconnectAt=Date.now()+15000;return;}const client=selected;if(transport==="broadcast"||selected){if(typeof client.realtime?.setAuth!=="function")throw Error("private channel unavailable");
+async function startLive(){if(Date.now()<vaResumeUntil||prioritizeFirstSnapshot(!!snapshot,pending,lastStarted,Date.now())||networkOffline||startingLive||liveChannel||accessDenied||!visible()||paused||Date.now()<reconnectAt||!nativeVirginiaClient())return;const owner=currentUser.id,epoch=++joinEpoch;startingLive=true;liveStatus="CONNECTING";if(startupJoinMs===null&&startupJoinStarted===null)startupJoinStarted=performance.now();if(!initialJoinDeadline)initialJoinDeadline=Date.now()+900;/* Overlap the Virginia authorization round trip with the private Realtime handshake on cold start. Never bypass ticket or snapshot validation. */if(!snapshot&&!accessDenied&&allowed()&&!ticketUsable(vaTicket,vaTicketOwner,owner)&&!vaTicketFlight&&Date.now()>=Math.max(vaTicketRetryAt,vaCircuitUntil))void ensureVirginiaTicket(owner,true).catch(()=>{});let selected=null;try{selected=await verifiedVirginiaRealtime(owner);if(epoch!==joinEpoch||!visible()||paused||currentUser.id!==owner)return;if(!selected){liveStatus="OFFLINE";reconnectAt=Date.now()+15000;return;}const client=selected;if(transport==="broadcast"||selected){if(typeof client.realtime?.setAuth!=="function")throw Error("private channel unavailable");
  if(typeof client.realtime.connect==="function"&&!client.realtime.isConnected?.()){try{client.realtime.connect();}catch{}}await client.realtime.setAuth();}if(epoch!==joinEpoch||!visible()||paused||currentUser.id!==owner)return;const mode=transport,ch=mode==="broadcast"?client.channel(PRIVATE_TOPIC,{config:{private:true}}):client.channel("olfx-command-fallback-"+owner);liveClient=client;liveRegion="Virginia";liveChannel=ch;transportStarted=Date.now();lastBroadcastAt=0;deliverySamples=mode==="broadcast"?broadcastSamples:pgSamples;if(mode==="broadcast"){ch.on("broadcast",{event:"delta"},event=>{if(liveChannel===ch&&visible()&&!paused&&currentUser.id===owner&&!accessDenied)queueLive(event.payload,"broadcast")});/* Avoid duplicate production subscriptions; use Postgres only on fallback. */}else bindPostgres(ch,owner,false);ch.subscribe(observeRegionalJoin("Virginia","Command Center",status=>{if(liveChannel!==ch)return;liveStatus=status;if(status==="SUBSCRIBED"){matrixLog("Realtime "+liveRegion+" · "+(mode==="broadcast"?"Broadcast privado":"Postgres")+" confirmado","ok");initialJoinDeadline=0;reconnectAt=0;reconnectDelay=1000;if(startupJoinMs===null&&startupJoinStarted!==null)startupJoinMs=Math.round(performance.now()-startupJoinStarted);if(snapshot||pending)invalidate("Realtime restablecido");else{nextAt=Date.now();if(visible()&&!paused&&!networkOffline)void refresh();}if(snapshot)paint()}else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(status))retryLive(ch,status);}));}catch(e){if(epoch!==joinEpoch)return;if(selected)vaRealtimeBlockUntil=Date.now()+60000;if(transport==="broadcast"){fallbackPostgres();return}stopLive(true);reconnectAt=Date.now()+reconnectDelay;reconnectDelay=Math.min(30000,reconnectDelay*2);}finally{if(epoch===joinEpoch)startingLive=false;}}
 function watchTransport(){const now=Date.now();if(transport==="broadcast"&&liveChannel){if(liveStatus==="SUBSCRIBED"&&snapshot&&agentState(snapshot.agents||[],now).s==="ok"&&now-(lastBroadcastAt||transportStarted)>TRANSPORT_STALL_MS){fallbackPostgres();return}if(shadowChannel&&lastBroadcastAt&&now-transportStarted>=COMPARE_MS)dropShadow()}else if(transport==="postgres"&&pgRetryAt&&now>=pgRetryAt&&!pending){stopLive(true);transport="broadcast";pgRetryAt=0;reconnectAt=0;startLive();}}
 
@@ -1281,7 +1281,7 @@ function deferHeartbeatForApi({now,due,pending,next,first}){
  }
  async function readVirginiaHeartbeat(){
  const now=Date.now();
- if(!visible()||paused||networkOffline||vaHeartbeatFlight||now<vaHeartbeatNext)return;
+ if(!visible()||paused||networkOffline||vaHeartbeatFlight||now<vaHeartbeatNext||now<vaResumeUntil)return;
  if(vaHeartbeatDueSince===null)vaHeartbeatDueSince=now;
  if(deferHeartbeatForApi({now,due:vaHeartbeatDueSince,pending,next:nextAt,first:!snapshot})){vaHeartbeatDeferrals++;return;}
  vaHeartbeatDueSince=null;
@@ -1457,10 +1457,10 @@ function boundedSnapshotRead(work,parent,ms){
  const child=new AbortController();
  let timer=null,cancel=null;
  const wait=new Promise((_,reject)=>{
-  cancel=()=>{child.abort();reject(Error("Snapshot cancelado"));};
+  cancel=()=>{const e=Error("Snapshot cancelado");e.name="SnapshotCancelled";reject(e);child.abort();};
   if(parent.aborted){cancel();return;}
   parent.addEventListener("abort",cancel,{once:true});
-  timer=setTimeout(()=>{child.abort();const e=Error("Tiempo límite de consulta Virginia");e.name="SnapshotTimeout";reject(e);},ms);
+  timer=setTimeout(()=>{const e=Error("Tiempo límite de consulta Virginia");e.name="SnapshotTimeout";reject(e);child.abort();},ms);
  });
  const task=Promise.resolve().then(()=>{if(child.signal.aborted)throw Error("Snapshot cancelado");return work(child.signal);});
  return Promise.race([wait,task]).finally(()=>{clearTimeout(timer);if(cancel)parent.removeEventListener("abort",cancel);});
@@ -1474,27 +1474,38 @@ async function readVirginiaNative(owner,signal,known){
  // The native RPC independently verifies auth.uid() and active administrator role in Virginia.
  // Signed tickets remain mandatory for private Realtime, signed reads and heartbeat.
  if(signal.aborted||!visible()||!allowed()||currentUser.id!==owner)throw Error("Sesión Virginia no disponible");
- const authMs=Math.round(performance.now()-authStart),deadline=performance.now()+5000;
+ const authMs=Math.round(performance.now()-authStart),deadline=performance.now()+7500;
  let result,httpStart,httpMs,attempt=1,timedOut=false;
  const active=()=>!signal.aborted&&visible()&&!paused&&!networkOffline&&currentUser?.id===owner;
  for(let n=1;n<=2;n++){
   if(!active())throw Error("Sesión cambiada");
   attempt=n;httpStart=performance.now();timedOut=false;
   try{
-   const budget=Math.min(2800,Math.max(1,deadline-httpStart));
-   result=await boundedSnapshotRead(attemptSignal=>{
-    const query=client.rpc("olfx_command_delta_snapshot",{p_known:known});
-    if(typeof query.abortSignal!=="function")throw Error("RPC sin cancelación disponible");
-    return query.abortSignal(attemptSignal);
+   const budget=Math.min(3200,Math.max(1,deadline-httpStart));
+   // A fresh HTTP request and child signal for each attempt. The Virginia JWT
+   // and the server-side administrator/session checks remain mandatory.
+   result=await boundedSnapshotRead(async attemptSignal=>{
+    const response=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/rest/v1/rpc/olfx_command_delta_snapshot",{
+     method:"POST",headers:{"apikey":"sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE","Authorization":"Bearer "+data.session.access_token,"Content-Type":"application/json"},
+     body:JSON.stringify({p_known:known}),signal:attemptSignal,cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"
+    });
+    if(!response.ok)return {status:response.status,error:Error("Snapshot Virginia HTTP "+response.status)};
+    try{return {status:response.status,data:await response.json(),error:null};}
+    catch(e){return {status:response.status,error:Error("Respuesta Virginia inválida")};}
    },signal,budget);
   }catch(e){timedOut=e?.name==="SnapshotTimeout";result={error:e,status:0};}
   httpMs=Math.round(performance.now()-httpStart);
   if(!active())throw Error("Sesión cambiada");
   if(!result.error)break;
   const noResponse=!(result.status>=100&&result.status<=599);
-  if(noResponse&&n===1&&performance.now()+500<deadline){
+  const retryDelay=httpMs<100?850:550;
+  if(noResponse&&n===1&&performance.now()+retryDelay+300<deadline){
    publishConsoleApi(owner,"DELTA_SNAPSHOT",null,httpMs,"NO_RESPONSE_RETRY");
-   await new Promise(resolve=>setTimeout(resolve,220));
+   await boundedSnapshotRead(retrySignal=>new Promise(resolve=>{
+    const done=()=>{clearTimeout(timer);retrySignal.removeEventListener("abort",done);resolve();};
+    const timer=setTimeout(done,retryDelay);
+    retrySignal.addEventListener("abort",done,{once:true});
+   }),signal,retryDelay+250);
    continue;
   }
   publishConsoleApi(owner,"DELTA_SNAPSHOT",result.status,httpMs,noResponse?(timedOut?"TIMEOUT":"NO_RESPONSE"):result.status>=400?"HTTP_ERROR":"RESPONSE_ERROR",null,attempt);
@@ -1610,7 +1621,7 @@ async function readVirginia(owner,outerSignal,initial=false){
 function initialReadWait(hasSnapshot,force,subscribed,deadline,now){return hasSnapshot&&!force&&!subscribed&&deadline>now;}
 function originReconciliationReason({overflow,recovering,hasFailed,subscribed,dirtyState,reason,originRequired}){if(overflow)return "Desborde de eventos pendientes";if(recovering)return "Recuperación de red";if(hasFailed)return "Recuperación de consulta";if(!subscribed)return "Realtime no suscrito";if(dirtyState)return reason||"Invalidación de datos";if(originRequired)return "Base Virginia pendiente";return "Reconciliación Virginia";}
 function recordSpike(total,va,origin,region,reason,outcome){if(!Number.isFinite(total)||total<150)return;const label=Math.round(total)+" ms · "+region+" · VA "+(va===null?"—":va+" ms")+" · OR "+(origin===null?"—":origin+" ms")+" · "+outcome+(outcome==="OK"&&region==="Virginia"&&vaRequestPhases?" · auth "+vaRequestPhases.auth+" / HTTP "+vaRequestPhases.http+" / merge "+vaRequestPhases.merge+" ms":"")+(reason?" · "+reason:"");spikeCount++;lastSpike=label;if(!highestSpike||total>highestSpike.total)highestSpike={total,label};matrixLog("Pico RTT · "+label,"warn");}
-async function refresh(force=false){if(networkOffline||!visible()||paused)return;if(pending){if(force)coalescedRequests++;return}if(initialReadWait(!!snapshot,force,liveStatus==="SUBSCRIBED",initialJoinDeadline,Date.now())){initialJoinDeferrals++;nextAt=initialJoinDeadline;return;}const owner=currentUser.id;if(accountOwner&&accountOwner!==owner)clear();accountOwner=owner;const initialVirginia=!snapshot;if(initialVirginia&&startupOpenedAt===null)startupOpenedAt=performance.now();/* V6: authoritative native delta RPC is the sole production HTTP route. Signed heartbeat and private Realtime retain their existing independent ticket checks. */liveDuringHttp=new Map(liveQueue);pending=true;dirty=false;lastStarted=Date.now();$("ocNext").textContent="RX…";$("ocRefresh").disabled=true;controller=new AbortController();let requestTimedOut=false;const requestEpoch=networkEpoch,wallStart=Date.now(),requestController=controller,timer=setTimeout(()=>{requestTimedOut=true;requestController.abort();},12000),start=performance.now();let phaseVa=null,phaseOr=null,phaseRegion="Sin respuesta",phaseReason="",phaseOutcome="Error",phaseStarted=false;try{const conditional=canReuseHttpBase({recovering:!!recoveryAt,hasFailed:failed,knownKeys:apiKeys,revision:apiRevision,accounts:confirmedAccounts,age:Date.now()-lastFullAt});
+async function refresh(force=false){if(networkOffline||!visible()||paused)return;if(!force&&Date.now()<vaResumeUntil){nextAt=Math.max(nextAt||0,vaResumeUntil);return;}if(pending){if(force)coalescedRequests++;return}if(initialReadWait(!!snapshot,force,liveStatus==="SUBSCRIBED",initialJoinDeadline,Date.now())){initialJoinDeferrals++;nextAt=initialJoinDeadline;return;}const owner=currentUser.id;if(accountOwner&&accountOwner!==owner)clear();accountOwner=owner;const initialVirginia=!snapshot;if(initialVirginia&&startupOpenedAt===null)startupOpenedAt=performance.now();/* V6: authoritative native delta RPC is the sole production HTTP route. Signed heartbeat and private Realtime retain their existing independent ticket checks. */liveDuringHttp=new Map(liveQueue);pending=true;dirty=false;lastStarted=Date.now();$("ocNext").textContent="RX…";$("ocRefresh").disabled=true;controller=new AbortController();let requestTimedOut=false;const requestEpoch=networkEpoch,wallStart=Date.now(),requestController=controller,timer=setTimeout(()=>{requestTimedOut=true;requestController.abort();},12000),start=performance.now();let phaseVa=null,phaseOr=null,phaseRegion="Sin respuesta",phaseReason="",phaseOutcome="Error",phaseStarted=false;try{const conditional=canReuseHttpBase({recovering:!!recoveryAt,hasFailed:failed,knownKeys:apiKeys,revision:apiRevision,accounts:confirmedAccounts,age:Date.now()-lastFullAt});
 const known=conditional?apiKeys:null,revision=conditional?apiRevision:null;
 let data,region="Virginia",nativeRead=true,fallback="";
 phaseStarted=true;phaseRegion=region;
@@ -1725,7 +1736,8 @@ async function probeVirginia(){
 }
 vaProbe.addEventListener("click",()=>void probeVirginia());
 
-$("ocRefresh").addEventListener("click",()=>void refresh(true));$("ocFlow").addEventListener("click",e=>{const b=e.target.closest("[data-node]");if(b){activeNode=Number(b.dataset.node);flow();showNexusDetail("nxTrace")}});$("ocTrace").addEventListener("change",flow);$("ocSearch").addEventListener("input",accounts);$("ocFilter").addEventListener("change",accounts);$("ocRows").addEventListener("click",e=>{const b=e.target.closest("[data-account]");if(b){selectedAccount=b.dataset.account;$("ocTrace").value=selectedAccount;accounts();flow()}});document.addEventListener("visibilitychange",()=>{if(visible()&&!paused&&!networkOffline){renderAgentSummary();void window.olfxCommandCenter?.activate()}else{controller?.abort();stopLive(false,document.hidden);}});window.addEventListener("pagehide",()=>{pageLeaving=true;controller?.abort();stopLive();});window.addEventListener("pageshow",e=>{pageLeaving=false;if(e.persisted&&visible()&&!paused&&!networkOffline)void window.olfxCommandCenter?.activate();});window.addEventListener("offline",()=>networkChange("Red desconectada",true));window.addEventListener("online",()=>networkChange("Red recuperada",false));const net=navigator.connection;if(net?.addEventListener){let networkType=net.type;net.addEventListener("change",()=>{if(net.type&&networkType!==net.type){networkType=net.type;if(visible()&&!paused&&!networkOffline)networkChange("Cambio de conexión",false)}})}
+$("ocRefresh").addEventListener("click",()=>void refresh(true));$("ocFlow").addEventListener("click",e=>{const b=e.target.closest("[data-node]");if(b){activeNode=Number(b.dataset.node);flow();showNexusDetail("nxTrace")}});$("ocTrace").addEventListener("change",flow);$("ocSearch").addEventListener("input",accounts);$("ocFilter").addEventListener("change",accounts);$("ocRows").addEventListener("click",e=>{const b=e.target.closest("[data-account]");if(b){selectedAccount=b.dataset.account;$("ocTrace").value=selectedAccount;accounts();flow()}});function resumeVirginiaRead(){vaResumeUntil=Date.now()+400;nextAt=vaResumeUntil;renderAgentSummary();}
+document.addEventListener("visibilitychange",()=>{if(visible()&&!paused&&!networkOffline){resumeVirginiaRead();}else{controller?.abort();stopLive(false,document.hidden);}});window.addEventListener("pagehide",()=>{pageLeaving=true;controller?.abort();stopLive();});window.addEventListener("pageshow",e=>{pageLeaving=false;if(e.persisted&&visible()&&!paused&&!networkOffline)resumeVirginiaRead();});window.addEventListener("offline",()=>networkChange("Red desconectada",true));window.addEventListener("online",()=>networkChange("Red recuperada",false));const net=navigator.connection;if(net?.addEventListener){let networkType=net.type;net.addEventListener("change",()=>{if(net.type&&networkType!==net.type){networkType=net.type;if(visible()&&!paused&&!networkOffline)networkChange("Cambio de conexión",false)}})}
 const startupIntent=e=>{if(e.target instanceof Element&&e.target.closest('[data-admin-open="olfxCommandCenterBlock"]')&&canPrewarmPortal()){warmVirginiaSocket(currentUser.id,Date.now(),true);warmStartup(true);}};
 document.addEventListener("pointerover",startupIntent,{passive:true});
 document.addEventListener("pointerdown",startupIntent,{passive:true,capture:true});
