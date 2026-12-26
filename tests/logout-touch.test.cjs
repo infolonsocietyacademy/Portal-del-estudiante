@@ -9,7 +9,7 @@ assert.ok(start>0&&end>start);
 const section=script.slice(start,end);
 function harness(){
  const listeners={},operations=[],buttons=[];
- const logoutButton={disabled:false,setAttribute(){},removeAttribute(){},
+ const logoutButton={disabled:false,dataset:{},setAttribute(){},removeAttribute(){},
    matches:s=>s==="[data-olon-logout]"};
  const other={closest:()=>null};
  let signedOut=0,confirmations=0,now=100000;
@@ -20,7 +20,7 @@ function harness(){
  const win={location:{href:url,pathname:"/Portal-del-estudiante/"},
    history:{state:{},replaceState:(state,title,path)=>operations.push("replace-url:"+path)},
    scrollTo:()=>operations.push("scroll-top")};
- const ctx={Date:DateMock,URL,window:win,currentUser:{id:"test-user"},cachedRecords:[],cachedUsers:[],
+ const ctx={isAdminUser:()=>false,Date:DateMock,URL,window:win,currentUser:{id:"test-user"},cachedRecords:[],cachedUsers:[],
    localStorage:{removeItem:key=>operations.push("local-clear:"+key)},
    sessionStorage:{removeItem:key=>operations.push("session-clear:"+key)},
    document:{addEventListener:(name,fn)=>{listeners[name]=fn;},
