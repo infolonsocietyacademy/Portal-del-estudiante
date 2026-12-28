@@ -60,7 +60,7 @@ css.textContent=`
 document.head.append(css);
 const make=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n;};
 const panels=[];
-let owner=null,data=null,flight=null,lastRead=0,epoch=0,lastFailure=null,pendingRead=false,reconnecting=false;
+let owner=null,data=null,flight=null,lastRead=0,epoch=0,lastFailure=null,pendingRead=false;
 function user(){return typeof currentUser!=="undefined"?currentUser:null;}
 function isAdmin(u){return !!u&&typeof isAdminUser==="function"&&isAdminUser(u);}
 function eligible(){const u=user();return !!u&&u.status==="active"&&(u.role==="student"||isAdmin(u))&&!document.hidden&&!portal.inert&&!portal.classList.contains("hidden")&&!portal.classList.contains("olfxPinLocked");}
@@ -70,14 +70,14 @@ function createMarket(){
  const head=make("div","tlMarketHead");head.append(make("h3","","◈ OLFX TOP LOTS"),make("span","tlSource","MT5"));
  const tabs=make("div","tlTabs");tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Período de lotaje");
  const rows=make("div","tlTickerWindow"),foot=make("div","tlMarketFoot"),total=make("small","","—"),actions=make("div","tlActions");
- const pause=make("button","","Ⅱ Pausar"),reload=make("button","","↻"),reconnect=make("button","","Reconectar Virginia");reconnect.type="button";reconnect.hidden=true;pause.type=reload.type="button";reload.setAttribute("aria-label","Actualizar lotaje");
+ const pause=make("button","","Ⅱ Pausar"),reload=make("button","","↻");pause.type=reload.type="button";reload.setAttribute("aria-label","Actualizar lotaje");
  const own=make("p","tlOwn"),status=make("p","tlMarketStatus");status.setAttribute("role","status");
- actions.append(pause,reconnect,reload);foot.append(total,actions);root.append(head,tabs,rows,foot,own,status);
- const p={root,mode:"student",tabs,rows,total,own,status,period:"week",reload,reconnect,pause,paused:false,renderKey:null};panels.push(p);
+ actions.append(pause,reload);foot.append(total,actions);root.append(head,tabs,rows,foot,own,status);
+ const p={root,mode:"student",tabs,rows,total,own,status,period:"week",reload,pause,paused:false,renderKey:null};panels.push(p);
  const reduced=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches;
  p.paused=reduced;pause.hidden=reduced;
  for(const [key,label] of periods){const btn=make("button","",label);btn.type="button";btn.dataset.tlPeriod=key;btn.setAttribute("aria-pressed",String(key===p.period));btn.addEventListener("click",()=>{p.period=key;render(p);if(!data)void read(true);});tabs.append(btn);}
- pause.addEventListener("click",()=>{p.paused=!p.paused;marketPause(p);});reload.addEventListener("click",()=>void read(true));reconnect.addEventListener("click",()=>void reconnectVirginia(p));
+ pause.addEventListener("click",()=>{p.paused=!p.paused;marketPause(p);});reload.addEventListener("click",()=>void read(true));
  return p;
 }
 function marketPause(p){
@@ -114,30 +114,20 @@ function create(mode){
  if(mode==="student")return createMarket();
  const root=make("section","olfxTopLots");root.id=mode==="admin"?"olfxTopLotsAdmin":"olfxTopLotsStudent";root.hidden=true;
  root.setAttribute("aria-label","OLFX TOP LOTS");
- const header=make("header"),title=make("div");title.append(make("h3","","🏆 OLFX TOP LOTS"),make("p","","Ranking de lotaje operado · MT5"));const reload=make("button","","↻ Actualizar"),reconnect=make("button","","Reconectar Virginia");reload.type=reconnect.type="button";reconnect.hidden=true;header.append(title,reconnect,reload);
+ const header=make("header"),title=make("div");title.append(make("h3","","🏆 OLFX TOP LOTS"),make("p","","Ranking de lotaje operado · MT5"));const reload=make("button","","↻ Actualizar");reload.type="button";header.append(title,reload);
  const tabs=make("div","tlTabs");tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Período de lotaje");
  const stats=make("div","tlStats"),a=make("div"),b=make("div"),total=make("strong","","—"),count=make("strong","","—");a.append(make("small","","LOTES TOTALES"),total);b.append(make("small","","TRADERS CLASIFICADOS"),count);stats.append(a,b);
  const rows=make("div","tlRows");const own=make("p"),status=make("p");status.setAttribute("role","status");
  const foot=make("div","tlFoot");foot.append(make("small","","Operaciones cerradas · no mide rentabilidad ni calidad del trading."),status);
  root.append(header,tabs,stats,rows,own,foot);
- const p={root,mode,tabs,rows,total,count,own,status,period:"week",reload,reconnect};panels.push(p);
+ const p={root,mode,tabs,rows,total,count,own,status,period:"week",reload};panels.push(p);
  for(const [key,label] of periods){const btn=make("button","",label);btn.type="button";btn.dataset.tlPeriod=key;btn.setAttribute("aria-pressed",String(key===p.period));btn.addEventListener("click",()=>{p.period=key;render(p);if(!data)void read(true);});tabs.append(btn);}
- reload.addEventListener("click",()=>void read(true));reconnect.addEventListener("click",()=>void reconnectVirginia(p));
+ reload.addEventListener("click",()=>void read(true));
  return p;
 }
 function showFailure(p){
- p.reconnect.hidden=lastFailure!=="session";
  if(!lastFailure)return;
- p.status.textContent=lastFailure==="session"?(data?"Sesión Virginia pendiente · última lectura conservada":"Conecta tu sesión de Virginia para ver los lotes."):(data?"No se actualizó · última lectura conservada":"Virginia no respondió · reintentando.");
-}
-async function reconnectVirginia(p){
- if(reconnecting||!eligible())return;
- const requestOwner=owner;reconnecting=true;p.reconnect.disabled=true;
- try{if(typeof window.olfxMigrationGate?.reconnect!=="function")throw Error("reconnect unavailable");
-  const ok=await window.olfxMigrationGate.reconnect();
-  if(ok&&requestOwner===owner)void read(true);
- }catch{if(requestOwner===owner)p.status.textContent="No se pudo reconectar · vuelve a iniciar sesión.";}
- finally{reconnecting=false;p.reconnect.disabled=false;}
+ p.status.textContent=lastFailure==="session"?(data?"Sesión del portal pendiente · última lectura conservada":"Sesión del portal no disponible. Vuelve a iniciar sesión."):(data?"No se actualizó · última lectura conservada":"Virginia no respondió · reintentando.");
 }
 function render(p){
  for(const b of p.tabs.children)b.setAttribute("aria-pressed",String(b.dataset.tlPeriod===p.period));
@@ -166,7 +156,7 @@ async function read(force=false){
  try{const result=await request;if(e!==epoch||requestOwner!==owner||!eligible())return;
  if(result.admin!==isAdmin(user())||!periods.every(([k])=>Array.isArray(result.periods?.[k]?.rows)))throw Error("Respuesta no válida");
  data=result;lastFailure=null;for(const p of panels)if(shown(p))render(p);
- }catch(err){if(e===epoch&&requestOwner===owner){lastFailure=err?.code==="VA_SESSION_REQUIRED"?"session":"connection";for(const p of panels)if(shown(p))showFailure(p);}}
+ }catch(err){if(e===epoch&&requestOwner===owner){lastFailure=err?.code==="PORTAL_SESSION_REQUIRED"?"session":"connection";for(const p of panels)if(shown(p))showFailure(p);}}
  finally{if(flight===request){flight=null;for(const p of panels)p.reload.disabled=false;if(pendingRead){pendingRead=false;void read(true);}}}
 }
 const ranking=$("olonLeaderboard"),admin=$("olonRankingAdmin");

@@ -1063,34 +1063,33 @@ async function readMt5StudentRpc(name,args){
  mt5StudentReads.set(key,request);
  try{return await request;}finally{if(mt5StudentReads.get(key)===request)mt5StudentReads.delete(key);}
 }
-// TOP LOTS: strictly Virginia, authenticated admin or active student. No regional fallback.
+// TOP LOTS reads verified Virginia data with the user's existing authenticated portal session.
 let topLotsFlight=null;
 function topLotsSessionRequired(){
- const error=new Error("Sesión Virginia requerida");error.code="VA_SESSION_REQUIRED";return error;
-}
-function topLotsSessionError(error){
- return ["42501","PGRST301","PGRST302","invalid_jwt","session_not_found","refresh_token_not_found","refresh_token_already_used"].includes(String(error?.code||""))||[401,403].includes(Number(error?.status))||error?.name==="AuthSessionMissingError";
+ const error=new Error("Sesión del portal requerida");error.code="PORTAL_SESSION_REQUIRED";return error;
 }
 async function readTopLots(){
  const u=typeof currentUser!=="undefined"?currentUser:null;
  if(!u||u.status!=="active"||!(allowed()||u.role==="student"))throw topLotsSessionRequired();
- const owner=u.id,c=nativeVirginiaClient(),epoch=vaRealtimeEpoch;
- if(!c)throw topLotsSessionRequired();
- if(topLotsFlight?.owner===owner&&topLotsFlight.epoch===epoch)return topLotsFlight.promise;
+ const owner=u.id,role=u.role;
+ if(topLotsFlight?.owner===owner&&topLotsFlight.role===role)return topLotsFlight.promise;
  const promise=(async()=>{
-  const {data,error}=await readNativeVirginiaSession(c,owner);
-  if(error){if(topLotsSessionError(error))throw topLotsSessionRequired();throw error;}
-  if(!validVirginiaSession(data?.session,owner)||currentUser?.id!==owner)throw topLotsSessionRequired();
-  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
+  const {data,error}=await supabaseClient.auth.getSession();
+  const session=data?.session;
+  if(error||session?.user?.id!==owner||!session.access_token||currentUser?.id!==owner)throw topLotsSessionRequired();
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),11000);
   try{
-   const result=await c.rpc("olfx_top_lots_bundle").abortSignal(abort.signal);
-   if(epoch!==vaRealtimeEpoch||currentUser?.id!==owner||currentUser.status!=="active"||!(allowed()||currentUser.role==="student"))throw topLotsSessionRequired();
-   if(result.error){if(topLotsSessionError({...result.error,status:result.status}))throw topLotsSessionRequired();throw result.error;}
-   if(result.data?.region!=="Virginia"||!result.data.periods)throw Error("Respuesta Virginia inválida");
-   return result.data;
+   const response=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olfx-top-lots-portal",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:"sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE","Content-Type":"application/json"},body:"{}",signal:abort.signal});
+   if(currentUser?.id!==owner||currentUser.role!==role||currentUser.status!=="active")throw topLotsSessionRequired();
+   if(response.status===401||response.status===403)throw topLotsSessionRequired();
+   if(!response.ok)throw Error("Virginia no disponible");
+   const payload=await response.json();
+   if(currentUser?.id!==owner||currentUser.role!==role||currentUser.status!=="active")throw topLotsSessionRequired();
+   if(payload?.region!=="Virginia"||payload.admin!==allowed()||!payload.periods)throw Error("Respuesta Virginia inválida");
+   return payload;
   }finally{clearTimeout(timer);}
  })();
- topLotsFlight={owner,epoch,promise};
+ topLotsFlight={owner,role,promise};
  try{return await promise;}finally{if(topLotsFlight?.promise===promise)topLotsFlight=null;}
 }
 window.olfxVirginiaMt5={readAdminStatus:readMt5VirginiaStatus,readStudentRpc:readMt5StudentRpc,readTopLots};
