@@ -86,6 +86,10 @@ jobs:
         run: |
           python -m py_compile olfx-connector/releases/olfx_agent_v85.py
           python -m unittest discover -s olfx-connector/releases -p test_adaptive_v85.py -v
+      - name: Compile and test V8.8 adaptive history recovery without MT5 or secrets
+        run: |
+          python -m py_compile olfx-connector/releases/olfx_agent_v88.py
+          python -m unittest discover -s olfx-connector/releases -p test_warm_v88.py -v
       - name: Validate capacity preflight syntax
         shell: pwsh
         run: |
