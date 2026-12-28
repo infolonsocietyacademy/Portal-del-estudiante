@@ -52,7 +52,7 @@
   function consolidateVerifiedAccounts(input){
     const unique=new Map();
     for(const a of Array.isArray(input)?input:[]){
-      if(!a?.id||a.status==="revoked"||String(a.platform||"MT5").toUpperCase()!=="MT5")continue;
+      if(!a?.id||a.admin_deleted_at||a.status==="revoked"||String(a.platform||"MT5").toUpperCase()!=="MT5")continue;
       const key=String(a.id);
       const prev=unique.get(key);
       if(!prev||(Date.parse(a.last_sync_at)||0)>(Date.parse(prev.last_sync_at)||0))unique.set(key,a);
