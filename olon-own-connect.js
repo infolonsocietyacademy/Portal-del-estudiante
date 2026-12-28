@@ -772,6 +772,18 @@ function init(){
  setupConnectSearch();renderConnectMonitor();ensureAccountManager();
  onPageVisibility();
 }
+// Open the genuine onboarding form from the student summary without loading cached account data.
+window.olonOpenMt5Registration=()=>{
+ const page=$(PAGE),form=$("metaapiConnectForm");
+ if(!page||page.classList.contains("hidden")||!form||busy)return false;
+ addingAccount=true;cpTarget=null;cpError=false;
+ form.hidden=false;
+ const steps=qs("#metaapiAccountsPage .metaapi-steps");if(steps)steps.hidden=false;
+ const add=$("metaapiAddAccount");if(add&&!add.hidden)add.textContent="Cancelar nueva conexión";
+ renderConnectMonitor();
+ if(typeof form.scrollIntoView==="function")form.scrollIntoView({block:"start",behavior:"smooth"});
+ return true;
+};
 // Read-only, authenticated status for the lightweight Portal Resumen. Never exposes investor passwords.
 window.olonOwnAccountStatus=readStatus;
 window.olonRequestPortalEntrySync=()=>invoke({action:"portal-entry-sync"});

@@ -50,6 +50,8 @@
   function mt5Overview(){
     const block=section("olSummaryMT5Block","Mi cuenta MetaTrader 5","Balance, rendimiento y conexión de tu cuenta principal. Datos importados de MT5; sin cifras simuladas.","metaapiAccountsPage");
     block.id="olonSummaryMT5";
+    const addAccount=block.querySelector("[data-summary-goto]");
+    if(addAccount){addAccount.textContent="+ Agregar cuenta MT5";addAccount.dataset.openMt5Registration="true";}
     const top=document.createElement("div");
     top.className="olSummaryMT5Top";
     const state=textEl("div","Consultando cuentas vinculadas…","olSummaryMT5Status");
@@ -420,7 +422,10 @@
       if(!trigger)return;
       const page=trigger.dataset.summaryGoto;
       const button=document.querySelector('#sidebar .portalNavLink[data-page="'+page+'"]');
-      if(typeof window.showPage==="function")window.showPage(page,button);
+      if(typeof window.showPage==="function"){
+        window.showPage(page,button);
+        if(trigger.dataset.openMt5Registration==="true")window.olonOpenMt5Registration?.();
+      }
     });
 
     window.olonStudentSummary={
