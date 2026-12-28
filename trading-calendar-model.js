@@ -28,11 +28,11 @@
     return dateKey(d);
   }
   function brokerRows(records,deals,broker){
-    if(!/^Axi-/i.test(String(broker||'')))return records;
+    const dealKey=(scope,id)=>JSON.stringify([String(scope||''),String(id)]);
     const byDeal=new Map();
-    for(const d of deals||[]){const id=String(d.deal_id),prev=byDeal.get(id);if(!prev||String(d.imported_at||'')>=String(prev.imported_at||''))byDeal.set(id,d);}
+    for(const d of deals||[]){const id=dealKey(d.account_scope||d.vault_account_id||d.provider_account_id,d.deal_id),prev=byDeal.get(id);if(!prev||String(d.imported_at||'')>=String(prev.imported_at||''))byDeal.set(id,d);}
     return records.map(r=>{
-      const d=byDeal.get(String(r.source_deal_id));if(!d)return r;
+      const d=byDeal.get(dealKey(r.source_account_scope,r.source_deal_id));if(!d||!/^Axi-/i.test(String(d.broker_server||broker||'')))return r;
       const original=String(d.broker_time||'').replace('T',' ');
       const m=/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/.exec(original);
       if(m&&core.validDate(m[1]))return {...r,date:m[1],trade_time:m[2]};
@@ -43,7 +43,7 @@
     const seen=new Set();
     return core.accountingRows(Array.isArray(records)?records:[]).filter(record=>{
       if(!core.validDate(core.date(record)))return false;
-      const id=record.source_deal_id!=null?'deal:'+record.source_deal_id:record.id!=null?'row:'+record.id:null;
+      const id=record.source_deal_id!=null?'deal:'+JSON.stringify([record.source_account_scope||'',String(record.source_deal_id)]):record.id!=null?'row:'+record.id:null;
       if(id&&seen.has(id))return false;if(id)seen.add(id);return true;
     }).map(record=>({...record,date:core.date(record),netCents:core.trade(record)?cents(record.gain)-cents(record.loss):0}));
   }

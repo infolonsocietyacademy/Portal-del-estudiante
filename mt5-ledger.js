@@ -23,10 +23,12 @@
       number(row.withdrawal)?'Retiro':number(row.deposit)?'Depósito':'Movimiento de balance';
     return {amount:kind==='credit'?number(row.credit):amount,label};
   }
+  const scope=deal=>String(deal.account_scope||deal.vault_account_id||deal.provider_account_id||'');
+  const scoped=(deal,id)=>JSON.stringify([scope(deal),String(id)]);
   function normalize(deals){
     const unique=new Map();
     for(const deal of deals){
-      const key=String(deal.deal_id);
+      const key=scoped(deal,deal.deal_id);
       const previous=unique.get(key);
       if(!previous||String(deal.imported_at||'')>=String(previous.imported_at||''))unique.set(key,deal);
     }
@@ -41,7 +43,7 @@
       const type=String(deal.deal_type||'').toUpperCase().replace(/^DEAL_TYPE_/,'');
       const profit=number(deal.profit),cost=number(deal.commission)+number(deal.swap)+number(deal.fee);
       const base={id:'mt-'+text(deal.id||deal.deal_id),date:when.date,created_at:deal.occurred_at,
-        mt_record:true,trade_time:when.time,time_label:'MT5',source_deal_id:String(deal.deal_id),
+        mt_record:true,trade_time:when.time,time_label:'MT5',source_deal_id:String(deal.deal_id),source_account_scope:scope(deal),source_broker_server:deal.broker_server||'',source_login_masked:deal.login_masked||'',
         source_profit:profit,source_commission:number(deal.commission),source_swap:number(deal.swap),source_fee:number(deal.fee)};
       if(type!=='BUY'&&type!=='SELL'){
         if(type==='CREDIT'){
@@ -60,7 +62,7 @@
           note:'Movimiento MT5 · '+text(comment||type)+' · #'+text(deal.deal_id)});
         continue;
       }
-      const position=text(deal.position_id||deal.order_id||deal.deal_id);
+      const position=scoped(deal,deal.position_id||deal.order_id||deal.deal_id);
       let net=profit+cost;
       const closed=['DEAL_ENTRY_OUT','DEAL_ENTRY_OUT_BY','DEAL_ENTRY_INOUT'].includes(String(deal.entry_type||''));
       if(!closed&&(deal.entry_type||Math.abs(profit)<1e-7)){
@@ -74,7 +76,7 @@
         deposit:0,withdrawal:0,gain:Math.max(0,net),loss:Math.max(0,-net),
         note:'Cierre MT5 · deal #'+text(deal.deal_id)+(deal.position_id?' · posición #'+text(deal.position_id):'')});
     }
-    return rows;
+    return rows.map(r=>r.source_login_masked?{...r,note:r.note+' · '+text(r.source_login_masked)}:r);
   }
   function today(deals,now=new Date()){
     const samples=deals.filter(d=>d.broker_time).sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at)));

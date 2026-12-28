@@ -42,3 +42,10 @@ test('separate refresh inputs replace the selected account rather than merging h
   assert.equal(calendar.summarize(second).netCents,-1200);
   assert.equal(calendar.normalize(undefined).length,0);
 });
+
+test('calendar keeps identical ticket numbers across account scopes and uses each broker clock',()=>{
+ const a={...trade('a','2026-11-02',25),source_account_scope:'vault-a',source_deal_id:'1'},b={...trade('b','2026-11-02',-5),source_account_scope:'vault-b',source_deal_id:'1'};
+ const deals=[{account_scope:'vault-a',deal_id:'1',broker_server:'Axi-Live',broker_time:'2026-11-03 07:00:00'},{account_scope:'vault-b',deal_id:'1',broker_server:'Other-Live',broker_time:'2026-11-04 08:00:00'}];
+ const rows=calendar.normalize(calendar.brokerRows([a,b,b],deals,'Axi-Live'));
+ assert.equal(rows.length,2);assert.equal(rows[0].date,'2026-11-03');assert.equal(rows[1].date,'2026-11-02');assert.equal(calendar.summarize(rows).netCents,2000);
+});

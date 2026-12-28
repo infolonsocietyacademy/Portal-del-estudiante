@@ -28,7 +28,7 @@
         window.olonMtRecords?.invalidate?.();
         await window.render?.();
         if(account()?.id===next.owner){
-          if(!window.olonMtRecords?.linked?.()||Date.parse(window.olonMtRecords?.snapshot?.()?.last_success_at||'')<Date.parse(next.lastSuccess||'')){if(pendingUntil>Date.now())schedule(2000);continue;}
+          if(!window.olonMtRecords?.linked?.()||(!window.olonMtRecords?.snapshot?.()?.mixed_currencies&&Date.parse(window.olonMtRecords?.snapshot?.()?.last_success_at||'')<Date.parse(next.lastSuccess||''))){if(pendingUntil>Date.now())schedule(2000);continue;}
           applied=next.key;
           window.dispatchEvent(new CustomEvent('olon:mt5-updated',{detail:{accountId:next.accountId}}));
         }
@@ -49,11 +49,14 @@
     const legacyRevision=JSON.stringify([primary.total_deals,primary.balance,primary.closed_trades,primary.wins,primary.losses,
       primary.net_profit,primary.today_net,primary.week_net,primary.month_net,primary.deposits,primary.withdrawals,
       primary.transfer_in,primary.transfer_out,primary.balance_adjustments,primary.fees,primary.last_closed_trade_at]);
+    // Include every completed account, so a secondary account can update the consolidated ledger.
+    const verified=result.accounts.filter(a=>['active','waiting','error'].includes(a.status)&&a.last_sync_at&&a.backfill_done===true);
     const key=[account().id,primary.id,primary.history_revision||legacyRevision,primary.source_version||1,
+      JSON.stringify(verified.map(a=>[a.id,a.history_revision||[a.total_deals,a.closed_trades,a.net_profit],a.source_version,a.balance,a.equity,a.currency]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))),
       window.olonMtRecords?.today?.()||''].join('|');
     if(key===applied&&window.olonMtRecords?.linked?.()){window.olonMtRecords?.updateSnapshot?.(primary);return;}
     if(key===pending?.key||key===renderingKey)return;
-    pending={owner:account().id,key,accountId:primary.id,lastSuccess:primary.last_sync_at};
+    pending={owner:account().id,key,accountId:primary.id,lastSuccess:verified.length?verified.reduce((latest,a)=>a.last_sync_at>latest?a.last_sync_at:latest,primary.last_sync_at):primary.last_sync_at};
     void updateLedger();
   }
   function resetEntry(){
@@ -89,7 +92,8 @@
       received(state);
       if(force){
         const primary=state.accounts?.find(a=>a.is_primary)||state.accounts?.[0];
-        if(primary?.id&&primary.status!=='waiting')await window.olonRequestMt5Sync(primary.id);
+        if(state.accounts?.length>1&&typeof window.olonRequestPortalEntrySync==='function')await window.olonRequestPortalEntrySync();
+        else if(primary?.id&&primary.status!=='waiting')await window.olonRequestMt5Sync(primary.id);
         pendingUntil=Date.now()+10*60*1000;
         delay=2000;
       }else if(state.accounts?.some(a=>a.status==='waiting')){

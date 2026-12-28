@@ -192,7 +192,7 @@
             (waiting?"Las cuentas pendientes no se incluyen hasta finalizar su sincronización. ":"")+
             (count&&!profile.currency?"No se suman importes de monedas distintas o no identificadas. ":"")+
             (stale?"Una cuenta muestra su última sincronización válida. ":"")+
-            "El calendario y el historial detallado corresponden a la cuenta principal.";
+            "El calendario y el historial reúnen las cuentas verificadas de la misma moneda.";
           return;
         }
         const ready=["active","waiting","error"].includes(primary.status)&&Boolean(primary.last_sync_at);
@@ -319,7 +319,7 @@
     // License activation remains in the student's profile card inside the welcome
     // area, independent of the retired payment-proof submission page.
 
-    const kpiBlock=section("olSummaryKPIsBlock","Rendimiento de la cuenta principal","Datos del historial de tu cuenta principal. Consulta el perfil MT5 para ver el total consolidado.","comparacion");
+    const kpiBlock=section("olSummaryKPIsBlock","Rendimiento consolidado","Historial de las cuentas verificadas del perfil MT5; si hay monedas distintas se muestra la cuenta principal.","comparacion");
     kpiBlock.id="olonSummaryKPIs";
     const connectionNote=document.createElement("p");
     connectionNote.id="olonSummaryConnectionNotice";
@@ -399,7 +399,7 @@
       if(linked&&periodReady)connectionNote.textContent="Período: "+(bounds.start||"Inicio del historial")+" → "+bounds.end+" · WinRate: "+stats.wins+" G / "+stats.losses+" P · "+stats.flat+" BE excluidos.";
     }
 
-    const growth=section("olSummaryGrowthBlock","Evolución de la cuenta principal","Balance registrado · Historial MT4/MT5", "comparacion");
+    const growth=section("olSummaryGrowthBlock","Evolución del perfil MT5","Balance registrado · Historial de cuentas verificadas", "comparacion");
     growth.id="olonSummaryGrowth";
     const balanceHead=document.createElement("div");
     balanceHead.className="olGrowthBalance";

@@ -50,3 +50,9 @@ test('the current MT5 day follows its verified summer and winter clock',()=>{
 test('malformed dates do not enter the financial calendar',()=>{
   assert.equal(ledger.timestamp(source(1,{broker_time:'2026-02-30 12:00:00'})),null);
 });
+
+test('same trade and position tickets from separate accounts remain independent, including entry fees',()=>{
+ const a={account_scope:'vault-a',position_id:'same'},b={account_scope:'vault-b',position_id:'same'};
+ const rows=ledger.normalize([source('A1',{...a,deal_id:'1',entry_type:'DEAL_ENTRY_IN',commission:-1}),source('B1',{...b,deal_id:'1',entry_type:'DEAL_ENTRY_IN',commission:-3}),source('A2',{...a,deal_id:'2',profit:10}),source('B2',{...b,deal_id:'2',profit:20}),source('B2',{...b,deal_id:'2',profit:20})]);
+ assert.equal(rows.length,2);assert.equal(rows.find(x=>x.source_account_scope==='vault-a').gain,9);assert.equal(rows.find(x=>x.source_account_scope==='vault-b').gain,17);assert.equal(core.stats(rows).net,26);
+});

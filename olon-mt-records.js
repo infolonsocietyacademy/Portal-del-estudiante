@@ -31,7 +31,7 @@
       ?(syncState?.backfill_done?"OLFX CONNECT · historial disponible":"OLFX CONNECT · sincronización pendiente")
       :syncState?.backfill_done?"Historial importado":"Importando historial antiguo por etapas";
     const extras=!viewingArchive&&syncState?.last_error?" · Error de sincronización: "+safeText(syncState.last_error):"";
-    box.textContent="Cuenta MT5 seleccionada: "+safeText(account?.login_masked||"") +" · "+safeText(account?.broker_server||"") +" · "+coverage+(viewingArchive?"":" · Última actualización: "+synced+(account?.source==="olfx-own"?" · Actualización MT5 al entrar o recargar":" · Próxima sincronización: después del cierre NY, días hábiles"))+" · "+lastRows.length+" movimientos visibles"+extras;
+    box.textContent=(account?.selected_count>1?"Historial consolidado · "+account.selected_count+" cuentas MT5":"Cuenta MT5: "+safeText(account?.login_masked||"")+" · "+safeText(account?.broker_server||""))+(account?.mixed_currencies?" · Monedas diferentes: historial de la cuenta principal":"") +" · "+coverage+(viewingArchive?"":" · Última actualización: "+synced+(account?.source==="olfx-own"?" · Actualización MT5 al entrar o recargar":" · Próxima sincronización: después del cierre NY, días hábiles"))+" · "+lastRows.length+" movimientos visibles"+extras;
     const button=document.createElement("button");
     button.type="button";
     button.className="btn secondary mtManualRefresh";
@@ -154,7 +154,8 @@
       owner=id;account=null;syncState=null;lastRows=[];lastSync=0;error=null;rawDeals=[];rawScope=null;completedSnapshot=null;fastRevision=null;viewingArchive=false;currentVault=null;fetchedAt=0;setLinked(false);requestNumber++;
     }
     const request=++requestNumber;
-    const {data,error:failure,region}=await (window.olfxVirginiaMt5?.readStudentRpc?window.olfxVirginiaMt5.readStudentRpc("olfx_student_ledger_snapshot",{p_known:fastRevision}):supabaseClient.rpc("olfx_student_ledger_snapshot",{p_known:fastRevision}));
+    const read=args=>window.olfxVirginiaMt5?.readStudentRpc?window.olfxVirginiaMt5.readStudentRpc("olfx_student_ledger_snapshot",args):supabaseClient.rpc("olfx_student_ledger_snapshot",args);
+    const {data,error:failure,region}=await read({p_known:fastRevision,p_offset:0});
     if(request!==requestNumber||id!==owner)return [];
     if(failure){
       if(region!=="Virginia"&&["PGRST202","42883"].includes(String(failure.code)))return legacyFetch(id);
@@ -169,9 +170,20 @@
     if(!own?.id||!own.provider_account_id||!data.revision)throw Object.assign(new Error("Respuesta MT5 incompleta"),{region});
     if(data.unchanged!==true){
       if(!Array.isArray(data.deals))throw Object.assign(new Error("Historial MT5 incompleto"),{region});
-      rawDeals=data.deals;lastRows=normalize(rawDeals);
+      // Commit a new history only after every page has the same owner and revision.
+      const incoming=data.deals.slice();
+      let more=data.has_more===true;
+      for(let offset=1000;more;offset+=1000){
+        if(offset>200000)throw Object.assign(new Error("Historial demasiado extenso"),{region});
+        const page=await read({p_known:data.revision,p_offset:offset});
+        if(request!==requestNumber||id!==owner)return [];
+        if(page.error||page.region!==region||page.data?.changed||page.data?.revision!==data.revision||!Array.isArray(page.data?.deals))
+          throw Object.assign(new Error("Historial cambió durante la carga; se reintentará"),{region});
+        incoming.push(...page.data.deals);more=page.data.has_more===true;
+      }
+      rawDeals=incoming;lastRows=normalize(rawDeals);
     }else if(data.revision!==fastRevision)throw Object.assign(new Error("Revisión MT5 incorrecta"),{region});
-    account={source:"olfx-own",account_id:own.id,vault_account_id:own.vault_account_id,provider_account_id:own.provider_account_id,status:own.status,broker_server:own.broker_server,login_masked:own.login_masked||"MT5",archived:false,source_version:Number(st?.source_version||1)};
+    account={source:"olfx-own",account_id:own.id,vault_account_id:own.vault_account_id,provider_account_id:own.provider_account_id,status:own.status,broker_server:own.broker_server,login_masked:own.login_masked||"MT5",archived:false,source_version:Number(st?.source_version||1),account_count:Number(data.account_count||1),selected_count:Number(data.selected_count||1),mixed_currencies:data.mixed_currencies===true};
     syncState=st;currentVault=own.vault_account_id?{id:own.vault_account_id}:null;viewingArchive=false;rawScope=[id,account.vault_account_id,account.provider_account_id,account.source_version].join("|");
     fastRevision=data.revision;completedSnapshot=st?.last_success_at||own.last_sync_at;fetchedAt=Date.now();error=null;setLinked(true);showStatus();
     return lastRows.slice();
@@ -229,14 +241,14 @@
     if(link){event.preventDefault();event.stopImmediatePropagation();window.showPageById?.("historial");}
   },true);
   window.olonMtRecords={fetch,refresh,afterRender,linked:linkedNow,selectVault,selectedAccount,invalidate,
-    today:()=>linked?ledger.today(rawDeals):null,
+    today:()=>linked?ledger.today(account?.selected_count>1?rawDeals.filter(d=>d.account_scope===(account.vault_account_id||account.provider_account_id)):rawDeals):null,
     updateSnapshot:next=>{
-      if(!linked||next.id!==account?.account_id)return;
+      if(!linked||account?.selected_count>1||next.id!==account?.account_id)return;
       if(next.history_revision?next.history_revision!==syncState?.history_revision:account.source_version>=2)return;
       syncState={...syncState,balance:next.balance,equity:next.equity,last_success_at:next.last_sync_at};
       afterRender();
     },
     calendarRows:rows=>linked?window.olonCalendarModel?.brokerRows?.(rows,rawDeals,account?.broker_server)||rows:[],
     calendarToday:()=>linked&&/^Axi-/i.test(String(account?.broker_server||''))?window.olonCalendarModel?.axiOperatingDate?.():null,
-    snapshot:()=>linked?{...syncState,provider_account_id:account?.provider_account_id}:null};
+    snapshot:()=>linked?{...syncState,provider_account_id:account?.provider_account_id,account_count:account?.account_count||1,selected_count:account?.selected_count||1,mixed_currencies:account?.mixed_currencies===true}:null};
 })();

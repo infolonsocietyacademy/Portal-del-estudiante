@@ -301,7 +301,7 @@ function renderAccounts(accounts){
   const state=txt("span",ready?(account.last_error?"Vinculada · última actualización falló":account.status==="waiting"?"Vinculada · actualizando desde MT5":"Datos sincronizados"):account.status==="waiting"?"Verificación solicitada · esperando VPS":account.status==="registered"?"Registrada · acceso MT5 sin verificar":account.status==="error"?"Acceso MT5 sin verificar · revisar servidor y contraseña":"Esperando solicitud","olfxAccountState");
   state.dataset.status=account.status;
   heading.append(name,state);card.append(heading);
-  if(account.is_primary)card.append(txt("p","★ Esta cuenta alimenta tu Resumen, calendario y resultados","olfxPrimaryCaption"));
+  if(account.is_primary)card.append(txt("p","★ Cuenta principal · los resultados reúnen las cuentas verificadas","olfxPrimaryCaption"));
   if(account.last_error)card.append(txt("p",(ready?"Aviso de actualización: ":"Error de conexión: ")+account.last_error+" La cuenta sigue registrada.","olfxAccountError"));
   if(!ready){
    card.append(txt("p",account.status==="waiting"?"Verificando el acceso e importando automáticamente todo el historial disponible. Si la cuenta es nueva y no tiene movimientos, comenzará desde cero.":"El acceso todavía no está verificado. Revisa los datos de conexión y pulsa «Actualizar estadísticas» para reintentar.","metaapi-muted"));
@@ -352,7 +352,7 @@ function renderAccounts(accounts){
    }
   }
   const actions=document.createElement("div");actions.className="metaapi-actions olfxAccountActions";
-  const primary=txt("button",account.is_primary?"Cuenta principal":"Mostrar en Resumen","btn "+(account.is_primary?"secondary":"metaapi-primary"));
+  const primary=txt("button",account.is_primary?"Cuenta principal":"Hacer principal","btn "+(account.is_primary?"secondary":"metaapi-primary"));
   primary.type="button";primary.disabled=account.is_primary;
   primary.addEventListener("click",()=>void changePrimary(account.id,primary));
   const remove=txt("button","Desvincular cuenta","btn secondary");
