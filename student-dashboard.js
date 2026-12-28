@@ -79,7 +79,7 @@
     totals.winrate=wins!=null&&losses!=null&&wins+losses>0?100*wins/(wins+losses):null;
     return {primary,accounts,verified,currency,totals};
   }
-  function mt5Overview(){
+  function mt5Overview(renderBalance){
     const block=section("olSummaryMT5Block","Mi perfil MetaTrader 5","Balance y rendimiento de tus cuentas verificadas, consolidados en un solo perfil. Datos originales de MT5.","metaapiAccountsPage");
     block.id="olonSummaryMT5";
     const addAccount=block.querySelector("[data-summary-goto]");
@@ -152,7 +152,7 @@
       if(u?.role!=="student"||u.status!=="active"||byId("portal")?.classList.contains("hidden")||byId("dashboard")?.classList.contains("hidden"))return;
       if(loading||document.visibilityState==="hidden")return;
       const owner=String(u.id||u.email||"");
-      if(owner!==summaryOwner){if(summaryOwner!==null)periodRows=null;summaryOwner=owner;allowPeriodRecords=false;multiAccount=false;lastRequest=0;clear();}
+      if(owner!==summaryOwner){if(summaryOwner!==null)periodRows=null;summaryOwner=owner;allowPeriodRecords=false;multiAccount=false;lastRequest=0;clear();renderBalance(null);}
       if(!force&&Date.now()-lastRequest<25000)return;
       if(!window.olonOwnAccountStatus){
         state.textContent="Conector no disponible. Abre Mis cuentas MT4/MT5.";
@@ -163,6 +163,7 @@
         const result=provided||await window.olonOwnAccountStatus();
         if(typeof currentUser==="undefined"||String(currentUser?.id||currentUser?.email||"")!==owner)return;
         const profile=consolidateVerifiedAccounts(result?.accounts);
+        renderBalance(profile);
         const {primary}=profile;
         multiAccount=profile.accounts.length>1;
         allowPeriodRecords=false;
@@ -223,6 +224,8 @@
         syncDetails.append(textEl("summary","Sobre la sincronización"),textEl("p","Hora y movimientos originales de MT5. Sincronización MT5 al entrar, recargar o solicitar una actualización. El calendario y el WinRate utilizan los cierres guardados."));
         foot.append(syncDetails);
       }catch(e){
+        if(String(currentUser?.id||currentUser?.email||"")!==owner)return;
+        renderBalance(null);
         allowPeriodRecords=false;
         state.textContent="No se pudieron consultar las estadísticas de MT5";
         foot.textContent="Comprueba tu sesión o abre Mis cuentas MT4/MT5. "+String(e?.message||"Error").slice(0,110);
@@ -337,12 +340,12 @@
     const kpiGrid=document.createElement("div");
     kpiGrid.className="olSummaryKPIGrid";
     const kpiItems=[
-      {label:"Balance MT5",source:"mBalance",empty:"$0.00"},
+      {label:"Balance MT5",source:"mBalance",empty:"—"},
       {label:"Resultado del período",source:"analyticsNet",empty:"—"},
       {label:"WinRate · período",source:"analyticsWinrate",empty:"—"},
       {label:"Operaciones del período",source:"analyticsSample",empty:"0",operation:true}
     ];
-    const mirrors=[];
+    let balanceMetric;
     let summaryRecords=[];
     let periodReady=false;
     for(const item of kpiItems){
@@ -363,24 +366,27 @@
         card.append(bar,caption,period);
       }
       kpiGrid.append(card);
-      const original=byId(item.source);
-      if(!original||item.source!=="mBalance")continue;
-      const update=()=>{
-        const sourceValue=window.olonMtRecords?.linked?.()?original.textContent.trim():"—";
-        if(item.operation) {
-          const count=sourceValue.match(/\d[\d.,]*/)?.[0];
-          value.textContent=count||"0";
-        } else value.textContent=sourceValue||item.empty;
-        card.classList.toggle("negative",/^[−-]/.test(value.textContent));
-      };
-      update();
-      const observer=new MutationObserver(update);
-      observer.observe(original,{subtree:true,childList:true,characterData:true});
-      mirrors.push(observer);
+      if(item.source==="mBalance")balanceMetric={card,name,value};
     }
     kpiBlock.append(kpiGrid);
 
-    const mtOverview=mt5Overview();
+    const mtOverview=mt5Overview(profile=>{
+      const {card,name,value}=balanceMetric;
+      const accounts=profile?.accounts||[];
+      const verified=profile?.verified||[];
+      const multiple=accounts.length>1;
+      name.textContent=multiple?(verified.length<accounts.length?"Balance parcial MT5":"Balance total MT5"):"Balance MT5";
+      value.textContent=profile?.currency?money(profile.totals.balance,profile.currency):"—";
+      const entries=accounts.map(account=>{
+        const known=verified.includes(account)&&account.balance!=null&&account.balance!==""&&account.currency;
+        const amount=known?money(account.balance,account.currency)+" "+account.currency:"Saldo pendiente";
+        return (account.login_masked||"Cuenta MT5")+" · "+amount;
+      });
+      card.dataset.accountBalances=multiple?entries.join("\n"):"";
+      card.dataset.accountCount=String(accounts.length);
+      card.dataset.balanceStatus=multiple&&!profile.currency&&verified.length===accounts.length
+        ?"Consultar saldos por moneda":verified.length+" de "+accounts.length+" cuentas verificadas";
+    });
     function updateSummaryPeriod(){
       const linked=Boolean(window.olonMtRecords?.linked?.());
       const core=window.olonAnalyticsCore;
@@ -515,7 +521,7 @@
           if(byId("olonGrowthBalance"))byId("olonGrowthBalance").textContent="—";
           updateSummaryPeriod();
           byId("olonSummaryKPIs")?.querySelectorAll("[data-kpi-source]").forEach(value=>{
-            value.textContent="—";value.classList.remove("negative");
+            if(value.dataset.kpiSource!=="mBalance"){value.textContent="—";value.classList.remove("negative");}
           });
         }else this.refresh();
       },
@@ -523,8 +529,6 @@
         if(!window.olonMtRecords?.linked?.()){
           this.setConnectionState(false);return;
         }
-        const balanceNode=kpiBlock.querySelector('[data-kpi-source="mBalance"]');
-        if(balanceNode)balanceNode.textContent=byId("mBalance")?.textContent.trim()||"—";
         updateSummaryPeriod();
       }
     };

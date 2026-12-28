@@ -4852,7 +4852,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./charts/portal.js?v=20261207-student-tools" defer></script>
 <script src="./olon-own-connect.js?v=20261227-easy-onboarding-v1" defer></script>
 <script src="./mt5-live.js?v=20261227-consolidated-ledger-v2" defer></script>
-<script src="./student-dashboard.js?v=20261227-consolidated-ledger-v2" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261215-pagehide-1" defer></script><script id="olfx-original-portal-layout">document.addEventListener("DOMContentLoaded",()=>{/* Copy Engine's actual layout, applied to the existing portal nodes. */
+<script src="./student-dashboard.js?v=20261227-trader-card-balances" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261215-pagehide-1" defer></script><script id="olfx-original-portal-layout">document.addEventListener("DOMContentLoaded",()=>{/* Copy Engine's actual layout, applied to the existing portal nodes. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -4944,7 +4944,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     const status = make('span', 'olfxCreditStatus', 'Comprobando conexión…');
     const connect = routeButton('Conectar cuenta', 'metaapiAccountsPage', 'olfxCreditConnect');
     cardBottom.append(status, connect);
-    card.append(cardTop, chip, balance, make('span', 'olfxCreditAccount', 'MI CUENTA · METATRADER 5'), cardBottom);
+    const accountsLine = make('span', 'olfxCreditAccount', 'MI CUENTA · METATRADER 5');
+    accountsLine.style.whiteSpace = 'pre-line';
+    card.append(cardTop, chip, balance, accountsLine, cardBottom);
     const crest = $('olfxTraderCrestTemplate');
     if (crest?.content) card.prepend(crest.content.cloneNode(true));
     metrics.replaceChildren(card, grid);
@@ -4991,10 +4993,18 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     }
 
     const syncCard = () => {
-      const linked = Boolean(window.olonMtRecords?.linked?.());
+      const count = Number(balance.dataset.accountCount || 0);
+      const linked = count > 0 || Boolean(window.olonMtRecords?.linked?.());
+      accountsLine.textContent = balance.dataset.accountBalances || 'MI CUENTA · METATRADER 5';
+      if(count > 1) {
+        status.textContent = balance.dataset.balanceStatus;
+        connect.textContent = 'Ver cuentas';
+        return;
+      }
       status.textContent = linked ? 'Cuenta vinculada' : 'Sin cuenta conectada';
       connect.textContent = linked ? 'Ver cuenta' : 'Conectar cuenta';
     };
+    new MutationObserver(syncCard).observe(balance, {attributes:true, attributeFilter:['data-account-count','data-account-balances','data-balance-status']});
     if (note) new MutationObserver(syncCard).observe(note, {childList:true, characterData:true, subtree:true});
     window.addEventListener('olon:mt5-updated', syncCard);
     syncCard();

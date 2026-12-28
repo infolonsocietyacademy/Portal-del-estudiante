@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync('student-dashboard.js','utf8');
 const start=source.indexOf('function consolidateVerifiedAccounts(');
-const end=source.indexOf('function mt5Overview()',start);
+const end=source.indexOf('function mt5Overview(',start);
 assert.ok(start>=0&&end>start);
 const consolidate=vm.runInNewContext('('+source.slice(start,end).trim()+')');
 const account=(id,extra={})=>({id,platform:'mt5',status:'active',is_primary:id==='a',last_sync_at:'2026-12-27T20:00:00Z',backfill_done:true,currency:'USD',balance:1000,equity:1050,wins:2,losses:1,closed_trades:4,net_profit:50,month_net:40,today_net:12,week_net:20,...extra});
@@ -37,4 +37,26 @@ test('multi-account summary cannot be replaced by primary-only selected period r
  assert.match(source,/if\(!allowPeriodRecords\|\|multiAccount\|\|/);
  assert.match(source,/if\(multiAccount\)\{[\s\S]*?profile\.totals\.winrate[\s\S]*?return;/);
  assert.match(source,/layout\.append\(top,welcome,mtOverview\.block,kpiBlock/);
+});
+
+
+test('Trader Card displays the verified subtotal and individual balances as accounts sync',()=>{
+ const from=source.indexOf('mt5Overview(profile=>')+'mt5Overview('.length;
+ const to=source.indexOf('\n    });',from);
+ const balanceMetric={card:{dataset:{}},value:{},name:{}};
+ const render=vm.runInNewContext('('+source.slice(from,to)+'\n})',{balanceMetric,money:v=>v==null?'—':Number(v).toFixed(2)});
+ const first=account('a',{login_masked:'••••1111',balance:125});
+ const second=account('b',{login_masked:'••••2222',balance:75});
+ render(consolidate([first,{...second,last_sync_at:null}]));
+ assert.equal(balanceMetric.value.textContent,'125.00');
+ assert.equal(balanceMetric.name.textContent,'Balance parcial MT5');
+ assert.match(balanceMetric.card.dataset.accountBalances,/••••2222 · Saldo pendiente/);
+ render(consolidate([first,second,second]));
+ assert.equal(balanceMetric.name.textContent,'Balance total MT5');
+ assert.equal(balanceMetric.value.textContent,'200.00');
+ assert.match(balanceMetric.card.dataset.accountBalances,/••••2222 · 75.00 USD/);
+ render(consolidate([first,{...second,currency:'EUR'}]));
+ assert.equal(balanceMetric.value.textContent,'—');
+ render(null);
+ assert.equal(balanceMetric.card.dataset.accountBalances,'');
 });
