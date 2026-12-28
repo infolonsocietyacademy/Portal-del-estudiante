@@ -171,9 +171,9 @@ function schedulePendingStatus(){
  if(pendingStatusTimer)clearTimeout(pendingStatusTimer);
  pendingStatusTimer=null;
  const owner=typeof currentUser!=="undefined"?currentUser?.id:null;
- const pending=currentAccounts.some(a=>a.status==="waiting");
+ const pending=currentAccounts.some(a=>a.status==="waiting"||initialHistoryPending(a));
  if(!owner||!pending){pendingStatusOwner=null;pendingStatusDeadline=0;return;}
- if(pendingStatusOwner!==owner||!pendingStatusDeadline){pendingStatusOwner=owner;pendingStatusDeadline=Date.now()+10*60*1000;}
+ if(pendingStatusOwner!==owner||!pendingStatusDeadline){pendingStatusOwner=owner;pendingStatusDeadline=Date.now()+15*60*1000;}
  if(document.hidden||$(PAGE)?.classList.contains("hidden")||Date.now()>=pendingStatusDeadline)return;
  pendingStatusTimer=setTimeout(async()=>{
   pendingStatusTimer=null;
@@ -205,26 +205,30 @@ function accountValue(value,active,unit="money",currency="USD"){
  if(unit==="pct")return value==null?"—":Number(value).toFixed(2)+"%";
  return String(value??"—");
 }
+function initialHistoryPending(account){
+ return Boolean(account&&!account.last_sync_at&&account.status!=="revoked"&&/^AXI oficial: historial completo no disponible tras espera/i.test(String(account.last_error||"")));
+}
 function connectProgress(account,request=false,error=false){
- const verified=Boolean(account?.last_sync_at)&&account.status!=="revoked";
+ const historyPending=initialHistoryPending(account);
+ const verified=(Boolean(account?.last_sync_at)||historyPending)&&account.status!=="revoked";
  const imported=verified&&Boolean(account.backfill_done);
- const available=imported&&Boolean(account.is_primary)&&!account.last_error&&account.status==="active";
- const failure=error||Boolean(account?.last_error)||account?.status==="error";
+ const available=imported&&!account.last_error&&account.status==="active";
+ const failure=error||(!historyPending&&(Boolean(account?.last_error)||account?.status==="error"));
  const stage=available?4:imported?3:verified?2:account?1:0;
- return {stage,failure,running:!failure&&(request||account?.status==="waiting"),available,imported};
+ return {stage,failure,running:!failure&&(request||account?.status==="waiting"),available,imported,historyPending};
 }
 function renderConnectMonitor(){
  const host=$("olfxConnectMonitor");if(!host)return;
  const account=currentAccounts.find(a=>a.id===cpTarget)||(!addingAccount&&!cpRequest&&!cpError?currentAccounts.find(a=>a.is_primary)||currentAccounts[0]:null);
  const result=connectProgress(account,cpRequest,cpError);
  host.classList.toggle("running",Boolean(result.running));
- $("cpStatus").textContent=result.failure?"Revisar conexión":result.available?"Sincronizada":result.imported?"Historial importado":result.running?"Procesando":account?"Registrada":"En espera";
+ $("cpStatus").textContent=result.failure?"Revisar conexión":result.available?"Sincronizada":result.historyPending?"Historial pendiente":result.imported?"Historial importado":result.running?"Procesando":account?"Registrada":"En espera";
  host.querySelectorAll("#cpTrack>div").forEach((row,i)=>{
   row.classList.toggle("done",i<result.stage);
   row.classList.toggle("active",i===result.stage&&Boolean(result.running));
   row.querySelector("i").textContent=i<result.stage?"✓":String(i+1);
  });
- $("cpMonitorNote").textContent=result.failure?"La conexión requiere revisión. Consulta el aviso o reintenta desde tu cuenta registrada.":result.available?"Cuenta principal sincronizada. Alimenta Resumen, calendario y estadísticas.":result.imported?"Historial importado. Pulsa «Mostrar en Resumen» si deseas elegir esta cuenta como principal.":account?"Cuenta registrada. Los pasos pendientes requieren confirmación de OLFX Connect.":cpRequest?"Preparando la solicitud segura.":"Los pasos avanzan únicamente con confirmaciones reales del conector.";
+ $("cpMonitorNote").textContent=result.failure?"La conexión requiere revisión. Consulta el aviso de la cuenta.":result.available?"Cuenta sincronizada. Sus resultados ya forman parte de tu perfil único.":result.historyPending?"MT5 respondió, pero falta verificar su historial. El sistema hará reintentos limitados sin que tengas que volver a registrar la cuenta.":result.imported?"Historial importado. Forma parte de tu perfil consolidado.":account?"Cuenta registrada. Puedes salir del portal; OLFX Connect continuará el proceso.":cpRequest?"Preparando la solicitud segura.":"Los pasos avanzan únicamente con confirmaciones reales del conector.";
 }
 function setupConnectSearch(){
  const search=$("cpSearch"),host=$("cpServers"),selector=$("metaapiServer"),broker=$("metaapiBroker"),manual=$("metaapiServerCustom"),toggle=$("cpManual");
@@ -277,10 +281,10 @@ function renderAccounts(accounts){
  if(steps)steps.hidden=form.hidden;
  if(add){add.hidden=!hasAccounts;add.textContent=addingAccount?"Cancelar nueva conexión":"+ Registrar otra cuenta MT5";}
  const active=currentAccounts.filter(a=>a.status==="active"&&a.last_sync_at&&a.backfill_done&&!a.last_error).length;
- const pending=currentAccounts.filter(a=>a.status==="waiting").length;
+ const pending=currentAccounts.filter(a=>a.status==="waiting"||initialHistoryPending(a)).length;
  badge.dataset.status=active?"on":pending?"wait":"off";
- const errors=currentAccounts.filter(a=>a.last_error||a.status==="error").length;
- badge.textContent=!hasAccounts?"Sin registrar":active?active+" verificada(s) de "+currentAccounts.length+(errors?" · "+errors+" con error":""):pending?"Verificando con MT5":errors?"Acceso sin verificar · revisar error":"Pendiente de verificación MT5";
+ const errors=currentAccounts.filter(a=>!initialHistoryPending(a)&&(a.last_error||a.status==="error")).length;
+ badge.textContent=!hasAccounts?"Sin registrar":active?active+" verificada(s) de "+currentAccounts.length+(pending?" · "+pending+" pendiente(s)":"")+(errors?" · "+errors+" con error":""):pending?"Verificando historial MT5":errors?"Acceso sin verificar · revisar error":"Pendiente de verificación MT5";
  if(!hasAccounts){
   const callout=document.createElement("div");callout.className="olfxConnectFirst";
   callout.append(txt("strong","Conecta tu propia cuenta MetaTrader 5"));
@@ -298,13 +302,15 @@ function renderAccounts(accounts){
   name.append(txt("strong","MT5 · "+account.login_masked));
   name.append(txt("small",account.broker_server,"metaapi-muted"));
   const ready=Boolean(account.last_sync_at)&&account.status!=="revoked";
-  const state=txt("span",ready?(account.last_error?"Vinculada · última actualización falló":account.status==="waiting"?"Vinculada · actualizando desde MT5":"Datos sincronizados"):account.status==="waiting"?"Verificación solicitada · esperando VPS":account.status==="registered"?"Registrada · acceso MT5 sin verificar":account.status==="error"?"Acceso MT5 sin verificar · revisar servidor y contraseña":"Esperando solicitud","olfxAccountState");
-  state.dataset.status=account.status;
+  const historyPending=initialHistoryPending(account);
+  const state=txt("span",historyPending?"Historial pendiente · cuenta conservada":ready?(account.last_error?"Vinculada · última actualización falló":account.status==="waiting"?"Vinculada · actualizando desde MT5":"Datos sincronizados"):account.status==="waiting"?"Verificación solicitada · esperando VPS":account.status==="registered"?"Registrada · acceso MT5 sin verificar":account.status==="error"?"Acceso MT5 sin verificar · revisar servidor y contraseña":"Esperando solicitud","olfxAccountState");
+  state.dataset.status=historyPending?"waiting":account.status;
   heading.append(name,state);card.append(heading);
   if(account.is_primary)card.append(txt("p","★ Cuenta principal · los resultados reúnen las cuentas verificadas","olfxPrimaryCaption"));
-  if(account.last_error)card.append(txt("p",(ready?"Aviso de actualización: ":"Error de conexión: ")+account.last_error+" La cuenta sigue registrada.","olfxAccountError"));
-  if(!ready){
-   card.append(txt("p",account.status==="waiting"?"Verificando el acceso e importando automáticamente todo el historial disponible. Si la cuenta es nueva y no tiene movimientos, comenzará desde cero.":"El acceso todavía no está verificado. Revisa los datos de conexión y pulsa «Actualizar estadísticas» para reintentar.","metaapi-muted"));
+  if(historyPending)card.append(txt("p","MT5 confirmó la identidad, pero todavía no entregó un historial estable. Se reintentará de forma limitada; puedes seguir usando tus demás cuentas.","metaapi-muted"));
+  else if(account.last_error)card.append(txt("p",(ready?"Aviso de actualización: ":"Error de conexión: ")+account.last_error+" La cuenta sigue registrada.","olfxAccountError"));
+  if(!ready&&!historyPending){
+   card.append(txt("p",account.status==="waiting"?"Verificando el acceso e importando el historial automáticamente. Puedes agregar otra cuenta o salir del portal.":"El acceso todavía no está verificado. Revisa los datos de conexión y pulsa «Actualizar estadísticas» para reintentar.","metaapi-muted"));
   }
   const grid=document.createElement("div");grid.className="olfxAccountMetrics";
   grid.append(
@@ -357,7 +363,7 @@ function renderAccounts(accounts){
   primary.addEventListener("click",()=>void changePrimary(account.id,primary));
   const remove=txt("button","Desvincular cuenta","btn secondary");
   remove.type="button";remove.style.cssText="min-height:44px;color:#ff9b9b;border:1px solid #b65b5b";remove.addEventListener("click",()=>void unlink(account.id,remove,account.login_masked));
-  const retry=txt("button",account.status==="waiting"?"Sincronización pendiente":"Reintentar sincronización","btn secondary");retry.type="button";retry.addEventListener("click",()=>void retrySync(account.id,retry));
+  const retry=txt("button",account.status==="waiting"?"Sincronización pendiente":"Reintentar sincronización","btn secondary");retry.type="button";retry.disabled=account.status==="waiting";retry.addEventListener("click",()=>void retrySync(account.id,retry));
   const access=txt("button","Actualizar acceso de inversor","btn secondary");access.type="button";access.addEventListener("click",()=>showAccessUpdate(account,card));
   actions.append(primary,retry,access,remove);card.append(actions);host.append(card);
  }
@@ -479,7 +485,7 @@ async function connect(){
   };
   renderAccounts([...currentAccounts.filter(a=>a.id!==saved.accountId),linked]);
   void loadAccountManager();
-  notice(saved.queued?"Cuenta registrada. La verificación y la importación del historial comenzarán automáticamente. Si no tiene movimientos, comenzará desde cero.":"Cuenta registrada. Pulsa «Actualizar estadísticas» para verificar e importar.","info");
+  notice(saved.queued?"Cuenta guardada. No tienes que esperar aquí: OLFX Connect importará el historial y sumará los resultados a tu perfil cuando lo verifique.":"Cuenta registrada. Pulsa «Actualizar estadísticas» para verificar e importar.","success");
   window.olonMtRecords?.invalidate?.();
   try{
    const result=await readStatus();
@@ -496,7 +502,7 @@ async function connect(){
  }finally{
   if(passwordEl)passwordEl.value="";
   busy=false;cpRequest=false;renderConnectMonitor();
-  if(btn){btn.textContent="Verificar y conectar →";btn.disabled=false;btn.removeAttribute("aria-busy");}
+  if(btn){btn.textContent="Guardar cuenta →";btn.disabled=false;btn.removeAttribute("aria-busy");}
  }
 }
 async function requestStudentRefresh(){

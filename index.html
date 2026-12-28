@@ -3421,7 +3421,7 @@ window.addEventListener("load", () => {
           <section id="olfxConnectMonitor" class="cpmonitor" aria-label="Estado de conexión OLFX">
  <div class="cpmonitorhead"><div><small class="cpEyebrow">CONNECTION MONITOR</small><h4>Estado de enlace</h4></div><span id="cpStatus" class="cpstatus" role="status">En espera</span></div>
  <div class="cpflow" aria-hidden="true"><div><i>MT</i><span>MetaTrader 5</span></div><b></b><div><i>↯</i><span>OLFX Bridge</span></div><b></b><div><i>◎</i><span>Portal</span></div></div>
- <div id="cpTrack" class="cptrack"><div><i>1</i><span>Solicitud registrada</span></div><div><i>2</i><span>Acceso de inversor verificado</span></div><div><i>3</i><span>Historial importado</span></div><div><i>4</i><span>Cuenta disponible en Resumen</span></div></div>
+ <div id="cpTrack" class="cptrack"><div><i>1</i><span>Solicitud registrada</span></div><div><i>2</i><span>Acceso de inversor verificado</span></div><div><i>3</i><span>Historial importado</span></div><div><i>4</i><span>Cuenta disponible en tu perfil</span></div></div>
  <p id="cpMonitorNote" class="metaapi-muted" aria-live="polite">Los pasos avanzan cuando OLFX Connect confirma el estado real de la cuenta.</p>
  </section>
  <form id="metaapiConnectForm" autocomplete="off">
@@ -3497,7 +3497,7 @@ window.addEventListener("load", () => {
               </label>
               <p class="metaapi-muted metaapi-privacy-note">La contraseña se cifra en tu navegador para la computadora autorizada de OLFX. El servidor guarda solamente el contenido cifrado; no se envía a MetaApi.</p>
               <div class="metaapi-actions">
-                <button id="metaapiConnect" type="submit" class="btn metaapi-primary">Verificar y conectar →</button>
+                <button id="metaapiConnect" type="submit" class="btn metaapi-primary">Guardar cuenta →</button>
                 <button id="metaapiCancelPending" type="button" class="btn secondary" hidden>Cancelar intento y cambiar servidor</button>
               </div>
             </div>
@@ -4850,7 +4850,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./olfx-gex-core.js?v=20261204-gex-matrix-1" defer></script>
 <script src="./olfx-gex-terminal.js?v=20261213-graphics-v3" defer></script>
 <script src="./charts/portal.js?v=20261207-student-tools" defer></script>
-<script src="./olon-own-connect.js?v=20261227-consolidated-ledger-v2" defer></script>
+<script src="./olon-own-connect.js?v=20261227-easy-onboarding-v1" defer></script>
 <script src="./mt5-live.js?v=20261227-consolidated-ledger-v2" defer></script>
 <script src="./student-dashboard.js?v=20261227-consolidated-ledger-v2" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261215-pagehide-1" defer></script><script id="olfx-original-portal-layout">document.addEventListener("DOMContentLoaded",()=>{/* Copy Engine's actual layout, applied to the existing portal nodes. */
 (() => {

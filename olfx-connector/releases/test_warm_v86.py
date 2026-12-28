@@ -1,0 +1,67 @@
+"""Cold-history tests extracted from the real signed reader; no MT5/credentials required."""
+import ast
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+import unittest
+
+SOURCE=Path(__file__).with_name("olfx_agent_v86.py").read_text(encoding="utf8")
+tree=ast.parse(SOURCE)
+nodes=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in {"history_count","partitioned_history","warm_complete"}]
+NOW=datetime(2026,12,27,tzinfo=timezone.utc)
+START=datetime(1970,1,1,tzinfo=timezone.utc)
+DEAL={"ticket":1,"deal_id":"1","occurred_at":"2026-12-26T12:00:00Z","profit":50,"commission":0,"swap":0,"fee":0}
+def verified(mt5,login,server):
+    if not mt5.identity: raise RuntimeError("identity mismatch")
+    return SimpleNamespace(balance=mt5.balance,equity=mt5.balance)
+def deals(raw): return [dict(d) for d in raw]
+
+class MockMT5:
+    def __init__(self,balance=100,expected=1,mode="full"):
+        self.balance=balance; self.expected=expected; self.mode=mode; self.identity=True;self.full_reads=0;self.window_reads=0
+    def history_deals_total(self,start,end): return None if self.mode=='delayed' and self.full_reads<5 else self.expected
+    def history_deals_get(self,start,end):
+        if start==START and (end-start).days>10000:
+            self.full_reads+=1
+            if self.mode=="delayed": return (DEAL,) if self.full_reads>=5 else None
+            if self.mode in ("partition","partial","no_count"): return None
+            if self.mode=="empty": return ()
+            if self.mode=="wrong": self.identity=False;return (DEAL,)
+            return (DEAL,)
+        self.window_reads+=1
+        if self.mode=="partial" and start.year<=1980: return None
+        return (DEAL,) if end.year>=2026 else ()
+
+class WarmTests(unittest.TestCase):
+    def setUp(self):
+        self.delays=[]
+        fake_datetime=SimpleNamespace(now=lambda tz:NOW)
+        ns={"core":SimpleNamespace(verified_account=verified,deals_payload=deals,HISTORY_START=START),"datetime":fake_datetime,"timezone":timezone,"timedelta":timedelta,"time":SimpleNamespace(sleep=self.delays.append)}
+        exec(compile(ast.Module(body=nodes,type_ignores=[]),"<warm>","exec"),ns);self.warm=ns["warm_complete"]
+    def test_ordinary_sync_preserves_fast_path(self):
+        t=MockMT5();raw,_=self.warm(t,"1","Axi-Test");self.assertEqual(len(raw),1);self.assertEqual(t.full_reads,2)
+    def test_initial_cold_history_recovers(self):
+        t=MockMT5(mode="delayed");raw,_=self.warm(t,"1","Axi-Test",initial=True);self.assertEqual(len(raw),1);self.assertGreaterEqual(t.full_reads,6)
+    def test_partition_requires_count_and_complete_coverage(self):
+        t=MockMT5(mode="partition");raw,_=self.warm(t,"1","Axi-Test",initial=True);self.assertEqual(len(raw),1);self.assertGreater(t.window_reads,5)
+    def test_partial_windows_never_certify(self):
+        t=MockMT5(mode="partial")
+        with self.assertRaisesRegex(RuntimeError,"historial completo no disponible"):self.warm(t,"1","Axi-Test",initial=True)
+    def test_count_mismatch_never_certifies(self):
+        t=MockMT5(mode="partition",expected=2)
+        with self.assertRaisesRegex(RuntimeError,"historial completo no disponible"):self.warm(t,"1","Axi-Test",initial=True)
+    def test_funded_empty_history_never_certifies(self):
+        t=MockMT5(mode="empty",expected=0,balance=100)
+        with self.assertRaisesRegex(RuntimeError,"historial completo no disponible"):self.warm(t,"1","Axi-Test",initial=True)
+        self.assertEqual(sum(self.delays),120)
+    def test_empty_zero_balance_can_complete_after_wait(self):
+        t=MockMT5(mode="empty",expected=0,balance=0);raw,_=self.warm(t,"1","Axi-Test",initial=True);self.assertEqual(raw,[]);self.assertEqual(sum(self.delays),120)
+    def test_identity_switch_rejected(self):
+        with self.assertRaisesRegex(RuntimeError,"identity mismatch"):self.warm(MockMT5(mode="wrong"),"1","Axi-Test",initial=True)
+    def test_no_full_count_does_not_certify_partition(self):
+        t=MockMT5(mode="no_count",expected=None)
+        with self.assertRaisesRegex(RuntimeError,"historial completo no disponible"):self.warm(t,"1","Axi-Test",initial=True)
+    def test_signed_channel_and_single_worker_unchanged(self):
+        for value in ('RELEASE_SEQUENCE = 5','MAX_WORKERS = 1','OLFX_RELEASE_READY','release_control.maybe_stage','BUILD = "AXI-V78"'):
+            self.assertIn(value,SOURCE)
+if __name__=="__main__":unittest.main()
