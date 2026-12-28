@@ -77,7 +77,20 @@
     for(const [key,field] of [["balance","balance"],["equity","equity"],["month","month_net"],["today","today_net"],["week","week_net"],["net","net_profit"]])totals[key]=currency?sum(field):null;
     totals.trades=sum("closed_trades");
     totals.winrate=wins!=null&&losses!=null&&wins+losses>0?100*wins/(wins+losses):null;
-    return {primary,accounts,verified,currency,totals};
+    // Balances may be confirmed by the read-only MT5 account observation before history.
+    const balanceRecords=new Map();
+    const validAmount=v=>v!=null&&v!==""&&Number.isFinite(Number(v));
+    for(const a of accounts){
+      const s=a.balance_snapshot;
+      const observation=s&&Date.parse(s.sampled_at)>0?s:verified.includes(a)?a:null;
+      if(observation&&validAmount(observation.balance)&&/^[A-Z]{3}$/.test(observation.currency||""))balanceRecords.set(a.id,observation);
+    }
+    const balanceCurrencies=new Set([...balanceRecords.values()].map(a=>a.currency));
+    const balanceCurrency=balanceCurrencies.size===1?[...balanceCurrencies][0]:null;
+    const balanceSum=field=>balanceCurrency&&[...balanceRecords.values()].every(a=>validAmount(a[field]))
+      ?[...balanceRecords.values()].reduce((total,a)=>total+Number(a[field]),0):null;
+    const balanceTotals={balance:balanceSum("balance"),equity:balanceSum("equity")};
+    return {primary,accounts,verified,currency,totals,balanceRecords,balanceCurrency,balanceTotals};
   }
   function mt5Overview(renderBalance){
     const block=section("olSummaryMT5Block","Mi perfil MetaTrader 5","Balance y rendimiento de tus cuentas verificadas, consolidados en un solo perfil. Datos originales de MT5.","metaapiAccountsPage");
@@ -181,16 +194,18 @@
           state.textContent="Principal · "+(primary.login_masked||"Cuenta")+" · "+count+"/"+profile.accounts.length+" cuentas verificadas"+(waiting?" · Sincronización pendiente":"");
           clear();
           if(count){
-            for(const key of ["balance","equity","month","today","week","net"]){
+            for(const key of ["month","today","week","net"]){
               const value=profile.totals[key];
               set(key,money(value,profile.currency),value!=null&&value<0);
             }
             set("winrate",profile.totals.winrate==null?"—":profile.totals.winrate.toFixed(2)+"%");
             set("trades",String(profile.totals.trades??"—"));
           }
+          set("balance",money(profile.balanceTotals.balance,profile.balanceCurrency));
+          set("equity",money(profile.balanceTotals.equity,profile.balanceCurrency));
           const stale=profile.verified.some(a=>a.last_error||a.status==="error");
           foot.textContent="Un estudiante, un ranking y un lotaje; cada operación pertenece a su cuenta original. "+
-            (waiting?"Las cuentas pendientes no se incluyen hasta finalizar su sincronización. ":"")+
+            (waiting?"El balance puede estar disponible mientras se importa el historial. Las estadísticas incluyen los historiales verificados. ":"")+
             (count&&!profile.currency?"No se suman importes de monedas distintas o no identificadas. ":"")+
             (stale?"Una cuenta muestra su última sincronización válida. ":"")+
             "El calendario y el historial reúnen las cuentas verificadas de la misma moneda.";
@@ -201,14 +216,21 @@
           +(primary.last_error||primary.status==="error"?ready?" · Última actualización falló":" · Acceso MT5 sin verificar":primary.status==="waiting"?" · Verificando y sincronizando":ready?" · Sincronizada":" · Registrada, acceso MT5 sin verificar");
         if(!ready){
           clear();
+          if(profile.balanceRecords.has(primary.id)){
+            state.textContent="Saldo verificado · historial pendiente";
+            set("balance",money(profile.balanceTotals.balance,profile.balanceCurrency));
+            set("equity",money(profile.balanceTotals.equity,profile.balanceCurrency));
+            foot.textContent="El historial se está sincronizando; el saldo fue confirmado por MT5.";
+            return;
+          }
           foot.textContent=primary.status==="error"
             ?"La sincronización presentó un error. Abre Mis cuentas MT4/MT5 para ver el detalle."
             :"La cuenta está registrada, pero aún no se ha verificado el acceso a MT5. Pulsa Actualizar estadísticas en Mis cuentas MT4/MT5 y mantén el conector abierto en Windows.";
           return;
         }
         const currency=primary.currency||"USD";
-        set("balance",money(primary.balance,currency));
-        set("equity",money(primary.equity,currency));
+        set("balance",money(profile.balanceTotals.balance,profile.balanceCurrency));
+        set("equity",money(profile.balanceTotals.equity,profile.balanceCurrency));
         set("winrate",primary.win_rate==null?"—":Number(primary.win_rate).toFixed(2)+"%");
         set("trades",String(primary.closed_trades??"—"));
         for(const [key,field] of [["month","month_net"],["today","today_net"],["week","week_net"],["net","net_profit"]]){
@@ -373,19 +395,19 @@
     const mtOverview=mt5Overview(profile=>{
       const {card,name,value}=balanceMetric;
       const accounts=profile?.accounts||[];
-      const verified=profile?.verified||[];
+      const balances=profile?.balanceRecords||new Map();
       const multiple=accounts.length>1;
-      name.textContent=multiple?(verified.length<accounts.length?"Balance parcial MT5":"Balance total MT5"):"Balance MT5";
-      value.textContent=profile?.currency?money(profile.totals.balance,profile.currency):"—";
+      name.textContent=multiple?(balances.size<accounts.length?"Balance parcial MT5":"Balance total MT5"):"Balance MT5";
+      value.textContent=profile?.balanceCurrency?money(profile.balanceTotals.balance,profile.balanceCurrency):"—";
       const entries=accounts.map(account=>{
-        const known=verified.includes(account)&&account.balance!=null&&account.balance!==""&&account.currency;
-        const amount=known?money(account.balance,account.currency)+" "+account.currency:"Saldo pendiente";
+        const known=balances.get(account.id);
+        const amount=known?money(known.balance,known.currency)+" "+known.currency:"Saldo pendiente";
         return (account.login_masked||"Cuenta MT5")+" · "+amount;
       });
       card.dataset.accountBalances=multiple?entries.join("\n"):"";
       card.dataset.accountCount=String(accounts.length);
-      card.dataset.balanceStatus=multiple&&!profile.currency&&verified.length===accounts.length
-        ?"Consultar saldos por moneda":verified.length+" de "+accounts.length+" cuentas verificadas";
+      card.dataset.balanceStatus=multiple&&!profile.balanceCurrency&&balances.size===accounts.length
+        ?"Consultar saldos por moneda":balances.size+" de "+accounts.length+" saldos verificados";
     });
     function updateSummaryPeriod(){
       const linked=Boolean(window.olonMtRecords?.linked?.());

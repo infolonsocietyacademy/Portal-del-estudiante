@@ -60,3 +60,15 @@ test('Trader Card displays the verified subtotal and individual balances as acco
  render(null);
  assert.equal(balanceMetric.card.dataset.accountBalances,'');
 });
+
+test('independent verified balance is included while history is still pending',()=>{
+ const first=account('a',{balance:250.39});
+ const second=account('b',{last_sync_at:null,backfill_done:false,status:'error',balance:null,balance_snapshot:{balance:150,equity:155,currency:'USD',sampled_at:'2026-12-28T02:55:00Z'}});
+ const out=consolidate([first,second,second]);
+ assert.equal(out.balanceRecords.size,2);
+ assert.equal(out.balanceTotals.balance,400.39);
+ assert.equal(out.verified.length,1);
+ assert.equal(out.totals.trades,4);
+ assert.equal(out.totals.net,50);
+ assert.equal(consolidate([first,{...second,status:'revoked'}]).balanceTotals.balance,250.39);
+});

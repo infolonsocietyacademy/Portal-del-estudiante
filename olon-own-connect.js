@@ -303,6 +303,8 @@ function renderAccounts(accounts){
   name.append(txt("small",account.broker_server,"metaapi-muted"));
   const ready=Boolean(account.last_sync_at)&&account.status!=="revoked";
   const historyPending=initialHistoryPending(account);
+  const snapshot=account.balance_snapshot;
+  const balanceReady=Boolean(snapshot?.sampled_at)||ready;
   const state=txt("span",historyPending?"Historial pendiente · cuenta conservada":ready?(account.last_error?"Vinculada · última actualización falló":account.status==="waiting"?"Vinculada · actualizando desde MT5":"Datos sincronizados"):account.status==="waiting"?"Verificación solicitada · esperando VPS":account.status==="registered"?"Registrada · acceso MT5 sin verificar":account.status==="error"?"Acceso MT5 sin verificar · revisar servidor y contraseña":"Esperando solicitud","olfxAccountState");
   state.dataset.status=historyPending?"waiting":account.status;
   heading.append(name,state);card.append(heading);
@@ -314,8 +316,8 @@ function renderAccounts(accounts){
   }
   const grid=document.createElement("div");grid.className="olfxAccountMetrics";
   grid.append(
-   metric("Balance actual",accountValue(account.balance,ready,"money",account.currency)),
-   metric("Equity actual",accountValue(account.equity,ready,"money",account.currency)),
+   metric("Balance actual",accountValue(snapshot?.balance??account.balance,balanceReady,"money",snapshot?.currency??account.currency)),
+   metric("Equity actual",accountValue(snapshot?.equity??account.equity,balanceReady,"money",snapshot?.currency??account.currency)),
    metric("WinRate",accountValue(account.win_rate,ready,"pct")),
    metric("Movimientos totales (historial completo)",accountValue(account.total_deals,ready,"count")),
    metric("Operaciones cerradas",accountValue(account.closed_trades,ready,"count")),

@@ -72,11 +72,66 @@ Deno.serve(async(req:Request)=>{
   const input=await req.json();
   if(!input||typeof input!=="object")return fail("Solicitud inválida");
   const action=String(input.action||"");
+  // Balance is an independent, lease-authorized account observation.
+  if(action==="agent-balance-snapshot"){
+   const agent=await agentAuth(req);
+   if(!agent)return fail("Agente no autorizado",401);
+   if(!validUuid(input.accountId)||!validUuid(input.leaseId)||typeof input.login!=="string"||!/^[0-9]{4,20}$/.test(input.login)||typeof input.server!=="string"||!safeNum(input.balance)||!safeNum(input.equity)||typeof input.currency!=="string"||!/^[A-Z]{3}$/.test(input.currency))return fail("Saldo inválido",400);
+   const {data,error}=await db.rpc("olfx_record_mt_balance",{p_account:input.accountId,p_agent:agent.id,p_lease:input.leaseId,p_login:input.login,p_server:input.server,p_balance:input.balance,p_equity:input.equity,p_currency:input.currency});
+   if(error)return fail("No se pudo guardar el saldo",503);
+   if(data!==true)return fail("Identidad o reserva no válida",409);
+   return respond({ok:true});
+  }
+  // Compatibility control plane: native Virginia writer owns deal processing for enabled accounts.
+  if(action==="agent-native-projection"){
+   if(typeof input.body!=="string"||typeof input.signature!=="string"||!/^[a-f0-9]{64}$/.test(input.signature))return fail("Proyección inválida",400);
+   const {data,error}=await db.rpc("olfx_mt5_apply_native_projection",{p_body:input.body,p_signature:input.signature});
+   if(error||!data?.ok){console.warn("OLFX native projection rejected",error?.code||"unknown");return fail("Proyección no confirmada",409);}
+   console.info("OLFX Virginia projection applied",JSON.stringify({inserted:data.inserted??0,duplicate:data.duplicate===true}));
+   return respond(data);
+  }
+  if(action==="agent-native-lease-check"){
+   const agent=await agentAuth(req);
+   if(!agent||!validUuid(input.accountId)||!validUuid(input.leaseId))return fail("Reserva no autorizada",403);
+   const {data:enabled,error:ee}=await db.rpc("olfx_mt5_native_writer_enabled",{p_account:input.accountId});
+   if(ee||!enabled)return fail("Escritura Virginia no habilitada",409);
+   const {data:a,error:ae}=await db.from("olon_own_accounts").select("id,student_id,agent_id,provider_account_id,vault_account_id,platform,broker_server,encrypted_payload,identity_fingerprint,is_primary,status,sync_lease_id,sync_lease_until,admin_deleted_at").eq("id",input.accountId).eq("agent_id",agent.id).eq("status","waiting").eq("sync_lease_id",input.leaseId).gt("sync_lease_until",new Date().toISOString()).is("admin_deleted_at",null).maybeSingle();
+   if(ae||!a)return fail("Reserva de origen no vigente",409);
+   const {data:p,error:pe}=await db.from("profiles").select("id").eq("id",a.student_id).eq("role","student").eq("status","active").maybeSingle();
+   if(pe||!p)return fail("Acceso de estudiante no vigente",403);
+   return respond({ok:true,account:a});
+  }
+  if(["agent-push","agent-error"].includes(action)&&validUuid(input.accountId)){
+   const {data:enabled,error:ee}=await db.rpc("olfx_mt5_native_writer_enabled",{p_account:input.accountId});
+   if(ee)return fail("Autoridad de escritura no disponible",503);
+   if(enabled){
+    const agent=await agentAuth(req);
+    if(!agent)return fail("Agente no autorizado",401);
+    if(req.headers.get("x-olfx-native-route")==="virginia")return fail("Virginia debe procesar esta escritura directamente",409);
+    try{
+     const upstream=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olon-own-connect",{method:"POST",headers:{"content-type":"application/json","x-olfx-agent-token":req.headers.get("x-olfx-agent-token")||"","user-agent":req.headers.get("user-agent")||"","x-olfx-native-route":"oregon"},body:JSON.stringify(input),signal:AbortSignal.timeout(20000),redirect:"error",cache:"no-store"});
+     return new Response(await upstream.text(),{status:upstream.status,headers:{...cors,"X-OLFX-Write-Region":"Virginia"}});
+    }catch{return fail("Escritura Virginia temporalmente no disponible",503);}
+   }
+  }
+  // Read-only migration verification. No queue, credential, trade or heartbeat writes.
+  if(action==="agent-migration-check"){
+   const agent=await agentAuth(req);
+   if(!agent)return fail("Agente no autorizado",401);
+   if(!validUuid(input.accountId)||!iso(input.originUpdatedAt))return fail("Solicitud inválida",400);
+   const {data:a,error:ae}=await db.from("olon_own_accounts").select("id,student_id").eq("id",input.accountId).eq("agent_id",agent.id).eq("platform","mt5").eq("status","active").eq("updated_at",input.originUpdatedAt).is("admin_deleted_at",null).is("sync_lease_id",null).maybeSingle();
+   if(ae)return fail("Validación de origen no disponible",503);
+   if(!a)return fail("La cuenta de origen cambió durante la migración",409);
+   const {data:p,error:pe}=await db.from("profiles").select("id").eq("id",a.student_id).eq("status","active").eq("role","student").maybeSingle();
+   if(pe)return fail("Validación de acceso no disponible",503);
+   if(!p)return fail("Acceso de estudiante no vigente",403);
+   return respond({ok:true});
+  }
   // Supabase's regional fetch runtime appends an identifying suffix to User-Agent.
   // Normalize only the documented Virginia relay suffix; agent token and lease
   // authorization remain mandatory and independent of the reader version.
   const rawReader=req.headers.get("user-agent")||"";
-  const canonicalReader=rawReader.replace(/ \(variant; SupabaseEdgeRuntime\/[0-9]+(?:\.[0-9]+){1,3}; ref=ucmfiqvppsemplfarqme\)$/,"");
+  const canonicalReader=rawReader.replace(/ \(variant; SupabaseEdgeRuntime\/[0-9]+(?:\.[0-9]+){1,3}(?:-patch\.[0-9]+)?; ref=ucmfiqvppsemplfarqme\)$/,"");
   // AXI-V78 occupied worker: authenticate and record heartbeat in one DB round trip.
   // No queue scheduling, lease changes, MT5 data writes, or cached authorization.
   if(action==="agent-queue"&&canonicalReader==="OLFXConnect/20261210-parallel-v6"&&input.agentBuild==="AXI-V78"&&Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0)))===0){
@@ -106,12 +161,13 @@ Deno.serve(async(req:Request)=>{
     const capacity=v6?Math.max(0,Math.min(3,Math.floor(Number(input.capacity)||0))):null;
     const busy=v6&&Array.isArray(input.busyAccounts)&&input.busyAccounts.length<=20&&input.busyAccounts.every(validUuid)?input.busyAccounts.length:null;
     const sample={...monitorSample(input.host_metrics,{cpu_pct:100,ram_pct:100},seen),...(v6?{queue_capacity:capacity,busy_workers:busy,...(input.agentBuild==="AXI-V78"?{build:"AXI-V78"}:{})}:{})};
+    const heartbeatStarted=performance.now();
     const {data,error}=await db.from("olon_own_agents").update({last_seen_at:seen,monitor_sample:sample}).eq("token_hash",hash).eq("status","paired").select("id,status,created_by,last_seen_at").maybeSingle();
     if(error){console.error("OLFX heartbeat write failed",error.code);return fail("No se pudo confirmar el heartbeat AXI",503);}
     if(!data)return fail("Agente no autorizado",401);
     if(!data.last_seen_at)return fail("Heartbeat no confirmado",503);
     agent=data;queueHeartbeatConfirmed=true;
-    console.info("OLFX heartbeat confirmed queue");
+    console.info("OLFX heartbeat confirmed queue",JSON.stringify({heartbeat_ms:Math.round(performance.now()-heartbeatStarted)}));
    }else if(["agent-push","agent-error"].includes(action)&&supportedPoll){
     // A genuinely authenticated history/error submission is also evidence that the agent is alive.
     // Preserve the original monitor sample and every lease/history check below.
@@ -171,7 +227,7 @@ Deno.serve(async(req:Request)=>{
     }
     // Existing agent polls the server; enqueue bounded automatic reads during the trading week.
     // A fully occupied AXI reader only needs its heartbeat; schedule on its next available poll.
-    if((input.automatic===true||v6Reader)&&!(v6Reader&&input.agentBuild==="AXI-V78"&&queueCapacity===0)){
+    if(!v6Reader&&input.automatic===true){
      const {error:liveError}=await db.rpc("olfx_enqueue_live_calendar",{p_agent:agent.id});
      if(liveError)console.error("Live calendar queue unavailable",liveError.code);
     }
@@ -179,22 +235,16 @@ Deno.serve(async(req:Request)=>{
     if(v6Reader){
      const capacity=queueCapacity??0;
      if(!capacity)return respond({accounts:[],startupQueued});
-     // Reclaim only abandoned reservations explicitly absent from the authenticated worker list.
-     // Keep 15-minute full-read leases; do not interrupt a reported busy worker or a recently renewed lease.
-     if(reportedBusy!==null){
-      const staleRenewal=new Date(Date.now()+900000-120000).toISOString();
-      const staleUpdate=new Date(Date.now()-120000).toISOString();
-      let abandoned=db.from("olon_own_accounts").update({sync_lease_id:null,sync_lease_until:null,updated_at:seen}).eq("agent_id",agent.id).eq("platform","mt5").eq("status","waiting").is("admin_deleted_at",null).not("sync_lease_id","is",null).lt("sync_lease_until",staleRenewal).lt("updated_at",staleUpdate);
-      if(reportedBusy.length)abandoned=abandoned.not("id","in","("+reportedBusy.join(",")+")");
-      const {data:released,error:releaseError}=await abandoned.select("id");
-      if(releaseError)console.error("V6 abandoned queue recovery failed",releaseError.code);
-      else if(released?.length)console.info("V6 abandoned reservations recovered",released.length);
-     }
-     const cols="id,student_id,provider_account_id,platform,broker_server,encrypted_payload,status,last_sync_at,updated_at,last_error,sync_lease_id,sync_lease_until";
+     // Single service-role RPC preserves scheduling, stale reservation recovery and queue ordering.
+     const preflightStarted=performance.now();
+     const {data:preflight,error:preflightError}=await db.rpc("olfx_v6_queue_preflight_fast",{p_agent:agent.id,p_seen:seen,p_busy:reportedBusy,p_schedule:true});
+     if(preflightError||!Array.isArray(preflight?.jobs)){console.error("OLFX V6 fast queue failed",preflightError?.code||"invalid_result");return fail("No se pudo consultar la cola V6",503);}
+     if(preflight.schedule_error)console.error("Live calendar queue unavailable",preflight.schedule_error);
+     if(preflight.recovery_error)console.error("V6 abandoned queue recovery failed",preflight.recovery_error);
+     if(preflight.recovered)console.info("V6 abandoned reservations recovered",preflight.recovered);
      const free="sync_lease_id.is.null,sync_lease_until.lt."+seen;
-     const waiting=await db.from("olon_own_accounts").select(cols).eq("agent_id",agent.id).eq("status","waiting").eq("platform","mt5").is("admin_deleted_at",null).or(free).order("updated_at",{ascending:true}).order("id",{ascending:true}).limit(30);
-     if(waiting.error)return fail("No se pudo consultar la cola V6",503);
-     const jobs=[...(waiting.data||[])];
+     const jobs=preflight.jobs;
+     console.info("OLFX V6 queue phases",JSON.stringify({rpc_ms:Math.round(performance.now()-preflightStarted),sql_ms:preflight.sql_ms,jobs:jobs.length}));
      // Manual and automatic requests share the same leased queue.
      if(!jobs.length)return respond({accounts:[],startupQueued});
      const owners=[...new Set(jobs.map(a=>a.student_id))];
@@ -408,19 +458,23 @@ Deno.serve(async(req:Request)=>{
    if(!list.length)return respond({account:null,accounts:[]});
    const ids=list.map(a=>a.id);
    const providers=list.map(a=>a.provider_account_id).filter(Boolean);
-   const [statsResult,syncResult]=await Promise.all([
+   const [statsResult,syncResult,balanceResult]=await Promise.all([
     db.from("olon_own_account_statistics").select("account_id,closed_trades,wins,losses,breakeven_trades,net_profit,today_net,week_net,month_net,total_deals,gross_profit,gross_loss,deposits,withdrawals,transfer_in,transfer_out,balance_adjustments,fees,last_closed_trade_at").in("account_id",ids),
-    providers.length?db.from("olon_mt_sync_state").select("provider_account_id,balance,equity,currency,last_success_at,backfill_done,history_revision,source_version").in("provider_account_id",providers):Promise.resolve({data:[],error:null})
+    providers.length?db.from("olon_mt_sync_state").select("provider_account_id,balance,equity,currency,last_success_at,backfill_done,history_revision,source_version").in("provider_account_id",providers):Promise.resolve({data:[],error:null}),
+    db.from("olfx_mt_balance_snapshots").select("account_id,balance,equity,currency,sampled_at").in("account_id",ids)
    ]);
-   if(statsResult.error||syncResult.error)return fail("No se pudieron consultar las estadísticas de las cuentas",503);
+   if(statsResult.error||syncResult.error||balanceResult.error)return fail("No se pudieron consultar las estadísticas de las cuentas",503);
    const stats=new Map((statsResult.data||[]).map(a=>[a.account_id,a]));
    const synced=new Map((syncResult.data||[]).map(a=>[a.provider_account_id,a]));
+   const balances=new Map((balanceResult.data||[]).map(a=>[a.account_id,a]));
    const result=list.map(a=>{
     const st=stats.get(a.id)||{},current=synced.get(a.provider_account_id)||{};
+    const snapshot=balances.get(a.id);
+    const balance_snapshot=snapshot&&(!current.backfill_done||Date.parse(snapshot.sampled_at)>Date.parse(current.last_success_at||""))?{balance:snapshot.balance,equity:snapshot.equity,currency:snapshot.currency,sampled_at:snapshot.sampled_at}:null;
     const closed=Number(st.closed_trades||0),wins=Number(st.wins||0),losses=Number(st.losses||0);
     return {id:a.id,platform:a.platform,broker_server:a.broker_server,login_masked:a.login_masked,
      status:a.status,is_primary:a.is_primary,last_sync_at:a.last_sync_at,last_error:a.last_error,
-     balance:current.balance??null,equity:current.equity??null,currency:current.currency||"USD",
+     balance:current.balance??null,equity:current.equity??null,currency:current.currency||"USD",balance_snapshot,
      closed_trades:closed,wins,win_rate:wins+losses?Math.round(wins*10000/(wins+losses))/100:null,
      history_revision:current.history_revision??null,source_version:Number(current.source_version||1),
      net_profit:Number(st.net_profit||0),today_net:Number(st.today_net||0),
