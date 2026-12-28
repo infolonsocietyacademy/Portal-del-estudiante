@@ -134,7 +134,7 @@ async function loadAccountManager(){
   // rows to auth.uid(); only non-sensitive metadata is requested.
   const {data,error}=await client.from("olon_own_accounts")
    .select("id,login_masked,broker_server,status,is_primary")
-   .eq("student_id",owner).neq("status","revoked").order("created_at",{ascending:false}).limit(20);
+   .eq("student_id",owner).is("admin_deleted_at",null).neq("status","revoked").order("created_at",{ascending:false}).limit(20);
   if(seq!==manageRequest||typeof currentUser==="undefined"||currentUser?.id!==owner)return;
   if(error)throw Error("No se pudo consultar la lista. Intenta actualizar nuevamente.");
   const rows=data||[];
@@ -259,6 +259,7 @@ function setupConnectSearch(){
 }
 function renderAccounts(accounts){
  if(!Array.isArray(accounts))throw Error("La respuesta de cuentas MT5 no es válida.");
+ accounts=(Array.isArray(accounts)?accounts:[]).filter(a=>a&&a.status!=="revoked"&&!a.admin_deleted_at);
  currentAccounts=accounts;
  schedulePendingStatus();
  currentAccount=currentAccounts.find(a=>a.is_primary)||currentAccounts[0]||null;
