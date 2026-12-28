@@ -4583,7 +4583,7 @@ window.addEventListener("load", () => {
 <label for="olfxInlineEmail">Correo electrónico</label><input id="olfxInlineEmail" type="email" readonly>
 <label for="olfxInlineCode">Código de seguridad</label><input id="olfxInlineCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="00000000">
 <p id="olfxInlineStatus" role="status" aria-live="polite"></p>
-<button id="olfxInlineSend" type="button">Enviar código de seguridad</button><button id="olfxInlineVerify" type="button" disabled>Confirmar código</button><button id="olfxInlineContinue" type="button" hidden>Continuar al portal</button>
+<button id="olfxInlineSend" type="button">Enviar código de seguridad</button><button id="olfxInlineVerify" type="button" disabled>Confirmar código</button><button id="olfxInlineContinue" type="button" hidden>Continuar al portal</button><button id="olfxInlineCancel" type="button" hidden>Cancelar</button>
 <p style="font-size:11px;text-align:center;color:#8295ac">OLFX SECURITY · VIRGINIA · V10</p></dialog>
 <script>/* OLFX student migration: server-recorded email confirmation; existing portal authorization remains required. */
 (()=>{
@@ -4629,6 +4629,7 @@ function refresh(){
  el("olfxInlineSend").disabled=a.busy||n>0||a.verified;
  el("olfxInlineSend").textContent=n?"Reenviar en "+n+" s":a.sent?"Reenviar código":"Enviar código de seguridad";
  el("olfxInlineVerify").disabled=a.busy||!a.sent||a.verified;
+ el("olfxInlineCancel").disabled=a.busy||a.verified;
 }
 async function send(){
  const a=active;if(!a||a.busy||a.verified||Date.now()<a.cooldown)return;
@@ -4651,31 +4652,49 @@ async function verify(){
   if(!opened||!u?.id||norm(u.email)!==a.email||(a.id&&u.id!==a.id))throw Error("identity");
   const validated=await a.db.auth.getUser();if(validated.error||validated.data?.user?.id!==u.id||norm(validated.data.user.email)!==a.email)throw Error("identity");
   const p=await a.db.from("profiles").select("id,role,status").eq("id",u.id).single();
-  if(p.error||p.data?.id!==u.id||p.data?.role!=="student"||!["active","approved"].includes(norm(p.data.status)))throw Error("profile");
+  if(p.error||p.data?.id!==u.id||p.data?.role!==a.role||!["active","approved"].includes(norm(p.data.status)))throw Error("profile");
   if(a.id){const o=await supabaseClient.auth.getUser();if(o.error||o.data?.user?.id!==a.id||norm(o.data.user.email)!==a.email)throw Error("origin session changed");}
   if(active!==a)return;
-  const receipt=await a.db.from("olfx_student_email_migration_receipts").insert({user_id:u.id});
-  if(receipt.error&&receipt.error.code!=="23505")throw Error("receipt:"+receipt.error.code);
-  const confirmed=await a.db.from("olfx_student_email_migration_receipts").select("user_id").eq("user_id",u.id).single();
-  if(confirmed.error||confirmed.data?.user_id!==u.id)throw Error("receipt not confirmed");
-  checked.add(u.id);rememberLabel(a.email,"verified");a.verified=true;notice("Tu correo fue verificado y guardado en Virginia. No tendrás que volver a realizar este paso.",true);
+  if(a.role==="student"){
+   const receipt=await a.db.from("olfx_student_email_migration_receipts").insert({user_id:u.id});
+   if(receipt.error&&receipt.error.code!=="23505")throw Error("receipt:"+receipt.error.code);
+   const confirmed=await a.db.from("olfx_student_email_migration_receipts").select("user_id").eq("user_id",u.id).single();
+   if(confirmed.error||confirmed.data?.user_id!==u.id)throw Error("receipt not confirmed");
+  }
+  // Do not sign out a successfully transferred native session: local sign-out
+  // would also revoke the refresh token now used by the main portal.
+  a.adopted=await window.olfxVirginiaRealtime?.adoptSession(data.session,u.id)===true;
+  if(!a.adopted)throw Error("Virginia session not retained");
+  if(a.role==="student"){checked.add(u.id);rememberLabel(a.email,"verified");}
+  a.verified=true;notice("Sesión segura de Virginia conectada. Ya puedes consultar los datos MT5.",true);
   el("olfxInlineContinue").hidden=false;el("olfxInlineSend").hidden=true;el("olfxInlineVerify").hidden=true;el("olfxInlineCode").disabled=true;
- }catch(e){if(active===a)notice(opened?"El código es válido, pero no se pudo registrar la confirmación. Solicita otro código o contacta al administrador.":"Código incorrecto, vencido o no disponible. Verifica el correo.");}
- finally{if(opened){try{await a.db.auth.signOut({scope:"local"});}catch{}}a.busy=false;if(active===a)refresh();}
+ }catch(e){if(active===a)notice(opened?"El código es válido, pero no se pudo conservar la sesión de Virginia. Solicita otro código o contacta al administrador.":"Código incorrecto, vencido o no disponible. Verifica el correo.");}
+ finally{if(opened&&!a.adopted){try{await a.db.auth.signOut({scope:"local"});}catch{}}a.busy=false;if(active===a)refresh();}
 }
 function finish(){
  const a=active;if(!a?.verified||a.busy)return;active=null;
  try{el("olfxInlineMigration").close();}catch{}
- a.resolve(false);
+ a.resolve(a.recovery?true:false);
+ if(a.recovery&&a.role==="student"&&typeof currentUser!=="undefined"&&currentUser?.id===a.id){
+  window.olonMtRecords?.invalidate?.();
+  void Promise.resolve(window.render?.()).catch(()=>{});
+  if(typeof renderStudentRanking==="function")void Promise.resolve(renderStudentRanking()).catch(()=>{});
+ }
 }
-function open(email,id,auto){
- if(!email||!id||checked.has(id))return Promise.resolve(false);
+function cancelRecovery(){
+ const a=active;if(!a?.recovery||a.busy||a.verified)return;
+ active=null;try{el("olfxInlineMigration").close();}catch{}a.resolve(false);
+}
+function open(email,id,auto,{recovery=false,role="student"}={}){
+ if(!email||!id||(!recovery&&checked.has(id)))return Promise.resolve(false);
  if(active)return active.email===email?active.promise:Promise.resolve(true);
  const d=el("olfxInlineMigration");if(!d||!window.supabase)return Promise.resolve(false);
  let resolve;const promise=new Promise(r=>{resolve=r;});
- try{active={email,id,db:client(),resolve,promise,busy:false,sent:false,verified:false,cooldown:0};}catch{return Promise.resolve(false);}
+ try{active={email,id,role,recovery,db:client(),resolve,promise,busy:false,sent:false,verified:false,adopted:false,cooldown:0};}catch{return Promise.resolve(false);}
  el("olfxInlineEmail").value=email;el("olfxInlineCode").value="";el("olfxInlineCode").disabled=false;el("olfxInlineSend").hidden=false;el("olfxInlineVerify").hidden=false;el("olfxInlineContinue").hidden=true;
- notice("Confirma tu correo para verificar tu acceso a Virginia.");
+ el("olfxInlineHeading").textContent=recovery?"Reconectar sesión Virginia":"Traslado de infraestructura";
+ el("olfxInlineCancel").hidden=!recovery;
+ notice(recovery?"Verifica tu cuenta para recuperar la conexión con TOP LOTS y MT5.":"Confirma tu correo para verificar tu acceso a Virginia.");
  if(typeof hidePortalLoader==="function")hidePortalLoader();
  try{d.showModal();}catch{active=null;resolve(false);return promise;}
  refresh();if(auto)void send();return promise;
@@ -4696,7 +4715,14 @@ async function startup(){
  try{sessionStorage.removeItem(previousPending);}catch{}
  return false;
 }
-window.olfxMigrationGate={beforePortal,startup};
+async function reconnect(){
+ const p=typeof currentUser!=="undefined"?currentUser:null;
+ if(!p?.id||!["student","admin"].includes(p.role)||!["active","approved"].includes(norm(p.status)))return false;
+ const origin=await supabaseClient.auth.getUser();
+ if(origin.error||origin.data?.user?.id!==p.id||!origin.data.user.email||currentUser?.id!==p.id)return false;
+ return open(norm(origin.data.user.email),p.id,true,{recovery:true,role:p.role});
+}
+window.olfxMigrationGate={beforePortal,startup,reconnect};
 async function checkOpenPortal(){
  if(active||checking||document.hidden)return;
  const p=typeof currentUser!=="undefined"?currentUser:null;
@@ -4709,7 +4735,8 @@ function init(){
  window.addEventListener("pageshow",updateLoginLabel);
  window.addEventListener("storage",e=>{if(e.key?.startsWith(labelPrefix))updateLoginLabel();});
  updateLoginLabel();
- el("olfxInlineMigration").addEventListener("cancel",e=>e.preventDefault());
+ el("olfxInlineMigration").addEventListener("cancel",e=>{e.preventDefault();cancelRecovery();});
+ el("olfxInlineCancel").addEventListener("click",cancelRecovery);
  el("olfxInlineSend").addEventListener("click",()=>void send());
  el("olfxInlineVerify").addEventListener("click",()=>void verify());
  el("olfxInlineContinue").addEventListener("click",finish);
@@ -4739,9 +4766,9 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./admin-mt5-accounts.js?v=20261222-fast-refresh-v2" defer></script>
 <script src="./olfx-email-template.js?v=20261214-institutional-1" defer></script>
 <script src="./admin-sections-v7-20261213.js?v=20261226-executive-v1" defer></script>
-<script src="./olfx-command-center.js?v=20261226-top-lots-v41" defer></script>
+<script src="./olfx-command-center.js?v=20261227-va-session-v42" defer></script>
 <script src="./olfx-admin-executive.js?v=20261226-v1" defer></script>
-<script src="./olfx-top-lots.js?v=20261226-market-ticker-v2" defer></script>
+<script src="./olfx-top-lots.js?v=20261227-va-session-v3" defer></script>
 <script src="./olfx-live-console.js?v=20261226-safe-error-v35" defer></script>
 
 <link rel="stylesheet" href="./leadership/leadership.css?v=2">

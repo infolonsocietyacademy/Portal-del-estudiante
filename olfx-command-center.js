@@ -410,17 +410,71 @@ async function clearVirginiaRealtimeSession(){
   if(vaRealtimeClient===client)vaRealtimeClient=null;
  }
 }
-async function signInVirginiaRealtime(email,password,owner){
- const client=nativeVirginiaClient(true);if(!client)return false;
- const epoch=++vaRealtimeEpoch;vaSessionReadFlight=null;
- try{
-  const {data,error}=await client.auth.signInWithPassword({email,password});
-  const origin=await supabaseClient.auth.getSession();
-  if(epoch!==vaRealtimeEpoch||error||data?.user?.id!==owner||origin.error||origin.data?.session?.user?.id!==owner){if(epoch===vaRealtimeEpoch)await clearVirginiaRealtimeSession();else if(!origin.data?.session)await client.auth.signOut({scope:"local"}).catch(()=>{});return false;}
-  vaRealtimeOwner=owner;vaRealtimeBlockUntil=0;
-  if(visible()){reconnectAt=0;nextAt=Date.now();if(!liveChannel&&!startingLive)startLive();}
-  return true;
- }catch{vaRealtimeBlockUntil=Date.now()+60000;return false;}
+// Both email verification and password login use the same trusted Virginia SDK session.
+// Serialize credential mutations; a completed login must never overwrite a newly verified OTP.
+let vaCredentialQueue=Promise.resolve();
+function queueVirginiaCredentials(work){
+ const next=vaCredentialQueue.then(work,work);
+ vaCredentialQueue=next.catch(()=>{});
+ return next;
+}
+function announceVirginiaSession(owner){
+ vaRealtimeOwner=owner;vaRealtimeBlockUntil=0;
+ window.dispatchEvent(new CustomEvent("olfx:virginia-session-ready"));
+ if(visible()){reconnectAt=0;nextAt=Date.now();if(!liveChannel&&!startingLive)void startLive();}
+}
+function validVirginiaSession(session,owner){
+ return !!owner&&session?.user?.id===owner&&!!session.access_token&&!!session.refresh_token;
+}
+async function matchingOriginSession(owner){
+ const origin=await supabaseClient.auth.getSession();
+ return !origin.error&&origin.data?.session?.user?.id===owner&&!!origin.data.session.access_token;
+}
+// The migration modal already verifies the email and profile on Virginia. Preserve the
+// resulting native session instead of revoking it when the temporary modal closes.
+function adoptVirginiaSession(session,owner){
+ return queueVirginiaCredentials(async()=>{
+  if(!validVirginiaSession(session,owner)||!await matchingOriginSession(owner))return false;
+  if(currentUser&&currentUser.id!==owner)return false;
+  const client=nativeVirginiaClient(true);if(!client)return false;
+  const epoch=++vaRealtimeEpoch;vaSessionReadFlight=null;
+  try{
+   const {data,error}=await client.auth.setSession({access_token:session.access_token,refresh_token:session.refresh_token});
+   if(epoch!==vaRealtimeEpoch||client!==vaRealtimeClient)return false;
+   if(error||!validVirginiaSession(data?.session,owner)||!await matchingOriginSession(owner)||(currentUser&&currentUser.id!==owner)){
+    if(epoch===vaRealtimeEpoch)await clearVirginiaRealtimeSession();
+    return false;
+   }
+   if(epoch!==vaRealtimeEpoch||client!==vaRealtimeClient)return false;
+   announceVirginiaSession(owner);return true;
+  }catch{
+   if(epoch===vaRealtimeEpoch)await clearVirginiaRealtimeSession();
+   return false;
+  }
+ });
+}
+function signInVirginiaRealtime(email,password,owner){
+ return queueVirginiaCredentials(async()=>{
+  if(currentUser?.id!==owner||!await matchingOriginSession(owner))return false;
+  const client=nativeVirginiaClient(true);if(!client)return false;
+  const epoch=++vaRealtimeEpoch;vaSessionReadFlight=null;
+  try{
+   // A confirmed OTP (or a previously refreshed native session) is authoritative.
+   // Do not discard it by trying the old-region password again.
+   let {data,error}=await client.auth.getSession();
+   if(epoch!==vaRealtimeEpoch||client!==vaRealtimeClient||currentUser?.id!==owner)return false;
+   if(error||!validVirginiaSession(data?.session,owner)){
+    ({data,error}=await client.auth.signInWithPassword({email,password}));
+   }
+   if(epoch!==vaRealtimeEpoch||client!==vaRealtimeClient)return false;
+   if(error||!validVirginiaSession(data?.session,owner)||currentUser?.id!==owner||!await matchingOriginSession(owner)){
+    if(epoch===vaRealtimeEpoch)await clearVirginiaRealtimeSession();
+    return false;
+   }
+   if(epoch!==vaRealtimeEpoch||client!==vaRealtimeClient||currentUser?.id!==owner)return false;
+   announceVirginiaSession(owner);return true;
+  }catch{if(epoch===vaRealtimeEpoch)vaRealtimeBlockUntil=Date.now()+60000;return false;}
+ });
 }
 async function verifiedVirginiaRealtime(owner){
  if(Date.now()<vaRealtimeBlockUntil)return null;
@@ -486,7 +540,7 @@ async function lockdownPairVirginia(action,payload={}){
  return data;
 }
 window.olfxLockdownVirginia={pair:lockdownPairVirginia};
-window.olfxVirginiaRealtime={signIn:signInVirginiaRealtime,signOut:clearVirginiaRealtimeSession,signOutAll:signOutAllVirginiaSessions,deviceAction:deviceActionVirginia,partnerAction:partnerVirginia};
+window.olfxVirginiaRealtime={signIn:signInVirginiaRealtime,adoptSession:adoptVirginiaSession,signOut:clearVirginiaRealtimeSession,signOutAll:signOutAllVirginiaSessions,deviceAction:deviceActionVirginia,partnerAction:partnerVirginia};
 supabaseClient.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT")setTimeout(()=>void clearVirginiaRealtimeSession(),0);});
 const BACKUP_MS=30000,OFFLINE_MS=10000,MIN_QUERY_MS=1000;
 const PRIVATE_TOPIC="olfx-command-admin-v2",COMPARE_MS=30000,STALL_MS=35000;
@@ -1011,25 +1065,32 @@ async function readMt5StudentRpc(name,args){
 }
 // TOP LOTS: strictly Virginia, authenticated admin or active student. No regional fallback.
 let topLotsFlight=null;
+function topLotsSessionRequired(){
+ const error=new Error("Sesión Virginia requerida");error.code="VA_SESSION_REQUIRED";return error;
+}
+function topLotsSessionError(error){
+ return ["42501","PGRST301","PGRST302","invalid_jwt","session_not_found","refresh_token_not_found","refresh_token_already_used"].includes(String(error?.code||""))||[401,403].includes(Number(error?.status))||error?.name==="AuthSessionMissingError";
+}
 async function readTopLots(){
  const u=typeof currentUser!=="undefined"?currentUser:null;
- if(!u||u.status!=="active"||!(allowed()||u.role==="student"))throw Error("Sesión activa requerida");
- const owner=u.id,c=nativeVirginiaClient();
- if(!c)throw Error("Inicia sesión nuevamente para activar Virginia");
- if(topLotsFlight?.owner===owner)return topLotsFlight.promise;
+ if(!u||u.status!=="active"||!(allowed()||u.role==="student"))throw topLotsSessionRequired();
+ const owner=u.id,c=nativeVirginiaClient(),epoch=vaRealtimeEpoch;
+ if(!c)throw topLotsSessionRequired();
+ if(topLotsFlight?.owner===owner&&topLotsFlight.epoch===epoch)return topLotsFlight.promise;
  const promise=(async()=>{
   const {data,error}=await readNativeVirginiaSession(c,owner);
-  if(error||data?.session?.user?.id!==owner||!data.session.access_token||currentUser?.id!==owner)throw Error("Sesión Virginia no disponible");
+  if(error){if(topLotsSessionError(error))throw topLotsSessionRequired();throw error;}
+  if(!validVirginiaSession(data?.session,owner)||currentUser?.id!==owner)throw topLotsSessionRequired();
   const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),8000);
   try{
    const result=await c.rpc("olfx_top_lots_bundle").abortSignal(abort.signal);
-   if(currentUser?.id!==owner||currentUser.status!=="active"||!(allowed()||currentUser.role==="student"))throw Error("Sesión modificada");
-   if(result.error)throw result.error;
+   if(epoch!==vaRealtimeEpoch||currentUser?.id!==owner||currentUser.status!=="active"||!(allowed()||currentUser.role==="student"))throw topLotsSessionRequired();
+   if(result.error){if(topLotsSessionError({...result.error,status:result.status}))throw topLotsSessionRequired();throw result.error;}
    if(result.data?.region!=="Virginia"||!result.data.periods)throw Error("Respuesta Virginia inválida");
    return result.data;
   }finally{clearTimeout(timer);}
  })();
- topLotsFlight={owner,promise};
+ topLotsFlight={owner,epoch,promise};
  try{return await promise;}finally{if(topLotsFlight?.promise===promise)topLotsFlight=null;}
 }
 window.olfxVirginiaMt5={readAdminStatus:readMt5VirginiaStatus,readStudentRpc:readMt5StudentRpc,readTopLots};
