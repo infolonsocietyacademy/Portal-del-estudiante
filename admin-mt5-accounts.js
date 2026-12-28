@@ -80,7 +80,7 @@
         all.push(...data.accounts);total=data.total;page++;
         if(!data.accounts.length&&all.length<total)throw Error("El listado cambió durante la consulta. Actualiza nuevamente.");
       }while(all.length<total);
-      const next=[...new Map(all.filter(a=>a.platform==="mt5").map(a=>[a.id,a])).values()];
+      const next=[...new Map(all.filter(a=>a.platform==="mt5"&&a.status!=="revoked"&&!a.admin_deleted_at).map(a=>[a.id,a])).values()];
       const changed=JSON.stringify(next)!==JSON.stringify(accounts);
       accounts=next;refreshFailures=0;
       if(changed||!automatic){
