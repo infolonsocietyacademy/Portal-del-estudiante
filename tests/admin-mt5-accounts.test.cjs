@@ -71,9 +71,10 @@ test('directory supports multiple accounts, search, details, account history, re
   const b={...a,id:'other',login_masked:'••••8164',is_primary:false,status:'error',last_error:'Acceso rechazado'};
   w.supabaseClient={functions:{invoke:async(name,{body})=>{calls.push(body);return {data:body.action==='admin-accounts'?{accounts:[a,b],total:2,pageSize:500}:body.action==='admin-account-history'?{deals:[{deal_id:'11',profit:20,commission:-2,volume:.6}],total:1,page:0,pageSize:50}:{ok:true}};}}};
   w.eval(ui);await w.olonAdminMt5.activate();
-  assert.equal(d.getElementById('amtStudents').textContent,'1');assert.equal(d.getElementById('amtAccounts').textContent,'2');assert.equal(d.querySelectorAll('#amtRows tr').length,2);
-  d.getElementById('amtSearch').value='8164';d.getElementById('amtSearch').dispatchEvent(new w.Event('input'));assert.equal(d.querySelectorAll('#amtRows tr').length,1);
-  d.querySelector('#amtRows button').click();assert.equal(d.getElementById('amtDetail').hidden,false);assert.match(d.getElementById('amtDetails').textContent,/María Rivera/);assert.match(d.getElementById('amtError').textContent,/rechazado/);
+  assert.equal(d.getElementById('amtStudents').textContent,'1');assert.equal(d.getElementById('amtAccounts').textContent,'2');assert.equal(d.querySelectorAll('#amtRows tr').length,1);assert.equal(d.querySelector('[data-expand-student]').getAttribute('aria-expanded'),'false');
+  d.querySelector('[data-expand-student]').click();assert.equal(d.querySelectorAll('#amtRows tr').length,3);
+  d.getElementById('amtSearch').value='8164';d.getElementById('amtSearch').dispatchEvent(new w.Event('input'));assert.equal(d.querySelectorAll('#amtRows tr').length,2);
+  d.querySelector('#amtRows [data-account-id]').click();assert.equal(d.getElementById('amtDetail').hidden,false);assert.match(d.getElementById('amtDetails').textContent,/María Rivera/);assert.match(d.getElementById('amtError').textContent,/rechazado/);
   d.getElementById('amtHistory').click();await tick();assert.equal(calls.at(-1).accountId,'other');assert.match(d.getElementById('amtHistoryRows').textContent,/18.00/);
   d.getElementById('amtRetry').click();await tick();assert.equal(calls.at(-1).action,'admin-retry-sync');assert.equal(calls.at(-1).accountId,'other');assert.equal(d.getElementById('amtRetry').disabled,true);
   d.getElementById('amtStudent').click();assert.equal(opened,'adminStudentsBlock');assert.equal(d.getElementById('adminSearch').value,'maria@example.test');
@@ -163,8 +164,24 @@ test('delete buttons stay enabled for every status including disconnected accoun
   const accounts=['active','waiting','registered','error','revoked'].map((status,i)=>({...account,id:id.slice(0,-1)+i,status,student:{full_name:'Student '+i}}));
   w.supabaseClient={functions:{invoke:async()=>({data:{accounts,total:5}})}};
   w.eval(ui);await w.olonAdminMt5.activate();
+  d.querySelector('[data-expand-student]').click();
   assert.equal(d.querySelectorAll('[data-delete-account-id]').length,5);
   for(const button of d.querySelectorAll('[data-delete-account-id]'))assert.equal(button.disabled,false);
   for(const button of d.querySelectorAll('#amtRows [data-account-id]')){button.click();assert.equal(d.getElementById('amtDelete').disabled,false);}
+ }finally{w.close();}
+});
+
+test('student sync submits only that owner’s eligible accounts and preserves unrelated students',async()=>{
+ const dom=new JSDOM(html,{url:'https://portal.test',runScripts:'outside-only'}),w=dom.window,d=w.document,calls=[];
+ try{
+  w.currentUser={id:actor,role:'admin',status:'active'};w.isAdminUser=u=>u.role==='admin';
+  const a={...account,student:{full_name:'Same Name',email:'a@example.test'}};
+  const b={...a,id:'second',status:'error'};const c={...a,id:'different',student_id:'different-owner'};
+  const list=[a,b,c];
+  w.supabaseClient={functions:{invoke:async(name,{body})=>{calls.push(body);return {data:body.action==='admin-accounts'?{accounts:list,total:list.length}:{ok:true}};}}};
+  w.eval(ui);await w.olonAdminMt5.activate();assert.equal(d.querySelectorAll('#amtRows tr').length,2);
+  d.querySelector('[data-sync-student]').click();await tick();await tick();
+  assert.deepEqual(calls.filter(x=>x.action==='admin-retry-sync').map(x=>x.accountId).sort(),[id,'second'].sort());
+  assert.match(d.getElementById('amtFeedback').textContent,/2 de 2 solicitudes/);
  }finally{w.close();}
 });
