@@ -54,7 +54,11 @@ async function readStatus(){
   $("metaapiAccountsList")?.replaceChildren();
  }
  if(!sharedStatus){
- const request=invoke({action:"status"}).then(result=>{
+ const request=(async()=>{
+   const {data,error}=await supabaseClient.auth.getSession();
+   if(error||!owner||data?.session?.user?.id!==owner||!data.session.access_token||currentUser?.id!==owner)throw Error("Sesión del portal no confirmada");
+   return invoke({action:"status"});
+ })().then(result=>{
   if(typeof currentUser==="undefined"||currentUser?.id!==owner)return {accounts:[]};
   if(Array.isArray(result?.accounts)&&!busy&&!$(PAGE)?.classList.contains("hidden")&&
      !document.querySelector(".olfxAccessUpdate")&&

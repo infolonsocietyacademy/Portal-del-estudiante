@@ -173,11 +173,17 @@
       }
       loading=true;lastRequest=Date.now();refresh.disabled=true;
       try{
-        const native=await window.olfxVirginiaMt5?.readStudentAccountStatus?.();
-        const result=native||provided||await window.olonOwnAccountStatus();
+        // A native Virginia session is preferred. A transient failure must not
+        // prevent the existing authenticated portal account reader from working.
+        let result=null,source="Virginia";
+        try{result=await window.olfxVirginiaMt5?.readStudentAccountStatus?.();}catch(e){if(lastVerifiedProfile?.source==="Virginia")throw e;}
+        if(!result){
+          source="Sesión del portal";
+          result=provided||await window.olonOwnAccountStatus();
+        }
         if(!Array.isArray(result?.accounts))throw Error("Respuesta de cuentas no válida");
-        if(typeof currentUser==="undefined"||String(currentUser?.id||currentUser?.email||"")!==owner)return;
-        const profile=consolidateVerifiedAccounts(result?.accounts);
+        if(typeof currentUser==="undefined"||String(currentUser?.id||currentUser?.email||"")!==owner||currentUser.role!=="student"||currentUser.status!=="active"||byId("portal")?.classList.contains("hidden"))return;
+        const profile={...consolidateVerifiedAccounts(result.accounts),source};
         lastVerifiedProfile=profile;
         renderBalance(profile);
         const {primary}=profile;
@@ -250,7 +256,8 @@
         foot.append(syncDetails);
       }catch(e){
         if(String(currentUser?.id||currentUser?.email||"")!==owner)return;
-        renderBalance(lastVerifiedProfile?{...lastVerifiedProfile,stale:true}:null);
+        if(currentUser?.role!=="student"||currentUser.status!=="active"||byId("portal")?.classList.contains("hidden"))return;
+        renderBalance(lastVerifiedProfile?{...lastVerifiedProfile,stale:true}:{unavailable:true});
         allowPeriodRecords=false;
         state.textContent=lastVerifiedProfile?"Última lectura verificada · actualización pendiente":"No se pudieron consultar las estadísticas de MT5";
         foot.textContent="Comprueba tu sesión o abre Mis cuentas MT4/MT5. "+String(e?.message||"Error").slice(0,110);
@@ -260,7 +267,10 @@
     const timer=setInterval(()=>{
       if(!byId("dashboard")?.classList.contains("hidden"))void load();
     },30000);
-    window.addEventListener("pagehide",()=>clearInterval(timer),{once:true});
+    window.addEventListener("pagehide",event=>{if(!event.persisted)clearInterval(timer);});
+    window.addEventListener("pageshow",()=>void load(true));
+    window.addEventListener("online",()=>void load(true));
+    new MutationObserver(()=>{if(!byId("dashboard")?.classList.contains("hidden"))void load(true);}).observe(byId("dashboard"),{attributes:true,attributeFilter:["class"]});
     document.addEventListener("visibilitychange",()=>{
       if(document.visibilityState==="visible"&&!byId("dashboard")?.classList.contains("hidden"))void load();
     });
@@ -272,6 +282,7 @@
       if(byId("portal")?.classList.contains("hidden")||u?.role!=="student"||u.status!=="active"||String(u.id||u.email||"")!==summaryOwner){
         lastVerifiedProfile=null;summaryOwner=null;lastRequest=0;clear();renderBalance(null);
       }
+      if(u?.role==="student"&&u.status==="active"&&!byId("portal")?.classList.contains("hidden"))void load();
     }).observe(byId("portal"),{attributes:true,attributeFilter:["class"]});
     window.addEventListener("olon:mt5-status",event=>void load(true,event.detail));
     return {block,load,setPeriodRecords};
@@ -425,7 +436,7 @@
           balance:amount(observed?.balance),equity:amount(observed?.equity),currency:observed?.currency||null,
           deals:verified?amount(a.total_deals):null,verified,warning:!!a.last_error||a.status==="error",at:observed?.sampled_at||a.last_sync_at||null};
       });
-      card.dataset.accountModel=JSON.stringify({items,stale:!!profile?.stale,currency:profile?.balanceCurrency||null,balance:amount(profile?.balanceTotals?.balance),equity:amount(profile?.balanceTotals?.equity)});
+      card.dataset.accountModel=JSON.stringify({items,stale:!!profile?.stale,unavailable:!!profile?.unavailable,source:profile?.source||null,currency:profile?.balanceCurrency||null,balance:amount(profile?.balanceTotals?.balance),equity:amount(profile?.balanceTotals?.equity)});
     });
     function updateSummaryPeriod(){
       const linked=Boolean(window.olonMtRecords?.linked?.());
