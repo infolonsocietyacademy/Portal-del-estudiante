@@ -1092,7 +1092,21 @@ async function readTopLots(){
  topLotsFlight={owner,role,promise};
  try{return await promise;}finally{if(topLotsFlight?.promise===promise)topLotsFlight=null;}
 }
-window.olfxVirginiaMt5={readAdminStatus:readMt5VirginiaStatus,readStudentRpc:readMt5StudentRpc,readTopLots};
+async function readStudentAccountStatus(){
+ const owner=typeof currentUser!=="undefined"?currentUser?.id:null;
+ if(!owner||currentUser.role!=="student"||currentUser.status!=="active")throw Error("Sesión de estudiante requerida");
+ const client=await studentMt5ReadClient();
+ if(currentUser?.id!==owner||currentUser.role!=="student"||currentUser.status!=="active")throw Error("Sesión modificada");
+ if(!client)return null;
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
+ try{
+  const {data,error}=await client.functions.invoke("olon-own-connect",{body:{action:"status"},signal:abort.signal});
+  if(currentUser?.id!==owner||currentUser.role!=="student"||currentUser.status!=="active")throw Error("Sesión modificada");
+  if(error||data?.error||!Array.isArray(data?.accounts))throw Error("No se pudo verificar el saldo en Virginia");
+  return data;
+ }finally{clearTimeout(timer);}
+}
+window.olfxVirginiaMt5={readAdminStatus:readMt5VirginiaStatus,readStudentRpc:readMt5StudentRpc,readTopLots,readStudentAccountStatus};
 function tickMt5Region(){
  if(!infrastructureVisible()||networkOffline||mt5RegionFlight||infraFlight||!auxiliaryReadAllowed()||Date.now()<mt5RegionNext)return;
  mt5RegionNext=Date.now()+60000;

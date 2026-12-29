@@ -1281,7 +1281,7 @@ body{overflow-y:visible!important;overscroll-behavior-y:auto!important;-webkit-o
 @media(hover:none){#auth#auth.olfxInstitutional .olfxBentoCard:hover,#auth#auth.olfxInstitutional #homeAccess .btn:hover{transform:none!important}}
 </style>
 <link rel="stylesheet" href="./portal-entry.css?v=20261210-market-lounge-hd-2">
-<link rel="stylesheet" href="./summary-trader-card.css?v=20261212-web-crest-1">
+<link rel="stylesheet" href="./summary-trader-card.css?v=20261229-multiaccount-v3">
 <link rel="stylesheet" href="./charts/portal.css?v=20261205-stable-1">
 <link rel="stylesheet" href="./portal-loader.css?v=20261205-blue-1">
 <style>/* Temporary challenge pause */ #olfxChallengePage,#olfxChallengeAdminPage{display:none!important}</style>
@@ -4766,7 +4766,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./admin-mt5-accounts.js?v=20261229-mt5-student-groups" defer></script>
 <script src="./olfx-email-template.js?v=20261214-institutional-1" defer></script>
 <script src="./admin-sections-v7-20261213.js?v=20261226-executive-v1" defer></script>
-<script src="./olfx-command-center.js?v=20261229-mt5-student-groups" defer></script>
+<script src="./olfx-command-center.js?v=20261229-mt5-student-groups-v3" defer></script>
 <script src="./olfx-admin-executive.js?v=20261226-v1" defer></script>
 <script src="./olfx-top-lots.js?v=20261227-portal-auth-v4" defer></script>
 <script src="./olfx-live-console.js?v=20261226-safe-error-v35" defer></script>
@@ -4852,7 +4852,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./charts/portal.js?v=20261207-student-tools" defer></script>
 <script src="./olon-own-connect.js?v=20261227-live-balance-v87" defer></script>
 <script src="./mt5-live.js?v=20261227-consolidated-ledger-v2" defer></script>
-<script src="./student-dashboard.js?v=20261227-live-balance-v87" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261215-pagehide-1" defer></script><script id="olfx-original-portal-layout">document.addEventListener("DOMContentLoaded",()=>{/* Copy Engine's actual layout, applied to the existing portal nodes. */
+<script src="./student-dashboard.js?v=20261229-multiaccount-v3" defer></script><script src="./portal-reminders.js?v=20261108-reminders-1" defer></script><script src="./indicator-tv-bridge.js?v=20261202-covers-3" defer></script><script src="./indicator-access.js?v=20261215-pagehide-1" defer></script><script id="olfx-original-portal-layout">document.addEventListener("DOMContentLoaded",()=>{/* Copy Engine's actual layout, applied to the existing portal nodes. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -4946,7 +4946,18 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
     cardBottom.append(status, connect);
     const accountsLine = make('span', 'olfxCreditAccount', 'MI CUENTA · METATRADER 5');
     accountsLine.style.whiteSpace = 'pre-line';
-    card.append(cardTop, chip, balance, accountsLine, cardBottom);
+    const accountTabs=make('div','olfxMultiTabs');
+    accountTabs.setAttribute('role','group');accountTabs.setAttribute('aria-label','Seleccionar cuenta MT5');
+    const accountMetrics=make('div','olfxMultiMetrics');
+    const equityMetric=make('div','olfxMultiMetric'),equityValue=make('strong','','—');
+    equityMetric.append(make('small','','Equity'),equityValue);
+    const dealsMetric=make('div','olfxMultiMetric'),dealsValue=make('strong','','—');
+    dealsMetric.append(make('small','','Movimientos MT5'),dealsValue);accountMetrics.append(equityMetric,dealsMetric);
+    const breakdown=make('details','olfxMultiBreakdown');breakdown.open=true;
+    const breakdownRows=make('div','olfxMultiRows'),allocation=make('div','olfxMultiAllocation'),allocationNote=make('small','olfxMultiAllocationNote');
+    breakdown.append(make('summary','','Desglose de capital'),breakdownRows,allocation,allocationNote);
+    accountTabs.hidden=accountMetrics.hidden=breakdown.hidden=true;
+    card.append(cardTop,chip,accountTabs,balance,accountsLine,accountMetrics,cardBottom,breakdown);
     const crest = $('olfxTraderCrestTemplate');
     if (crest?.content) card.prepend(crest.content.cloneNode(true));
     metrics.replaceChildren(card, grid);
@@ -4992,19 +5003,52 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
       syncRadial();
     }
 
+    let selectedScope='all',renderedModel='',scopeOwner=null;
+    const balanceValue=balance.querySelector('[data-kpi-source="mBalance"]');
+    const balanceLabel=balanceValue?.parentElement?.querySelector(':scope > span');
+    const formatCapital=(v,c)=>v==null||!Number.isFinite(v)||!c?'—':new Intl.NumberFormat('es-PR',{style:'currency',currency:c}).format(v)+' '+c;
+    const formatCount=v=>v==null?'—':new Intl.NumberFormat('es-PR').format(v);
     const syncCard = () => {
-      const count = Number(balance.dataset.accountCount || 0);
-      const linked = count > 0 || Boolean(window.olonMtRecords?.linked?.());
-      accountsLine.textContent = balance.dataset.accountBalances || 'MI CUENTA · METATRADER 5';
-      if(count > 1) {
-        status.textContent = balance.dataset.balanceStatus;
-        connect.textContent = 'Ver cuentas';
-        return;
+      const owner=typeof currentUser!=='undefined'?currentUser?.id:null;
+      if(owner!==scopeOwner){scopeOwner=owner;selectedScope='all';renderedModel='';}
+      let model={items:[]};
+      try{model=JSON.parse(balance.dataset.accountModel||'{"items":[]}');}catch{}
+      const items=Array.isArray(model.items)?model.items:[],count=items.length,known=items.filter(a=>a.balance!=null&&a.currency);
+      const linked=count>0||Boolean(window.olonMtRecords?.linked?.());
+      if(!items.some(a=>a.id===selectedScope))selectedScope='all';
+      const selected=items.find(a=>a.id===selectedScope),multiple=count>1,view=selected?[selected]:items;
+      accountTabs.hidden=!multiple;accountMetrics.hidden=!count;breakdown.hidden=!multiple;card.classList.toggle('olfxMultiActive',multiple);
+      if(balanceLabel)balanceLabel.textContent=selected?'BALANCE · '+selected.login:multiple?(known.length<count?'Balance parcial MT5':'Balance consolidado MT5'):'Balance MT5';
+      if(balanceValue)balanceValue.textContent=formatCapital(selected?selected.balance:model.balance,selected?selected.currency:model.currency);
+      equityValue.textContent=formatCapital(selected?selected.equity:model.equity,selected?selected.currency:model.currency);
+      dealsValue.textContent=formatCount(view.length&&view.every(a=>a.verified&&a.deals!=null)?view.reduce((n,a)=>n+a.deals,0):null);
+      accountsLine.textContent=selected?selected.broker+' · '+(selected.primary?'Principal':'Secundaria'):multiple?count+' cuentas MT5 · '+known.length+' saldos verificados':'MI CUENTA · METATRADER 5';
+      const latest=view.map(a=>Date.parse(a.at)).filter(Number.isFinite);
+      const stamp=latest.length?new Date(Math.min(...latest)).toLocaleString('es-PR',{timeZone:'America/Puerto_Rico',hour:'numeric',minute:'2-digit',month:'short',day:'numeric'}):'';
+      status.textContent=(model.stale?'Última lectura guardada · ':view.some(a=>a.warning)?'Con aviso · ':'')+(count?(selected?(selected.balance==null?'Saldo pendiente':selected.verified?'Historial verificado':'Historial pendiente'):known.length<count?'Saldo parcial':multiple?known.length+' de '+count+' saldos verificados':'Cuenta vinculada'):(linked?'Consultando saldo':'Sin cuenta conectada'))+(stamp?' · '+stamp:'');
+      status.dataset.verified=String(!model.stale&&view.length>0&&view.every(a=>a.verified&&!a.warning));
+      connect.textContent=multiple?'Gestionar cuentas':linked?'Ver cuenta':'Conectar cuenta';
+      const key=JSON.stringify([items,model.stale,selectedScope]);if(key===renderedModel)return;renderedModel=key;
+      const focused=document.activeElement?.dataset?.scope;accountTabs.replaceChildren();
+      for(const [id,label] of [['all','Todas ('+count+')'],...items.map(a=>[a.id,a.login])]){
+        const b=make('button','olfxMultiTab',label);b.type='button';b.dataset.scope=id;b.setAttribute('aria-pressed',String(id===selectedScope));accountTabs.append(b);
       }
-      status.textContent = linked ? 'Cuenta vinculada' : 'Sin cuenta conectada';
-      connect.textContent = linked ? 'Ver cuenta' : 'Conectar cuenta';
+      if(focused)[...accountTabs.children].find(b=>b.dataset.scope===focused)?.focus({preventScroll:true});
+      breakdownRows.replaceChildren();allocation.replaceChildren();
+      const validAllocation=known.length===count&&count>0&&model.currency&&model.balance>0&&items.every(a=>a.balance>=0);
+      const palette=['#ecc66d','#64d8fb','#84d4ac','#aeb6ff','#e5a1ca'];
+      items.forEach((a,i)=>{
+        const row=make('div','olfxMultiRow'),detail=make('div','olfxMultiIdentity'),amounts=make('div','olfxMultiAmounts');
+        detail.append(make('strong','',a.login+(a.primary?' · Principal':'')),make('small','',a.broker));
+        amounts.append(make('strong','',formatCapital(a.balance,a.currency)),make('small','',a.warning?'Con aviso':a.balance==null?'Saldo pendiente':a.verified?'Verificada':'Historial pendiente'));
+        row.append(detail,amounts);breakdownRows.append(row);
+        if(validAllocation){const part=make('span',''),share=100*a.balance/model.balance;part.style.flexBasis=share+'%';part.style.background=palette[i%palette.length];part.title=a.login+' · '+share.toFixed(1)+'%';allocation.append(part);}
+      });
+      allocation.hidden=!validAllocation;
+      allocationNote.textContent=validAllocation?items.map(a=>a.login+' '+(100*a.balance/model.balance).toFixed(1)+'%').join(' · '):'Distribución disponible al verificar todos los saldos en una misma moneda.';
     };
-    new MutationObserver(syncCard).observe(balance, {attributes:true, attributeFilter:['data-account-count','data-account-balances','data-balance-status']});
+    accountTabs.addEventListener('click',e=>{const b=e.target.closest('[data-scope]');if(!b)return;selectedScope=b.dataset.scope;syncCard();});
+    new MutationObserver(syncCard).observe(balance, {attributes:true, attributeFilter:['data-account-model','data-account-count','data-account-balances','data-balance-status']});
     if (note) new MutationObserver(syncCard).observe(note, {childList:true, characterData:true, subtree:true});
     window.addEventListener('olon:mt5-updated', syncCard);
     syncCard();

@@ -316,3 +316,25 @@ body.portalCopyEngine.atlas-dark #portal.app:not(.admin-mode) #dashboard.olSumma
   }
  }
 }
+
+/* MultiAccount Premium: only the student trading card. */
+@layer portalVisibility {
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiTabs{position:relative;z-index:2;display:flex;gap:6px;overflow-x:auto;min-width:0;padding:2px 0 5px}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiTab{flex:0 0 auto;min-height:40px;padding:7px 12px;border:1px solid #385475;border-radius:8px;background:#0b1423;color:#d3e3f5;font-size:12px;font-weight:650;white-space:nowrap;cursor:pointer}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiTab[aria-pressed="true"]{background:#edc66e;color:#17130a;border-color:#edc66e}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiMetrics{position:relative;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 0;border-top:1px solid #38516b}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard :is(.olfxMultiMetric,.olfxMultiIdentity,.olfxMultiAmounts){min-width:0;display:grid;gap:4px}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard :is(.olfxMultiMetric,.olfxMultiIdentity,.olfxMultiAmounts) small{color:#a8bbd1;font-size:11px;overflow-wrap:anywhere}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard :is(.olfxMultiMetric,.olfxMultiIdentity,.olfxMultiAmounts) strong{color:#f1f6ff;font-size:15px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiBreakdown{position:relative;z-index:2;display:block;padding:12px;border:1px solid #29445d;border-radius:12px;background:#081321}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiBreakdown summary{cursor:pointer;color:#edc66e;font-size:12px;font-weight:750;min-height:32px}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;padding:10px 0;border-top:1px solid #29445d}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiAmounts{text-align:right}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiAllocation{display:flex;height:8px;gap:2px;border-radius:8px;overflow:hidden;margin:9px 0;background:#243448}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiAllocation span{display:block;min-width:0;flex-grow:0;flex-shrink:1}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxMultiAllocationNote{color:#a8bbd1;font-size:10px;overflow-wrap:anywhere}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard .olfxCreditStatus[data-verified="true"]{color:#78d7b0!important}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard :is(.olfxMultiTabs,.olfxMultiMetrics,.olfxMultiBreakdown,.olfxMultiAllocation)[hidden]{display:none!important}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard.olfxMultiActive .olfxCreditArt{opacity:.12!important}
+ #portal.app:not(.admin-mode) #dashboard #olonSummaryKPIs .olfxCreditCard.olfxMultiActive .olfxCreditChip{display:none!important}
+}
