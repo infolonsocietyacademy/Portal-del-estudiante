@@ -10,6 +10,7 @@
   const date=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString("es-PR",{timeZone:"America/Puerto_Rico",dateStyle:"short",timeStyle:"short"}):"Sin sincronizar";
   let accounts=[],selected=null,loading=false,working=false,generation=0,historyGeneration=0,historyPage=0,historyTotal=0,historyLoading=false;
   let lastAttempt=-Infinity,refreshFailures=0;
+  const expandedStudents=new Set();
   const refreshDelay=()=>refreshFailures?Math.min(60000,15000*2**Math.min(2,refreshFailures)):accounts.some(a=>["registered","waiting"].includes(a.status))?5000:15000;
   const labels={active:"Conectada",waiting:"En espera / sincronizando",registered:"Sin verificar",error:"Error de conexión",revoked:"Desconectada"};
   const visible=()=>allowed()&&!document.hidden&&!root.closest("[hidden],.hidden")&&root.getClientRects().length>0;
@@ -36,18 +37,36 @@
     $("amtActive").textContent=connected.filter(a=>a.status==="active"&&!a.last_error).length;
     $("amtPending").textContent=connected.filter(a=>a.status!=="active"||!!a.last_error).length;
     const query=norm($("amtSearch").value),filter=$("amtFilter").value;
-    const list=accounts.filter(a=>(filter==="all"||(filter==="linked"?linked(a):filter==="attention"?linked(a)&&(attention(a)||a.status==="waiting"):a.status===filter))&&norm([a.student?.full_name,a.student?.email,a.login_masked,a.broker_server].join(" ")).includes(query));
+    const list=accounts.filter(a=>(filter==="all"||(filter==="linked"?linked(a):filter==="attention"?linked(a)&&(attention(a)||a.status==="waiting"):a.status===filter))&&norm([a.student?.full_name,a.student?.email,a.login_masked,a.broker_server,a.student_id].join(" ")).includes(query));
     list.sort((a,b)=>(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0)||String(a.id).localeCompare(String(b.id)));
     const body=$("amtRows");body.replaceChildren();
-    for(const a of list){
+    const grouped=new Map();
+    for(const a of list){const key=a.student_id||a.id;if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(a);}
+    const sorted=[...grouped.entries()].sort(([,a],[,b])=>(a[0].student?.full_name||"").localeCompare(b[0].student?.full_name||"","es",{sensitivity:"base"}));
+    for(const [key,matches] of sorted){
+      const all=accounts.filter(a=>(a.student_id||a.id)===key),multi=all.length>1;
+      if(multi){
+        const tr=document.createElement("tr"),a=matches[0],open=expandedStudents.has(key)||!!query||filter!=="linked"&&filter!=="all";
+        tr.dataset.studentGroup=key;
+        const student=text("td",""),toggle=text("button",(open?"▾ ":"▸ ")+(a.student?.full_name||"Estudiante"),"btn secondary");
+        toggle.type="button";toggle.dataset.expandStudent=key;toggle.setAttribute("aria-expanded",String(open));toggle.disabled=!!query||filter!=="linked"&&filter!=="all";
+        student.append(toggle,text("small",a.student?.email||""));
+        const ready=all.filter(a=>a.status==="active"&&!a.last_error).length;
+        const action=text("td",""),sync=text("button","Sincronizar todas","btn secondary");
+        sync.type="button";sync.dataset.syncStudent=key;sync.disabled=working||!all.some(a=>!["waiting","revoked"].includes(a.status));action.append(sync);
+        tr.append(student,text("td",all.length+" cuentas MT5"),text("td","Varios / ver detalle"),text("td",ready+"/"+all.length+" conectadas"),text("td","Ver cuentas"),action);body.append(tr);
+        if(!open)continue;
+      }
+      for(const a of matches){
       const tr=document.createElement("tr");tr.dataset.selected=String(a.id===selected);
-      const student=text("td","");student.append(text("strong",a.student?.full_name||"Estudiante no disponible"),text("small",a.student?.email||"Correo no disponible"));
+      const student=text("td","");student.append(text("strong",multi?"↳ Cuenta individual":a.student?.full_name||"Estudiante no disponible"),text("small",multi?"":a.student?.email||"Correo no disponible"));
       const account=text("td","");account.append(text("strong",a.login_masked));if(a.is_primary)account.append(text("small","Principal","amtPrimary"));
       if(a.created_at)account.append(text("small","Registro · "+date(a.created_at)));
       const status=text("td","");status.append(text("span",state(a),"amtBadge "+(attention(a)?"warning":a.status)));
       const action=text("td","");const button=text("button","Ver detalle","btn");button.type="button";button.dataset.accountId=a.id;button.setAttribute("aria-label","Ver detalle de "+(a.student?.full_name||"estudiante")+" · "+a.login_masked);button.setAttribute("aria-expanded",String(a.id===selected));action.append(button);
       const remove=text("button","Eliminar","btn secondary amtDelete");remove.type="button";remove.dataset.deleteAccountId=a.id;remove.disabled=working;remove.setAttribute("aria-label","Eliminar cuenta "+a.login_masked+" de "+(a.student?.full_name||"estudiante"));action.append(remove);
       tr.append(student,account,text("td",a.broker_server),status,text("td",date(a.last_sync_at)),action);body.append(tr);
+      }
     }
     if(!list.length)empty(body,accounts.length?"No hay cuentas que coincidan con estos filtros.":"Todavía no hay cuentas MT5 registradas.",6);
   }
@@ -121,7 +140,22 @@
   }
   $("amtSearch").addEventListener("input",paint);$("amtFilter").addEventListener("change",paint);
   $("amtRefresh").addEventListener("click",()=>void refresh());
-  $("amtRows").addEventListener("click",e=>{const remove=e.target.closest("[data-delete-account-id]");if(remove&&allowed()&&!working){detail(remove.dataset.deleteAccountId);$("amtDelete").click();return;}const button=e.target.closest("[data-account-id]");if(button&&allowed())detail(button.dataset.accountId,true);});
+  async function syncStudent(key){
+    if(!allowed()||working)return;
+    const targets=accounts.filter(a=>(a.student_id||a.id)===key&&!["waiting","revoked"].includes(a.status));
+    if(!targets.length)return;
+    const user=owner();working=true;paint();
+    let sent=0;const failures=[];
+    try{
+      for(const a of targets){
+        if(owner()!==user)break;
+        try{await invoke({action:"admin-retry-sync",accountId:a.id});if(owner()!==user)break;a.status="waiting";sent++;}
+        catch(e){failures.push(a.login_masked+": "+e.message);}
+      }
+      if(owner()===user)feedback(sent+" de "+targets.length+" solicitudes aceptadas."+ (failures.length?" "+failures.join(" · "):" El agente debe confirmar cada sincronización."),failures.length>0);
+    }finally{working=false;if(owner()===user){detail(selected,false,true);paint();}}
+  }
+  $("amtRows").addEventListener("click",e=>{const toggle=e.target.closest("[data-expand-student]");if(toggle&&allowed()){const key=toggle.dataset.expandStudent;if(expandedStudents.has(key))expandedStudents.delete(key);else expandedStudents.add(key);paint();return;}const sync=e.target.closest("[data-sync-student]");if(sync&&allowed()){void syncStudent(sync.dataset.syncStudent);return;}const remove=e.target.closest("[data-delete-account-id]");if(remove&&allowed()&&!working){detail(remove.dataset.deleteAccountId);$("amtDelete").click();return;}const button=e.target.closest("[data-account-id]");if(button&&allowed())detail(button.dataset.accountId,true);});
   $("amtHistory").addEventListener("click",()=>void history());
   $("amtPrev").addEventListener("click",()=>void history(Math.max(0,historyPage-1)));
   $("amtNext").addEventListener("click",()=>void history(historyPage+1));
@@ -153,14 +187,14 @@
     finally{working=false;if(owner()===user)detail(selected);}
   });
   // The server action validates admin privileges; refresh only the visible directory.
-  window.olonAdminMt5={activate:()=>refresh()};
+  window.olonAdminMt5={activate:()=>refresh(),openStudent:(studentId)=>{if(!allowed())return;expandedStudents.add(studentId);$("amtSearch").value=studentId;$("amtFilter").value="linked";paint();window.olonAdminSections?.open?.("adminMt5AccountsBlock",{focus:true});void refresh();}};
   const pollIfDue=()=>{if(visible()&&performance.now()-lastAttempt>=refreshDelay())void refresh({automatic:true});};
   // Fast feedback for registrations; back off on errors and never poll hidden views.
   setInterval(pollIfDue,5000);
   document.addEventListener("visibilitychange",pollIfDue);
   new MutationObserver(()=>{
     if(allowed())return;
-    generation++;historyGeneration++;loading=false;historyLoading=false;accounts=[];selected=null;lastAttempt=-Infinity;refreshFailures=0;
+    generation++;historyGeneration++;loading=false;historyLoading=false;accounts=[];selected=null;expandedStudents.clear();lastAttempt=-Infinity;refreshFailures=0;
     $("amtRows").replaceChildren();$("amtDetails").replaceChildren();$("amtHistoryRows").replaceChildren();$("amtDetail").hidden=true;
     $("amtRefresh").disabled=false;for(const id of ["amtStudents","amtAccounts","amtActive","amtPending"])$(id).textContent="—";
     $("amtFilter").value="linked";$("amtSearch").value="";
