@@ -4393,10 +4393,11 @@ window.addEventListener("load", () => {
             <button type="button" data-admin-filter="active" onclick="olonAdmin.filter('active')">Activos</button>
             <button type="button" data-admin-filter="suspended" onclick="olonAdmin.filter('suspended')">Suspendidos</button>
             <button type="button" data-admin-filter="expired" onclick="olonAdmin.filter('expired')">Expirados</button>
+            <button type="button" data-admin-filter="archived" onclick="olonAdmin.filter('archived')">▣ Archivados</button>
           </div>
           <div class="adminTools adminGodTools">
             <label class="adminSearchWrap"><span>Buscar estudiante</span><input id="adminSearch" class="adminSearch" placeholder="Nombre, correo o código OLON…" autocomplete="off" oninput="olonAdmin.render()"></label>
-            <label><span>Estado</span><select id="adminStatusFilter" class="adminSelect" onchange="olonAdmin.render()"><option value="all">Todos los estados</option><option value="pending">Pendientes</option><option value="active">Activos</option><option value="suspended">Suspendidos</option><option value="expired">Expirados</option><option value="deleting">Eliminación pendiente</option></select></label>
+            <label><span>Estado</span><select id="adminStatusFilter" class="adminSelect" onchange="olonAdmin.render()"><option value="all">Todos los estados</option><option value="pending">Pendientes</option><option value="active">Activos</option><option value="suspended">Suspendidos</option><option value="expired">Expirados</option><option value="archived">Archivados</option><option value="deleting">Eliminación pendiente</option></select></label>
           </div>
         </div>
         <div id="adminActionFeedback" class="adminActionFeedback" role="status" aria-live="polite" hidden></div>
@@ -4762,7 +4763,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 <script src="./market-tape.js?v=20261214-student-only-1" defer></script>
 <script src="./premium-report.js?v=20261226-webp" defer></script>
 <script src="./academy-tools.js?v=20261217-retire-notifications-1" defer></script>
-<script src="./admin-workspace.js?v=20261216-assistant-v1" defer></script>
+<script src="./admin-workspace.js?v=20261230-archive-live-v1" defer></script>
 <script src="./admin-mt5-accounts.js?v=20261229-mt5-student-groups" defer></script>
 <script src="./olfx-email-template.js?v=20261214-institutional-1" defer></script>
 <script src="./admin-sections-v7-20261213.js?v=20261226-executive-v1" defer></script>
