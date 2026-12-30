@@ -289,7 +289,7 @@
       const token=session.data?.session?.access_token;
       if(session.error||!token)throw Error("Inicia sesión nuevamente como administrador.");
       const response=await fetch("https://ucmfiqvppsemplfarqme.supabase.co/functions/v1/olon-student-archive",{
-        method:"POST",headers:{"Authorization":"Bearer "+token,"Content-Type":"application/json"},
+        method:"POST",headers:{"Authorization":"Bearer "+token,"apikey":"sb_publishable_gZC8qPFG7IT99xU_kGRGlw_oO2410vE","Content-Type":"application/json"},
         body:JSON.stringify({id,action,date})
       });
       const result=await response.json();
