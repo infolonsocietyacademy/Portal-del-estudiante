@@ -9,7 +9,7 @@
   })[c]);
   const uuid = v => /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(String(v || ""));
   const fields = "id,email,full_name,access_code,role,plan,status,next_payment_date,created_at,market_data_enabled";
-  const states = [["pending","Pendiente"],["active","Activo"],["suspended","Suspendido"],["expired","Expirado"]];
+  const states = [["pending","Pendiente"],["active","Activo"],["suspended","Suspendido"],["expired","Expirado"],["archived","Archivado"]];
   let busy = false;
   let loadPromise = null;
   let autoTimer = null;
@@ -63,6 +63,7 @@
   }
   function paymentRisk(user) {
     const status=norm(user.status);
+    if(status==="archived")return {text:"Archivado · sin avisos",kind:"neutral"};
     if(status==="deleting")return {text:"Eliminación pendiente",kind:"bad"};
     if(status==="suspended"||status==="expired")return {text:"Revisar acceso",kind:"bad"};
     if(status==="pending")return {text:"Por aprobar",kind:"warn"};
@@ -85,6 +86,7 @@
     const state=norm(u.status);
     const remove='<button type="button" class="adminSmallButton adminDeleteStudent" data-manage-account="delete" data-student-id="'+id+'">'+
       (state==="deleting"?"Reintentar eliminación":"Eliminar estudiante")+'</button>';
+    if(state==="archived")return '<div class="adminRowActions"><button type="button" class="adminSmallButton" data-restore-student="'+id+'">Restaurar estudiante</button></div>';
     if(state==="deleting")return '<div class="adminRowActions">'+remove+'</div>';
     return '<div class="adminRowActions">'+
       (state==="pending"?'<button type="button" class="adminSmallButton approve" onclick="olonAdmin.status(\''+id+'\',\'active\')">✓ Aprobar</button>':'')+
@@ -95,6 +97,7 @@
         '<button type="button" class="adminSmallButton adminReserveStudent" data-billing-student="'+id+'" data-billing-reservation="true" title="Reservar una clase con abonos">＋ Reservar clase</button>'+
       '</div>'+
       '<details class="adminStudentMoreActions"><summary>Más acciones</summary><div class="adminStudentMoreActionsInner">'+
+        '<button type="button" class="adminSmallButton" data-archive-student="'+id+'">Archivar estudiante</button>'+
         '<button type="button" class="adminSmallButton" data-manage-account="reset" data-student-id="'+id+'">Cambiar contraseña</button>'+remove+
       '</div></details>'+
       '</div>';
@@ -128,9 +131,9 @@
     const avatar=esc(String(u.full_name||"O").split(/\s+/).map(w=>w.charAt(0)).join("").slice(0,2).toUpperCase());
     const safeId=String(u.id||"");
     const isRoot=norm(u.role)==="admin";
-    const deleting=norm(u.status)==="deleting";
+    const deleting=["deleting","archived"].includes(norm(u.status));
     const membership=isRoot?'<span class="adminRoleProtected">Administrador</span>':'<span class="adminStateTag active">VIP</span>';
-    const state=isRoot?'<span class="adminStateTag active">Activo · Admin</span>':deleting?'<span class="adminStateTag suspended">Bloqueado</span>':
+    const state=isRoot?'<span class="adminStateTag active">Activo · Admin</span>':deleting?'<span class="adminStateTag suspended">'+(norm(u.status)==="archived"?"Archivado":"Bloqueado")+'</span>':
       selector(safeId,norm(u.status)==="approved"?"active":norm(u.status),states,"status","Acceso de "+String(u.full_name||"estudiante"));
     const pay=isRoot||deleting?'—':'<div class="adminPaymentCell"><input type="date" class="adminDateInput" aria-label="Fecha próximo pago de '+name+'" value="'+esc(u.next_payment_date||"")+'"><button type="button" class="adminDateSave" title="Guardar fecha de pago" onclick="olonAdmin.payment(\''+safeId+'\',this)">Guardar</button></div>';
     return '<tr><td><div class="adminStudent"><span class="adminAvatar">'+avatar+'</span><div><b>'+name+'</b><small>'+email+'</small></div></div></td>'+
@@ -139,7 +142,7 @@
       '<td><span class="adminRisk '+risk.kind+'">'+esc(risk.text)+'</span></td><td>'+performanceCell(u)+'</td><td>'+actionButtons(u)+'</td></tr>';
   }
   function mobile(u) {
-    const id=String(u.id),root=norm(u.role)==="admin",deleting=norm(u.status)==="deleting",risk=paymentRisk(u);
+    const id=String(u.id),root=norm(u.role)==="admin",deleting=["deleting","archived"].includes(norm(u.status)),risk=paymentRisk(u);
     const initials=esc(String(u.full_name||"O").split(/\s+/).map(w=>w.charAt(0)).join("").slice(0,2).toUpperCase());
     return '<article class="adminStudentMobile"><div class="adminStudentMobileTop"><span class="adminAvatar">'+initials+'</span><div><b>'+esc(u.full_name||"Sin nombre")+'</b><small>'+esc(u.email||"Sin correo")+'</small></div>'+
       '<span class="adminRisk '+risk.kind+'">'+esc(risk.text)+'</span></div>'+
@@ -154,6 +157,7 @@
     const search=norm($("adminSearch")?.value);
     const status=$("adminStatusFilter")?.value||"all";
     return students().filter(u=>{
+      if(status==="all"&&norm(u.status)==="archived")return false;
       if(status!=="all"&&norm(u.status)!==status)return false;
       if(search&&!norm([u.full_name,u.email,u.access_code].join(" ")).includes(search))return false;
       return true;
@@ -177,7 +181,7 @@
     const users=students();
     const count=state=>users.filter(u=>norm(u.status)===state).length;
     const pending=count("pending");
-    setText("adminTotalUsers",users.length);
+    setText("adminTotalUsers",users.filter(u=>norm(u.status)!=="archived").length);
     setText("adminActiveUsers",count("active")+count("approved"));
     setText("adminPendingUsers",Number(window.olonAccessPendingCount ?? pending));
     setText("adminSuspendedUsers",count("suspended"));
@@ -275,6 +279,8 @@
   async function setStatus(id,state){
     const u=findStudent(id);
     if(!u)return notify("No se encuentra el estudiante.",true);
+    if(norm(u.status)==="archived"&&state!=="suspended"){renderTable();return;}
+    if(state==="archived"&&!confirm("¿Archivar a "+(u.full_name||u.email||"este estudiante")+"? Se conserva su historial y se bloquea su acceso.")){renderTable();return;}
     if(state==="suspended"&&!confirm("¿Suspender el acceso de "+(u.full_name||u.email||"este estudiante")+"?")){renderTable();return;}
     if(state==="active"&&norm(u.status)==="pending"&&!confirm("¿Aprobar el acceso de "+(u.full_name||u.email||"este estudiante")+"?")){renderTable();return;}
     await save(id,"status",state,"Estado de "+(u.full_name||"estudiante"));
@@ -333,6 +339,8 @@
   }
 
   $("adminStudentsBlock").addEventListener("click",event=>{
+    const archive=event.target.closest("[data-archive-student]"),restore=event.target.closest("[data-restore-student]");
+    if(archive||restore){if(authorized()&&!busy)void setStatus((archive||restore).dataset[archive?"archiveStudent":"restoreStudent"],archive?"archived":"suspended");return;}
     const marketButton=event.target.closest("[data-market-student]");
     if(marketButton){void setMarketAccess(marketButton.dataset.marketStudent);return;}
     const button=event.target.closest("[data-manage-account]");
@@ -344,7 +352,7 @@
   window.olonAdmin={
     refresh,render:renderTable,filter,go,openChat,notify,
     setPerformance(rows){performanceById=new Map((rows||[]).map(row=>[row.student_id,row]));renderTable();},
-    students:()=>students().slice(),
+    students:()=>students().filter(u=>norm(u.status)!=="archived").slice(),
     status:setStatus,approveAll,
     payment:setPayment
   };
