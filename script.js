@@ -2447,6 +2447,12 @@ document.addEventListener("DOMContentLoaded", function(){
       if(error||!data?.user||data.user.id!==user.id)return;
       const profile=await window.olonMaintenance.withDeadline(profileForAuthenticatedUser(data.user));
       if(currentUser?.id!==user.id)return;
+      if(String(profile.status||"").toLowerCase()==="archived"){
+        document.getElementById("portal")?.classList.add("hidden");
+        document.getElementById("auth")?.classList.remove("hidden");
+        await executeLogout(false);
+        return;
+      }
       if(canUsePortal(profile)){
         currentUser.next_payment_date=profile.next_payment_date;
         renderVipPayment(currentUser);
